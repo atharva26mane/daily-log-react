@@ -18,7 +18,7 @@ export async function openSignedIn(page: Page, seed: { data?: unknown; settings?
     localStorage.setItem('daily_log_uid_v1', uid);
     localStorage.setItem(
       'sb-xapgfsajjmrtdboukjoc-auth-token',
-      JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: 1, token_type: 'bearer', user: { id: uid } }),
+      JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: 4102444800, expires_in: 3600, token_type: 'bearer', user: { id: uid } }),
     );
     if (s.data) localStorage.setItem('daily_log_data_v1', JSON.stringify(s.data));
     if (s.settings) localStorage.setItem('daily_log_settings_v1', JSON.stringify(s.settings));

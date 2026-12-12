@@ -478,7 +478,7 @@
     body.theme-volcano .switch input:checked + span { background: var(--c-e8641a); }
         /* ---------- sign-in gate and admin ---------- */
     .set-row[hidden] { display: none !important; }
-    var(--c-aacccc)-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62%; }
+    #acc-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62%; }
     body.auth-open { overflow: hidden; }
     .auth-gate { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 28px 26px calc(28px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, var(--c-f6f3df) 0%, var(--c-e4ecd0) 100%); color: var(--c-2c3828); overflow-y: auto; }
     .auth-gate[hidden] { display: none; }
@@ -518,7 +518,7 @@
     .adm-btn.main { background: var(--c-609966); border-color: var(--c-609966); color: var(--c-ffffff); }
     body.theme-volcano .adm-btn.main { background: var(--c-e8641a); border-color: var(--c-e8641a); color: var(--c-1b120e); }
     #adm-save-keys { width: 100%; min-height: 50px; margin: 4px 0 8px; }
-    var(--c-aacccc)-email { max-width: 72%; }
+    #acc-email { max-width: 72%; }
     .adm-ai { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; margin-left: auto; }
 
         .fb-text { width: 100%; box-sizing: border-box; border: 1px solid var(--c-rgb-128-128-128-p3); border-radius: 16px; padding: 12px 14px; font: 16px/1.45 var(--body); background: var(--c-rgb-255-255-255-p55); color: inherit; resize: vertical; margin: 4px 0 12px; }
