@@ -73,14 +73,22 @@ describe('today page: home view', () => {
     expect($('#header-date').textContent).toBe('Saturday');
     expect($('#header-label').classList.contains('hide-date')).toBe(true);
     expect($('#clock').textContent).toMatch(/Asha$/);
-    expect($('#hx .hx-hero .hx-hi').textContent).toBe('good morning.');
+    // Home built from the design kit (old PR #15): sentence case greeting, kit cards
+    expect($('#hx .hx-hero .hx-hi').textContent).toBe('Good morning');
+    expect($('#hx .hx-hero .hx-lab').textContent).toBe('Proverb of the day');
     expect($('#hx .hx-date').textContent).toBe(
       NOW.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
     );
     expect($('#hx-proverb').textContent).toBe(proverbFor(NOW.getTime()));
     expect($('#proverb-text').textContent).toBe(proverbFor(NOW.getTime()));
     expect($('#hx-wtitle .hx-hi').textContent).toBe('today’s water.');
-    expect($('#hx .hx-set .hx-what').textContent).toBe('all set.');
+    // 500 ml of 2500 and nothing planned: Next up is a glass of water, never All set
+    expect($('#hx-next.ds-card .hx-what').textContent).toBe('Drink 200 ml'); // the glass size (default 200 ml)
+    expect($('#hx-next .ds-row-sub').textContent).toBe('A glass of water');
+    expect($$('#hx-next .ds-btn--primary').map((b) => b.textContent)).toEqual(['Drank it']);
+    expect($$('#hx-week .ds-day').length).toBe(7);
+    expect($('#hx-week .ds-day[data-key="2026-12-12"]').getAttribute('aria-pressed')).toBe('true');
+    expect($('#hx-friends').classList.contains('ds-card')).toBe(true);
     // water card first with its total, then food
     const cards = $$('#cards-container .card .card-title');
     expect(cards.map((c) => c.textContent)).toEqual(['Water', 'Food']);
@@ -125,7 +133,7 @@ describe('today page: home view', () => {
     expect(ui.isOpen('friends')).toBe(true);
   });
 
-  it('next up shows a timed to-do and a late one gets a Done pill', async () => {
+  it("next up shows a timed to-do; today's to-dos list the late one first, then the rest", async () => {
     const s = {
       waterTarget: 2500,
       todos: [
@@ -135,31 +143,56 @@ describe('today page: home view', () => {
       ],
     } as unknown as Settings;
     await mount(data(), s);
-    expect($('#hx .hx-next .hx-what').textContent).toBe('Call the bank');
-    expect($('#hx .hx-next .hx-time').textContent).toBe('11:00 am');
-    expect($('#hx .hx-next .hx-in').textContent).toBe('in 42 min');
-    expect($('#hx .hx-urg .hx-t').textContent).toBe('Pay rentfrom an earlier day');
-    expect($('#hx .hx-later .hx-row .hx-rx').textContent).toBe('GymTo-do');
-    expect($('#hx .hx-later .td-check').getAttribute('aria-label')).toBe('Mark done: Gym');
-    await click($('#hx .hx-next [data-hx="todos"]'));
+    expect($('#hx-next .hx-what').textContent).toBe('Call the bank');
+    expect($('#hx-next .hx-when').textContent).toBe('11:00 am, in 42 min');
+    expect($('#hx-next .ds-btn--primary').textContent).toBe('Mark done');
+    const rows = $$('#hx-todos .ds-swipe');
+    expect(rows.map((r) => r.dataset.id)).toEqual(['t2', 't1', 't3']);
+    expect(rows[0].classList.contains('is-late')).toBe(true);
+    expect(rows[0].querySelector('.ds-row-sub')!.textContent).toBe('Overdue, from an earlier day');
+    expect(rows[2].querySelector('.ds-swipe-time')!.textContent).toBe('6:30 pm');
+    expect(rows[2].querySelector('.td-check')!.getAttribute('aria-label')).toBe('Done: Gym');
+    expect($('#hx-todos .ds-card-head .ds-btn').textContent).toBe('See all');
+    await click($('#hx-next [data-hx="todos"]'));
     expect(ui.isOpen('todos')).toBe(true);
   });
 
-  it('Done on a late to-do slides it away and the next redraw drops it, even while the clock stands still', async () => {
+  it('Mark done on next up dims the card, ticks the to-do and the card comes back with what is next', async () => {
     // Date is frozen in this file (only Date is faked), like the e2e fixed clock: the 700 ms hold must end by its timer.
+    const s = {
+      waterTarget: 2500,
+      todos: [{ id: 't1', text: 'Call the bank', when: 'today', due: '2026-12-12', time: '11:00', done: false }],
+    } as unknown as Settings;
+    await mount({ '2026-12-12': [e('water 2500ml', 'water', '08:00')] }, s);
+    expect($('#hx-next .hx-what').textContent).toBe('Call the bank');
+    await click($('#hx-next [data-hx="done"]'));
+    expect($('#hx-next').classList.contains('hx-out')).toBe(true);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 760));
+    });
+    expect((store.settings.todos as { done?: boolean }[])[0].done).toBe(true);
+    expect($('#hx-next').classList.contains('hx-out')).toBe(false);
+    expect($('#hx-next .hx-what').textContent).toBe('All set');
+  });
+
+  it('ticking a late to-do in the list marks it done at once and keeps the row, now done', async () => {
     const s = {
       waterTarget: 2500,
       todos: [{ id: 't2', text: 'Pay rent', when: 'today', due: '2026-12-11', done: false }],
     } as unknown as Settings;
     await mount(data(), s);
-    expect($$('#hx .hx-urg').length).toBe(1);
-    await click($('#hx .hx-urg [data-hx="done"]'));
-    expect($('#hx .hx-urg').classList.contains('hx-out')).toBe(true);
+    const tick = $('#hx-todos .ds-swipe[data-id="t2"] .ds-tick');
+    expect(tick.getAttribute('aria-checked')).toBe('false');
+    await click(tick);
+    expect($('#hx-todos .ds-swipe[data-id="t2"]').classList.contains('is-done')).toBe(true);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 760));
     });
-    expect($$('#hx .hx-urg').length).toBe(0);
     expect((store.settings.todos as { done?: boolean }[])[0].done).toBe(true);
+    const row = $('#hx-todos .ds-swipe[data-id="t2"]');
+    expect(row.classList.contains('is-done')).toBe(true);
+    expect(row.classList.contains('is-late')).toBe(false);
+    expect(row.querySelector('.ds-row-sub')!.textContent).toBe('Done');
   });
 
   it('bell shows the count from Snippets, 9+ above nine', async () => {

@@ -1,59 +1,57 @@
-// #hx (Home view) and #hx-wtitle (Water view title). Ports block "home-next" (old index.html ~2782-2935: items, nextCard,
-// row, draw, the click handler) with the hero that block "home-hero" wraps around the proverb and greeting
-// (~13159-13240: scene, decorate).
-import { useRef, useState } from 'react';
-import { useStore } from '../../app/useStore';
+// #hx (Home view) and #hx-wtitle (Water view title). Home is built from the design kit, like the old repo's PR #15
+// ("Phase 2: Home built from the design kit", index.html at 87fa6e1: blocks home-next ~2816-2960 and home-p2):
+// scene card, week strip, morning line, (welcome card slot), next up, check-in, weekly summary, today's to-dos.
+// The friends card and the copy buttons come after it in the page (index.tsx). Rules: src/design/RULES.md.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ui } from '../../app/ui';
+import { useStore } from '../../app/useStore';
+import {
+  Button,
+  Icon,
+  ListRowCard,
+  pop,
+  SwipeList,
+  SwipeRow,
+  SwipeRowContent,
+  Tick,
+  WeekStrip,
+} from '../../components/kit';
 import { toast } from '../../components/toast';
 import { heroDate, heroPart, heroScene } from '../../lib/home/hero';
-import { homeGreeting } from '../../lib/home/greeting';
-import { bottleStepDone, homeItemsInput } from '../../lib/home/inputs';
+import { bottleStepDone, crabPlan, homeItemsInput, todayWater } from '../../lib/home/inputs';
+import { homeItems } from '../../lib/home/next';
 import {
-  ALL_SET,
-  homeItems,
-  homeView,
-  laterRow,
-  nextCard,
-  type HomeItem,
-  type HomeView,
-  type NextAction,
-} from '../../lib/home/next';
+  ALL_SET_P2,
+  checkinCard,
+  fallbackSip,
+  homeGreetingP2,
+  nextCardP2,
+  pickNext,
+  todoRows,
+  weekDays,
+  type NextButton,
+  type NextCardP2,
+  type TodoRow,
+  type TodoRows,
+} from '../../lib/home/p2';
 import { proverbFor } from '../../lib/home/proverb';
 import { HOME_REDRAW_MS } from '../../lib/home/tabs';
-import { store } from '../../lib/storage/store';
 import { effectiveTheme } from '../../lib/settings/theme';
+import { KEYS } from '../../lib/storage/keys';
+import { lsGet } from '../../lib/storage/local';
+import { store } from '../../lib/storage/store';
+import { getTodayKey } from '../../lib/time/day';
+import { waterUnits } from '../../lib/water/amount';
 import { paceLabel } from '../../lib/water/bottlePace';
 import { sipText } from '../../lib/waterPlan/v1/util';
-import { openTodos, tickTodo as todosTick } from '../todos';
+import { wp2On } from '../../lib/waterPlan/v2/ui';
+import { welcome } from '../../lib/welcome';
+import { showHistoryDay } from '../history/showDay';
+import { WeekCard } from '../insights';
+import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos';
 import { addQuickWater, tickFromHome } from './actions';
 import { buzz, useNow } from './homeBus';
-import './today.css';
-
-const DROP = 'M12 3.5s-6 6.6-6 10.9A6 6 0 0 0 18 14.4C18 10.1 12 3.5 12 3.5z';
-const DropIc = ({ big }: { big?: boolean }) =>
-  big ? (
-    <svg
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path d={DROP} />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={DROP} />
-    </svg>
-  );
-const BellIc = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-  </svg>
-);
+import './home.css';
 
 /** Theme the hero paints, read from the body like the old `theme()`. */
 function bodyTheme() {
@@ -61,89 +59,76 @@ function bodyTheme() {
   return effectiveTheme(b.contains('theme-volcano') ? 'volcano' : b.contains('theme-himalaya') ? 'himalaya' : 'forest');
 }
 
-function pop(b: HTMLElement) {
+function hxPop(b: HTMLElement) {
   b.classList.remove('hx-pop');
   void b.offsetWidth;
   b.classList.add('hx-pop');
 }
 
-function Pill({ a, onAct }: { a: NextAction; onAct: (a: NextAction, el: HTMLButtonElement) => void }) {
-  const ghost = a.act === 'water' || a.act === 'todos';
-  const cls = 'hx-pill' + (ghost ? ' ghost' : '') + (a.act === 'done' ? ' td-check-like' : '');
-  return (
-    <button
-      type="button"
-      className={cls}
-      data-hx={a.act}
-      data-ml={a.act === 'log' ? a.ml : undefined}
-      data-id={a.act === 'done' ? a.id : undefined}
-      onClick={(e) => onAct(a, e.currentTarget)}
-    >
-      {a.act === 'log' || a.act === 'bstep' ? <DropIc big /> : null}
-      {a.label}
-    </button>
-  );
+/** What Next up shows now (old draw: items, then the fallback glass). */
+function computeNext(now: Date): NextCardP2 | null {
+  const s = store.settings;
+  const I = homeItems(homeItemsInput(store.data, s, store.waterTarget, now));
+  const fb = fallbackSip(I, {
+    now,
+    waterTotal: todayWater(store.data, now),
+    goal: store.waterTarget,
+    settings: s,
+    v1: crabPlan(store.data, s, now),
+    glass: waterUnits(s).glass,
+  });
+  const first = pickNext(I, fb);
+  return first ? nextCardP2(first, now, { sipText, bottleLabel: paceLabel }) : null;
 }
 
-function NextCardView({
-  x,
-  now,
+function NextBtn({
+  b,
+  primary,
   onAct,
 }: {
-  x: HomeItem;
-  now: Date;
-  onAct: (a: NextAction, el: HTMLButtonElement) => void;
+  b: NextButton;
+  primary?: boolean;
+  onAct: (b: NextButton, el: HTMLButtonElement) => void;
 }) {
-  const c = nextCard(x, now, { sipText, bottleLabel: paceLabel });
-  const todoId = x.kind === 'todo' ? x.id : undefined;
+  const strong = b.act === 'log' || b.act === 'done' || b.act === 'bstep';
   return (
-    <section className="hx-card hx-next" aria-label="Next up">
-      <p className="hx-lab">next up.</p>
-      <div className="hx-when">
-        <span className="hx-time">{c.time}</span>
-        {c.inText !== null && <span className="hx-in">{c.inText}</span>}
-      </div>
-      <div className="hx-what">{c.what}</div>
-      <div className="hx-sub">{c.sub}</div>
-      {c.actions.length > 0 && (
-        <div className="hx-acts" data-id={todoId}>
-          {c.actions.map((a) => (
-            <Pill key={a.act} a={a} onAct={onAct} />
-          ))}
-        </div>
-      )}
-    </section>
+    <Button
+      variant={primary ? 'primary' : 'ghost'}
+      icon={b.icon}
+      haptic={strong ? 'success' : 'tap'}
+      data-hx={b.act}
+      data-ml={b.act === 'log' ? b.ml : undefined}
+      data-id={b.act === 'done' ? b.id : undefined}
+      onClick={(e) => onAct(b, e.currentTarget)}
+    >
+      {b.label}
+    </Button>
   );
 }
 
-function computeView(now: Date): HomeView {
-  return homeView(homeItems(homeItemsInput(store.data, store.settings, store.waterTarget, now)));
-}
-
-export function HomeNext({ view }: { view: 'home' | 'water' }) {
+/** Next up (#hx-next): one filled button, one quiet one. "All set" when nothing is left today. */
+function NextUp() {
   useStore();
-  useNow(HOME_REDRAW_MS);
   const [, force] = useState(0);
-  // while a finished item slides away the list stays as it was (old: redraw 700 ms after the tap). The timer alone
-  // ends the hold (like the old setTimeout(draw, 700)); a wall-clock check would never end it if the clock stood still.
-  const hold = useRef<HomeView | null>(null);
-  const live = computeView(new Date());
-  const v = hold.current || live;
+  // while a finished to-do slides away the card stays as it was (old: redraw 700 ms after the tap)
+  const held = useRef<NextCardP2 | null | undefined>(undefined);
+  const ref = useRef<HTMLElement>(null);
+  const live = computeNext(new Date());
+  const c = held.current !== undefined ? held.current : live;
 
-  const holdFor = (ms: number) => {
-    hold.current = v;
-    setTimeout(() => {
-      hold.current = null;
-      force((n) => n + 1);
-    }, ms);
-  };
+  // Drawn again after the hold: the card shows again. (OLD-BUG not kept: the old #hx-next kept .hx-out for good,
+  // so after "Mark done" Next up stayed invisible until the page was opened again.)
+  useEffect(() => {
+    if (held.current === undefined && ref.current) ref.current.classList.remove('hx-out');
+  });
 
-  const onAct = (a: NextAction, el: HTMLButtonElement) => {
-    if (a.act === 'log') {
-      pop(el);
-      if (a.ml > 0) addQuickWater(a.ml);
-    } else if (a.act === 'bstep') {
-      pop(el);
+  const onAct = (b: NextButton, el: HTMLButtonElement) => {
+    if (b.act === 'log' || b.act === 'done' || b.act === 'bstep') pop(el);
+    if (b.act === 'log') {
+      hxPop(el);
+      if (b.ml && b.ml > 0) addQuickWater(b.ml);
+    } else if (b.act === 'bstep') {
+      hxPop(el);
       const r = bottleStepDone(store.data, store.settings, store.waterTarget, new Date());
       if (r) {
         store.settings = r.settings;
@@ -151,21 +136,223 @@ export function HomeNext({ view }: { view: 'home' | 'water' }) {
         buzz(12);
         if (r.toast) toast(r.toast);
       }
-    } else if (a.act === 'water') ui.setTab('water');
-    else if (a.act === 'todos') openTodos();
-    else if (a.act === 'done') doneTodo(a.id, el);
-  };
-  const doneTodo = (id: string, el: HTMLElement) => {
-    const gone = el.closest('.hx-urg, .hx-next, .hx-row');
-    holdFor(700);
-    if (gone) gone.classList.add('hx-out');
-    tickFromHome(id, null);
-  };
-  const onMore = () => {
-    const w = document.getElementById('wp-tl');
-    if (w) w.click();
+    } else if (b.act === 'water') ui.setTab('water');
+    else if (b.act === 'todos') openTodos();
+    else if (b.act === 'rems') ui.open('reminders');
+    else if (b.act === 'done' && b.id) {
+      held.current = c;
+      setTimeout(() => {
+        held.current = undefined;
+        force((n) => n + 1);
+      }, 700);
+      if (ref.current) ref.current.classList.add('hx-out');
+      const r = el.getBoundingClientRect();
+      tickFromHome(b.id, r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+    }
   };
 
+  if (!c)
+    return (
+      <section className="ds-card hx-next is-set" id="hx-next" aria-label="Next up" ref={ref}>
+        <div className="ds-card-head">
+          <h2 className="ds-h3">Next up</h2>
+        </div>
+        <div className="hx-nu-main">
+          <span className="ds-badge-ic" style={{ '--ic-c': 'var(--good)' } as CSSProperties}>
+            <Icon name="check-circle" />
+          </span>
+          <span className="ds-row-main">
+            <span className="ds-row-title hx-what">{ALL_SET_P2.what}</span>
+            <span className="ds-row-sub">{ALL_SET_P2.sub}</span>
+          </span>
+        </div>
+      </section>
+    );
+  return (
+    <section className="ds-card hx-next" id="hx-next" aria-label="Next up" ref={ref}>
+      <div className="ds-card-head">
+        <h2 className="ds-h3">Next up</h2>
+        <span className="ds-caption hx-when">{c.when}</span>
+      </div>
+      <div className="hx-nu-main">
+        <span className="ds-badge-ic" style={{ '--ic-c': c.color } as CSSProperties}>
+          <Icon name={c.icon} />
+        </span>
+        <span className="ds-row-main">
+          <span className="ds-row-title hx-what">{c.what}</span>
+          <span className="ds-row-sub">{c.sub}</span>
+        </span>
+      </div>
+      <div className="ds-hero-actions">
+        {c.primary && <NextBtn b={c.primary} primary onAct={onAct} />}
+        <NextBtn b={c.ghost} onAct={onAct} />
+      </div>
+    </section>
+  );
+}
+
+/** Week strip: Monday to Sunday, a ring per day for the water goal. Tap a day: History opens on that day. */
+function Week() {
+  useStore();
+  const now = new Date();
+  const days = weekDays(store.data, now, store.waterTarget);
+  return (
+    <section className="ds-card hx-week-card" aria-label="This week">
+      <WeekStrip
+        id="hx-week"
+        key={getTodayKey(now)}
+        days={days.map((d) => ({ ...d, dayKey: d.key }))}
+        onPick={(_i, d) => {
+          if (!d.dayKey) return;
+          const btn = document.querySelector<HTMLElement>('#hx-week .ds-day[data-key="' + d.dayKey + '"]');
+          if (btn) pop(btn);
+          showHistoryDay(d.dayKey);
+        }}
+      />
+    </section>
+  );
+}
+
+/** Morning line: the morning welcome's one-line summary once it is answered ("Slept well · 8h · up at 7:00"). */
+function MorningLine() {
+  useStore();
+  let line = '';
+  try {
+    line = welcome.summaryLine() || '';
+  } catch {
+    line = '';
+  }
+  return (
+    <p className="hx-morning" id="hx-morning" hidden={!line}>
+      {line ? (
+        <>
+          <Icon name="moon" />
+          <span>{line}</span>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+/**
+ * The slot for the "Log last night's sleep" card (after noon, while the welcome is not answered). The morning
+ * welcome screen step fills it (children); until then it only says whether the card is wanted (data-want).
+ */
+export function WelcomeCardSlot({ children }: { children?: ReactNode }) {
+  useStore();
+  let want = false;
+  try {
+    want = welcome.cardShouldShow();
+  } catch {
+    want = false;
+  }
+  return (
+    <div className="hx-slot" id="hx-welcome-card" data-want={want ? '1' : ''} hidden={!want || !children}>
+      {want ? children : null}
+    </div>
+  );
+}
+
+/** Check-in: while one is open now, this card brings back the swipe cards. */
+function CheckinCard() {
+  const { settings, data } = useStore();
+  let c = null;
+  try {
+    c = checkinCard(settings, data, new Date(), { wp2On: wp2On(settings), ciSkip: lsGet(KEYS.wp2CiSkip) });
+  } catch {
+    c = null;
+  }
+  return (
+    <div className="hx-slot" id="hx-checkin" hidden={!c}>
+      {c && (
+        <ListRowCard
+          icon={c.icon}
+          color="var(--cat-sleep)"
+          title={c.title}
+          sub={c.sub}
+          data-hx="checkin"
+          data-slot={c.slot}
+          onClick={() => ui.open('checkin', c.slot)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** One row of Today's to-dos: tick, text, time; swipe right to edit, left to delete (with Undo). */
+function TodoRowView({ t, onTick }: { t: TodoRow; onTick: (t: TodoRow) => void }) {
+  const undo = useRef<HomeUndo | null>(null);
+  return (
+    <SwipeRow
+      rowKey={t.id}
+      dataId={t.id}
+      done={t.done}
+      late={t.late}
+      deletedText="To-do deleted"
+      onEdit={() => swipeEdit(t.id)}
+      onDelete={() => {
+        undo.current = homeRemove(t.id);
+      }}
+      onUndo={() => homeRestore(undo.current)}
+    >
+      <SwipeRowContent
+        lead={<Tick className="td-check" label={'Done: ' + t.text} checked={t.done} onChange={() => onTick(t)} />}
+        title={t.text}
+        sub={t.sub}
+        time={t.time ?? undefined}
+      />
+    </SwipeRow>
+  );
+}
+
+/** Today's to-dos (#hx-todos): open ones (late ones first), then the ones done today. */
+function TodayTodos() {
+  const { settings } = useStore();
+  const [, force] = useState(0);
+  // a ticked row stays where it is for a moment, shown ticked at once (old: the to-do list saved it after its
+  // 620 ms animation and Home was drawn again 700 ms after the tap)
+  const held = useRef<TodoRows | null | undefined>(undefined);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const live = todoRows(settings.todos, new Date());
+  const v = held.current !== undefined ? held.current : live;
+
+  const onTick = (t: TodoRow) => {
+    const tick = document.querySelector<HTMLElement>('#hx-todos .ds-swipe[data-id="' + t.id + '"] .ds-tick');
+    if (tick) pop(tick);
+    held.current = v
+      ? { ...v, rows: v.rows.map((r) => (r.id === t.id ? { ...r, done: !r.done, late: r.done ? r.late : false } : r)) }
+      : v;
+    todosTick(t.id);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      held.current = undefined;
+      force((n) => n + 1);
+    }, 700);
+    force((n) => n + 1);
+  };
+
+  if (!v) return <section className="hx-todos" id="hx-todos" aria-label="Today's to-dos" hidden />;
+  return (
+    <section className="hx-todos" id="hx-todos" aria-label="Today's to-dos">
+      <div className="ds-card-head">
+        <h2 className="ds-h3">Today's to-dos</h2>
+        <Button variant="ghost" data-hx="todos" onClick={() => openTodos()}>
+          {v.seeAll}
+        </Button>
+      </div>
+      <SwipeList>
+        {v.rows.map((t) => (
+          <TodoRowView key={t.id} t={t} onTick={onTick} />
+        ))}
+      </SwipeList>
+    </section>
+  );
+}
+
+export function HomeNext({ view }: { view: 'home' | 'water' }) {
+  useStore();
+  useNow(HOME_REDRAW_MS);
   const n = new Date();
   const th = bodyTheme();
   const pt = heroPart(n);
@@ -177,86 +364,24 @@ export function HomeNext({ view }: { view: 'home' | 'water' }) {
             <section className="hx-hero" aria-label="Today">
               <div className="hx-scene" dangerouslySetInnerHTML={{ __html: heroScene(th, pt) }}></div>
               <div className="hx-prov">
-                <p className="hx-lab">proverb of the day</p>
+                <p className="hx-lab">Proverb of the day</p>
                 <p id="hx-proverb">{proverbFor(n.getTime())}</p>
               </div>
               <div className="hx-hfoot">
-                <h2 className="hx-hi">{homeGreeting(n)}</h2>
+                <h2 className="hx-hi">{homeGreetingP2(n)}</h2>
                 <p className="hx-date">{heroDate(n)}</p>
               </div>
             </section>
-            {v.late.map((x) => (
-              <div className="hx-urg" role="status" data-id={x.id} key={'u' + x.id}>
-                <i className="hx-dot"></i>
-                <span className="hx-t">
-                  {x.text}
-                  <small>{x.why}</small>
-                </span>
-                <button
-                  type="button"
-                  className="hx-pill ghost"
-                  data-hx="done"
-                  data-id={x.id}
-                  onClick={(e) => doneTodo(x.id, e.currentTarget)}
-                >
-                  Done
-                </button>
-              </div>
-            ))}
-            {v.first ? (
-              <NextCardView x={v.first} now={n} onAct={onAct} />
-            ) : (
-              <section className="hx-card hx-set" aria-label="Next up">
-                <p className="hx-lab">next up.</p>
-                <div className="hx-what">{ALL_SET.what}</div>
-                <div className="hx-sub">{ALL_SET.sub}</div>
-              </section>
-            )}
-            {v.later.length > 0 && (
-              <section className="hx-card hx-later" aria-label="Later today">
-                <p className="hx-lab">later today.</p>
-                <ul className="hx-list">
-                  {v.later.map((x, i) => {
-                    const r = laterRow(x, paceLabel);
-                    if (r.icon === 'tick')
-                      return (
-                        <li className="hx-row" data-id={r.id} key={'t' + r.id}>
-                          <span className="hx-rt">{r.time}</span>
-                          <span className="hx-rx">
-                            {r.text}
-                            <small>{r.small}</small>
-                          </span>
-                          <button
-                            className="td-check"
-                            type="button"
-                            aria-label={'Mark done: ' + r.text}
-                            onClick={() => r.id && todosTick(r.id)}
-                          >
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                              <path d="M5 12.5l4.5 4.5L19 7.5" />
-                            </svg>
-                          </button>
-                        </li>
-                      );
-                    return (
-                      <li className="hx-row" key={i}>
-                        <span className="hx-rt">{r.time}</span>
-                        <span className="hx-rx">
-                          {r.text}
-                          <small>{r.small}</small>
-                        </span>
-                        <span className="hx-ic">{r.icon === 'drop' ? <DropIc /> : <BellIc />}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {v.more && (
-                  <button type="button" className="hx-more" data-hx="day" onClick={onMore}>
-                    See the whole day
-                  </button>
-                )}
-              </section>
-            )}
+            <Week />
+            <MorningLine />
+            <WelcomeCardSlot />
+            <NextUp />
+            <CheckinCard />
+            {/* the weekly summary card (Sunday evening) sits in the Home column (old: #wk-card moved into #hx-weekly) */}
+            <div className="hx-slot" id="hx-weekly">
+              <WeekCard />
+            </div>
+            <TodayTodos />
           </>
         )}
       </div>

@@ -7,7 +7,7 @@ import { runEnsureDaily, undoDelete, undoShown, useTodoView } from './model';
 import { TodoSheet } from './TodoSheet';
 
 export { TodoCard, TodoStrip } from './TodoCard';
-export { openTodos, tickTodo, todoAdd } from './model';
+export { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo, todoAdd, type HomeUndo } from './model';
 
 /** `#td-undo`: "To-do deleted" with Undo for 5 s after a Home swipe delete. */
 function UndoBar() {

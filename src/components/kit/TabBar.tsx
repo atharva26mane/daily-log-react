@@ -1,6 +1,7 @@
 // Bottom tab bar (.ds-tabbar): Home, Water, +, History, Settings, the same on every screen. The current tab
 // is accent with a filled icon. `static` keeps it in the page flow (gallery, mock-ups).
-// The app's own tab bar (src/components/TabBar.tsx) stays until the new Home switches over to this one.
+// The app uses it on every tab (src/app/App.tsx) with `id="tabbar"` and `appClasses` (the old .tab / .on / .tab-add
+// names next to the kit's, which the app's tests and the old index.html at 87fa6e1 kept).
 import type { ReactNode } from 'react';
 import { cx } from './cx';
 import { Fab } from './Fab';
@@ -33,6 +34,11 @@ export interface TabBarProps {
   static?: boolean;
   label?: string;
   className?: string;
+  id?: string;
+  /** Accessible name of the + (default "Add"). */
+  addLabel?: string;
+  /** Also put the old app class names on the items: tab, on (current) and tab-add (the +). */
+  appClasses?: boolean;
   /** Extra content after the bar (rare). */
   children?: ReactNode;
 }
@@ -45,20 +51,32 @@ export function TabBar({
   static: isStatic,
   label = 'Main',
   className,
+  id,
+  addLabel = 'Add',
+  appClasses,
   children,
 }: TabBarProps) {
   return (
-    <nav className={cx('ds-tabbar', isStatic && 'ds-tabbar--static', className)} aria-label={label}>
+    <nav className={cx('ds-tabbar', isStatic && 'ds-tabbar--static', className)} id={id} aria-label={label}>
       <div className="ds-tabbar-in">
         {KIT_TABS.map((t) => {
-          if (t.tab === 'add') return <Fab key="add" label="Add" data-tab="add" onClick={() => onAdd?.()} />;
+          if (t.tab === 'add')
+            return (
+              <Fab
+                key="add"
+                label={addLabel}
+                className={appClasses ? 'tab tab-add' : undefined}
+                data-tab="add"
+                onClick={() => onAdd?.()}
+              />
+            );
           const on = t.tab === current;
           const b = badges[t.tab];
           return (
             <button
               key={t.tab}
               type="button"
-              className="ds-tab"
+              className={cx('ds-tab', appClasses && 'tab', appClasses && on && 'on')}
               data-tab={t.tab}
               aria-current={on ? 'page' : undefined}
               onClick={() => {

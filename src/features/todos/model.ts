@@ -183,3 +183,23 @@ export function runEnsureDaily() {
   const r = ensureDaily(readTodos(), { now: new Date() });
   if (r.changed) writeTodos(r.state);
 }
+
+// ---- Home's kit swipe rows (old `window.__todoSwipe`, index.html at 87fa6e1): the same edit, delete and undo ----
+export type HomeUndo = TodoUndo;
+
+/** Swipe left on a Home row: remove it and keep what Undo needs (the kit row shows its own Undo). */
+export function homeRemove(id: string): HomeUndo | null {
+  const r = swipeDeleteTodo(readTodos(), id, new Date());
+  if (!r.undo) return null;
+  writeTodos(r.state);
+  emit();
+  return r.undo;
+}
+
+/** Undo on a Home row: put it back where it was, unless it is already there. */
+export function homeRestore(u: HomeUndo | null) {
+  if (!u) return;
+  if (((store.settings.todos || []) as TodoItem[]).some((x) => x.id === u.item.id)) return;
+  writeTodos(undoTodoDelete(readTodos(), u, new Date()));
+  emit();
+}

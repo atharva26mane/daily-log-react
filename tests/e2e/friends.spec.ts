@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openFromPlus, openSignedIn } from './helpers';
 import { FIXED_NOW } from './parity';
 import { MEMBER, seed } from './seed-friends';
 
@@ -64,10 +64,11 @@ test('invite link: kept until it can be opened, address cleaned', async ({ page 
   expect(await page.evaluate(() => localStorage.getItem('daily_log_pending_join_v1'))).toBe('ABC123');
 });
 
-test('snippets: strip, empty tray, groups needs a nickname, Updates panel', async ({ page }) => {
+test('snippets: strip text, empty tray from +, groups needs a nickname, Updates panel', async ({ page }) => {
   await start(page);
+  // the strip is still drawn but off Home since the Home restyle (old app PR #15); the + sheet opens Snippets
   await expect(page.locator('#sn-strip')).toContainText('Share a moment with your group');
-  await page.locator('#sn-strip').click();
+  await openFromPlus(page, 'snippets');
   await expect(page.locator('#sn-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('#sn-title')).toHaveText('Snippets');
   await expect(page.locator('#sn-body h3')).toHaveText('Snippets go to a group');

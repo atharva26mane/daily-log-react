@@ -10,11 +10,11 @@ async function start(page: Page) {
   await openSignedIn(page, seed());
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
 }
-async function saved(page: Page): Promise<{ id: string; text: string; cat: string; time: string }[]> {
+async function saved(page: Page, day = TODAY): Promise<{ id: string; text: string; cat: string; time: string }[]> {
   return page.evaluate((k) => {
     const all = JSON.parse(localStorage.getItem('daily_log_data_v1') || '{}');
     return all[k] || [];
-  }, TODAY);
+  }, day);
 }
 const plus = async (page: Page) => {
   await page.locator('.tab[data-tab="add"]').click();
@@ -34,7 +34,8 @@ test('+ > Entry: type, save, the entry is stored and shown', async ({ page }) =>
   const e = (await saved(page)).find((x) => x.text === 'banana shake 300')!;
   expect(e.cat).toBe('food');
   expect(e.time).toBe('10:18');
-  await expect(page.locator(`.entry-item[data-id="${e.id}"]`)).toBeVisible();
+  // in the day's cards (off Home today since the Home restyle, shown on a past day)
+  await expect(page.locator(`.entry-item[data-id="${e.id}"]`)).toBeAttached();
 });
 
 test('Again chips fill the line; Enter saves', async ({ page }) => {
@@ -48,20 +49,26 @@ test('Again chips fill the line; Enter saves', async ({ page }) => {
   await expect.poll(async () => (await saved(page)).map((e) => e.text)).toContain('idli 3 sambar');
 });
 
-test('edit an entry from the day, then delete it with Undo', async ({ page }) => {
+test('edit an entry from a past day, then delete it with Undo', async ({ page }) => {
+  // the entry cards are off Home today since the Home restyle (old PR #15); a past day still shows them
+  const DAY = '2026-12-11';
   await start(page);
-  await page.locator('.entry-item[data-id="t2"]').click();
+  await page.locator('.tab[data-tab="water"]').click();
+  await page.locator(`#shells .shell[data-date="${DAY}"]`).click();
+  await page.locator('.entry-item[data-id="b1"]').click();
   await expect(page.locator('#modal-title')).toHaveText('Edit entry');
-  await expect(page.locator('#entry-text-input')).toHaveValue('poha');
-  await page.locator('#entry-text-input').fill('poha and tea');
+  await expect(page.locator('#entry-text-input')).toHaveValue('idli 3 sambar');
+  await page.locator('#entry-text-input').fill('idli 3 sambar and tea');
   await page.locator('#save-entry-btn').click();
-  await expect.poll(async () => (await saved(page)).find((e) => e.id === 't2')?.text).toBe('poha and tea');
-  await page.locator('.entry-item[data-id="t2"]').click();
+  await expect
+    .poll(async () => (await saved(page, DAY)).find((e) => e.id === 'b1')?.text)
+    .toBe('idli 3 sambar and tea');
+  await page.locator('.entry-item[data-id="b1"]').click();
   await page.locator('#delete-entry-btn').click();
   await expect(page.locator('#undo-bar')).toHaveClass(/\bshow\b/);
-  await expect.poll(async () => (await saved(page)).map((e) => e.id)).toEqual(['t1']);
+  await expect.poll(async () => (await saved(page, DAY)).map((e) => e.id)).toEqual(['b2']);
   await page.locator('#undo-bar button').click();
-  await expect.poll(async () => (await saved(page)).map((e) => e.id)).toEqual(['t1', 't2']);
+  await expect.poll(async () => (await saved(page, DAY)).map((e) => e.id).sort()).toEqual(['b1', 'b2']);
 });
 
 test('+ > Water logs the next sip', async ({ page }) => {
@@ -88,7 +95,9 @@ test('Ask AI from +: a water line becomes a card and is saved by itself, with Un
 
 test('AI page with AI off (network blocked): the plain off message', async ({ page }) => {
   await start(page);
-  await page.locator('#open-chat-btn').click();
+  // Talk to AI left Home with the Home restyle: the + sheet's Ask AI box, sent empty, opens the chat
+  await plus(page);
+  await page.locator('#qa-ask .go').click();
   await expect(page.locator('#chat-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('#ai-hello-h')).toHaveText('Good morning, Test');
   await page.locator('#chat-input').fill('How is my day going?');

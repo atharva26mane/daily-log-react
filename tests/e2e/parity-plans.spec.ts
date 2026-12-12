@@ -1,23 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFromPlus } from './helpers';
 import { hasOld, shoot } from './parity';
 import { seed } from './seed-plans';
 
-// Old and new, same seed, same clock, same selectors (the ids are kept): the Plans strip and every Plans sheet state.
+// Old and new, same seed, same clock, same selectors (the ids are kept): every Plans sheet state. The Plans strip is
+// off Home since the Home restyle (old app PR #15), so the sheet opens from the + sheet's Plans tile.
 const openSheet = async (p: Page) => {
-  await expect(p.locator('#plan-strip')).toBeVisible({ timeout: 15000 });
-  await p.locator('#plan-strip').click();
+  await openFromPlus(p, 'plans');
   await expect(p.locator('#plan-modal.open #pl-body')).toBeVisible();
 };
 
 const states: [string, boolean, (p: Page) => Promise<void>][] = [
-  [
-    'plans-strip',
-    true,
-    async (p) => {
-      await expect(p.locator('#plan-strip')).toBeVisible({ timeout: 15000 });
-      await p.locator('#plan-strip').scrollIntoViewIfNeeded();
-    },
-  ],
   ['plans-empty', false, openSheet],
   [
     'plans-empty-form',

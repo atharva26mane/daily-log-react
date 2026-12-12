@@ -1,5 +1,7 @@
-// Body classes the legacy CSS relies on (theme-*, has-tabs, hx-home / hx-water, text size).
+// Body classes the legacy CSS relies on (theme-*, has-tabs, hx-home / hx-water, text size, no-copy), and the design
+// kit's <html data-theme data-mode> (old index.html at 87fa6e1: the head script and home-p2 `syncTheme`).
 import { KEYS } from '../lib/storage/keys';
+import { copyButtonOn } from '../lib/settings/settings';
 import { lsGet } from '../lib/storage/local';
 import { getTodayKey } from '../lib/time/day';
 
@@ -29,4 +31,45 @@ export function applyBodyClasses(opts: { theme: ThemeName; view: 'home' | 'water
 export function bodyView(tab: string, day: string | null, now: Date = new Date()): 'home' | 'water' | null {
   if (day && day !== getTodayKey(now)) return null;
   return tab === 'home' || tab === 'water' ? tab : null;
+}
+
+/** The kit's light / dark choice: light until someone picks dark (only Home and the tab bar were on the kit then). */
+export function kitMode(): 'light' | 'dark' | 'device' {
+  try {
+    const p = JSON.parse(lsGet(KEYS.dsPrefs) || '{}') || {};
+    return p.mode === 'dark' || p.mode === 'device' ? p.mode : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function bodyThemeName(): ThemeName {
+  const c = document.body.classList;
+  return c.contains('theme-volcano') ? 'volcano' : c.contains('theme-himalaya') ? 'himalaya' : 'forest';
+}
+
+/** Before the first frame: the kit's <html> attributes and the copy buttons' class (old settings-tab `drawCopy`). */
+export function bootBody() {
+  startKitRoot();
+  document.body.classList.toggle('no-copy', !copyButtonOn(lsGet(KEYS.copyBtn)));
+}
+
+let kitStarted = false;
+/**
+ * Puts data-theme / data-mode on <html> before the first frame (theme from the saved theme), then keeps data-theme
+ * in step with the body's theme class, as the old page did.
+ */
+export function startKitRoot() {
+  const h = document.documentElement;
+  h.setAttribute('data-theme', readTheme());
+  h.setAttribute('data-mode', kitMode());
+  if (kitStarted) return;
+  kitStarted = true;
+  const sync = () => {
+    const t = bodyThemeName();
+    if (h.getAttribute('data-theme') !== t) h.setAttribute('data-theme', t);
+  };
+  if (document.body.className) sync();
+  if (typeof MutationObserver !== 'undefined')
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }

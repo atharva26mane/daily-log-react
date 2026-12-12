@@ -1,7 +1,7 @@
 // Friends card on Home. Ports the home-friends block (old index.html ~2457-2538): `monday`, `person`, `draw`.
 // Reads the cached lb_me (`daily_log_lb_me_v1`) and board cache (`daily_log_lb_cache_v1`); the caller passes them.
 import type { LbRow } from '../social/rpc';
-import { ANON_COLOR, avatarColor, ord, type LbCache } from '../social/leaderboard';
+import { nameHash, ord, type LbCache } from '../social/leaderboard';
 import { mondayOf } from '../time/day';
 
 export interface FriendPerson {
@@ -26,12 +26,25 @@ export interface FriendsCard {
   people: FriendPerson[];
 }
 
+/** Avatar colours of the Home card: category tokens since the Home restyle (old PR #15; the board sheet keeps its own). */
+export const HOME_AVATAR_COLORS: readonly string[] = [
+  'var(--cat-water)',
+  'var(--cat-food)',
+  'var(--cat-meds)',
+  'var(--cat-move)',
+  'var(--cat-sleep)',
+  'var(--cat-body)',
+  'var(--accent)',
+  'var(--good)',
+];
+export const HOME_ANON_COLOR = 'var(--text-3)';
+
 export function friendPerson(r: LbRow): FriendPerson {
   const nm = r.anon ? 'Anonymous' : (r.name || '?').trim();
   return {
     me: !!r.is_me,
     letter: r.anon ? '?' : nm.charAt(0).toUpperCase(),
-    color: r.anon ? ANON_COLOR : avatarColor(nm),
+    color: r.anon ? HOME_ANON_COLOR : HOME_AVATAR_COLORS[nameHash(nm) % HOME_AVATAR_COLORS.length],
     name: r.is_me ? 'You' : nm,
     sub: (r.rank ? r.rank + ord(r.rank) + ' · ' : '') + (r.points || 0) + ' pts',
   };
