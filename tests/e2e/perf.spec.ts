@@ -9,7 +9,10 @@ import { seed } from './seed-todos-history';
 // Measured in the page:
 //   - navigation timing: domContentLoadedEventEnd and loadEventEnd (ms from navigation start)
 //   - main screen visible: first animation frame where #tabbar has a size and is not display:none /
-//     visibility:hidden (the same id on old and new), ms from navigation start
+//     visibility:hidden (the same id on old and new), ms from navigation start. The old page has its tab bar in
+//     its HTML from the start, under the full-screen "Opening your log" cover, so this is early for the old app.
+//   - app open: first frame where that is true AND the sign-in cover (#auth-gate) is gone or display:none,
+//     i.e. when a person can really see the main screen, on both apps
 //   - transferred bytes: navigation transferSize + the sum of every resource's transferSize
 // The medians go to test-results/parity/perf.json and perf.txt (copied to the parity-shots branch by CI).
 // Only checks that the numbers exist: CI machines are noisy, and other spec files run in parallel workers.
@@ -27,6 +30,7 @@ interface Sample {
   dcl: number;
   load: number;
   mainVisible: number;
+  appOpen: number;
   bytes: number;
 }
 
@@ -44,9 +48,10 @@ interface Web {
     }[];
   };
   __mainVisibleAt?: number;
+  __appOpenAt?: number;
 }
 
-/** Runs before any page script: records when #tabbar first shows. */
+/** Runs before any page script: records when #tabbar first shows, and when it shows with the sign-in cover gone. */
 function watchMainScreen() {
   const w = globalThis as unknown as Web;
   const tick = () => {
@@ -57,8 +62,12 @@ function watchMainScreen() {
       const r = el.getBoundingClientRect();
       const cs = w.getComputedStyle(el);
       if (r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden') {
-        w.__mainVisibleAt = w.performance.now();
-        return;
+        if (w.__mainVisibleAt === undefined) w.__mainVisibleAt = w.performance.now();
+        const gate = w.document.getElementById('auth-gate');
+        if (!gate || w.getComputedStyle(gate).display === 'none') {
+          w.__appOpenAt = w.performance.now();
+          return;
+        }
       }
     }
     w.requestAnimationFrame(tick);
@@ -71,7 +80,7 @@ async function measure(page: Page): Promise<Sample> {
   await page.waitForFunction(() => {
     const w = globalThis as unknown as Web;
     const nav = w.performance.getEntriesByType('navigation')[0];
-    return !!nav && (nav.loadEventEnd || 0) > 0 && typeof w.__mainVisibleAt === 'number';
+    return !!nav && (nav.loadEventEnd || 0) > 0 && typeof w.__appOpenAt === 'number';
   });
   // let late resources finish so transferSize is counted
   await page.waitForTimeout(500);
@@ -84,6 +93,7 @@ async function measure(page: Page): Promise<Sample> {
       dcl: Math.round(nav.domContentLoadedEventEnd || 0),
       load: Math.round(nav.loadEventEnd || 0),
       mainVisible: Math.round(w.__mainVisibleAt || 0),
+      appOpen: Math.round(w.__appOpenAt || 0),
       bytes,
     };
   });
@@ -115,6 +125,7 @@ function medians(samples: Sample[]): Sample {
     dcl: median(samples.map((s) => s.dcl)),
     load: median(samples.map((s) => s.load)),
     mainVisible: median(samples.map((s) => s.mainVisible)),
+    appOpen: median(samples.map((s) => s.appOpen)),
     bytes: median(samples.map((s) => s.bytes)),
   };
 }
@@ -139,7 +150,7 @@ test('perf: first load, old vs new (cold and warm, medians of 3)', async ({ brow
   const result = {
     viewport: VIEWPORT,
     runs: RUNS,
-    units: { dcl: 'ms', load: 'ms', mainVisible: 'ms', bytes: 'bytes' },
+    units: { dcl: 'ms', load: 'ms', mainVisible: 'ms', appOpen: 'ms', bytes: 'bytes' },
     note: NOTE,
     median: {
       old: { cold: medians(all.old.cold), warm: medians(all.old.warm) },
@@ -150,12 +161,12 @@ test('perf: first load, old vs new (cold and warm, medians of 3)', async ({ brow
 
   const lines = [
     'First load, old vs new (medians of ' + RUNS + ' runs, 390x844)',
-    'app  kind  domContentLoaded  load  mainVisible  bytes',
+    'app  kind  domContentLoaded  load  mainVisible  appOpen  bytes',
   ];
   for (const which of ['old', 'new'] as const) {
     for (const kind of ['cold', 'warm'] as const) {
       const m = result.median[which][kind];
-      lines.push(`${which}  ${kind}  ${m.dcl} ms  ${m.load} ms  ${m.mainVisible} ms  ${m.bytes} B`);
+      lines.push(`${which}  ${kind}  ${m.dcl} ms  ${m.load} ms  ${m.mainVisible} ms  ${m.appOpen} ms  ${m.bytes} B`);
     }
   }
   lines.push('', 'Note: ' + NOTE);
@@ -169,11 +180,12 @@ test('perf: first load, old vs new (cold and warm, medians of 3)', async ({ brow
   for (const which of ['old', 'new'] as const) {
     for (const kind of ['cold', 'warm'] as const) {
       const m = result.median[which][kind];
-      for (const v of [m.dcl, m.load, m.mainVisible, m.bytes]) {
+      for (const v of [m.dcl, m.load, m.mainVisible, m.appOpen, m.bytes]) {
         expect(Number.isFinite(v), `${which} ${kind} number`).toBe(true);
       }
       expect(m.load, `${which} ${kind} load`).toBeGreaterThan(0);
       expect(m.mainVisible, `${which} ${kind} main screen`).toBeGreaterThan(0);
+      expect(m.appOpen, `${which} ${kind} app open`).toBeGreaterThan(0);
     }
   }
 });
