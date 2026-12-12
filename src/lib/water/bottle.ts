@@ -312,3 +312,12 @@ export function bottleScheduleItems(settings: Settings, nowMs: number, horizon: 
     return [{ at: nb, title: 'Your water bottle', body: 'Finished it? Tap to log it.', tag: 'bottle' }];
   return [];
 }
+
+/** Old `toMs(hhmm)` of the finish sheet: today's date (the phone's calendar day) at that clock time; NaN when junk. */
+export function timeToMsToday(hhmm: string | null | undefined, now: Date): number {
+  const p = String(hhmm || '').split(':');
+  if (p.length < 2) return NaN;
+  const d = new Date(now.getTime());
+  d.setHours(+p[0], +p[1], 0, 0);
+  return d.getTime();
+}

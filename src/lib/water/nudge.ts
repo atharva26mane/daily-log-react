@@ -1,7 +1,9 @@
 // The rule-based water nudge banner above the tank (used when no water plan is on).
 // Port of the old "Water nudge" block (index.html ~6868-6898: DEF_MEALS, mins, hhmm, meals, nudge).
 // Note: this block counts minutes from midnight (no 4 AM shift), like the old code.
-import type { Entry, Settings } from '../storage/types';
+import type { AllData, Entry, Settings } from '../storage/types';
+import { schedContext } from '../reminders/schedule';
+import { modeGap } from '../reminders/waterGap';
 import { pad2, sortEntries } from '../time/day';
 import { getWaterTotal, waterEntries } from './amount';
 
@@ -106,4 +108,10 @@ export function nudge(o: NudgeInput): { t: string; sub: string } | null {
     sub = 'Next glass around ' + hhmm(lastW + GAP.gap) + '. ' + left + ' ml to go.';
   }
   return { t, sub };
+}
+
+/** Old `window.__waterGap()`: the reminder gap from today's log (mode from Settings > Reminders). */
+export function nudgeGap(settings: Settings, data: AllData, now: Date, target: number): WaterGap {
+  const r = modeGap(schedContext(settings, data, now, target), settings.reminders?.water?.mode);
+  return { gap: r.gap, reasons: r.reasons };
 }
