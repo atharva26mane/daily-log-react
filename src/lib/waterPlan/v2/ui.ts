@@ -4,6 +4,7 @@
 // input, plan, timeline/upcoming/planHtml (as models), freshSig, ROWS, sigHtml (model), setSignal,
 // addSignals, nativeSummary, clearSignalIfSame, saveCheckin, Q, ciDraw summary, openCheckin toast,
 // maybeCheckin, drawSettings note, covered, logsMs, remindersFor, reminders.
+// `input` also takes today's wake time from the morning welcome (src/lib/welcome, old PR #11).
 // Signals live in settings.wp2.sig; they are NOT diary entries. Setters return a new Settings object.
 import { C as PAL } from '../../../design/jsPalette';
 import type { AllData, Settings, Wp2Signal } from '../../storage/types';
@@ -12,6 +13,7 @@ import { getTodayKey, shiftDateKey, type DayKey } from '../../time/day';
 import { dayEntries, extractWaterMl } from '../../water/amount';
 import type { ScheduleItem } from '../../water/bottle';
 import { nowMinOf, sipText } from '../v1/util';
+import { welcomePlanWake } from '../../welcome/state';
 import {
   C,
   NAMES,
@@ -95,9 +97,12 @@ export function input(data: AllData, settings: Settings, key: DayKey, now: numbe
       const m = d.getHours() * 60 + d.getMinutes();
       return { kind: s.kind, v: s.v, at: m < 240 ? m + 1440 : m };
     });
+  // today's logged wake time (morning welcome) moves the plan; skipped or not logged: the usual wake time
+  const bed = dayMin(pr(settings).bed);
+  const lw = welcomePlanWake(data, settings, key, bed);
   return {
-    wake: dayMin(pr(settings).wake),
-    bed: dayMin(pr(settings).bed),
+    wake: lw === null ? dayMin(pr(settings).wake) : lw,
+    bed,
     goal: waterTargetOf(settings),
     meals: mealMins(settings),
     now,
