@@ -11,7 +11,7 @@ import { LockLayer } from '../features/lock';
 import { startGo } from '../features/friends';
 import { GO_AFTER_LOAD_MS, LAUNCH_GO_DELAY_MS, swGoMessage } from '../lib/home/router';
 import { go } from './go';
-import { startNative } from './native';
+import { startNative, startWebAlerts } from './native';
 import { Screens } from './Screens';
 import { ui, useUi } from './ui';
 
@@ -63,7 +63,10 @@ export function App() {
     navigator.serviceWorker?.addEventListener('message', swMsg);
     // Android app only: widgets, phone alerts, widget water / signals, screenshot block (nothing on the website).
     const offNative = startNative();
+    // Website only: keep the web-push alerts schedule in the cloud up to date (nothing in the app).
+    const offWeb = startWebAlerts();
     return () => {
+      offWeb();
       offNative();
       clearTimeout(goT);
       navigator.serviceWorker?.removeEventListener('message', swMsg);

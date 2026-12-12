@@ -5,7 +5,7 @@
 // hosts the Settings sheets (theme, backup, AI, categories) and the settings background effects.
 import { useEffect, useRef, useState } from 'react';
 import { cloud } from '../../app/cloud';
-import { nativeAlertsOff, nativeAlertsOn, nativeTestAlert, schedSoon } from '../../app/native';
+import { nativeAlertsOff, nativeAlertsOn, nativeTestAlert, schedSoon, webAlertsOn } from '../../app/native';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { Overlay } from '../../components/Overlay';
@@ -56,9 +56,9 @@ function saveRem(water: { on: boolean; mode: string }, custom: CustomReminder[])
 }
 
 // ---------- alerts on this phone ----------
-// In the app: local notifications on the phone (src/app/native.ts). On web: the service worker (sw.js) is not
-// ported yet, so the switch can only subscribe through an already registered worker; otherwise it says it could
-// not turn alerts on. TODO: the web schedule push to the `reminders` table (old pushSchedule without LN).
+// In the app: local notifications on the phone (src/app/native.ts). On web: a push subscription through the
+// service worker (public/sw.js, registered by src/app/pwa.ts), then the next alerts go to the `reminders` table
+// (startWebAlerts / webAlertsOn in src/app/native.ts).
 async function enablePush(): Promise<boolean> {
   if (isNative()) return nativeAlertsOn();
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') {
@@ -71,8 +71,7 @@ async function enablePush(): Promise<boolean> {
     return false;
   }
   try {
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) throw new Error('no service worker');
+    const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub)
       sub = await reg.pushManager.subscribe({
@@ -95,6 +94,7 @@ async function enablePush(): Promise<boolean> {
     );
     if (r.error) throw r.error;
     lsSet(KEYS.push, '1');
+    void webAlertsOn();
     return true;
   } catch {
     toast(PUSH_TOASTS.failed);

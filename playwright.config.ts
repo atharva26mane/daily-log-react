@@ -14,6 +14,9 @@ export default defineConfig({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     actionTimeout: 10000,
+    // The service worker (public/sw.js) would answer fetches itself and skip page.route() mocks, so it is
+    // off for every spec; tests/e2e/pwa.spec.ts turns it back on.
+    serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } }],
   webServer: [

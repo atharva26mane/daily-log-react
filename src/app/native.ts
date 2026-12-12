@@ -4,12 +4,12 @@
 //   - the widget block (~13600-13666): summary, push only when changed, takeWater, askPerms, the screenshot block;
 //   - the wp2-native block (~13668-13714): level check, plan reminders to the phone, plan summary, widget signals.
 // The payloads come from the pure builders in src/lib/nativeBridge. On the website none of this starts (isNative()).
+// The website's own alerts schedule (old pushSchedule without LN: the next alerts go to the shared `reminders`
+// table) is at the end of this file (startWebAlerts), because it shares currentSchedule and schedSoon.
 //
 // Not ported because the old page did not have it:
 //   - an Android back-button handler. The old page registered none, so Capacitor's default runs (go back in the
 //     WebView history if any, else close the app to the background). The new app keeps that default.
-//   - the web push schedule (old pushSchedule without LN wrote the next alerts to the shared `reminders` table).
-//     See schedSoon below.
 import type { ActionPerformed, Channel, LocalNotificationsPlugin } from '@capacitor/local-notifications';
 import { toast } from '../components/toast';
 import { S as snState } from '../features/snippets/snStore';
@@ -42,6 +42,7 @@ import {
   type SchedItem,
 } from '../lib/nativeBridge/wp2';
 import { buildSchedule, goFor, schedContext, scheduleSig, type ScheduleItem } from '../lib/reminders/schedule';
+import { createWebSchedule, type WebSchedule } from '../lib/reminders/webSchedule';
 import { PUSH_TOASTS, TEST_ALERT, subscribedHere } from '../lib/reminders/push';
 import { KEYS } from '../lib/storage/keys';
 import { lsGet, lsSet } from '../lib/storage/local';
@@ -54,6 +55,7 @@ import { ensureBy, paceAlerts, paceOpen, paceState, planRate } from '../lib/wate
 import { wpIsOn } from '../lib/waterPlan/v1/diary';
 import { reminders as wp1Reminders, widgetPlan } from '../lib/waterPlan/v1/today';
 import { addSignals, nativeSummary, planToday, reminders as wp2Reminders, wp2On } from '../lib/waterPlan/v2/ui';
+import { cloud } from './cloud';
 import { go } from './go';
 
 /** Old `schedSoon`: alerts are rebuilt 4 s after the last change. */
@@ -584,9 +586,10 @@ export function startNative(): () => void {
   };
 }
 
-/** Old `window.__schedSoon`: rebuild every phone alert 4 s from now. Safe to call anywhere (no-op on the website). */
+/** Old `window.__schedSoon`: rebuild every alert 4 s from now (phone alerts in the app, the web schedule on the site). */
 export function schedSoon(): void {
   active?.schedSoon();
+  web?.schedSoon();
 }
 
 /** Settings > Reminders switch turned on, in the app: ask for notifications (and exact alarms), then schedule. */
@@ -615,4 +618,39 @@ export async function nativeTestAlert(): Promise<void> {
 /** For tests: use a controller made with createNative as the running instance. */
 export function setActiveNativeForTest(api: NativeApi | null): void {
   active = api;
+}
+
+// ---------- website alerts (web push schedule) ----------
+
+let web: WebSchedule | null = null;
+
+/**
+ * Start the website's alerts schedule (App.tsx, once). Does nothing in the Android app.
+ * When alerts are on here and the user is approved, the next alerts are written to the `reminders` table:
+ * 4 s after each change, at once when the app is hidden, 4 s after it shows again. Returns a stop function.
+ */
+export function startWebAlerts(): () => void {
+  if (isNative()) return () => {};
+  const w = createWebSchedule({
+    db: () => cloud.client(),
+    me: () => cloud.me,
+    alertsHere: () => subscribedHere(lsGet(KEYS.push)),
+    schedule: () => currentSchedule(),
+  });
+  web = w;
+  // data or settings changed (old __cloud.dirty hook)
+  const offStore = store.subscribe(() => w.soon());
+  const vis = () => w.onVisibility(document.visibilityState === 'hidden');
+  document.addEventListener('visibilitychange', vis);
+  return () => {
+    offStore();
+    document.removeEventListener('visibilitychange', vis);
+    w.stop();
+    if (web === w) web = null;
+  };
+}
+
+/** Alerts were just turned on on the website: send the schedule now (old `lastSig = ''; pushSchedule()`). */
+export async function webAlertsOn(): Promise<void> {
+  await web?.pushFresh();
 }

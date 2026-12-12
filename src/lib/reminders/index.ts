@@ -5,3 +5,4 @@ export * from './remAdd';
 export * from './schedule';
 export * from './waterGap';
 export * from './push';
+export * from './webSchedule';
