@@ -30,6 +30,7 @@ const LAYERS: Array<[string, ComponentType]> = [
   ['admin', lazy(() => import('../features/admin').then((m) => ({ default: m.AdminLayer })))],
   ['feedback', lazy(() => import('../features/feedback').then((m) => ({ default: m.FeedbackLayer })))],
   ['onboarding', lazy(() => import('../features/onboarding').then((m) => ({ default: m.OnboardingLayer })))],
+  ['gallery', lazy(() => import('../features/gallery').then((m) => ({ default: m.GalleryLayer })))],
 ];
 
 /**

@@ -1,0 +1,67 @@
+/* Gallery screen layout (dev only). Ported from the old repo's design/gallery.html <style>; tokens only, like the kit.
+   The old page was a whole document; here it is a full-screen layer over the app, so .g-root scrolls. */
+.g-root {
+  position: fixed; inset: 0; z-index: 9990; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.g-top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.g-mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); margin-top: var(--sp-4); }
+.g-mood-row figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); font-size: var(--fs-xs); color: var(--text-2); }
+.g-mood-row .g-mood-s { width: 100%; aspect-ratio: 1; }
+.g-mood-q { margin: 0 0 var(--sp-4); font-size: var(--fs-xl); font-weight: var(--fw-bold); text-align: center; }
+/* Gallery layout only. Tokens only, like the kit. */
+.g-wrap { max-width: 760px; margin: 0 auto; padding: 0 var(--sp-4) var(--sp-12); }
+.g-top { padding: calc(var(--sp-4) + var(--safe-top)) 0 var(--sp-2); }
+.g-top .ds-title { margin-bottom: var(--sp-1); }
+.g-switches { display: grid; gap: var(--sp-3); margin-top: var(--sp-4); }
+.g-switch { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: var(--sp-3); }
+.g-switch > span { font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--text-2); }
+.g-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); margin: 0 calc(var(--sp-4) * -1); background: var(--bg); box-shadow: 0 var(--line-w) 0 var(--line); }
+.g-nav .ds-chips { flex: 1; min-width: 0; }
+.g-sec { padding-top: var(--sp-8); scroll-margin-top: 64px; }
+.g-sec > .ds-h2 { margin-bottom: var(--sp-1); }
+.g-sec > .ds-text-2 { margin-bottom: var(--sp-4); }
+.g-sub { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--text-2); }
+.g-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); }
+.g-states { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3) var(--sp-3); align-items: end; }
+.g-state { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; }
+.g-state > small { font-size: var(--fs-xs); color: var(--text-3); font-weight: var(--fw-semibold); }
+.g-state--wide { grid-column: 1 / -1; }
+.g-two { display: grid; gap: var(--sp-3); }
+@media (min-width: 640px) { .g-two { grid-template-columns: 1fr 1fr; } }
+
+/* swatches */
+.g-sw { position: relative; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--sh-1), inset 0 0 0 var(--line-w) var(--card-edge); }
+.g-sw i { width: var(--tap); height: var(--tap); border-radius: var(--r-sm); flex: none; box-shadow: inset 0 0 0 var(--line-w) var(--line); }
+.g-sw b { display: block; font-size: var(--fs-sm); }
+.g-sw > span { min-width: 0; }
+.g-sw code { font-size: var(--fs-xs); color: var(--text-3); overflow-wrap: anywhere; }
+.g-sw input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.g-sw.is-changed { box-shadow: var(--sh-1), inset 0 0 0 2px var(--accent); }
+.g-out { white-space: pre-wrap; font-size: var(--fs-xs); background: var(--surface-2); border-radius: var(--r-md); padding: var(--sp-3); margin: var(--sp-3) 0 0; color: var(--text-2); }
+.g-type > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: var(--line-w) solid var(--line); }
+.g-type code, .g-spc code { font-size: var(--fs-xs); color: var(--text-3); flex: none; }
+.g-spc { display: flex; flex-direction: column; gap: var(--sp-2); }
+.g-spc div { display: flex; align-items: center; gap: var(--sp-3); }
+.g-spc i { display: block; height: var(--sp-3); background: var(--accent); border-radius: var(--r-pill); }
+.g-rad { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.g-rad div { width: 72px; height: 72px; background: var(--accent-soft); display: grid; place-items: center; font-size: var(--fs-xs); color: var(--text-2); box-shadow: inset 0 0 0 2px var(--accent); }
+.g-shadow { display: flex; gap: var(--sp-4); }
+.g-shadow div { flex: 1; height: 88px; border-radius: var(--r-card); background: var(--surface); display: grid; place-items: center; font-size: var(--fs-sm); color: var(--text-2); }
+.g-fonts { display: grid; gap: var(--sp-3); }
+.g-font { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.g-font b { font-size: var(--fs-hero); font-weight: var(--fw-heavy); letter-spacing: var(--ls-hero); line-height: 1; font-variant-numeric: tabular-nums; }
+.g-font span { font-size: var(--fs-sm); color: var(--text-2); }
+.g-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--sp-2); }
+.g-icons div { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-2) var(--sp-1); border-radius: var(--r-md); background: var(--surface); color: var(--text); font-size: var(--fs-2xs); text-align: center; overflow-wrap: anywhere; }
+.g-icons div span { display: flex; gap: var(--sp-1); color: var(--accent); }
+.g-icons small { color: var(--text-3); }
+
+/* phone mock for Home */
+.g-phone { position: relative; max-width: 390px; margin: 0 auto; border-radius: var(--r-xl); background: var(--bg); overflow: hidden; box-shadow: var(--sh-2), inset 0 0 0 var(--line-w) var(--line); }
+.g-phone-in { padding: 0 var(--sp-4) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); min-height: 760px; }
+.g-phone .ds-tabbar { margin-top: auto; }
+.g-phone .ds-toasts--static { bottom: calc(var(--tabbar-h) + var(--sp-4) + var(--sp-3)); }
+.g-hero-art { flex: none; width: 112px; height: 112px; }
+.g-hero-art .ds-ring-in { font-size: var(--fs-md); }
+.g-mini-swatch { display: flex; gap: var(--sp-1); }

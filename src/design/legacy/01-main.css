@@ -14,7 +14,7 @@
       --sea: var(--c-96b6c5);
       --sea-light: var(--c-adc4ce);
       --ink: var(--c-2c3828);
-      --text: var(--ink);
+      --legacy-text: var(--ink);
       --muted: var(--moss);
       --radius: 20px;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -563,8 +563,8 @@
     .ai-diag { margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--c-rgb-64-81-59-0p07); font-size: 14px; line-height: 1.45; }
     .ai-diag .dg { padding: 2px 0; } .ai-diag .dg.ok { color: var(--c-2f6b3a); } .ai-diag .dg.bad { color: var(--c-a5402f); font-weight: 600; }
     /* press feel: fast ease-out squish, never slow */
-    :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
-    .quick-btn, .act, .card-add-btn, .chip-add, .icon-btn, .pill-btn, .btn-primary, .btn-secondary, .history-item { transition: transform 140ms var(--ease-out), background-color 140ms ease, color 140ms ease, opacity 140ms ease; }
+    :root { --legacy-ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+    .quick-btn, .act, .card-add-btn, .chip-add, .icon-btn, .pill-btn, .btn-primary, .btn-secondary, .history-item { transition: transform 140ms var(--legacy-ease-out), background-color 140ms ease, color 140ms ease, opacity 140ms ease; }
     .quick-btn:active, .act:active, .card-add-btn:active, .chip-add:active, .icon-btn:active, .btn-primary:active, .btn-secondary:active { transform: scale(0.95); }
     .history-item:active { transform: scale(0.985); }
     .fx-drop { position: absolute; z-index: 5; width: 9px; height: 12px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: var(--c-8fd0f2); border: 1.5px solid var(--c-4a2f4f); pointer-events: none; will-change: transform, opacity; }

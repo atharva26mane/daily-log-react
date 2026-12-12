@@ -4,7 +4,7 @@ import { adminBadge } from '../../lib/admin/badge';
 // settings block (~5893-5918), account (~6386-6455), weather row (~7346-7352), Update app (~7362-7372),
 // polish block (vibration, copy, text size, invite, share picture ~7472-7550), water sound (~9917),
 // tilt test (~10131), wp2 box (~11481-11499) and the openers of other sheets.
-import { useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useReducer, useRef, useSyncExternalStore, type MouseEvent as RMouseEvent } from 'react';
 import { cloud } from '../../app/cloud';
 import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
@@ -124,6 +124,10 @@ interface TiltState {
   lastX: number | null;
 }
 
+/** Taps on the version that open the design kit gallery, and the pause that ends a run of taps. */
+export const GALLERY_TAPS = 5;
+export const VERSION_TAP_MS = 700;
+
 export function SettingsPage() {
   const admBadge = useSyncExternalStore(adminBadge.subscribe, adminBadge.get);
   const s = useStore();
@@ -209,6 +213,26 @@ export function SettingsPage() {
       /* ignore */
     }
     location.replace(updateUrl(location.pathname, Date.now()));
+  };
+
+  // Dev-only design kit gallery: 5 quick taps on the version open it. A tap on the version still updates
+  // the app as before, once no more taps come (VERSION_TAP_MS); taps on the rest of the row update at once.
+  const verTaps = useRef<{ n: number; t?: ReturnType<typeof setTimeout> }>({ n: 0 });
+  useEffect(() => () => clearTimeout(verTaps.current.t), []);
+  const tapVersion = (e: RMouseEvent) => {
+    e.stopPropagation();
+    const v = verTaps.current;
+    clearTimeout(v.t);
+    v.n++;
+    if (v.n >= GALLERY_TAPS) {
+      v.n = 0;
+      ui.open('gallery');
+      return;
+    }
+    v.t = setTimeout(() => {
+      v.n = 0;
+      void update();
+    }, VERSION_TAP_MS);
   };
 
   const invite = async () => {
@@ -348,7 +372,7 @@ export function SettingsPage() {
           </div>
           <button className="set-row set-link" id="set-update-row" type="button" onClick={update}>
             <span className="set-name">Update app</span>
-            <span className="set-val" id="app-build">
+            <span className="set-val" id="app-build" onClick={tapVersion}>
               {build}
             </span>
           </button>
