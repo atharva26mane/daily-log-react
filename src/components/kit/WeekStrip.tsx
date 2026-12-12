@@ -18,6 +18,8 @@ export interface WeekDay {
   label?: string;
   /** Ring colour: water (blue) instead of accent. Met days are always green. */
   water?: boolean;
+  /** Put on the button as data-key (e.g. the day's "2026-12-11"), for the page to find it. */
+  dayKey?: string;
 }
 
 export interface WeekStripProps {
@@ -45,6 +47,7 @@ export function WeekStrip({ days, selected, onPick, className, id }: WeekStripPr
           className={cx('ds-day', d.today && 'is-today', d.future && 'is-future', d.p >= 1 && 'is-met')}
           aria-pressed={sel === i ? 'true' : 'false'}
           aria-label={dayLabel(d)}
+          data-key={d.dayKey}
           disabled={d.future}
           onClick={() => {
             if (selected === undefined) setOwn(i);

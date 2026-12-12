@@ -34,6 +34,8 @@ export interface SwipeRowProps {
   editLabel?: string;
   deleteLabel?: string;
   className?: string;
+  /** Put on the row as data-id (the item's id), for the page to find it. */
+  dataId?: string;
   children?: ReactNode;
 }
 
@@ -51,6 +53,7 @@ export function SwipeRow({
   editLabel = 'Edit',
   deleteLabel = 'Delete',
   className,
+  dataId,
   children,
 }: SwipeRowProps) {
   const row = useRef<HTMLDivElement>(null);
@@ -170,7 +173,7 @@ export function SwipeRow({
   };
 
   return (
-    <div ref={row} className={cx('ds-swipe', className)}>
+    <div ref={row} className={cx('ds-swipe', className)} data-id={dataId}>
       <div className="ds-swipe-act ds-swipe-act--edit">
         <Icon name="edit" />
         {editLabel}
