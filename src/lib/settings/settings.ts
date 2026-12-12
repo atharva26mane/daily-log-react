@@ -2,6 +2,7 @@
 // weather sky and "Update app". Ports the settings sheet (old index.html ~5895-5918), the polish block
 // (~7458-7500: offline banner, vibration, copy button, text size) and the weather sky block (~7290-7360).
 // Storage of the raw values is done by the caller (KEYS.haptics, KEYS.copyBtn, KEYS.textSize, KEYS.weather).
+import type { Settings } from '../storage/types';
 
 export const NAME_MAX = 24;
 /** Settings name box: trimmed, max 24. */
@@ -164,4 +165,190 @@ export const UPDATING = 'Updating…';
 /** After clearing the service worker and caches the app reloads this address. */
 export function updateUrl(pathname: string, nowMs: number): string {
   return pathname + '?u=' + nowMs;
+}
+
+// ---------- settings page rows (Phase 4) ----------
+
+/** Sign out row (old `signOut`): the first tap arms it for 4 s, the second signs out. */
+export const SIGNOUT = {
+  idle: 'This device',
+  arm: 'Tap again to confirm',
+  busy: 'Signing out...',
+  armMs: 4000,
+} as const;
+
+/** Account row: the email, or "Signed in". */
+export function accountName(email: string | null | undefined): string {
+  return email || 'Signed in';
+}
+
+/** Water sound (`daily_log_sound_v1`): on only when stored 'on'. */
+export function soundOn(stored: string | null): boolean {
+  return stored === 'on';
+}
+
+export function onOff(on: boolean): 'On' | 'Off' {
+  return on ? 'On' : 'Off';
+}
+
+/** "My water bottle" row. */
+export function bottleRowText(size: number): string {
+  return size ? size + ' ml' : 'Not set';
+}
+
+/** "What the AI remembers" row (old `drawMemRow`). */
+export function memRowText(n: number): string {
+  return n ? n + (n === 1 ? ' thing' : ' things') : 'Nothing yet';
+}
+
+/** "Categories" row (old cats `draw`). */
+export function catsRowText(nCustom: number): string {
+  return nCustom ? nCustom + ' of your own' : 'Add, rename, hide';
+}
+
+/** Old static "Version 63" next to Update app. */
+export const APP_BUILD = 'Version 63';
+
+// ---------- AI settings sheet ----------
+
+export function aiStatusText(on: boolean): string {
+  return on ? 'AI is ON for your account (server).' : 'AI is OFF for your account. Ask the admin to switch it on.';
+}
+
+export interface DiagLine {
+  ok: boolean | null;
+  text: string;
+}
+/** "Check my AI access" lines before the test call (old `__aiDiagRun`). `null` me = not signed in. */
+export function diagLines(
+  me: { email: string; status: string; ai: boolean; admin: boolean } | null,
+  aiOn: boolean,
+): DiagLine[] {
+  if (!me) return [{ ok: false, text: 'Not signed in' }];
+  return [
+    { ok: true, text: 'Signed in as ' + me.email },
+    { ok: me.status === 'approved', text: me.status === 'approved' ? 'Account approved' : 'Account is not approved' },
+    {
+      ok: !!me.ai || !!me.admin,
+      text:
+        me.ai || me.admin
+          ? 'AI access switch is on'
+          : 'AI access switch is OFF for this account (admin must turn it on)',
+    },
+    {
+      ok: aiOn,
+      text: aiOn ? 'Server AI is on for this account' : 'Server AI is off (not approved, or the AI switch is off)',
+    },
+  ];
+}
+export function diagCallLine(ok: boolean, route: string, secs: number, err: string): DiagLine {
+  return ok
+    ? { ok: true, text: 'AI call worked via ' + route + ' (' + secs.toFixed(1) + ' s)' }
+    : { ok: false, text: 'AI call failed: ' + (err || 'no answer') };
+}
+
+/** The switches under the AI settings tone row (old ai-v2 `drawSettings`). */
+export type AiSwitchId =
+  | 'ai-set-start'
+  | 'ai-set-speak'
+  | 'ai-set-water'
+  | 'ai-set-ck'
+  | 'ai-set-ck-wake'
+  | 'ai-set-ck-meals'
+  | 'ai-set-ck-sleep';
+
+export interface AiSwitchRow {
+  id: AiSwitchId;
+  label: string;
+  sub: string;
+  on: boolean;
+}
+export interface AiMoreModel {
+  look: 'dark' | 'light';
+  chat: AiSwitchRow[];
+  checkins: AiSwitchRow[];
+}
+
+export function aiMoreModel(s: Settings): AiMoreModel {
+  const cs = s.checkinSlots || {};
+  return {
+    look: s.aiLook === 'light' ? 'light' : (s.aiLook as 'dark') || 'dark',
+    chat: [
+      {
+        id: 'ai-set-start',
+        label: 'Starter ideas',
+        sub: 'Show quick ideas above the typing box when the chat is empty',
+        on: s.aiStarters !== false,
+      },
+      { id: 'ai-set-speak', label: 'Read replies aloud', sub: 'Your phone speaks each new answer', on: !!s.aiSpeak },
+      {
+        id: 'ai-set-water',
+        label: 'Save water right away',
+        sub: 'When you tell me only water, I save it, and you get 5 seconds to undo',
+        on: s.aiAutoWater !== false,
+      },
+    ],
+    checkins: [
+      {
+        id: 'ai-set-ck',
+        label: 'Show check-ins',
+        sub: 'Quick cards that pop up at the right times',
+        on: s.checkinCards !== false,
+      },
+      {
+        id: 'ai-set-ck-wake',
+        label: 'After waking up',
+        sub: 'Sleep, recovery, urine colour, meal times, medicines',
+        on: cs.wake !== false,
+      },
+      {
+        id: 'ai-set-ck-meals',
+        label: 'Before meals',
+        sub: 'What you ate, meal time, how you feel',
+        on: cs.breakfast !== false || cs.lunch !== false || cs.dinner !== false,
+      },
+      {
+        id: 'ai-set-ck-sleep',
+        label: 'Before sleep',
+        sub: 'Dinner, your day, to-dos for tomorrow',
+        on: cs.sleep !== false,
+      },
+    ],
+  };
+}
+
+/** A switch changed: the new settings (always writes checkinSlots, like the old handler). Toast "Saved". */
+export function applyAiSwitch(s: Settings, id: AiSwitchId, checked: boolean): Settings {
+  const n: Settings = { ...s };
+  const cs = Object.assign({}, s.checkinSlots || {});
+  if (id === 'ai-set-start') n.aiStarters = checked;
+  else if (id === 'ai-set-speak') n.aiSpeak = checked;
+  else if (id === 'ai-set-water') n.aiAutoWater = checked;
+  else if (id === 'ai-set-ck') n.checkinCards = checked;
+  else if (id === 'ai-set-ck-wake') cs.wake = checked;
+  else if (id === 'ai-set-ck-meals') cs.breakfast = cs.lunch = cs.dinner = checked;
+  else if (id === 'ai-set-ck-sleep') cs.sleep = checked;
+  n.checkinSlots = cs;
+  return n;
+}
+
+// ---------- dynamic water plan box in Profile (old wp2 `drawSettings`) ----------
+
+export function wp2SetNote(ok: boolean, maxPerHour: number, stopBeforeBedMin: number): string {
+  return ok
+    ? 'Hourly sips that adjust after every drink, up to ' +
+        maxPerHour +
+        ' ml an hour, none in the last ' +
+        stopBeforeBedMin / 60 +
+        ' hours before bed. Off brings back the old plan.'
+    : 'Set your wake and sleep times below to turn this on.';
+}
+
+/** A time box in the wp2 box changed (`wp2-wake`, `wp2-bed`, `wp2-breakfast`, ...). */
+export function applyWp2Time(s: Settings, id: string, value: string): Settings {
+  const v = value || '';
+  if (id === 'wp2-wake' || id === 'wp2-bed') {
+    return { ...s, profile: { ...(s.profile || {}), [id === 'wp2-wake' ? 'wake' : 'bed']: v } };
+  }
+  return { ...s, mealTimes: { ...(s.mealTimes || {}), [id.replace('wp2-', '')]: v } };
 }

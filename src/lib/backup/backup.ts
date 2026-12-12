@@ -72,3 +72,17 @@ export function mergeBackup(
   }
   return data;
 }
+
+// ---------- Backup sheet (old ~5719-5745) ----------
+
+export function storageStatusText(kept: boolean): string {
+  return kept
+    ? 'Storage protection: ON (the browser will not auto-delete your data).'
+    : 'Storage protection: not guaranteed. Add this app to your home screen and keep exporting backups.';
+}
+
+export const BACKUP_TEXTS = {
+  downloaded: 'Backup downloaded',
+  imported: 'Backup imported!',
+  badFile: 'Could not read this file. Please select a valid Daily Log JSON backup.',
+} as const;
