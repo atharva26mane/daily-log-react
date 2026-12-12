@@ -13,7 +13,7 @@ import { Header } from './Header';
 import { FriendsCard, HomeActions, Morning, OfflineBar, Proverb } from './HomeCards';
 import { HomeNext } from './HomeNext';
 import { useNow } from './homeBus';
-import { HomeBg, SkyFx, ThemeBg, TreeScene, useMood } from './Scene';
+import { GroundFx, HomeBg, SkyFx, ThemeBg, TreeScene, useMood } from './Scene';
 import { Shore } from './Shore';
 import { ForestStrip, PlanStrip, SnippetsStrip } from './Strips';
 
@@ -85,6 +85,7 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
         </div>
 
         <div className="ground">
+          <GroundFx />
           <div className="container">
             <HomeNext view={view} />
             <Proverb past={past} />

@@ -70,8 +70,8 @@ export function wxOn(): boolean {
   const w = store.settings.weather;
   return !!(w && w.on);
 }
-// TODO(home owner): the old code also added .wx-rain / .wx-snow / .wx-fog / .wx-flash layers inside every .sky-fx;
-// here only body[data-wx] is set, the sky scene draws its own layers.
+// The old applyWx also added the .wx-rain / .wx-snow / .wx-fog / .wx-flash layers inside every .sky-fx; here the
+// today page's SkyFx renders them (src/features/today/Scene.tsx) and only body[data-wx] is set.
 function applyWx(kind: string | null): void {
   if (kind) document.body.dataset.wx = kind;
   else delete document.body.dataset.wx;

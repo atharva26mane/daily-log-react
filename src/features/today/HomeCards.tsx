@@ -1,4 +1,4 @@
-// Smaller parts of the today page: the proverb aside (old index.html ~5882-5890), the morning card (~10161-10193),
+// Smaller parts of the today page: the proverb aside (old index.html ~5882-5890), the morning card (~10161-10188, Drank it pours ~10187),
 // the friends card (home-friends ~2457-2496), the Talk to AI / Add buttons (~1912-1915, ~5602, ~5750), the copy bars
 // (~1939-1952, moved in-flow by home-tabs ~2344-2347; handlers ~5651-5683) and the offline bar (FEATURES 34).
 import { useEffect, useRef, useState } from 'react';
@@ -21,6 +21,7 @@ import { getTodayKey } from '../../lib/time/day';
 import { todoStat, type TodoItem } from '../../lib/todos';
 import { extractWaterMl, getWaterTotal } from '../../lib/water/amount';
 import { AiMark } from '../ai/assets.svg';
+import { pour } from '../water/fx';
 import { addQuickWater, openAdd } from './actions';
 import { useNow } from './homeBus';
 
@@ -116,7 +117,16 @@ export function Morning({ past }: { past: boolean }) {
                   className="wp-btn solid"
                   data-mc="drink"
                   data-ml={card.drink.ml}
-                  onClick={() => card.drink && addQuickWater(card.drink.ml)}
+                  onClick={(e) => {
+                    if (!card.drink) return;
+                    // old: __fx.pour(b) (the water splash), then addQuickWater
+                    try {
+                      pour(e.currentTarget);
+                    } catch {
+                      /* ignore */
+                    }
+                    addQuickWater(card.drink.ml);
+                  }}
                 >
                   Drank it
                 </button>

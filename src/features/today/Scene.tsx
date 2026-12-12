@@ -1,5 +1,6 @@
 // The painted backdrop of the today page: .hm-bg (home sky, old index.html ~1809-1828), .theme-bg (~1829-1833),
-// the .sky-fx layer that buildFx adds (~5217-5232), the time-of-day mood (applyMood ~5272-5290) and the tree scene
+// the .sky-fx layer that buildFx adds (~5217-5232) with the weather layers (~7302-7313), the ground fireflies
+// (~10190-10196), the time-of-day mood (applyMood ~5272-5290) and the tree scene
 // that replaces .forest (~10862-10934).
 import { useEffect, useMemo, useRef } from 'react';
 import { readTheme } from '../../app/body';
@@ -182,6 +183,70 @@ export function SkyFx() {
       <svg className="bird b2" viewBox="0 0 26 12" aria-hidden="true">
         <path d="M1 8 Q7 1 13 7 Q19 1 25 8" />
       </svg>
+      <WxLayers />
+    </div>
+  );
+}
+
+/**
+ * Weather layers the old weather block added at the end of every .sky-fx (`layer()`, old index.html ~7302-7313):
+ * 46 rain drops, 30 snow flakes, fog and a storm flash. They are always there; body[data-wx] (set by the
+ * weather sky in settings/effects.ts) shows the right one through the copied CSS.
+ */
+function WxLayers() {
+  const { rain, snow } = useMemo(
+    () => ({
+      rain: Array.from({ length: 46 }, () => ({
+        left: (Math.random() * 100).toFixed(1) + '%',
+        animationDelay: '-' + (Math.random() * 1.2).toFixed(2) + 's',
+        animationDuration: (0.55 + Math.random() * 0.4).toFixed(2) + 's',
+      })),
+      snow: Array.from({ length: 30 }, () => ({
+        left: (Math.random() * 100).toFixed(1) + '%',
+        animationDelay: '-' + (Math.random() * 8).toFixed(1) + 's',
+        animationDuration: (5 + Math.random() * 5).toFixed(1) + 's',
+      })),
+    }),
+    [],
+  );
+  return (
+    <>
+      <div className="wx-rain">
+        {rain.map((s, i) => (
+          <i key={i} style={s}></i>
+        ))}
+      </div>
+      <div className="wx-snow">
+        {snow.map((s, i) => (
+          <i key={i} style={s}></i>
+        ))}
+      </div>
+      <div className="wx-fog"></div>
+      <div className="wx-flash"></div>
+    </>
+  );
+}
+
+/**
+ * `.ground-fx`: 12 small fireflies on the forest floor, first child of #main-screen .ground (old ~10190-10196).
+ * CSS shows them only at night in the Forest theme, and not on the Home / Water views.
+ */
+export function GroundFx() {
+  const flies = useMemo(
+    () =>
+      Array.from({ length: 12 }, () => ({
+        left: (4 + Math.random() * 92).toFixed(0) + '%',
+        top: (2 + Math.random() * 90).toFixed(0) + '%',
+        animationDelay: '-' + (Math.random() * 6).toFixed(1) + 's,-' + (Math.random() * 12).toFixed(1) + 's',
+        animationDuration: (4 + Math.random() * 4).toFixed(1) + 's,' + (10 + Math.random() * 8).toFixed(1) + 's',
+      })),
+    [],
+  );
+  return (
+    <div className="ground-fx" aria-hidden="true">
+      {flies.map((s, i) => (
+        <i key={i} className="gfly" style={s}></i>
+      ))}
     </div>
   );
 }

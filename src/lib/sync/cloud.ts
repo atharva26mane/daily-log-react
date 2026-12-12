@@ -81,6 +81,10 @@ export class Cloud {
   private openApp() {
     this.setGate('open');
   }
+  /** Old setupUi's sync label: filled when the app opens for a signed-in user (blank before). */
+  private setupUi() {
+    this.setSync(this.dirty ? 'Saving' : 'Synced');
+  }
 
   private getCache(): AuthCache | null {
     return lsJson<AuthCache | null>(KEYS.auth, null);
@@ -141,6 +145,7 @@ export class Cloud {
     if (c && c.status === 'approved' && this.savedSessionUid() === c.uid) {
       this.me = c;
       this.openApp();
+      this.setupUi();
       this.markReady();
     } else this.setGate('error', "Can't reach sign-in. Check your internet and try again.");
   }
@@ -168,6 +173,7 @@ export class Cloud {
       if (c && c.uid === uid && c.status === 'approved' && this.savedSessionUid() === uid) {
         this.me = c;
         this.openApp();
+        this.setupUi();
         this.markReady();
         return;
       }
@@ -199,6 +205,7 @@ export class Cloud {
 
   private async enter() {
     this.setGate('loading');
+    this.setupUi();
     await Promise.race([this.syncOnLogin(), timeout(8000, undefined)]);
     lsSet(KEYS.uid, this.me!.uid);
     this.openApp();

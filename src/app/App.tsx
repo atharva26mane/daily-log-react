@@ -1,9 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { TabBar, type TabName } from '../components/TabBar';
 import { Toast } from '../components/Toast';
+import { toast } from '../components/toast';
 import { AuthGate } from '../features/auth/AuthGate';
 import { getLaunchUrl, onAppUrl } from '../lib/native/platform';
 import { KEYS } from '../lib/storage/keys';
+import { bootStorage } from '../lib/storage/persist';
 import { store } from '../lib/storage/store';
 import { applyBodyClasses, readTheme } from './body';
 import { cloud } from './cloud';
@@ -22,11 +24,11 @@ import { ui, useUi } from './ui';
 export function App() {
   const gate = useSyncExternalStore(cloud.subscribe, () => cloud.gate);
   const tab = useUi().tab;
-  const setTab = (t: TabName) => ui.setTab(t);
 
   useEffect(() => {
     store.init();
-    store.restoreFromMirror();
+    // old boot: restoreFromMirror() (toast "Your saved data was restored") and protectStorage()
+    bootStorage(store, toast);
     cloud.boot();
     const vis = () => cloud.onVisibility(document.visibilityState === 'hidden');
     const online = () => cloud.onOnline();
@@ -82,12 +84,8 @@ export function App() {
     document.body.classList.toggle('auth-open', gate !== 'open');
   }, [tab, gate]);
 
-  const pick = (t: TabName) => {
-    // The + tab opens the quick-add sheet over the current page, like the old app.
-    if (t === 'add') return ui.open('add');
-    setTab(t);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
+  // The + tab opens the quick-add sheet over the current page; Home / Water go back to today (see ui.pickTab).
+  const pick = (t: TabName) => ui.pickTab(t);
 
   return (
     <>
@@ -96,7 +94,7 @@ export function App() {
       {gate === 'open' && (
         <>
           <Screens />
-          <TabBar current={tab} onPick={pick} />
+          <TabBar current={ui.litTab()} onPick={pick} />
         </>
       )}
       <Toast />
