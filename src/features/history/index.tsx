@@ -42,7 +42,6 @@ import { viewingPastDay } from '../today/actions';
 export { openDay } from './openDay';
 export { useHistoryBackground } from './background';
 
-
 function reduced(): boolean {
   try {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;

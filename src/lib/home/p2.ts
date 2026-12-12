@@ -75,7 +75,13 @@ export function fallbackSip(I: Pick<HomeItems, 'timed' | 'open'>, inp: FallbackI
       if (L && L.on) {
         const s = L.due || L.next;
         if (s && s.amt > 0)
-          return { kind: 'water', at: L.due ? now : Math.max(now, Math.round(s.at)), ml: s.amt, due: !!L.due, plan: true };
+          return {
+            kind: 'water',
+            at: L.due ? now : Math.max(now, Math.round(s.at)),
+            ml: s.amt,
+            due: !!L.due,
+            plan: true,
+          };
       }
     } catch {
       /* ignore, like the old try */
@@ -161,7 +167,13 @@ export function nextCardP2(
       c = '';
     }
     const f = x as FallbackSip;
-    card.sub = f.firstGlass ? 'Your first glass of the day' : f.glass ? 'A glass of water' : c ? cap(c) : 'From your water plan';
+    card.sub = f.firstGlass
+      ? 'Your first glass of the day'
+      : f.glass
+        ? 'A glass of water'
+        : c
+          ? cap(c)
+          : 'From your water plan';
     card.primary = { act: 'log', label: 'Drank it', icon: 'drop', ml: x.ml };
     card.ghost = { act: 'water', label: 'Water plan' };
   } else if (x.kind === 'todo') {
@@ -325,6 +337,8 @@ export function checkinCard(
     slot,
     title: T[0],
     icon: T[1],
-    sub: n ? n + (n === 1 ? ' quick question' : ' quick questions') + '. Swipe a card to skip it.' : 'A few quick questions',
+    sub: n
+      ? n + (n === 1 ? ' quick question' : ' quick questions') + '. Swipe a card to skip it.'
+      : 'A few quick questions',
   };
 }
