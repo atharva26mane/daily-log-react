@@ -1,0 +1,438 @@
+// The chat on the AI page: history, busy flag, plan mode, mascot mood, the AI undo bar and
+// "save water right away". Ported from the old index.html: chatHistory / chatBusy / renderChat (~4307-4600),
+// card buttons (~5765-5784), aiSetMood / aiPageSync (~4475-4490), aiUndo* (~4250-4273),
+// __setPlanMode (~8377), __remSkip (~8608), v3 maybeAuto / undo (~12649-12691), v2 speakNew (~12249-12256).
+// The rules themselves live in src/lib/ai; this keeps the screen state and saves through the store.
+import { useSyncExternalStore } from 'react';
+import { toast } from '../../components/toast';
+import { sendChat as libSendChat, type ChatDeps } from '../../lib/ai/chat';
+import { addProposal } from '../../lib/ai/proposals';
+import { REMSUG_SKIP_KEY, remSkip, remSuggest, remSuggestMessage, type SkipMap } from '../../lib/ai/reminders';
+import { AUTO_UNDO_TOAST, AUTO_WATER_DELAY_MS, AUTO_WATER_UNDO_MS, autoWaterOn, shouldAutoWater, speakText, SPEAK_RATE } from '../../lib/ai/page';
+import type { AiWorld, ChatMsg, Proposal } from '../../lib/ai/types';
+import { AI_UNDO_MS, undoAll, undoPush, type UndoItem } from '../../lib/ai/undo';
+import { KEYS } from '../../lib/storage/keys';
+import { lsJson, lsSet, lsSetJson } from '../../lib/storage/local';
+import { store } from '../../lib/storage/store';
+import { bottleChat, bottleCtx, bottleLog, finishBottle, finishToast, startBottle } from '../../lib/water/bottle';
+import { summary as wpSummary } from '../../lib/waterPlan/v1/today';
+import { planToday } from '../../lib/waterPlan/v2/ui';
+import { activeDay, aiClient, aiWhy, applyWorld, getWorld, proposalEnv, viewingPastDay } from './world';
+import { cloud } from '../../app/cloud';
+import { buzz } from './fx';
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+let version = 0;
+function emit() {
+  version++;
+  listeners.forEach((l) => l());
+}
+
+export type Mood = 'idle' | 'think' | 'happy';
+
+interface AutoDone {
+  key: string;
+  id: string;
+  until: number;
+}
+
+const st = {
+  history: [] as ChatMsg[],
+  busy: false,
+  planMode: false,
+  open: false,
+  mood: 'idle' as Mood,
+  moodSeq: 0,
+  happyUntil: 0,
+  addedSeen: null as number | null,
+  moodTimer: 0 as ReturnType<typeof setTimeout> | 0,
+  // AI undo bar (old #ai-undo)
+  undoBatch: [] as UndoItem[],
+  undoLabel: '',
+  undoShow: false,
+  undoTimer: 0 as ReturnType<typeof setTimeout> | 0,
+};
+
+// save water right away (v3)
+const autoDone = new WeakMap<Proposal, AutoDone>();
+const autoMsgs = new WeakSet<ChatMsg>();
+const handled = new WeakSet<ChatMsg>();
+// read replies aloud (v2)
+let spoken = -1;
+
+export const chat = {
+  subscribe(l: Listener) {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  },
+  getVersion: () => version,
+  get history() {
+    return st.history;
+  },
+  get busy() {
+    return st.busy;
+  },
+  get planMode() {
+    return st.planMode;
+  },
+  get mood() {
+    return st.mood;
+  },
+  get moodSeq() {
+    return st.moodSeq;
+  },
+  get happy() {
+    return Date.now() < st.happyUntil;
+  },
+  get undo() {
+    return { show: st.undoShow, label: st.undoLabel };
+  },
+  autoDoneOf: (p: Proposal) => autoDone.get(p),
+  isAutoMsg: (m: ChatMsg) => autoMsgs.has(m),
+};
+
+export function useChat() {
+  useSyncExternalStore(chat.subscribe, chat.getVersion);
+  return chat;
+}
+
+// ---------- mood and status (old aiSetMood / aiPageSync) ----------
+function addedCount(): number {
+  let n = 0;
+  st.history.forEach((m) =>
+    (m.proposals || []).forEach((p) => {
+      if (p.status === 'added') n++;
+    }),
+  );
+  return n;
+}
+function setMood(m: Mood, hold?: number) {
+  if (st.moodTimer) clearTimeout(st.moodTimer);
+  st.mood = m;
+  st.moodSeq++;
+  if (hold) {
+    st.happyUntil = Date.now() + hold;
+    st.moodTimer = setTimeout(() => {
+      sync();
+      emit();
+    }, hold + 20);
+  }
+}
+/** Old aiPageSync: the mascot mood after every change. */
+function sync() {
+  const added = addedCount();
+  if (st.addedSeen === null || added < st.addedSeen) st.addedSeen = added;
+  const want: Mood = st.busy ? 'think' : 'idle';
+  if (!st.busy && added > st.addedSeen) {
+    st.addedSeen = added;
+    setMood('happy', 1400);
+  } else if (!(want === 'idle' && st.mood === 'happy' && Date.now() < st.happyUntil) && st.mood !== want) setMood(want);
+}
+/** Old renderChat(): redraw and sync the mascot. */
+export function renderChat() {
+  sync();
+  emit();
+  speakNew();
+}
+
+// ---------- read aloud ----------
+function speakNew() {
+  const s = store.settings;
+  if (!s.aiSpeak || typeof window === 'undefined' || !window.speechSynthesis) return;
+  const n = st.history.length;
+  const last = st.history[n - 1];
+  if (spoken < 0) {
+    spoken = n;
+    return;
+  }
+  if (n > spoken && last && last.role === 'model' && last.text) {
+    spoken = n;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(speakText(last.text));
+      u.rate = SPEAK_RATE;
+      speechSynthesis.speak(u);
+    } catch {
+      /* ignore */
+    }
+  } else if (n < spoken) spoken = n;
+}
+/** Start counting again (chat opened, or the switch changed). */
+export function resetSpoken() {
+  spoken = -1;
+}
+
+// ---------- AI undo bar (5 s) ----------
+function undoClose() {
+  st.undoBatch = [];
+  if (st.undoTimer) clearTimeout(st.undoTimer);
+  st.undoShow = false;
+  emit();
+}
+export function aiUndoPush(p: Proposal, undo: unknown) {
+  const r = undoPush(st.undoBatch, p, undo);
+  if (!r) return;
+  st.undoBatch = r.batch;
+  st.undoLabel = r.label;
+  st.undoShow = true;
+  if (st.undoTimer) clearTimeout(st.undoTimer);
+  st.undoTimer = setTimeout(undoClose, AI_UNDO_MS);
+  emit();
+}
+/** Old aiUndoNow. */
+export function aiUndoNow() {
+  const batch = st.undoBatch.slice();
+  undoClose();
+  if (!batch.length) return;
+  const r = undoAll(batch, getWorld());
+  applyWorld(r.world);
+  renderChat();
+  if (r.toast) toast(r.toast);
+}
+
+// ---------- plan mode (old __setPlanMode) ----------
+export function setPlanMode(on: boolean) {
+  st.planMode = !!on;
+  renderChat();
+}
+
+// ---------- open / close ----------
+function skipMap(): SkipMap | null {
+  return lsJson<SkipMap | null>(REMSUG_SKIP_KEY, null);
+}
+/** The AI page opened (old open-chat-btn listeners: render, then the habit offer when empty). */
+export function chatOpened() {
+  st.open = true;
+  renderChat();
+  try {
+    if (!st.history.length) {
+      const sg = remSuggest(store.data, store.settings, skipMap(), new Date());
+      if (sg) {
+        st.history.push(remSuggestMessage(sg));
+        renderChat();
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  resetSpoken();
+  speakNew();
+}
+export function chatClosed() {
+  st.open = false;
+  emit();
+}
+
+/** Clear chat (not while thinking). */
+export function clearChat() {
+  if (st.busy) return;
+  st.history = [];
+  renderChat();
+}
+
+// ---------- the bottle can answer first (old window.__bottleChat) ----------
+function bottleAnswer(text: string): string | null {
+  const now = new Date();
+  const r = bottleChat(text, store.settings);
+  if (!r) return null;
+  if (r.act && r.act.type === 'start') {
+    const s = startBottle(store.settings, now.getTime());
+    store.settings = { ...store.settings, bottleOpen: s.open, bottleLast: null };
+    store.saveSettings();
+    toast(s.toast);
+  } else if (r.act && r.act.type === 'finish') {
+    const f = finishBottle(store.settings, now.getTime(), r.act.ml);
+    if (f) {
+      const lg = bottleLog(f.total, f.from, null, now);
+      const list = Array.isArray(store.data[lg.key]) ? store.data[lg.key] : [];
+      store.data = { ...store.data, [lg.key]: list.concat(lg.entries) };
+      store.settings = { ...store.settings, bottleOpen: null, bottleLast: lg.last };
+      store.saveData();
+      store.saveSettings();
+      buzz(15);
+      toast(finishToast(f.total, lg.n));
+    }
+  }
+  return r.reply;
+}
+
+function deps(now: Date): ChatDeps {
+  const env = proposalEnv(now);
+  const wctx = () => ({ data: store.data, settings: store.settings, now });
+  return {
+    ...env,
+    client: aiClient,
+    viewingPastDay: viewingPastDay(now),
+    planMode: st.planMode,
+    timeZone: (() => {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone;
+      } catch {
+        return undefined;
+      }
+    })(),
+    waterPlanSummary: () => wpSummary(wctx()),
+    wp2Plan: () => planToday(wctx()),
+    bottleCtx: () => bottleCtx(store.settings),
+    bottleChat: bottleAnswer,
+    refreshAccess: () => cloud.refreshAccess(false),
+    aiWhy,
+    online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+    onThinking: () => {
+      st.busy = true;
+      renderChat();
+    },
+    onDebug: (dbg) => {
+      try {
+        console.debug('[ai debug]', dbg);
+        lsSet(KEYS.aiDebug, dbg);
+      } catch {
+        /* ignore */
+      }
+    },
+    getWorld,
+  };
+}
+
+/** Old sendChat (the screen part). Returns false when it did nothing. */
+export async function sendChat(textIn: string): Promise<boolean> {
+  if (st.busy) return false;
+  const text = textIn.trim();
+  if (!text) return false;
+  const now = new Date();
+  let turn: Awaited<ReturnType<typeof libSendChat>> | null = null;
+  const start: AiWorld = getWorld();
+  try {
+    turn = await libSendChat(text, st.history, start, deps(now));
+  } finally {
+    st.busy = false;
+  }
+  if (turn) {
+    if (turn.world !== start) applyWorld(turn.world);
+    turn.toasts.forEach((t) => toast(t));
+    turn.undos.forEach((u) => aiUndoPush(u.p, u.undo));
+  }
+  renderChat();
+  return true;
+}
+
+// ---------- card buttons (old #chat-log [data-act] handler) ----------
+export function cardAct(mi: number, act: 'add' | 'skip' | 'all', pi = 0) {
+  const m = st.history[mi];
+  if (!m || !m.proposals) return;
+  if (act === 'all') {
+    let n = 0;
+    m.proposals.forEach((p) => {
+      if (p.status !== 'pending') return;
+      applyOne(p);
+      if (p.cat !== 'action') n++;
+    });
+    if (n) toast('Added ' + n + ' entries');
+  } else {
+    const pr = m.proposals[pi];
+    if (!pr || pr.status !== 'pending') return;
+    if (act === 'add') {
+      applyOne(pr);
+      if (pr.cat !== 'action') toast('Added');
+    } else {
+      pr.status = 'skipped';
+      if (pr.cat === 'reminder') {
+        const sk = remSkip(skipMap(), pr, Date.now());
+        if (sk) lsSetJson(REMSUG_SKIP_KEY, sk);
+      }
+    }
+  }
+  renderChat();
+}
+function applyOne(p: Proposal) {
+  const r = addProposal(p, getWorld(), proposalEnv(new Date()));
+  applyWorld(r.world);
+  if (r.toast) toast(r.toast);
+  if (r.undo) aiUndoPush(p, r.undo);
+}
+/** Suggested reply "Skip": skip every waiting card. */
+export function skipAll() {
+  st.history.forEach((m, mi) =>
+    (m.proposals || []).forEach((p, pi) => {
+      if (p.status === 'pending') cardAct(mi, 'skip', pi);
+    }),
+  );
+}
+/** Tap a card line to fix it (old prop-edit input). */
+export function editCardText(mi: number, pi: number, v: string) {
+  const pr = st.history[mi] && st.history[mi].proposals && st.history[mi].proposals![pi];
+  if (!pr) return;
+  const t = v.trim();
+  if (t) pr.text = t;
+  emit();
+}
+
+// ---------- save water right away (v3 maybeAuto) ----------
+export function maybeAuto() {
+  const H = st.history;
+  const mi = H.length - 1;
+  const m = H[mi];
+  if (!m || handled.has(m) || m.role !== 'model' || st.busy) return;
+  handled.add(m);
+  const now = new Date();
+  if (
+    !shouldAutoWater(m, {
+      autoOn: autoWaterOn(store.settings.aiAutoWater),
+      chatOpen: st.open,
+      pastDay: viewingPastDay(now),
+      busy: st.busy,
+    })
+  )
+    return;
+  const p = (m.proposals || [])[0];
+  setTimeout(() => {
+    if (st.history[mi] !== m || p.status !== 'pending' || st.busy) return;
+    const key = activeDay();
+    cardAct(mi, 'add', 0);
+    if ((p.status as Proposal['status']) !== 'added') return;
+    const list = store.data[key] || [];
+    const e = list[list.length - 1];
+    if (!e || e.text !== p.text) return;
+    autoDone.set(p, { key, id: e.id, until: Date.now() + AUTO_WATER_UNDO_MS });
+    autoMsgs.add(m);
+    setTimeout(() => {
+      if (st.open) renderChat();
+    }, AUTO_WATER_UNDO_MS + 100);
+    emit();
+  }, AUTO_WATER_DELAY_MS);
+}
+/** The Undo under a water card that was saved by itself. */
+export function autoUndo(mi: number, pi: number) {
+  const m = st.history[mi];
+  const p = m && m.proposals && m.proposals[pi];
+  const a = p && autoDone.get(p);
+  if (!p || !a) return;
+  if (Array.isArray(store.data[a.key])) {
+    store.data = { ...store.data, [a.key]: store.data[a.key].filter((x) => x.id !== a.id) };
+  }
+  p.status = 'undone';
+  autoDone.delete(p);
+  try {
+    store.saveData();
+    toast(AUTO_UNDO_TOAST);
+  } catch {
+    /* ignore */
+  }
+  renderChat();
+}
+
+/** For tests: start again with an empty chat. */
+export function _resetChat() {
+  st.history = [];
+  st.busy = false;
+  st.planMode = false;
+  st.open = false;
+  st.mood = 'idle';
+  st.happyUntil = 0;
+  st.addedSeen = null;
+  st.undoBatch = [];
+  st.undoShow = false;
+  spoken = -1;
+  emit();
+}

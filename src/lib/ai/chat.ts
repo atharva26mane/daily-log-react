@@ -33,6 +33,15 @@ export interface ChatDeps extends ProposalEnv, Omit<ChatPromptCtx, 'now' | 'dayK
   /** navigator.onLine, for the error text. */
   online?: boolean;
   sleep?: (ms: number) => Promise<void>;
+  /** Called right before the AI call (the screen shows "Thinking" and disables Send, old chatBusy = true). */
+  onThinking?: () => void;
+  /** Called with the debug text of a failed answer (old: console.debug + localStorage daily_log_ai_debug). */
+  onDebug?: (dbg: string) => void;
+  /**
+   * The world as it is after the AI answered (the old code changed the live globals, so changes made while
+   * waiting were kept). When missing, the world from the start of the turn is used.
+   */
+  getWorld?: () => AiWorld;
 }
 
 export interface ChatTurn {
@@ -105,7 +114,9 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
 
   res.calledAi = true;
   const req = chatRequest(history, res.world, { ...d, now: d.now, dayKey: d.dayKey });
+  d.onThinking?.();
   const raw = await client.generate(req.body, CHAT_TIMEOUT_MS);
+  if (d.getWorld) res.world = d.getWorld();
 
   let out: ChatOut | null = null;
   let parseErr = '';
@@ -123,6 +134,7 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     const dbg = raw
       ? parseErr || (chk && 'debug' in chk ? chk.debug : '') || 'wrong shape'
       : client.lastError || 'no answer';
+    d.onDebug?.(dbg);
     history.push({
       role: 'model',
       local: true,

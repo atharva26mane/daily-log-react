@@ -121,3 +121,10 @@ export class AiClient {
     this.lastError = error;
   }
 }
+
+/** Old window.__aiWhy(): why AI is off or failed for this account ('' when not signed in). */
+export function aiWhyText(me: { ai?: boolean } | null | undefined): string {
+  if (!me) return '';
+  if (!me.ai) return 'AI is not switched on for your account yet. Ask the admin to turn on AI access for you.';
+  return 'AI is on for your account but could not be reached. Try again in a moment.';
+}
