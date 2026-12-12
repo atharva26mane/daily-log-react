@@ -6,7 +6,7 @@ import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
-import { GO_AFTER_LOAD_MS, readUrlLinks } from '../../lib/home/router';
+import { GO_AFTER_LOAD_MS } from '../../lib/home/router';
 import {
   INVITE_ANON_LABEL,
   INVITE_ANON_SUB,
@@ -24,17 +24,14 @@ import {
 } from '../../lib/social/invite';
 import { lbGroupPeek, lbJoin, lbJoinGroup } from '../../lib/social/rpc';
 import { KEYS } from '../../lib/storage/keys';
-import { lsDel, lsGet, lsSet } from '../../lib/storage/local';
+import { lsDel, lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { Trophy } from './icons';
 import { buzz, lbSubscribe, lbVersion, loadGroups, loadMe, openFriends, S, sb, submitNow } from './lbStore';
+// The `?join=` / `?go=` links are read when the app starts (./start.ts); the address is cleaned on mount.
+import { START } from './start';
 
-// Old `fromUrl()` ran when the page loaded, before sign-in, so a `?join=` code survives the sign-in trip.
-// This module loads with the app, so the code is kept here the same way; the address is cleaned on mount.
-const START = typeof location !== 'undefined' ? readUrlLinks(location.search) : null;
-if (START && START.join) lsSet(KEYS.pendingJoin, START.join);
-/** `?go=` the app was opened with (old `goAfter`), read before the address is cleaned. */
-export const startGo: string | null = START ? START.go : null;
+export { startGo } from './start';
 
 const pending = () => lsGet(KEYS.pendingJoin) || '';
 const clearPending = () => lsDel(KEYS.pendingJoin);

@@ -1,11 +1,11 @@
 // #cards-container: one card per category with entries, the empty day, and "Add to another category".
 // Ports renderMain's cards (old index.html ~4950-5035), the cards click handler (~5609-5621), the swipe with undo
 // (~7228-7278), the p5 view-only banner (~10493) and the new-row slide-in (~7209-7225).
-import gsap from 'gsap';
 import { useLayoutEffect, useRef, useState, useEffect, type CSSProperties } from 'react';
 import { ui } from '../../app/ui';
 import { canEdit, EDIT_DAYS } from '../../lib/entries/entries';
 import { categoryState } from '../../lib/categories/categories';
+import { withGsap } from '../../lib/lazyGsap';
 import { dayCards, freshIds, waterOpenAfter } from '../../lib/home/dayCards';
 import { store } from '../../lib/storage/store';
 import { addQuickWater, deleteById, onUndo, openAdd, openEdit, undoDelete } from './actions';
@@ -66,17 +66,19 @@ export function DayCards({ dayKey, past }: { dayKey: string; past: boolean }) {
     rows
       .filter((r) => fresh.indexOf(r.dataset.id || '') >= 0)
       .forEach((r) =>
-        gsap.fromTo(
-          r,
-          { x: -14, opacity: 0, ...(cols ? { backgroundColor: cols[0] } : {}) },
-          {
-            x: 0,
-            opacity: 1,
-            ...(cols ? { backgroundColor: cols[1] } : {}),
-            duration: 0.9,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity,backgroundColor',
-          },
+        withGsap((gsap) =>
+          gsap.fromTo(
+            r,
+            { x: -14, opacity: 0, ...(cols ? { backgroundColor: cols[0] } : {}) },
+            {
+              x: 0,
+              opacity: 1,
+              ...(cols ? { backgroundColor: cols[1] } : {}),
+              duration: 0.9,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity,backgroundColor',
+            },
+          ),
         ),
       );
   });

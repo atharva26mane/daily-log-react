@@ -1,49 +1,118 @@
-import { HistoryPage } from '../features/history';
-import { SettingsPage } from '../features/settings';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { TodayPage } from '../features/today';
-import { AddLayer } from '../features/add';
-import { AiLayer } from '../features/ai';
-import { TodosLayer } from '../features/todos';
-import { RemindersLayer } from '../features/reminders';
-import { CheckinsLayer } from '../features/checkins';
-import { InsightsLayer } from '../features/insights';
-import { FriendsLayer } from '../features/friends';
-import { SnippetsLayer } from '../features/snippets';
-import { PlansLayer } from '../features/plans';
-import { ForestLayer } from '../features/forest';
-import { AdminLayer } from '../features/admin';
-import { FeedbackLayer } from '../features/feedback';
-import { OnboardingLayer } from '../features/onboarding';
-import { WaterLayer } from '../features/water';
-import { useUi } from './ui';
+import { loadGsap } from '../lib/lazyGsap';
+import { LoadBoundary } from './LoadBoundary';
+import { PageSkeleton } from './PageSkeleton';
+import { ui as uiState, useUi } from './ui';
+
+// Code splitting: the Home / Water page (the first screen) comes with the app's first file. History, Settings
+// and every feature's sheets come in their own files, loaded right after the first screen is on show, so it
+// shows sooner. Sheets asked to open before their code is in wait for it (ui.holdOpens), then open as usual.
+
+const loadHistory = () => import('../features/history');
+const loadSettings = () => import('../features/settings');
+const HistoryPage = lazy(() => loadHistory().then((m) => ({ default: m.HistoryPage })));
+const SettingsPage = lazy(() => loadSettings().then((m) => ({ default: m.SettingsPage })));
+
+/** Every feature's sheets, in the same order as always (closed sheets show nothing). */
+const LAYERS: Array<[string, ComponentType]> = [
+  ['water', lazy(() => import('../features/water').then((m) => ({ default: m.WaterLayer })))],
+  ['add', lazy(() => import('../features/add').then((m) => ({ default: m.AddLayer })))],
+  ['ai', lazy(() => import('../features/ai').then((m) => ({ default: m.AiLayer })))],
+  ['todos', lazy(() => import('../features/todos').then((m) => ({ default: m.TodosLayer })))],
+  ['reminders', lazy(() => import('../features/reminders').then((m) => ({ default: m.RemindersLayer })))],
+  ['checkins', lazy(() => import('../features/checkins').then((m) => ({ default: m.CheckinsLayer })))],
+  ['insights', lazy(() => import('../features/insights').then((m) => ({ default: m.InsightsLayer })))],
+  ['friends', lazy(() => import('../features/friends').then((m) => ({ default: m.FriendsLayer })))],
+  ['snippets', lazy(() => import('../features/snippets').then((m) => ({ default: m.SnippetsLayer })))],
+  ['plans', lazy(() => import('../features/plans').then((m) => ({ default: m.PlansLayer })))],
+  ['forest', lazy(() => import('../features/forest').then((m) => ({ default: m.ForestLayer })))],
+  ['admin', lazy(() => import('../features/admin').then((m) => ({ default: m.AdminLayer })))],
+  ['feedback', lazy(() => import('../features/feedback').then((m) => ({ default: m.FeedbackLayer })))],
+  ['onboarding', lazy(() => import('../features/onboarding').then((m) => ({ default: m.OnboardingLayer })))],
+];
+
+/**
+ * True from just after the first screen is painted (the frame after mount), or after 150 ms at the latest
+ * (a hidden page gets no frames), so the other files load without slowing the first screen.
+ */
+function useAfterFirstPaint(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const go = () => setOn(true);
+    const raf = requestAnimationFrame(() => {
+      t = setTimeout(go, 0);
+    });
+    const late = setTimeout(go, 150);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+      clearTimeout(late);
+    };
+  }, []);
+  return on;
+}
+
+/** All sheets are in the page (closed): the opens asked for meanwhile go ahead. */
+function SheetsReady() {
+  useEffect(() => uiState.releaseOpens(), []);
+  return null;
+}
+
+/** One Suspense for all sheets: they come into the page together, in their usual order, like before. */
+function Layers() {
+  return (
+    <Suspense fallback={null}>
+      {LAYERS.map(([k, Layer]) => (
+        <LoadBoundary key={k}>
+          <Layer />
+        </LoadBoundary>
+      ))}
+      <SheetsReady />
+    </Suspense>
+  );
+}
+
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <LoadBoundary fallback={<PageSkeleton />}>
+      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+    </LoadBoundary>
+  );
+}
 
 /** The page for the current tab, plus every feature's sheets (each feature owns its folder). */
 export function Screens() {
   const ui = useUi();
   const tab = ui.tab;
+  const later = useAfterFirstPaint();
+  // sheets opened before their code is in wait for it (released by SheetsReady)
+  useLayoutEffect(() => {
+    uiState.holdOpens();
+    return () => uiState.releaseOpens();
+  }, []);
+  useEffect(() => {
+    if (!later) return;
+    // History, Settings and the animation library: load now too, so they are in before the first tap
+    loadHistory().catch(() => {});
+    loadSettings().catch(() => {});
+    loadGsap().catch(() => {});
+  }, [later]);
   return (
     <>
       {tab === 'history' ? (
-        <HistoryPage />
+        <Page>
+          <HistoryPage />
+        </Page>
       ) : tab === 'settings' ? (
-        <SettingsPage />
+        <Page>
+          <SettingsPage />
+        </Page>
       ) : (
         <TodayPage view={tab === 'water' ? 'water' : 'home'} />
       )}
-      <WaterLayer />
-      <AddLayer />
-      <AiLayer />
-      <TodosLayer />
-      <RemindersLayer />
-      <CheckinsLayer />
-      <InsightsLayer />
-      <FriendsLayer />
-      <SnippetsLayer />
-      <PlansLayer />
-      <ForestLayer />
-      <AdminLayer />
-      <FeedbackLayer />
-      <OnboardingLayer />
+      {later && <Layers />}
     </>
   );
 }

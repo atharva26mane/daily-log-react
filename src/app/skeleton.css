@@ -1,0 +1,26 @@
+/* Loading placeholder for a page whose code is still on its way (PageSkeleton.tsx). Tokens only. */
+.page-skel {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 32px 20px 140px;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+.page-skel-head {
+  height: 28px;
+  width: 45%;
+  border-radius: var(--radius-sm);
+  background: var(--mist);
+  opacity: 0.7;
+  margin-bottom: 24px;
+}
+.page-skel-card {
+  height: 96px;
+  border-radius: var(--radius);
+  background: var(--mist);
+  opacity: 0.5;
+  margin-bottom: 16px;
+}
+.page-skel-card.short {
+  height: 56px;
+}

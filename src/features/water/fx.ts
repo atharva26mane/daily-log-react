@@ -1,7 +1,7 @@
 // Water effects: haptics, splash drops, the number pulse, the goal celebration, fireflies and the plop sound.
 // Port of old index.html window.__fx (~3101-3166) and the round-2 sound / fireflies (~9901-9941).
-import { gsap } from 'gsap';
 import { toast } from '../../components/toast';
+import { withGsap } from '../../lib/lazyGsap';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
 import { soundOn } from '../../lib/water/quick';
@@ -37,38 +37,42 @@ function drops(
   o: { spread?: number; min?: number; max?: number; fall?: number; warm?: boolean } = {},
 ): void {
   if (calm) return;
-  for (let i = 0; i < n; i++) {
-    const d = document.createElement('i');
-    d.className = 'fx-drop' + (o.warm && i % 3 === 0 ? ' warm' : '');
-    d.style.left = x + 'px';
-    d.style.top = y + 'px';
-    host.appendChild(d);
-    const ang = (o.spread != null ? o.spread : 1) * (Math.random() - 0.5) * Math.PI - Math.PI / 2;
-    const dist = (o.min || 40) + Math.random() * (o.max || 80);
-    gsap.fromTo(
-      d,
-      { x: 0, y: 0, scale: 0.4, opacity: 1, rotation: 0 },
-      {
-        x: Math.cos(ang) * dist,
-        y: Math.sin(ang) * dist + (o.fall || 0),
-        scale: 0.9 + Math.random() * 0.4,
-        rotation: (Math.random() - 0.5) * 80,
-        duration: 0.55 + Math.random() * 0.3,
-        ease: 'power2.out',
-        onComplete: () => d.remove(),
-      },
-    );
-    gsap.to(d, { opacity: 0, duration: 0.25, delay: 0.4 + Math.random() * 0.25 });
-  }
+  withGsap((gsap) => {
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('i');
+      d.className = 'fx-drop' + (o.warm && i % 3 === 0 ? ' warm' : '');
+      d.style.left = x + 'px';
+      d.style.top = y + 'px';
+      host.appendChild(d);
+      const ang = (o.spread != null ? o.spread : 1) * (Math.random() - 0.5) * Math.PI - Math.PI / 2;
+      const dist = (o.min || 40) + Math.random() * (o.max || 80);
+      gsap.fromTo(
+        d,
+        { x: 0, y: 0, scale: 0.4, opacity: 1, rotation: 0 },
+        {
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist + (o.fall || 0),
+          scale: 0.9 + Math.random() * 0.4,
+          rotation: (Math.random() - 0.5) * 80,
+          duration: 0.55 + Math.random() * 0.3,
+          ease: 'power2.out',
+          onComplete: () => d.remove(),
+        },
+      );
+      gsap.to(d, { opacity: 0, duration: 0.25, delay: 0.4 + Math.random() * 0.25 });
+    }
+  });
 }
 
 function pulse(): void {
   const n = numEl()?.parentNode as HTMLElement | null;
   if (!n || calm) return;
-  gsap.fromTo(
-    n,
-    { scale: 1 },
-    { scale: 1.03, duration: 0.12, ease: 'power2.out', yoyo: true, repeat: 1, overwrite: 'auto' },
+  withGsap((gsap) =>
+    gsap.fromTo(
+      n,
+      { scale: 1 },
+      { scale: 1.03, duration: 0.12, ease: 'power2.out', yoyo: true, repeat: 1, overwrite: 'auto' },
+    ),
   );
 }
 
@@ -80,7 +84,7 @@ export function pour(btn: Element): void {
   const tr = tank.getBoundingClientRect();
   const br = btn.getBoundingClientRect();
   drops(tank, br.left - tr.left + br.width / 2, br.top - tr.top, 7, { spread: 0.9, min: 50, max: 90, fall: 20 });
-  gsap.fromTo(btn, { scale: 0.92 }, { scale: 1, duration: 0.35, ease: 'back.out(3)' });
+  withGsap((gsap) => gsap.fromTo(btn, { scale: 0.92 }, { scale: 1, duration: 0.35, ease: 'back.out(3)' }));
   pulse();
 }
 
@@ -101,7 +105,9 @@ export function celebrate(): void {
         fall: 40,
         warm: true,
       });
-      gsap.fromTo(tank, { scale: 1 }, { scale: 1.01, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1 });
+      withGsap((gsap) =>
+        gsap.fromTo(tank, { scale: 1 }, { scale: 1.01, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1 }),
+      );
     }
     const c = document.getElementById('crab');
     if (c) {
@@ -122,18 +128,24 @@ export function countUp(el: HTMLElement, from: number, to: number): void {
     return;
   }
   const o = { v: from };
-  gsap.to(o, {
-    v: to,
-    duration: Math.min(0.9, 0.3 + Math.abs(to - from) / 900),
-    ease: 'power2.out',
-    overwrite: 'auto',
-    onUpdate: () => {
-      el.textContent = String(Math.round(o.v));
-    },
-    onComplete: () => {
+  withGsap(
+    (gsap) =>
+      gsap.to(o, {
+        v: to,
+        duration: Math.min(0.9, 0.3 + Math.abs(to - from) / 900),
+        ease: 'power2.out',
+        overwrite: 'auto',
+        onUpdate: () => {
+          el.textContent = String(Math.round(o.v));
+        },
+        onComplete: () => {
+          el.textContent = String(to);
+        },
+      }),
+    () => {
       el.textContent = String(to);
     },
-  });
+  );
 }
 
 /** Old `fireflies()` (window.__fireflies): 30 glowing dots rise from the tank number for about 4 s. */
