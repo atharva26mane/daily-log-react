@@ -62,8 +62,8 @@ Things found while porting. Every item marked "kept" was ported exactly as the o
 - Code splitting: the new app ships one 1.2 MB script (382 KB gzipped), so the main screen shows later than the old app on a cold start (see Speed).
 
 ## Speed and size (Phase 6)
-Measured in GitHub Actions at 390 x 844, medians of 3 runs, Supabase and CDNs blocked for both apps (`tests/e2e/perf.spec.ts`, numbers in `docs/parity/README.md`):
-- Main screen visible, cold start: old about 0.5 s, new about 1.3 s. Warm: old 0.4 s, new 0.7 s.
-- Page `load` event, cold: old 1.75 s, new 0.6 s.
-- Bytes downloaded: old 1.76 MB (uncompressed server), new 0.93 MB.
+Measured in GitHub Actions at 390 x 844, medians of 3 runs, Supabase and CDNs blocked for both apps (`tests/e2e/perf.spec.ts`; the last run's numbers are in `docs/parity/README.md`). Two runs gave:
+- Main screen visible, cold start: old 0.24 to 0.5 s, new 0.8 to 1.3 s. Warm: old 0.25 to 0.4 s, new 0.6 to 0.7 s. The new app is slower here because it is one 1.2 MB script.
+- Page `load` event, cold: old 1.1 to 1.75 s, new 0.4 to 0.6 s.
+- Bytes downloaded: old 1.76 MB (uncompressed test server), new 0.93 MB.
 - APK: old 4.2 MB (loads the live site), new 7.6 MB (carries the site inside).
