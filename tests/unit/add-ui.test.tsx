@@ -67,13 +67,13 @@ describe('+ sheet', () => {
   it('has the Ask AI box, Track signal, 8 Quick tiles and the categories', async () => {
     await act(async () => ui.open('add'));
     expect($('#qa-modal').classList.contains('open')).toBe(true);
-    expect($('#qa-modal .sheet').className).toBe('sheet qa-sheet');
+    expect($('#qa-modal .sheet').className).toBe('sheet qa-sheet r2-sheet');
     expect($('#qa-modal .sheet').getAttribute('aria-label')).toBe('Quick add');
-    expect($('.qa-ai h3').textContent).toBe('Ask AI');
+    expect($('.r2-ask h3').textContent).toBe('Ask AI');
     expect($('#qa-input').getAttribute('placeholder')).toBe('Tell me anything');
     expect($$('#qa-sugg button').length).toBe(5);
-    expect($('#qa-sig b').textContent).toBe('Track signal');
-    expect($$('.qa-grid .qa-t').map((b) => b.dataset.qa)).toEqual([
+    expect($('#qa-sig .ds-row-title').textContent).toBe('Track signal');
+    expect($$('#qa-modal .qa-t').map((b) => b.dataset.qa)).toEqual([
       'water',
       'entry',
       'todo',
@@ -113,7 +113,7 @@ describe('+ sheet', () => {
     await flush(150);
     expect(ui.isOpen('entry')).toBe(true);
     expect(($('#entry-cat-select') as HTMLSelectElement).value).toBe('sleep');
-    expect($('.cchip.on').dataset.v).toBe('sleep');
+    expect($('#entry-modal [data-v][aria-checked="true"]').dataset.v).toBe('sleep');
     expect($('#auto-tag').textContent).toBe('');
   });
 });
@@ -123,11 +123,11 @@ describe('Add / Edit entry', () => {
     await act(async () => ui.open('entry', {}));
     expect($('#modal-title').textContent).toBe('Add entry');
     expect($('#auto-tag').textContent).toBe('(auto)');
-    expect($('#delete-entry-btn').style.display).toBe('none');
+    expect(document.querySelector('#delete-entry-btn')).toBeNull();
     expect(($('#entry-time-input') as HTMLInputElement).value).toBe('10:18');
     await setVal($('#entry-text-input'), 'water 300');
     expect(($('#entry-cat-select') as HTMLSelectElement).value).toBe('water');
-    expect($$('.cchip.on').length).toBe(0);
+    expect($$('#entry-modal [data-v][aria-checked="true"]').length).toBe(0);
     await click($('#save-entry-btn'));
     await flush(0);
     expect(ui.isOpen('entry')).toBe(false);
@@ -146,8 +146,8 @@ describe('Add / Edit entry', () => {
     store.data = { [shiftDateKey(TODAY, -1)]: [entry('a', 'idli 3', 'food'), entry('b', 'water 200', 'water')] };
     await act(async () => ui.open('entry', { cat: 'food' }));
     expect($('#entry-text-input').getAttribute('placeholder')).toMatch(/^Food: /);
-    expect($$('.again-chips .achip').map((b) => b.textContent)).toEqual(['idli 3']);
-    await click($('.achip'));
+    expect($$('#entry-again [data-again]').map((b) => b.textContent)).toEqual(['idli 3']);
+    await click($('#entry-again [data-again]'));
     expect(($('#entry-text-input') as HTMLInputElement).value).toBe('idli 3');
     await click($('#save-entry-btn'));
     await flush(0);
@@ -160,8 +160,8 @@ describe('Add / Edit entry', () => {
     expect($('#modal-title').textContent).toBe('Edit entry');
     expect(($('#entry-text-input') as HTMLInputElement).value).toBe('idli 3');
     expect(($('#entry-time-input') as HTMLInputElement).value).toBe('08:30');
-    expect($('.again-chips').hidden).toBe(true);
-    expect($('#delete-entry-btn').style.display).toBe('block');
+    expect(document.querySelector('#entry-again')).toBeNull();
+    expect(document.querySelector('#delete-entry-btn')).not.toBeNull();
     await setVal($('#entry-text-input'), 'idli 4');
     await click($('#save-entry-btn'));
     await flush(0);
@@ -180,7 +180,7 @@ describe('Add / Edit entry', () => {
 
   it('picking a category by hand locks it', async () => {
     await act(async () => ui.open('entry', {}));
-    await click($('.cchip[data-v="notes"]'));
+    await click($('#entry-modal [data-v="notes"]'));
     expect($('#auto-tag').textContent).toBe('');
     await setVal($('#entry-text-input'), 'water 300');
     expect(($('#entry-cat-select') as HTMLSelectElement).value).toBe('notes');
