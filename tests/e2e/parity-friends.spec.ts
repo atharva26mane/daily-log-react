@@ -47,10 +47,18 @@ const states: [string, Record<string, string>, (p: Page) => Promise<void>][] = [
   ],
 ];
 
+// The old app shows a pending invite only once it is signed in through its Supabase client, which it cannot load
+// here (CDN blocked), so the invite sheet never opens there. Not faked: the old side of this state is skipped.
+const OLD_NEEDS_SUPABASE = new Set(['invite-join-link']);
+
 for (const [name, extra, act] of states)
   for (const which of ['old', 'new'] as const)
     test(`parity: ${name} (${which})`, async ({ page }) => {
       test.skip(which === 'old' && !hasOld, 'old app not fetched');
+      test.skip(
+        which === 'old' && OLD_NEEDS_SUPABASE.has(name),
+        'old app gets supabase-js from a CDN that the parity run blocks, so it never signs in to show the invite',
+      );
       test.setTimeout(60000);
       await shoot(page, which, name, { ...seed(), extra }, act);
     });

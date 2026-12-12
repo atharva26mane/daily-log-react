@@ -8,7 +8,9 @@ test('shows the Google sign-in screen when signed out', async ({ page }) => {
 });
 
 test('opens offline for a cached approved user and switches tabs', async ({ page }) => {
-  await openSignedIn(page);
+  // Done with onboarding: with no data and no `onboarded`, the first run opens the full-screen questionnaire
+  // (#onb) over the tab bar, like the old app, and the tab taps would never land.
+  await openSignedIn(page, { settings: { onboarded: 'done' } });
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#auth-gate')).toHaveCount(0);
   for (const t of ['water', 'history', 'settings', 'home']) {

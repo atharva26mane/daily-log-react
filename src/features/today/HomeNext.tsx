@@ -124,14 +124,18 @@ export function HomeNext({ view }: { view: 'home' | 'water' }) {
   useStore();
   useNow(HOME_REDRAW_MS);
   const [, force] = useState(0);
-  // while a finished item slides away the list stays as it was (old: redraw 700 ms after the tap)
-  const hold = useRef<{ until: number; v: HomeView } | null>(null);
+  // while a finished item slides away the list stays as it was (old: redraw 700 ms after the tap). The timer alone
+  // ends the hold (like the old setTimeout(draw, 700)); a wall-clock check would never end it if the clock stood still.
+  const hold = useRef<HomeView | null>(null);
   const live = computeView(new Date());
-  const v = hold.current && Date.now() < hold.current.until ? hold.current.v : live;
+  const v = hold.current || live;
 
   const holdFor = (ms: number) => {
-    hold.current = { until: Date.now() + ms, v };
-    setTimeout(() => force((n) => n + 1), ms);
+    hold.current = v;
+    setTimeout(() => {
+      hold.current = null;
+      force((n) => n + 1);
+    }, ms);
   };
 
   const onAct = (a: NextAction, el: HTMLButtonElement) => {

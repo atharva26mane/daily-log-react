@@ -145,6 +145,23 @@ describe('today page: home view', () => {
     expect(ui.isOpen('todos')).toBe(true);
   });
 
+  it('Done on a late to-do slides it away and the next redraw drops it, even while the clock stands still', async () => {
+    // Date is frozen in this file (only Date is faked), like the e2e fixed clock: the 700 ms hold must end by its timer.
+    const s = {
+      waterTarget: 2500,
+      todos: [{ id: 't2', text: 'Pay rent', when: 'today', due: '2026-12-11', done: false }],
+    } as unknown as Settings;
+    await mount(data(), s);
+    expect($$('#hx .hx-urg').length).toBe(1);
+    await click($('#hx .hx-urg [data-hx="done"]'));
+    expect($('#hx .hx-urg').classList.contains('hx-out')).toBe(true);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 760));
+    });
+    expect($$('#hx .hx-urg').length).toBe(0);
+    expect((store.settings.todos as { done?: boolean }[])[0].done).toBe(true);
+  });
+
   it('bell shows the count from Snippets, 9+ above nine', async () => {
     await mount();
     expect($('#hx-bell-n').hidden).toBe(true);

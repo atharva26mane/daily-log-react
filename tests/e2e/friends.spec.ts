@@ -18,7 +18,9 @@ test('leaderboard: join form from the Home friends card, nickname check, Done cl
   await expect(page.locator('#lb-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('#lb-week')).toHaveText('This week. 1 day left, resets Monday');
   await expect(page.locator('#lb-body h3')).toHaveText('Compete with friends');
-  await expect(page.locator('#lb-seg')).toBeHidden();
+  // The join form sets hidden on the Global/Groups switch, but the old CSS (.lb-seg { display: grid }) wins over
+  // [hidden], so the old app still draws it. Same here: check the attribute, not visibility.
+  await expect(page.locator('#lb-seg')).toHaveAttribute('hidden', '');
   await expect(page.locator('#lb-nick')).toHaveValue('Test User');
   await page.locator('#lb-nick').fill('A');
   await page.locator('#lb-save').click();

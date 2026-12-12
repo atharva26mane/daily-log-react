@@ -30,7 +30,9 @@ const states: [string, (p: Page) => Promise<void>][] = [
     async (p) => {
       await openAi(p);
       await say(p, 'water 200 and idli 3 sambar');
-      await expect(p.locator('#chat-log .bubble.ai').last()).toBeVisible();
+      // Two categories, so this goes to the AI path: with the AI off it first waits for the access check (up to 5 s
+      // here, as the blocked Supabase request is retried), then says the AI is off. Same wait as ai-off-message.
+      await expect(p.locator('#chat-log .bubble.ai').last()).toBeVisible({ timeout: 12000 });
       await p.waitForTimeout(1500);
     },
   ],

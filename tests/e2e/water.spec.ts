@@ -18,6 +18,9 @@ async function open(page: Page, settings: Record<string, unknown> = {}) {
 test('the tank shows today and a quick button adds water', async ({ page }) => {
   await open(page);
   await expect(page.locator('#tank-ml')).toHaveText('500');
+  // The number counts up with GSAP, whose ticker reads Date.now(). setFixedTime stops Date.now(), so the tween would
+  // never move past its first frame; let the clock run on from the same moment for the count-up.
+  await page.clock.setSystemTime(FIXED_NOW);
   await expect(page.locator('#tank-sub')).toHaveText('2000 ml to go of 2500');
   await page.locator('#tank-quick .quick-btn').nth(2).click();
   await expect(page.locator('#toast')).toHaveText('Added 250 ml');

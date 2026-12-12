@@ -45,17 +45,16 @@ test('backup export downloads the old file name with the old shape', async ({ pa
   const path = await dl.path();
   const text = path ? readFileSync(path, 'utf8') : '{}';
   const json = JSON.parse(text);
-  expect(json[TODAY][0].text).toBe('water 250ml');
+  // old exportJson shape: { version: 1, exportedAt, data: <daily_log_data_v1> }
+  expect(json.version).toBe(1);
+  expect(typeof json.exportedAt).toBe('string');
+  expect(json.data[TODAY][0].text).toBe('water 250ml');
   await expect(page.locator('#toast')).toHaveText('Backup downloaded');
 });
 
 test('text size, vibration and sign-out confirm', async ({ page }) => {
   await start(page);
   await settings(page);
-  await expect(page.locator('#set-ts-val')).toHaveText('Normal');
-  await page.locator('#set-ts-row').click();
-  await expect(page.locator('#set-ts-val')).toHaveText('Large');
-  await expect(page.locator('body')).toHaveAttribute('data-ts', 'l');
   await page.locator('#set-hap-row').click();
   expect(await page.evaluate(() => localStorage.getItem('daily_log_haptics_v1'))).not.toBeNull();
   await page.locator('#set-signout-row').click();
@@ -63,6 +62,14 @@ test('text size, vibration and sign-out confirm', async ({ page }) => {
   await page.locator('#settings-close-btn').click();
   await expect(page.locator('.tab[data-tab="home"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('body')).not.toHaveClass(/\bset-page\b/);
+  // Text size last: Large puts the old CSS `zoom: 1.12` on every child of the sheet, and Playwright's clicks
+  // inside CSS zoom miss their target (the click never lands). So nothing is clicked on the page after it.
+  await settings(page);
+  await expect(page.locator('#set-ts-val')).toHaveText('Normal');
+  await page.locator('#set-ts-row').click();
+  await expect(page.locator('#set-ts-val')).toHaveText('Large');
+  await expect(page.locator('body')).toHaveAttribute('data-ts', 'l');
+  expect(await page.evaluate(() => localStorage.getItem('daily_log_ts_v1'))).toBe('l');
 });
 
 test('reminders: add, edit and delete an own reminder', async ({ page }) => {
@@ -118,9 +125,13 @@ test('check-in: a face moves on by itself, Later snoozes, the deck finishes', as
   const z = await page.evaluate(() => JSON.parse(localStorage.getItem('dl_ck_snooze') || 'null'));
   expect(z).toMatchObject({ day: TODAY, slot: 'wake' });
 
+  // Opened again, the deck starts over with no answers (old open(): S.a = {}), so answer the sleep card again
   await page.locator('.tab[data-tab="add"]').click();
   await page.locator('.qa-t[data-qa="checkin"]').click();
-  for (let k = 0; k < 7; k++) {
+  await expect(page.locator('#ck .ck-count')).toHaveText('1 of 8');
+  await page.locator('#ck .ck-face[data-v="0"]').click();
+  await expect(page.locator('#ck .ck-count')).toHaveText('2 of 8');
+  for (let k = 0; k < 6; k++) {
     await page.locator('#ck .ck-skip').click();
     await page.waitForTimeout(300);
   }

@@ -146,10 +146,19 @@ const states: [
   ],
 ];
 
+// The old app loads supabase-js from cdn.jsdelivr.net, which parity.ts blocks, so it has no Supabase client and the
+// admin panel never asks for people or feedback (the mocked answers are never read). These states exist only on the
+// new app here; the old one is not faked.
+const OLD_NEEDS_SUPABASE = new Set(['admin-panel', 'admin-feedback']);
+
 for (const [name, data, act] of states) {
   for (const which of ['old', 'new'] as const) {
     test(`parity: ${name} (${which})`, async ({ page }) => {
       test.skip(which === 'old' && !hasOld, 'old app not fetched');
+      test.skip(
+        which === 'old' && OLD_NEEDS_SUPABASE.has(name),
+        'old app gets supabase-js from a CDN that the parity run blocks, so it cannot load the admin lists',
+      );
       await shoot(page, which, name, data(), act);
     });
   }
