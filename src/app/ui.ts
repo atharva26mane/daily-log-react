@@ -33,6 +33,17 @@ export const ui = {
   get day() {
     return day;
   },
+  /** The page under the Settings page (what shows again when it closes). */
+  get underSettings() {
+    return underSettings;
+  },
+  /**
+   * Close the Settings page and show the page under it again (old `closeSet`, or a row handler's
+   * `$('settings-modal').classList.remove('open')`). Nothing happens when Settings is not showing.
+   */
+  leaveSettings() {
+    if (tab === 'settings') ui.setTab(underSettings);
+  },
   setTab(t: TabName) {
     if (t === tab) return;
     if (t === 'settings') underSettings = tab;
@@ -45,7 +56,7 @@ export const ui = {
    * the top. A second tap on Settings closes it and shows the page under it again (old `closeSet(); sync()`).
    */
   pickTab(t: TabName) {
-    if (t !== 'settings' && tab === 'settings') ui.setTab(underSettings);
+    if (t !== 'settings') ui.leaveSettings();
     if (t === 'add') return ui.open('add');
     if (t === 'settings') {
       if (tab === 'settings') return ui.setTab(underSettings);

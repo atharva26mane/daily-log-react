@@ -80,3 +80,33 @@ export function bellRings(last: number, now: number): boolean {
 export const BELL_POLL_MS = 2000;
 export const HOME_REDRAW_MS = 30000;
 export const HOME_ENTER_ANIM_MS = 800;
+
+/**
+ * Body view class while the Settings page shows. Old Settings was a page over #main-screen / #history-screen,
+ * which stayed open under it, so body.hx-home / body.hx-water stayed on (home-next `apply` ~2873-2879): the tab bar,
+ * the page colour behind it and the quick tiles keep the Home look. Over History or a past day there is none.
+ */
+export function viewUnderSettings(under: TabName, pastDay: boolean): 'home' | 'water' | null {
+  if (pastDay) return null;
+  return under === 'home' || under === 'water' ? under : null;
+}
+
+/**
+ * Settings rows whose old handler first closed the Settings page, so the sheet opens over Home / Water / History,
+ * then opened the sheet after `wait` ms. Old index.html: set-wsz-row ~3609 (140), set-cats-row ~6031 (120),
+ * set-admin-row ~6507, set-rem-row ~6776, set-fb-row ~6840, set-plan-row ~7010 (150), set-lb-row ~7945 (140),
+ * set-bottle-row ~8220 (140), set-mem-row ~8390 (140), set-lock-row ~10837. Every other row and the quick tiles
+ * keep the page under the sheet.
+ */
+export const SETTINGS_ROWS_CLOSE_FIRST: Readonly<Record<string, number>> = {
+  'set-wsz-row': 140,
+  'set-cats-row': 120,
+  'set-admin-row': 0,
+  'set-rem-row': 0,
+  'set-fb-row': 0,
+  'set-plan-row': 150,
+  'set-lb-row': 140,
+  'set-bottle-row': 140,
+  'set-mem-row': 140,
+  'set-lock-row': 0,
+};

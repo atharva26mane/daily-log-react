@@ -192,7 +192,15 @@ function suggestions(history: Parameters<typeof aiSuggest>[0], planMode: boolean
   }
 }
 
-function ChatBody({ text, setText }: { text: string; setText: (v: string) => void }) {
+function ChatBody({
+  text,
+  setText,
+  setTyping,
+}: {
+  text: string;
+  setText: (v: string) => void;
+  setTyping: (on: boolean) => void;
+}) {
   const chat = useChat();
   const s = useStore();
   const { arg } = useSheet<AiArg | true>('ai');
@@ -210,6 +218,8 @@ function ChatBody({ text, setText }: { text: string; setText: (v: string) => voi
   const send = (t?: string) => {
     const v = (t ?? textRef.current).trim();
     if (!v || chat.busy) return;
+    // the old chips, starters and openers put the text in the box with an 'input' event before sending (v3-typing on)
+    if (t !== undefined) setTyping(true);
     setText('');
     void sendChat(v);
   };
@@ -219,6 +229,8 @@ function ChatBody({ text, setText }: { text: string; setText: (v: string) => voi
     if (!st) return;
     if (st[3]) send(st[3]);
     else {
+      // old send(''): an 'input' event on the empty box (v3-typing off), then "I had " without one
+      setTyping(false);
       setText(START_PREFILL);
       setTimeout(() => {
         const n = inp.current;
@@ -409,7 +421,10 @@ function ChatBody({ text, setText }: { text: string; setText: (v: string) => voi
           placeholder={plan ? 'Tell me a goal to plan...' : 'Tell me what you did...'}
           ref={inp}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setTyping(!!e.target.value.trim());
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -472,17 +487,24 @@ export function ChatSheet() {
   const { open } = useSheet('ai');
   // the typing box keeps its text when the page closes, like the old input
   const [text, setText] = useState('');
+  // v3-typing follows the box's 'input' events (old ~12735) and goes off when the page closes (~12736).
+  // OLD-BUG: sending empties the box without an 'input' event, so v3-typing stays on after every send and the
+  // suggested replies stay hidden until the box is typed in and emptied again, or the page is closed.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (!open) setTyping(false);
+  }, [open]);
   const empty = !chat.history.length && !chat.busy;
   const cls = [
     empty ? 'v3-empty' : '',
     s.settings.aiStarters === false ? 'v3-nosugg' : '',
-    open && text.trim() ? 'v3-typing' : '',
+    open && typing ? 'v3-typing' : '',
   ]
     .filter(Boolean)
     .join(' ');
   return (
     <Overlay name="ai" id="chat-modal" label="Talk to AI" sheetClass="chat-sheet ai-page" overlayClass={cls} sticky>
-      <ChatBody text={text} setText={setText} />
+      <ChatBody text={text} setText={setText} setTyping={setTyping} />
     </Overlay>
   );
 }

@@ -42,6 +42,8 @@ test('set a PIN, reload: locked; wrong PIN counts; right PIN opens', async ({ pa
   // never in the settings that sync
   expect(await page.evaluate(() => localStorage.getItem('daily_log_settings_v1') || '')).not.toContain(saved.hash);
   await page.locator('#lock-modal [data-lk="done"]').click();
+  // the Lock row closed the Settings page (old openModal ~10837), so open it again to read the row
+  await page.locator('.tab[data-tab="settings"]').click();
   await expect(page.locator('#set-lock-val')).toHaveText('On');
 
   await page.reload();

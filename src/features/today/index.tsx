@@ -1,9 +1,10 @@
 // The today page: Home and Water are two views of one page, like the old #main-screen (old index.html ~1808-1953).
 // body.hx-home / body.hx-water come from App; a past day shows everything (body.hx-past, home-next `apply` ~2880-2888).
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
+import { scopeThemes } from '../../lib/home/themeScope';
 import { WeekCard } from '../insights';
 import { TodoCard, TodoStrip } from '../todos';
 import { WaterView } from '../water';
@@ -44,6 +45,22 @@ function usePastClasses(past: boolean, view: 'home' | 'water') {
   );
 }
 
+/**
+ * Volcano / Himalaya colour rules are switched off on Home and Water, once, when the page first shows (old home-next
+ * `boot` -> `scopeThemes`, ~2934-2960). Tried again on a later mount until the style sheets were there to change.
+ */
+let themesScoped = false;
+function useScopedThemes() {
+  useLayoutEffect(() => {
+    if (themesScoped) return;
+    try {
+      themesScoped = scopeThemes(document.styleSheets) > 0;
+    } catch {
+      /* ignore, like the old try/catch */
+    }
+  }, []);
+}
+
 /** Cards of the view that just opened rise in, once (home-next `enter`). */
 function useEnterAnim(view: 'home' | 'water') {
   useEffect(() => {
@@ -66,6 +83,7 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
   usePastClasses(past, view);
   useEnterAnim(view);
   useMood(past);
+  useScopedThemes();
   useEffect(() => {
     document.addEventListener('click', onTdCheckCapture, true);
     return () => document.removeEventListener('click', onTdCheckCapture, true);

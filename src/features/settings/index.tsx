@@ -47,13 +47,14 @@ import {
   wp2SetNote,
   wxLabel,
 } from '../../lib/settings/settings';
+import { SETTINGS_ROWS_CLOSE_FIRST, viewUnderSettings } from '../../lib/home/tabs';
 import { storedTheme, themeLabel } from '../../lib/settings/theme';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet, lsSet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
-import { waterUnits, waterUnitsText } from '../../lib/water/amount';
+import { waterSizesLabel } from '../../lib/water/quick';
 import { bottleSize } from '../../lib/water/bottle';
 import { C as WP2C } from '../../lib/waterPlan/v2/engine';
 import { wakeBedOk, wp2On } from '../../lib/waterPlan/v2/ui';
@@ -90,6 +91,17 @@ const copy = (t: string) =>
 
 /** A sheet opened from a row (old `via` on the page: open at once, no close first). */
 const openSheet = (name: string, arg?: unknown) => () => ui.open(name, arg);
+
+/**
+ * A row whose old handler first closed the Settings page, so the sheet opens over the page under it (Home, Water or
+ * History), then opened the sheet, some after a short wait (see SETTINGS_ROWS_CLOSE_FIRST).
+ */
+const closeThenOpen = (row: string, name: string, arg?: unknown) => () => {
+  ui.leaveSettings();
+  const wait = SETTINGS_ROWS_CLOSE_FIRST[row] || 0;
+  if (wait) setTimeout(() => ui.open(name, arg), wait);
+  else ui.open(name, arg);
+};
 
 const save = (next: Settings) => {
   store.settings = next;
@@ -128,10 +140,21 @@ export function SettingsPage() {
   const tiltState = useRef<TiltState>({ nOri: 0, nMot: 0, lastG: null, lastX: null });
 
   // body.set-page while the page shows (old MutationObserver in the home-tabs block); scroll to top on open.
+  // The page under Settings stays open in the old app, so body.hx-home / hx-water stay on (viewUnderSettings).
+  // App sets the view classes in its own effect, which runs after ours, so apply again after it.
   useEffect(() => {
+    const b = document.body;
+    const view = viewUnderSettings(ui.underSettings, !!ui.day && ui.day !== getTodayKey(new Date()));
+    const apply = () => {
+      b.classList.toggle('hx-home', view === 'home');
+      b.classList.toggle('hx-water', view === 'water');
+    };
+    apply();
+    const t = setTimeout(apply, 0);
     document.body.classList.add('set-page');
     if (sheetRef.current) sheetRef.current.scrollTop = 0;
     return () => {
+      clearTimeout(t);
       document.body.classList.remove('set-page');
       clearTimeout(soTimer.current);
       tiltOn.current = false;
@@ -333,7 +356,7 @@ export function SettingsPage() {
             className="set-row set-link"
             id="set-admin-row"
             hidden={!(me && me.admin)}
-            onClick={openSheet('admin')}
+            onClick={closeThenOpen('set-admin-row', 'admin')}
           >
             <span className="set-name">Admin</span>
             <span className="set-val" id="adm-badge">
@@ -420,7 +443,12 @@ export function SettingsPage() {
             <TimeRow id="wp2-lunch" label="Lunch" val={mt.lunch || '13:00'} />
             <TimeRow id="wp2-dinner" label="Dinner" val={mt.dinner || '20:30'} />
           </div>
-          <button className="set-row set-link" id="set-bottle-row" type="button" onClick={openSheet('bottle', 'size')}>
+          <button
+            className="set-row set-link"
+            id="set-bottle-row"
+            type="button"
+            onClick={closeThenOpen('set-bottle-row', 'bottle', 'size')}
+          >
             <span className="set-name">My water bottle</span>
             <span className="set-val" id="set-bottle-val">
               {bottleRowText(bottleSize(settings))}
@@ -430,10 +458,15 @@ export function SettingsPage() {
             Tell the app your bottle size. Drink the whole bottle, tap Finished, and the water is spread across the time
             you took.
           </p>
-          <button className="set-row set-link" id="set-wsz-row" type="button" onClick={openSheet('water-sizes')}>
+          <button
+            className="set-row set-link"
+            id="set-wsz-row"
+            type="button"
+            onClick={closeThenOpen('set-wsz-row', 'water-sizes')}
+          >
             <span className="set-name">Water sizes</span>
             <span className="set-val" id="set-wsz-val">
-              {waterUnitsText(waterUnits(settings))}
+              {waterSizesLabel(settings)}
             </span>
           </button>
           <p className="set-note">
@@ -444,17 +477,26 @@ export function SettingsPage() {
 
         <div className="set-group">
           <div className="set-label">App</div>
-          <button className="set-row set-link" id="set-plan-row" onClick={openSheet('onboarding', 'redo')}>
+          <button
+            className="set-row set-link"
+            id="set-plan-row"
+            onClick={closeThenOpen('set-plan-row', 'onboarding', 'redo')}
+          >
             <span className="set-name">My plan</span>
             <span className="set-val">Redo questions</span>
           </button>
-          <button className="set-row set-link" id="set-mem-row" type="button" onClick={openSheet('memory')}>
+          <button
+            className="set-row set-link"
+            id="set-mem-row"
+            type="button"
+            onClick={closeThenOpen('set-mem-row', 'memory')}
+          >
             <span className="set-name">What the AI remembers</span>
             <span className="set-val" id="set-mem-val">
               {memRowText(mem)}
             </span>
           </button>
-          <button className="set-row set-link" id="set-cats-row" onClick={openSheet('categories')}>
+          <button className="set-row set-link" id="set-cats-row" onClick={closeThenOpen('set-cats-row', 'categories')}>
             <span className="set-name">Categories</span>
             <span className="set-val" id="set-cats-val">
               {catsRowText(nCustom)}
@@ -466,7 +508,12 @@ export function SettingsPage() {
               {themeLabel(storedTheme(lsGet(KEYS.theme)))}
             </span>
           </button>
-          <button className="set-row set-link" id="set-lock-row" type="button" onClick={openSheet('lock')}>
+          <button
+            className="set-row set-link"
+            id="set-lock-row"
+            type="button"
+            onClick={closeThenOpen('set-lock-row', 'lock')}
+          >
             <span className="set-name">Lock</span>
             <span className="set-val" id="set-lock-val">
               {onOff(!!lockCfg(lsGet(KEYS.lock)))}
@@ -476,7 +523,7 @@ export function SettingsPage() {
             <span className="set-name">Weather sky</span>
             <span className="set-val">{wxLabel(wxOn(), readWx())}</span>
           </button>
-          <button className="set-row set-link" id="set-rem-row" onClick={openSheet('reminders')}>
+          <button className="set-row set-link" id="set-rem-row" onClick={closeThenOpen('set-rem-row', 'reminders')}>
             <span className="set-name">Reminders</span>
             <span className="set-val">Water and your own</span>
           </button>
@@ -493,7 +540,7 @@ export function SettingsPage() {
               {onOff(cloud.aiOn())}
             </span>
           </button>
-          <button className="set-row set-link" id="set-fb-row" onClick={openSheet('feedback')}>
+          <button className="set-row set-link" id="set-fb-row" onClick={closeThenOpen('set-fb-row', 'feedback')}>
             <span className="set-name">Send feedback</span>
             <span className="set-val">Tell me what to fix</span>
           </button>
@@ -573,7 +620,12 @@ export function SettingsPage() {
 
         <div className="set-group">
           <div className="set-label">Share</div>
-          <button className="set-row set-link" id="set-lb-row" type="button" onClick={openSheet('friends')}>
+          <button
+            className="set-row set-link"
+            id="set-lb-row"
+            type="button"
+            onClick={closeThenOpen('set-lb-row', 'friends')}
+          >
             <span className="set-name">Leaderboard</span>
             <span className="set-val">Compete with friends</span>
           </button>

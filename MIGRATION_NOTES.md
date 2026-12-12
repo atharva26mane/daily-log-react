@@ -55,3 +55,4 @@ Things found while porting. Every item marked "kept" was ported exactly as the o
 - The Android app's links use `com.atharva.dailylog.next://` (sign-in return and `go` links), so they never open the old app. Widgets and alerts in the new APK use the same new name.
 - The Supabase library is bundled into the app instead of loaded from jsdelivr. The 9 s timeout and the offline start are kept.
 - The old morning check-in fallback (`openCheckin` when `window.__checkin` is missing) is not wired to a screen: in both apps the newer check-in cards always exist, so it can never run. The logic is ported and tested (`src/lib/waterPlan/v2/ui.ts`).
+- AI page: after any send, the suggested reply chips stay hidden (the box is emptied without an input event, so `v3-typing` stays on). Kept as in the old app (OLD-BUG comment in `src/features/ai/ChatSheet.tsx`).
