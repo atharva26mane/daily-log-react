@@ -26,6 +26,7 @@ const open = new Map<string, unknown>();
  * fade, the same as when all the code came in one file. null = not waiting (the normal case).
  */
 let held: Array<[string, unknown]> | null = null;
+let waiting: Array<() => void> = [];
 
 export const ui = {
   subscribe(l: Listener) {
@@ -117,10 +118,18 @@ export const ui = {
   releaseOpens() {
     const q = held;
     held = null;
-    if (!q || !q.length) return;
-    // let the browser see the closed sheets first, so the open fade runs (old sheets were always in the page)
-    void document.body.offsetWidth;
-    q.forEach(([n, a]) => ui.open(n, a));
+    if (q && q.length) {
+      // let the browser see the closed sheets first, so the open fade runs (old sheets were always in the page)
+      void document.body.offsetWidth;
+      q.forEach(([n, a]) => ui.open(n, a));
+    }
+    const w = waiting;
+    waiting = [];
+    w.forEach((f) => f());
+  },
+  /** Resolves once the sheets are in the page (right away when nothing is held). */
+  sheetsIn(): Promise<void> {
+    return held ? new Promise<void>((r) => waiting.push(r)) : Promise.resolve();
   },
 };
 

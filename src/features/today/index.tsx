@@ -1,7 +1,7 @@
 // The today page: Home and Water are two views of one page, like the old #main-screen (old index.html ~1808-1953).
 // body.hx-home / body.hx-water come from App; a past day shows everything (body.hx-past, home-next `apply` ~2880-2888).
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
-import { useUi } from '../../app/ui';
+import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
 import { scopeThemes } from '../../lib/home/themeScope';
@@ -19,8 +19,14 @@ import { ForestStrip, PlanStrip, SnippetsStrip } from './Strips';
 
 export { homeBus } from './homeBus';
 
-/** The Water view comes in the water file (with the water sheets), loaded right after the first screen (app/Screens.tsx). */
-const WaterView = lazy(() => import('../water').then((m) => ({ default: m.WaterView })));
+/**
+ * The Water view comes in the water file (with the water sheets), loaded right after the first screen
+ * (app/Screens.tsx). It shows once the sheets are in, as before: the water watchers there set what the tank
+ * shows first (no count-up from 0 on the first visit).
+ */
+const WaterView = lazy(() =>
+  Promise.all([import('../water'), ui.sheetsIn()]).then(([m]) => ({ default: m.WaterView })),
+);
 
 /** Past-day body classes. App sets hx-home / hx-water in its own effect, which runs after ours, so apply again. */
 function usePastClasses(past: boolean, view: 'home' | 'water') {

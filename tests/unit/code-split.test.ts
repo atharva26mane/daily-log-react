@@ -52,3 +52,17 @@ describe('withGsap', () => {
     expect(seen).toEqual(['function']);
   });
 });
+
+describe('ui.sheetsIn', () => {
+  it('resolves right away when nothing is held, else on release', async () => {
+    await ui.sheetsIn();
+    ui.holdOpens();
+    let done = false;
+    const p = ui.sheetsIn().then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    ui.releaseOpens();
+    await p;
+    expect(done).toBe(true);
+  });
+});
