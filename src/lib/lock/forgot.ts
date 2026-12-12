@@ -39,3 +39,20 @@ export function forgotStep(st: AccState): ForgotStep {
   if (st === 'out') return { do: 'removeLock', toast: FG_REMOVED };
   return { do: 'signOut' };
 }
+
+/**
+ * The new app has no always-present Settings DOM to read, so the account view comes from the cloud state the
+ * Settings page itself shows: the sync label (#acc-sync) and the Sign out row only exist once the app is open for a
+ * signed-in user; "out" is the sign-in gate. Before sign-in the old label was blank, so a closed gate gives ''.
+ * Difference on purpose: the new cloud's label starts as "Synced" even when the app opened offline from the cached
+ * profile (the old label stayed blank there, so the old code said "unknown" and kept the lock). So that Forgot PIN
+ * never wipes this phone while offline, an offline phone counts as "Waiting for internet" (unsynced).
+ */
+export function accView(gate: string, signedIn: boolean, syncText: string, online = true): AccView {
+  const open = gate === 'open' && signedIn;
+  return {
+    syncLabel: open ? (online ? syncText : 'Waiting for internet') : '',
+    rowUsable: open,
+    gateSignin: gate === 'signin',
+  };
+}

@@ -19,7 +19,7 @@ import {
   parseSignals,
 } from '../../src/lib/nativeBridge/wp2';
 import type { SchedItem } from '../../src/lib/nativeBridge/wp2';
-import { apkLevel, showApkPrompt, apkChoice, OLD_APK_URL, APK_TEXTS } from '../../src/lib/nativeBridge/apkPrompt';
+import { apkLevel, showApkPrompt, apkChoice, APK_URL, APK_TEXTS } from '../../src/lib/nativeBridge/apkPrompt';
 import type { Todo } from '../../src/lib/storage/types';
 
 const DAY = '2026-03-10';
@@ -198,7 +198,9 @@ describe('app update prompt', () => {
     expect(showApkPrompt(true, 3, 'junk', NOW)).toBe(true);
   });
   it('buttons', () => {
-    expect(apkChoice('go', NOW)).toEqual({ open: OLD_APK_URL, snooze: String(NOW) });
+    expect(apkChoice('go', NOW)).toEqual({ open: APK_URL, snooze: String(NOW) });
+    expect(APK_URL).toBe('https://github.com/atharva26mane/daily-log-react/releases/download/next-latest/DailyLogNext.apk');
+    expect(APK_URL).not.toContain('/daily-log/');
     expect(apkChoice('later', NOW)).toEqual({ open: null, snooze: String(NOW) });
     expect(apkChoice('go', NOW, 'https://example.org/new.apk').open).toBe('https://example.org/new.apk');
     expect(APK_TEXTS.title).toBe('App update ready');

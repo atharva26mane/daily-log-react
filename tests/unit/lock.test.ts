@@ -192,3 +192,18 @@ describe('lock (rewards-lock-tests C)', () => {
     expect(forgotStep('synced')).toEqual({ do: 'signOut' });
   });
 });
+
+describe('Forgot PIN: account view from the cloud state', () => {
+  it('reads the label and Sign out row only when the app is open for a signed-in user', async () => {
+    const { accView } = await import('../../src/lib/lock/forgot');
+    expect(accView('open', true, 'Synced')).toEqual({ syncLabel: 'Synced', rowUsable: true, gateSignin: false });
+    expect(accState(accView('open', true, 'Synced'))).toBe('synced');
+    expect(accState(accView('open', true, 'Waiting for internet'))).toBe('unsynced');
+    expect(accState(accView('signin', false, 'Synced'))).toBe('out');
+    expect(accState(accView('loading', false, 'Synced'))).toBe('unknown');
+    expect(accState(accView('open', false, 'Synced'))).toBe('unknown');
+    // offline: never treated as synced, so Forgot PIN does not wipe the phone
+    expect(accState(accView('open', true, 'Synced', false))).toBe('unsynced');
+    expect(accState(accView('signin', false, 'Synced', false))).toBe('out');
+  });
+});

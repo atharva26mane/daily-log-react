@@ -3,10 +3,10 @@
 import { NATIVE_NEEDED } from './constants';
 
 /**
- * Download address of the newest APK. This is the OLD app's release; the new app must point at its own release
- * (NATIVE.md 7.1 suggests e.g. `next-latest` / `DailyLogNext.apk`), so the caller should pass its own URL.
+ * Download address of the newest APK: THIS repo's release (`next-latest` / `DailyLogNext.apk`, NATIVE.md 7.1).
+ * Never the old app's release (the old code pointed at daily-log/app-latest/DailyLog.apk).
  */
-export const OLD_APK_URL = 'https://github.com/atharva26mane/daily-log/releases/download/app-latest/DailyLog.apk';
+export const APK_URL = 'https://github.com/atharva26mane/daily-log-react/releases/download/next-latest/DailyLogNext.apk';
 export const APK_SNOOZE_MS = 20 * 3600000;
 export const APK_CHECK_AFTER_MS = 4000;
 
@@ -37,7 +37,7 @@ export function showApkPrompt(native: boolean, level: number, snoozeStored: stri
 export function apkChoice(
   k: 'go' | 'later',
   nowMs: number,
-  url: string = OLD_APK_URL,
+  url: string = APK_URL,
 ): { open: string | null; snooze: string } {
   return { open: k === 'go' ? url : null, snooze: String(nowMs) };
 }
