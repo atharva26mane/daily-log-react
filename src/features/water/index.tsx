@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import { useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
-import { toast } from '../../components/toast';
+import { showToast } from '../../components/kit';
 import { happyAfterSip } from '../../lib/forest/crab';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet, lsSet } from '../../lib/storage/local';
@@ -25,6 +25,8 @@ import { WalkCard, WalkSheet } from './WaterWalk';
 import { WaterPlanSheet } from './WaterPlanSheet';
 import { Wp2Plan } from './Wp2Plan';
 import { WpTimeline } from './WpViews';
+
+export const POUR_TIP = 'New: hold the water card and drag up to pour. Hold a + button to change it.';
 
 export { addQuickWater, bottleFinish, bottleStart, logWater } from './actions';
 export { crabCelebrate } from './state';
@@ -85,12 +87,12 @@ function useWatchers() {
     document.body.classList.toggle('wp2-on', !!v2Plan(now));
   });
   useEffect(() => () => document.body.classList.remove('wp2-on'), []);
-  // a one-time tip about the gestures (round 2, ~10267)
+  // a one-time tip about the gestures (round 2, ~10267): a kit toast above the tab bar since the Home restyle (PR #15)
   useEffect(() => {
     const t = setTimeout(() => {
       if (isPast() || lsGet(KEYS.tipPour)) return;
       lsSet(KEYS.tipPour, '1');
-      toast('New: hold the water card and drag up to pour. Hold a + button to change it.');
+      showToast(POUR_TIP, { icon: 'info', duration: 5000 });
     }, 3500);
     return () => clearTimeout(t);
   }, []);

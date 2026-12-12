@@ -31,7 +31,8 @@ describe('settings rows', () => {
     expect(calls).toEqual([[1, 2]]);
   });
   it('copy button and text size', () => {
-    expect(st.copyButtonOn(null)).toBe(true);
+    expect(st.copyButtonOn(null)).toBe(false); // off by default since the Home restyle
+    expect(st.copyButtonOn('on')).toBe(true);
     expect(st.copyButtonOn('off')).toBe(false);
     expect(st.textSizeLabel(null)).toBe('Normal');
     expect(st.textSizeLabel('xl')).toBe('Extra large');

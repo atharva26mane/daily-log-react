@@ -568,10 +568,6 @@ export function SettingsPage() {
             <span className="set-name">Send feedback</span>
             <span className="set-val">Tell me what to fix</span>
           </button>
-          <button className="set-row set-link" id="set-backup-row" onClick={openSheet('backup')}>
-            <span className="set-name">Backup and restore</span>
-            <span className="set-val">Export / import</span>
-          </button>
           <button
             className="set-row set-link"
             id="set-ts-row"
@@ -603,22 +599,6 @@ export function SettingsPage() {
               {hapticsLabel(lsGet(KEYS.haptics))}
             </span>
           </button>
-          <div className="set-row">
-            <span className="set-name">Show Copy button</span>
-            <label className="switch">
-              <input
-                type="checkbox"
-                id="set-copy-sw"
-                checked={copyButtonOn(lsGet(KEYS.copyBtn))}
-                onChange={(e) => {
-                  lsSet(KEYS.copyBtn, e.currentTarget.checked ? 'on' : 'off');
-                  drawCopyClass();
-                  bump();
-                }}
-              />
-              <span></span>
-            </label>
-          </div>
           <button className="set-row set-link" id="set-tilt-row" type="button" onClick={tiltTap}>
             <span className="set-name">Tilt test</span>
             <span className="set-val" id="set-tilt-val">
@@ -640,6 +620,32 @@ export function SettingsPage() {
               {onOff(soundOn(lsGet(KEYS.sound)))}
             </span>
           </button>
+        </div>
+
+        {/* Data (Home restyle, old PR #15): backup moved here from App, and the copy buttons' switch (off by default) */}
+        <div className="set-group">
+          <div className="set-label">Data</div>
+          <button className="set-row set-link" id="set-backup-row" onClick={openSheet('backup')}>
+            <span className="set-name">Backup and restore</span>
+            <span className="set-val">Export / import</span>
+          </button>
+          <div className="set-row">
+            <span className="set-name">Show copy buttons</span>
+            <label className="switch">
+              <input
+                type="checkbox"
+                id="set-copy-sw"
+                checked={copyButtonOn(lsGet(KEYS.copyBtn))}
+                onChange={(e) => {
+                  lsSet(KEYS.copyBtn, e.currentTarget.checked ? 'on' : 'off');
+                  drawCopyClass();
+                  bump();
+                }}
+              />
+              <span></span>
+            </label>
+          </div>
+          <p className="set-note">Adds Copy today and Last 3 days to Home.</p>
         </div>
 
         <div className="set-group">

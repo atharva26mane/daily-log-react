@@ -1,39 +1,20 @@
-import { IconDrop, IconHistory, IconHome, IconPlus, IconSettings } from '../design/icons';
+// The app's bottom tab bar: the kit's TabBar (.ds-tabbar) on every tab, since the Home restyle (old repo PR #15,
+// index.html at 87fa6e1). It keeps the old id (#tabbar) and the old class names (.tabbar, .tab, .on, .tab-add)
+// next to the kit's, and the + keeps its name "Add entry".
+import { TabBar as KitTabBar } from './kit';
 
 export type TabName = 'home' | 'water' | 'add' | 'history' | 'settings';
 
-/** Bottom tab bar, same markup and classes as the old #tabbar. */
 export function TabBar({ current, onPick }: { current: TabName; onPick: (t: TabName) => void }) {
-  const tab = (name: Exclude<TabName, 'add'>, label: string, Icon: typeof IconHome) => (
-    <button
-      type="button"
-      className={'tab' + (current === name ? ' on' : '')}
-      data-tab={name}
-      aria-current={current === name ? 'page' : undefined}
-      onClick={() => onPick(name)}
-    >
-      <Icon />
-      <span>{label}</span>
-    </button>
-  );
   return (
-    <nav className="tabbar" id="tabbar" aria-label="Main">
-      <div className="tabbar-in">
-        {tab('home', 'Home', IconHome)}
-        {tab('water', 'Water', IconDrop)}
-        <button
-          type="button"
-          className="tab tab-add"
-          data-tab="add"
-          aria-label="Add entry"
-          onClick={() => onPick('add')}
-        >
-          <IconPlus />
-          <span>Add</span>
-        </button>
-        {tab('history', 'History', IconHistory)}
-        {tab('settings', 'Settings', IconSettings)}
-      </div>
-    </nav>
+    <KitTabBar
+      id="tabbar"
+      className="tabbar"
+      appClasses
+      addLabel="Add entry"
+      current={current}
+      onTab={onPick}
+      onAdd={() => onPick('add')}
+    />
   );
 }

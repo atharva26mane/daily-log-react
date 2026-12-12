@@ -52,9 +52,12 @@ export function vibrateIf(
 
 // ---------- copy button ----------
 
-/** "Show Copy button": on unless stored 'off'. Off hides Copy today and Last 3 days (body.no-copy). */
+/**
+ * "Show copy buttons": off by default since the Home restyle (old PR #15); on only when stored 'on'. Off hides
+ * Copy today and Last 3 days (body.no-copy).
+ */
 export function copyButtonOn(stored: string | null): boolean {
-  return stored !== 'off';
+  return stored === 'on';
 }
 
 // ---------- text size ----------

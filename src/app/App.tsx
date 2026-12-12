@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ToastHost } from '../components/kit';
 import { TabBar, type TabName } from '../components/TabBar';
 import { Toast } from '../components/Toast';
 import { toast } from '../components/toast';
@@ -22,11 +23,13 @@ import { ui, useUi } from './ui';
  * (only ?join= style links), and Home/Water are two views of the same today page.
  */
 export function App() {
+  // Local data before the first render: Home is drawn from it under the "Opening your log" cover while sign-in
+  // runs, like the old page (Home was in the page from the start), so the cover lifts onto a ready Home.
+  useState(() => store.init());
   const gate = useSyncExternalStore(cloud.subscribe, () => cloud.gate);
   const tab = useUi().tab;
 
   useEffect(() => {
-    store.init();
     // old boot: restoreFromMirror() (toast "Your saved data was restored") and protectStorage()
     bootStorage(store, toast);
     cloud.boot();
@@ -91,13 +94,13 @@ export function App() {
     <>
       <LockLayer />
       <AuthGate />
-      {gate === 'open' && (
-        <>
-          <Screens />
-          <TabBar current={ui.litTab()} onPick={pick} />
-        </>
-      )}
+      {/* the page and the tab bar are there from the first frame, under the sign-in cover; the sheets come once
+          the app is open (as before) */}
+      <Screens open={gate === 'open'} />
+      <TabBar current={ui.litTab()} onPick={pick} />
       <Toast />
+      {/* kit toasts (the gallery shows its own while it is open) */}
+      {!ui.isOpen('gallery') && <ToastHost />}
     </>
   );
 }

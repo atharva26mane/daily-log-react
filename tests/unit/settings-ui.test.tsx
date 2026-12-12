@@ -122,6 +122,31 @@ describe('Settings page', () => {
     spy.mockRestore();
   });
 
+  it('Data group: Backup and restore, and "Show copy buttons" (off by default, saved in daily_log_copybtn_v1)', async () => {
+    await mount(
+      <>
+        <SettingsPage />
+        <RemindersLayer />
+      </>,
+    );
+    const sw = $('#set-copy-sw') as HTMLInputElement;
+    const g = sw.closest('.set-group')!;
+    expect(g.querySelector('.set-label')!.textContent).toBe('Data');
+    expect(g.querySelector('#set-backup-row')).toBeTruthy();
+    expect(sw.closest('.set-row')!.querySelector('.set-name')!.textContent).toBe('Show copy buttons');
+    expect(g.querySelector('.set-note')!.textContent).toBe('Adds Copy today and Last 3 days to Home.');
+    // moved out of the App group
+    const app = $$('.set-group').filter((x) => x.querySelector('.set-label')?.textContent === 'App')[0];
+    expect(app.querySelector('#set-backup-row')).toBeNull();
+    expect(app.querySelector('#set-copy-sw')).toBeNull();
+    expect(sw.checked).toBe(false);
+    expect(document.body.classList.contains('no-copy')).toBe(true);
+    await click(sw);
+    expect(localStorage.getItem('daily_log_copybtn_v1')).toBe('on');
+    expect(document.body.classList.contains('no-copy')).toBe(false);
+    expect(($('#set-copy-sw') as HTMLInputElement).checked).toBe(true);
+  });
+
   it('Done goes back home', async () => {
     await mount(<SettingsPage />);
     ui.setTab('settings');

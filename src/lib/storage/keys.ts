@@ -24,6 +24,8 @@ export const KEYS = {
   snGroup: 'daily_log_sn_group_v1',
   snSeen: 'daily_log_sn_seen_v1',
   tipPour: 'daily_log_tip_pour',
+  /** the design kit's own saved choices ({ mode: 'light' | 'dark' | 'device' }) */
+  dsPrefs: 'daily_log_ds_v1',
   aiDebug: 'daily_log_ai_debug',
   apkSnooze: 'dl_apk_snooze',
   ckSnooze: 'dl_ck_snooze',
