@@ -6,12 +6,7 @@ import { ui } from '../../src/app/ui';
 import { onToast } from '../../src/components/toast';
 import { aiClient } from '../../src/features/ai/world';
 import { firstRunCheck, OnboardingLayer } from '../../src/features/onboarding';
-import {
-  aiPlanRequest,
-  clearAiPlan,
-  onbDefaults,
-  withAiPlan,
-} from '../../src/lib/settings/onboarding';
+import { aiPlanRequest, clearAiPlan, onbDefaults, withAiPlan } from '../../src/lib/settings/onboarding';
 import { store } from '../../src/lib/storage/store';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -61,7 +56,7 @@ describe('onboarding lib additions', () => {
       contents: { parts: { text: string }[] }[];
       generationConfig: { temperature: number; responseMimeType: string };
     };
-    expect(req.contents[0].parts[0].text).toContain("In their own words: \"I drink 'lots' of coffee\".");
+    expect(req.contents[0].parts[0].text).toContain('In their own words: "I drink \'lots\' of coffee".');
     expect(req.generationConfig.temperature).toBe(0.3);
     expect(req.generationConfig.responseMimeType).toBe('application/json');
     const a = withAiPlan(
@@ -128,7 +123,13 @@ describe('onboarding screen', () => {
     expect($$('.onb-chip.on').map((c) => c.dataset.a)).toEqual(['active']);
     await next();
     // rhythm
-    expect($$('.onb-time span').map((s) => s.textContent)).toEqual(['Wake up', 'Breakfast', 'Lunch', 'Dinner', 'Bedtime']);
+    expect($$('.onb-time span').map((s) => s.textContent)).toEqual([
+      'Wake up',
+      'Breakfast',
+      'Lunch',
+      'Dinner',
+      'Bedtime',
+    ]);
     await act(async () => setValue($('[data-k="wake"]') as HTMLInputElement, '07:15', 'change'));
     await next();
     // extra (AI off)
@@ -166,7 +167,13 @@ describe('onboarding screen', () => {
     expect(s.onboarded).toBe('done');
     expect(s.name).toBe('Atharva');
     expect(s.waterTarget).toBe(3500);
-    expect(s.profile).toMatchObject({ goals: ['water', 'gain'], weight: 80, activity: 'active', wake: '07:15', extra: 'coffee' });
+    expect(s.profile).toMatchObject({
+      goals: ['water', 'gain'],
+      weight: 80,
+      activity: 'active',
+      wake: '07:15',
+      extra: 'coffee',
+    });
     expect(s.catHidden).toEqual(['fibre', 'gudlax', 'stool', 'medicines', 'symptoms']);
   });
 

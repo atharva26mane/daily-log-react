@@ -1,5 +1,6 @@
 // What the water screens write. Every change goes through src/lib and is saved with store.saveData /
 // store.saveSettings, like the old handlers (addQuickWater, the bottle block, the plan sheet).
+import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
 import { toast } from '../../components/toast';
 import { store } from '../../lib/storage/store';
@@ -65,6 +66,7 @@ export function logWater(ml: number, from?: Element | null): void {
 export function bottleStart(atMs?: number): void {
   const r = startBottle(store.settings, Date.now(), atMs);
   saveSettingsWith({ ...store.settings, bottleOpen: r.open, bottleLast: null });
+  schedSoon();
   toast(r.toast);
 }
 
@@ -79,6 +81,7 @@ export function bottleLogDrink(total: number, startMs: number, endMs?: number | 
   const tank = document.getElementById('tank');
   if (tank) pour(tank);
   buzz(15);
+  schedSoon();
   return r.n;
 }
 

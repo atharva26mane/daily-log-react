@@ -22,9 +22,16 @@ const locked = async (p: Page) => {
   await expect(p.locator('#lock-screen')).toBeVisible({ timeout: 15000 });
   await expect(p.locator('#lk-title')).toHaveText('Enter your PIN');
 };
-const withLock = (extra: Record<string, unknown> = {}) => ({ ...seed(), extra: { [LOCK_KEY]: lockValue(undefined, extra) } });
+const withLock = (extra: Record<string, unknown> = {}) => ({
+  ...seed(),
+  extra: { [LOCK_KEY]: lockValue(undefined, extra) },
+});
 
-const states: [string, () => ReturnType<typeof seed> & { extra?: Record<string, string> }, (p: Page) => Promise<void>][] = [
+const states: [
+  string,
+  () => ReturnType<typeof seed> & { extra?: Record<string, string> },
+  (p: Page) => Promise<void>,
+][] = [
   ['lock-sheet-off', () => seed(), lockSheet],
   [
     'lock-set-first',

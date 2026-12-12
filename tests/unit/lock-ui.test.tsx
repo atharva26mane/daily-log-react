@@ -44,7 +44,10 @@ const shown = (s: string) => !!$(s) && !$(s).hidden;
 
 beforeEach(async () => {
   // one PIN made once (150,000 rounds) and reused
-  if (!saved) saved = await createLock(PIN, null, webcrypto.subtle as unknown as SubtleCrypto, (a) => webcrypto.getRandomValues(a));
+  if (!saved)
+    saved = await createLock(PIN, null, webcrypto.subtle as unknown as SubtleCrypto, (a) =>
+      webcrypto.getRandomValues(a),
+    );
 });
 
 async function mount() {
@@ -105,7 +108,17 @@ describe('Lock screen', () => {
     expect($('#lk-msg').textContent).toBe('');
     expect(document.querySelectorAll('#lk-dots i').length).toBe(4);
     expect(Array.from(document.querySelectorAll('#lk-pad button')).map((b) => (b as HTMLElement).dataset.k)).toEqual([
-      '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'del',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '0',
+      'del',
     ]);
     expect($('#lk-pad [data-k="del"]').getAttribute('aria-label')).toBe('Delete');
     expect(shown('#lk-forgot')).toBe(true);
@@ -150,7 +163,10 @@ describe('Lock screen', () => {
     await key('1');
     expect(document.querySelectorAll('#lk-dots i.on').length).toBe(0);
     vi.spyOn(Date, 'now').mockReturnValue(now + 31000);
-    await vi.waitFor(() => expect($('#lk-msg').textContent).toBe('You can try again.'), { timeout: 2000, interval: 50 });
+    await vi.waitFor(() => expect($('#lk-msg').textContent).toBe('You can try again.'), {
+      timeout: 2000,
+      interval: 50,
+    });
     expect($('#lk-pad').classList.contains('lk-wait')).toBe(false);
   });
 
@@ -319,7 +335,7 @@ describe('Android update banner', () => {
     expect($('#apk-up')).toBeNull();
   });
 
-  it('shows on an old app 4 s after start; Install opens this app\'s release and snoozes', async () => {
+  it("shows on an old app 4 s after start; Install opens this app's release and snoozes", async () => {
     nat.native = true;
     nat.level = 3;
     vi.useFakeTimers();

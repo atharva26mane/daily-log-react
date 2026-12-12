@@ -105,9 +105,7 @@ describe('plans sheet', () => {
     const cards = $$('.pl-card');
     expect(cards.map((c) => c.dataset.plan)).toEqual(['p1', 'p2']);
     expect(cards[0].querySelector('b')?.textContent).toBe('Gain 3 kg');
-    expect(cards[0].querySelector('small')?.textContent).toBe(
-      '1 of 3 steps · goal 31 Dec · Next: Add a banana shake',
-    );
+    expect(cards[0].querySelector('small')?.textContent).toBe('1 of 3 steps · goal 31 Dec · Next: Add a banana shake');
     expect((cards[0].querySelector('.pl-bar i') as HTMLElement).style.width).toBe('33%');
     expect($('#pl-body h4').textContent).toBe('Done');
   });

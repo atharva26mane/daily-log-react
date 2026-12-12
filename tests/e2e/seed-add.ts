@@ -4,7 +4,13 @@ export const TODAY = '2026-12-12';
 const NOW_MS = new Date('2026-12-12T10:18:00').getTime();
 
 export function seed() {
-  const e = (id: string, text: string, cat: string, time: string) => ({ id, text, cat, time, createdAt: NOW_MS - 86400000 });
+  const e = (id: string, text: string, cat: string, time: string) => ({
+    id,
+    text,
+    cat,
+    time,
+    createdAt: NOW_MS - 86400000,
+  });
   return {
     data: {
       '2026-12-10': [e('a1', 'idli 3 sambar', 'food', '08:40'), e('a2', 'water 500ml', 'water', '09:00')],

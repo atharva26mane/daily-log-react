@@ -3,7 +3,17 @@
 // without touching the lock itself. Same ids, classes, aria and words as the old markup.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { countdown, forgotCancel, forgotGo, forgotOpen, getLock, leaveSetup, press, setInert, subscribeLock } from './controller';
+import {
+  countdown,
+  forgotCancel,
+  forgotGo,
+  forgotOpen,
+  getLock,
+  leaveSetup,
+  press,
+  setInert,
+  subscribeLock,
+} from './controller';
 
 const KEYS_PAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 

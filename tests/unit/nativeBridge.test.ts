@@ -199,7 +199,9 @@ describe('app update prompt', () => {
   });
   it('buttons', () => {
     expect(apkChoice('go', NOW)).toEqual({ open: APK_URL, snooze: String(NOW) });
-    expect(APK_URL).toBe('https://github.com/atharva26mane/daily-log-react/releases/download/next-latest/DailyLogNext.apk');
+    expect(APK_URL).toBe(
+      'https://github.com/atharva26mane/daily-log-react/releases/download/next-latest/DailyLogNext.apk',
+    );
     expect(APK_URL).not.toContain('/daily-log/');
     expect(apkChoice('later', NOW)).toEqual({ open: null, snooze: String(NOW) });
     expect(apkChoice('go', NOW, 'https://example.org/new.apk').open).toBe('https://example.org/new.apk');

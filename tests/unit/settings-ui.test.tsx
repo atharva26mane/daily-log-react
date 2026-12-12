@@ -62,7 +62,16 @@ describe('Settings page', () => {
     );
     expect($('#settings-modal').className).toBe('overlay as-page open');
     expect(document.body.classList.contains('set-page')).toBe(true);
-    for (const id of ['set-quick', 'acc-email', 'set-name', 'set-water-val', 'set-rem-row', 'set-theme-row', 'set-backup-row', 'set-signout-row'])
+    for (const id of [
+      'set-quick',
+      'acc-email',
+      'set-name',
+      'set-water-val',
+      'set-rem-row',
+      'set-theme-row',
+      'set-backup-row',
+      'set-signout-row',
+    ])
       expect($('#' + id)).toBeTruthy();
     expect(($('#set-name') as HTMLInputElement).value).toBe('Asha Rao');
     expect($('#set-admin-row').hidden).toBe(true);

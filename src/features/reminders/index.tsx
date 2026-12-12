@@ -5,6 +5,7 @@
 // hosts the Settings sheets (theme, backup, AI, categories) and the settings background effects.
 import { useEffect, useRef, useState } from 'react';
 import { cloud } from '../../app/cloud';
+import { nativeAlertsOff, nativeAlertsOn, nativeTestAlert, schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { Overlay } from '../../components/Overlay';
@@ -51,19 +52,15 @@ function notifPermission(): string | null {
 function saveRem(water: { on: boolean; mode: string }, custom: CustomReminder[]): void {
   store.settings = { ...store.settings, reminders: { ...(store.settings.reminders || {}), water, custom } };
   store.saveSettings();
-  // TODO(Phase 5): old schedSoon() pushed the next 30 h of alerts (buildSchedule) 4 s after each change.
+  schedSoon();
 }
 
 // ---------- alerts on this phone ----------
-// TODO(Phase 5): native LocalNotifications (permissions, exact alarms, channels, scheduling) and the web
-// schedule push to the `reminders` table. The service worker (sw.js) is not ported yet, so on web the switch
-// can only subscribe through an already registered worker; otherwise it says it could not turn alerts on.
+// In the app: local notifications on the phone (src/app/native.ts). On web: the service worker (sw.js) is not
+// ported yet, so the switch can only subscribe through an already registered worker; otherwise it says it could
+// not turn alerts on. TODO: the web schedule push to the `reminders` table (old pushSchedule without LN).
 async function enablePush(): Promise<boolean> {
-  if (isNative()) {
-    // TODO(Phase 5): LocalNotifications.requestPermissions (PUSH_TOASTS.nativeBlocked when denied), then schedule.
-    toast(PUSH_TOASTS.failed);
-    return false;
-  }
+  if (isNative()) return nativeAlertsOn();
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') {
     toast(PUSH_TOASTS.noBrowser);
     return false;
@@ -123,14 +120,11 @@ async function disablePush(): Promise<void> {
     }
   }
   lsDel(KEYS.push);
+  if (isNative()) await nativeAlertsOff();
 }
 
 async function testAlert(): Promise<void> {
-  if (isNative()) {
-    // TODO(Phase 5): LocalNotifications.schedule id 9999 in 2 s, then toast(PUSH_TOASTS.testSoon).
-    toast(PUSH_TOASTS.testFailed);
-    return;
-  }
+  if (isNative()) return nativeTestAlert();
   try {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
     if (notifPermission() !== 'granted') {
@@ -223,7 +217,13 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
   }, []);
   const save = () => {
     const r = remSettings(store.settings);
-    const res = saveReminder(r.custom, x.id, labelRef.current?.value || '', timeRef.current?.value || '', pickedDays(days));
+    const res = saveReminder(
+      r.custom,
+      x.id,
+      labelRef.current?.value || '',
+      timeRef.current?.value || '',
+      pickedDays(days),
+    );
     if (!res.ok) {
       toast(res.toast);
       return;

@@ -8,7 +8,12 @@ import type { AllData, Settings } from '../../src/lib/storage/types';
 
 describe('settings rows (phase 4)', () => {
   it('sign out, account, small row texts', () => {
-    expect(st.SIGNOUT).toEqual({ idle: 'This device', arm: 'Tap again to confirm', busy: 'Signing out...', armMs: 4000 });
+    expect(st.SIGNOUT).toEqual({
+      idle: 'This device',
+      arm: 'Tap again to confirm',
+      busy: 'Signing out...',
+      armMs: 4000,
+    });
     expect(st.accountName('a@b.c')).toBe('a@b.c');
     expect(st.accountName(null)).toBe('Signed in');
     expect(st.soundOn('on')).toBe(true);
@@ -76,7 +81,11 @@ describe('categories sheet', () => {
     expect(ce.renameCat({ catNames: { food: 'X' } }, 'food', '  ').catNames).toEqual({});
     expect(ce.deleteConfirmText('Gym')).toBe('Delete "Gym"? Its entries move to Notes.');
     const data: AllData = { '2026-12-12': [{ id: '1', text: 'run', cat: 'c_gym1', time: '07:00', createdAt: 1 }] };
-    const del = ce.deleteCat(data, { catCustom: [{ id: 'c_gym1', name: 'Gym', color: 'x', keywords: ['gym'] }] }, 'c_gym1');
+    const del = ce.deleteCat(
+      data,
+      { catCustom: [{ id: 'c_gym1', name: 'Gym', color: 'x', keywords: ['gym'] }] },
+      'c_gym1',
+    );
     expect(del.data['2026-12-12'][0].cat).toBe('notes');
     expect(del.settings.catCustom).toEqual([]);
     expect(ce.addCat({}, '  ', '', 'c')).toEqual({ ok: false, toast: 'Give it a name first' });
@@ -84,7 +93,9 @@ describe('categories sheet', () => {
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.toast).toBe('Added Gym Time!');
-      expect(r.settings.catCustom).toEqual([{ id: 'c_gymtime550', name: 'Gym Time!', color: 'c', keywords: ['lift', 'run'] }]);
+      expect(r.settings.catCustom).toEqual([
+        { id: 'c_gymtime550', name: 'Gym Time!', color: 'c', keywords: ['lift', 'run'] },
+      ]);
       expect(ce.addCat(r.settings, 'gym time!', '', 'c')).toEqual({ ok: false, toast: 'That name already exists' });
     }
     expect(ce.addCat({}, 'Read', '', 'c', () => 0).ok && ce.addCat({}, 'Read', '', 'c', () => 0)).toMatchObject({

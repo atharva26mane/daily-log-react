@@ -65,7 +65,11 @@ function drops(
 function pulse(): void {
   const n = numEl()?.parentNode as HTMLElement | null;
   if (!n || calm) return;
-  gsap.fromTo(n, { scale: 1 }, { scale: 1.03, duration: 0.12, ease: 'power2.out', yoyo: true, repeat: 1, overwrite: 'auto' });
+  gsap.fromTo(
+    n,
+    { scale: 1 },
+    { scale: 1.03, duration: 0.12, ease: 'power2.out', yoyo: true, repeat: 1, overwrite: 'auto' },
+  );
 }
 
 /** Old `__fx.pour(btn)`: 12 ms buzz, drops from the button into the tank, the button springs back. */

@@ -4,6 +4,7 @@
 // quick buttons + pour (~9943-10027), updateSince (~5294-5318), crab pal + ghost (~9789-9868),
 // v1 card (~9342-9381), bottle strip (~8150-8172) and bottle pace (~12818-12863).
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
 import { toast } from '../../components/toast';
 import { store } from '../../lib/storage/store';
@@ -114,7 +115,13 @@ function Pal({ w }: { w: WaterNow }) {
 function Ghost({ w }: { w: WaterNow }) {
   const g = w.past
     ? null
-    : ghostView(bestDay(store.data, w.todayKey, w.target, mlOf), Math.floor(nowMinOf(w.now)), w.todayTotal, w.target, w.past);
+    : ghostView(
+        bestDay(store.data, w.todayKey, w.target, mlOf),
+        Math.floor(nowMinOf(w.now)),
+        w.todayTotal,
+        w.target,
+        w.past,
+      );
   return (
     <div className="tank-ghost" id="tank-ghost" hidden={!g} title={g ? g.who : undefined}>
       {g ? g.text : ''}
@@ -181,7 +188,13 @@ function WpCard({ w }: { w: WaterNow }) {
 /** The four quick buttons: tap adds water, hold 550 ms opens "Change this button". */
 function Quick({ past }: { past: boolean }) {
   const q = quickButtons(store.settings);
-  const lp = useRef<{ t: ReturnType<typeof setTimeout> | undefined; fired: boolean; x: number; y: number; on: boolean }>({
+  const lp = useRef<{
+    t: ReturnType<typeof setTimeout> | undefined;
+    fired: boolean;
+    x: number;
+    y: number;
+    on: boolean;
+  }>({
     t: undefined,
     fired: false,
     x: 0,
@@ -342,6 +355,7 @@ function BottlePace({ w }: { w: WaterNow }) {
     const r = paceTick(e, Date.now());
     if (!r) return;
     patchSettings({ bottleOpen: r.o });
+    schedSoon();
     buzz(12);
     const b = goRef.current;
     if (b) {
@@ -355,6 +369,7 @@ function BottlePace({ w }: { w: WaterNow }) {
     if (!cur) return;
     const e = ensureBy(cur, cur.by && cur.by > cur.start ? 0 : rate()).o;
     patchSettings({ bottleOpen: paceSetBy(e, v, rate(), Date.now()) });
+    schedSoon();
   };
   return (
     <div id="bt-pace">
@@ -598,4 +613,3 @@ export function Tank({ w }: { w: WaterNow }) {
     </section>
   );
 }
-

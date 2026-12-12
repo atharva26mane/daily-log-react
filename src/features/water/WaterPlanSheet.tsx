@@ -2,6 +2,7 @@
 // with "Personalize with AI". Port of old index.html 9383-9620 (open, planHtml, setupHtml, aiHtml, askAi,
 // saveSetup, logUrine, logWater, the click/change handlers).
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { schedSoon } from '../../app/native';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { Overlay } from '../../components/Overlay';
@@ -159,6 +160,7 @@ function PlanBody({ start }: { start: View | null }) {
       return false;
     }
     saveSettingsWith(r.settings);
+    schedSoon();
     setView('plan');
     scrollTop();
     toast(r.toast);
@@ -247,6 +249,7 @@ function PlanBody({ start }: { start: View | null }) {
                   const r = urineEntry(u[0], new Date());
                   addEntries(getTodayKey(), [r.entry]);
                   toast(r.toast);
+                  schedSoon();
                 }}
               >
                 <i style={{ background: u[1] }}></i>
@@ -304,9 +307,7 @@ function PlanBody({ start }: { start: View | null }) {
               );
             else
               row = (
-                <div
-                  className={'wp-r' + cls + (r.next ? ' nx' : '') + (r.done ? ' dn' : '') + (r.key ? ' key' : '')}
-                >
+                <div className={'wp-r' + cls + (r.next ? ' nx' : '') + (r.done ? ' dn' : '') + (r.key ? ' key' : '')}>
                   {time}
                   <span className="wp-dot">
                     <i></i>
@@ -379,11 +380,7 @@ function PlanBody({ start }: { start: View | null }) {
       <div className="chat-head">
         <h2 className="sheet-title">Your water plan</h2>
         <div className="chat-head-btns">
-          <button
-            type="button"
-            data-wp={on ? 'back' : 'close'}
-            onClick={() => (on ? setView('plan') : close())}
-          >
+          <button type="button" data-wp={on ? 'back' : 'close'} onClick={() => (on ? setView('plan') : close())}>
             Cancel
           </button>
         </div>
@@ -436,13 +433,17 @@ function PlanBody({ start }: { start: View | null }) {
           );
         })}
         <p className="set-note">
-          If you forget to log a meal, the plan uses these times. When you log a meal, the plan moves to the real
-          time.
+          If you forget to log a meal, the plan uses these times. When you log a meal, the plan moves to the real time.
         </p>
       </div>
       <div className="set-group">
         <div className="set-label">How often to drink</div>
-        <Seg name="gap" opts={GAPS.map((g) => [g, g + ' min'] as const)} cur={D.gap} set={(v) => setField({ gap: +v })} />
+        <Seg
+          name="gap"
+          opts={GAPS.map((g) => [g, g + ' min'] as const)}
+          cur={D.gap}
+          set={(v) => setField({ gap: +v })}
+        />
         <p className="set-note" id="wp-each">
           {pv && pv.each ? previewText(pv.each) : ''}
         </p>
@@ -503,7 +504,8 @@ function PlanBody({ start }: { start: View | null }) {
               <span className="set-name">
                 <b>{a.time}</b> {a.label}
                 <small>
-                  {a.dur} min, {a.type === 'busy' ? 'no drinks' : 'workout'}, {a.days === 'once' ? 'today only' : 'every day'}
+                  {a.dur} min, {a.type === 'busy' ? 'no drinks' : 'workout'},{' '}
+                  {a.days === 'once' ? 'today only' : 'every day'}
                 </small>
               </span>
               <button
@@ -518,7 +520,9 @@ function PlanBody({ start }: { start: View | null }) {
             </div>
           ))
         ) : (
-          <p className="set-note">Add a gym session, a walk, a long meeting or travel. The plan adds water around it.</p>
+          <p className="set-note">
+            Add a gym session, a walk, a long meeting or travel. The plan adds water around it.
+          </p>
         )}
         <div className="wp-add">
           <input
@@ -603,11 +607,21 @@ function PlanBody({ start }: { start: View | null }) {
         <div className="set-row">
           <span className="set-name">Water a day</span>
           <span className="stepper">
-            <button type="button" data-wp="gm" aria-label="Less water" onClick={() => setField({ goal: stepGoal(D.goal, '-') })}>
+            <button
+              type="button"
+              data-wp="gm"
+              aria-label="Less water"
+              onClick={() => setField({ goal: stepGoal(D.goal, '-') })}
+            >
               -
             </button>
             <output>{fmtMl(D.goal)}</output>
-            <button type="button" data-wp="gp" aria-label="More water" onClick={() => setField({ goal: stepGoal(D.goal, '+') })}>
+            <button
+              type="button"
+              data-wp="gp"
+              aria-label="More water"
+              onClick={() => setField({ goal: stepGoal(D.goal, '+') })}
+            >
               +
             </button>
           </span>
@@ -659,7 +673,12 @@ function PlanBody({ start }: { start: View | null }) {
                   >
                     Use these
                   </button>
-                  <button type="button" className="wp-btn" data-wp="aino" onClick={() => setAiOut({ ch: {}, tips: aiOut.tips })}>
+                  <button
+                    type="button"
+                    className="wp-btn"
+                    data-wp="aino"
+                    onClick={() => setAiOut({ ch: {}, tips: aiOut.tips })}
+                  >
                     Keep mine
                   </button>
                 </div>
@@ -679,6 +698,7 @@ function PlanBody({ start }: { start: View | null }) {
           onClick={() => {
             const r = turnOff(store.settings);
             saveSettingsWith(r.settings);
+            schedSoon();
             close();
             toast(r.toast);
           }}
@@ -689,4 +709,3 @@ function PlanBody({ start }: { start: View | null }) {
     </div>
   );
 }
-

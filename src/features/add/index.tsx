@@ -7,7 +7,8 @@ import { QuickSheet } from './QuickSheet';
 
 export type { EntryArg } from './EntrySheet';
 
-const CLOSE_BTNS = '#cancel-entry-btn, #settings-close-btn, #insights-close-btn, #cats-close-btn, #adm-close, #fb-close, #rem-close';
+const CLOSE_BTNS =
+  '#cancel-entry-btn, #settings-close-btn, #insights-close-btn, #cats-close-btn, #adm-close, #fb-close, #rem-close';
 
 /** Close the sheet that was dragged down: its own close button, else the top open sheet. */
 function closeOf(ov: Element) {
@@ -20,7 +21,8 @@ function closeOf(ov: Element) {
   if (top) ui.close(top);
 }
 function scrolledInside(t: Node | null, sheet: Element): boolean {
-  for (let n = t as Element | null; n && n !== sheet; n = n.parentNode as Element | null) if (n.scrollTop > 0) return true;
+  for (let n = t as Element | null; n && n !== sheet; n = n.parentNode as Element | null)
+    if (n.scrollTop > 0) return true;
   return sheet.scrollTop > 0;
 }
 
@@ -53,7 +55,15 @@ function useDragToClose() {
         drag = null;
         return;
       }
-      drag = { sheet, ov: sheet.closest('.overlay')!, x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), on: false, dy: 0 };
+      drag = {
+        sheet,
+        ov: sheet.closest('.overlay')!,
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+        t: Date.now(),
+        on: false,
+        dy: 0,
+      };
     };
     const move = (e: TouchEvent) => {
       if (!drag) return;

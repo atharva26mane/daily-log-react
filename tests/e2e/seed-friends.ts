@@ -27,7 +27,13 @@ export const MEMBER: Record<string, string> = {
   daily_log_lb_cache_v1: JSON.stringify({
     global: {
       week: '2026-12-07',
-      rows: [row(1, 'Vedant', 420), row(2, 'Rutu', 390), row(3, 'Hacker', 350, true), row(4, 'DJ', 300), row(5, 'Moizt', 210)],
+      rows: [
+        row(1, 'Vedant', 420),
+        row(2, 'Rutu', 390),
+        row(3, 'Hacker', 350, true),
+        row(4, 'DJ', 300),
+        row(5, 'Moizt', 210),
+      ],
     },
   }),
 };

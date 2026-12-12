@@ -1,6 +1,7 @@
 // The bridge between the AI logic (src/lib/ai, pure) and the live app: the day open in the app,
 // the "world" the actions read, saving a changed world, and the one AI client.
 // Old globals: activeDateKey, viewingPastDay, allData, SETTINGS, getAiKey, aiGenerate, window.__aiWhy.
+import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
 import { cloud } from '../../app/cloud';
 import { AiClient, aiWhyText } from '../../lib/ai/client';
@@ -85,6 +86,7 @@ export function applyWorld(w: AiWorld): void {
   if (w.settings !== cur.settings) {
     store.settings = w.settings;
     store.saveSettings();
+    schedSoon();
   }
   const keys = Object.keys(w.ui) as (keyof UiPrefs)[];
   if (keys.some((k) => w.ui[k] !== cur.ui[k])) {

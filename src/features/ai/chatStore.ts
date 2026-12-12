@@ -8,7 +8,15 @@ import { toast } from '../../components/toast';
 import { sendChat as libSendChat, type ChatDeps } from '../../lib/ai/chat';
 import { addProposal } from '../../lib/ai/proposals';
 import { REMSUG_SKIP_KEY, remSkip, remSuggest, remSuggestMessage, type SkipMap } from '../../lib/ai/reminders';
-import { AUTO_UNDO_TOAST, AUTO_WATER_DELAY_MS, AUTO_WATER_UNDO_MS, autoWaterOn, shouldAutoWater, speakText, SPEAK_RATE } from '../../lib/ai/page';
+import {
+  AUTO_UNDO_TOAST,
+  AUTO_WATER_DELAY_MS,
+  AUTO_WATER_UNDO_MS,
+  autoWaterOn,
+  shouldAutoWater,
+  speakText,
+  SPEAK_RATE,
+} from '../../lib/ai/page';
 import type { AiWorld, ChatMsg, Proposal } from '../../lib/ai/types';
 import { AI_UNDO_MS, undoAll, undoPush, type UndoItem } from '../../lib/ai/undo';
 import { KEYS } from '../../lib/storage/keys';

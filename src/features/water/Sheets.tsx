@@ -224,7 +224,11 @@ function BottleSize({ after }: { after: boolean }) {
       <p>How much does your bottle hold? Use the size printed on it.</p>
       <div className="lb-chips">
         {BOTTLE_SIZES.map((n) => (
-          <button key={n} type="button" data-sz={n} className={n === on ? 'on' : ''}
+          <button
+            key={n}
+            type="button"
+            data-sz={n}
+            className={n === on ? 'on' : ''}
             onClick={() => {
               setV(String(n));
               setOn(n);
@@ -302,7 +306,13 @@ function BottleFinish({ toSize }: { toSize: () => void }) {
       <div className="bt-sec">How much did you drink?</div>
       <div className="lb-chips bt-amt" id="bt-amt">
         {BOTTLE_FRACS.map((c) => (
-          <button key={c[0]} type="button" data-frac={c[0]} className={c[0] === drank ? 'on' : ''} onClick={() => setDrank(c[0])}>
+          <button
+            key={c[0]}
+            type="button"
+            data-frac={c[0]}
+            className={c[0] === drank ? 'on' : ''}
+            onClick={() => setDrank(c[0])}
+          >
             {c[1]}
           </button>
         ))}

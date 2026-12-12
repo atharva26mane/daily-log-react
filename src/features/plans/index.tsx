@@ -282,7 +282,12 @@ function PlansBody({ startId }: { startId: string }) {
             </button>
           </form>
           <div className="lb-pair">
-            <button className="lb-btn ghost row" data-act="adjust" type="button" onClick={() => inChat(adjustPrompt(p))}>
+            <button
+              className="lb-btn ghost row"
+              data-act="adjust"
+              type="button"
+              onClick={() => inChat(adjustPrompt(p))}
+            >
               Adjust with AI
             </button>
             <button
@@ -350,7 +355,13 @@ function PlansBody({ startId }: { startId: string }) {
                 <label className="field-label" htmlFor="pl-t">
                   Goal
                 </label>
-                <input id="pl-t" ref={titleRef} className="lb-field" maxLength={60} placeholder="For example: Gain 3 kg" />
+                <input
+                  id="pl-t"
+                  ref={titleRef}
+                  className="lb-field"
+                  maxLength={60}
+                  placeholder="For example: Gain 3 kg"
+                />
                 <label className="field-label" htmlFor="pl-d">
                   Goal date (optional)
                 </label>

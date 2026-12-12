@@ -85,7 +85,13 @@ import { todoAdd } from '../todos/model';
 import { glimmer, reduceMotion } from './glimmer';
 import { DropSwatch, Face, Ic } from './icons';
 
-const SLOT_IC: Record<Slot, string> = { wake: 'sun', breakfast: 'plate', lunch: 'plate', dinner: 'plate', sleep: 'moon' };
+const SLOT_IC: Record<Slot, string> = {
+  wake: 'sun',
+  breakfast: 'plate',
+  lunch: 'plate',
+  dinner: 'plate',
+  sleep: 'moon',
+};
 const MEAL_IC: Record<Meal, string> = { breakfast: 'sun', lunch: 'plate', dinner: 'moon' };
 const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner'];
 
@@ -393,7 +399,13 @@ function CardBody({
     return (
       <div className="ck-chips">
         {MEALTIME_OPTS.map((x, i) => (
-          <button key={i} type="button" className={'ck-chip' + (a === i ? ' on' : '')} data-v={i} onClick={() => pick(i)}>
+          <button
+            key={i}
+            type="button"
+            className={'ck-chip' + (a === i ? ' on' : '')}
+            data-v={i}
+            onClick={() => pick(i)}
+          >
             {x[0]}
             {typeof x[1] === 'number' ? (
               <>
@@ -434,7 +446,13 @@ function CardBody({
             if (r) set(r);
           }}
         >
-          <input type="text" maxLength={40} placeholder="Something else" aria-label="Something else you ate" autoComplete="off" />
+          <input
+            type="text"
+            maxLength={40}
+            placeholder="Something else"
+            aria-label="Something else you ate"
+            autoComplete="off"
+          />
           <button type="submit">Add</button>
         </AddForm>
         <div className="ck-lab">How much</div>
@@ -541,7 +559,10 @@ function CardBody({
             // old window.__remAdd({ text, time, repeat: 'daily' })
             const r = remAdd(store.settings.reminders?.custom, p, { now: new Date(), alertsOn: alertsOn() });
             if (r.changed) {
-              store.settings = { ...store.settings, reminders: { ...(store.settings.reminders || {}), custom: r.custom } };
+              store.settings = {
+                ...store.settings,
+                reminders: { ...(store.settings.reminders || {}), custom: r.custom },
+              };
               store.saveSettings();
             }
             if (r.todo) todoAdd(r.todo.text, r.todo.when, r.todo.time, r.todo.due);
@@ -565,7 +586,12 @@ function CardBody({
           <div className="ck-rems">
             {tl.map((x, i) => (
               <div className="ck-rem" key={i}>
-                <Ic name="check" width={16} height={16} style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2.4 }} />
+                <Ic
+                  name="check"
+                  width={16}
+                  height={16}
+                  style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2.4 }}
+                />
                 <span>{x}</span>
               </div>
             ))}
@@ -580,7 +606,13 @@ function CardBody({
             set(r.list);
           }}
         >
-          <input type="text" maxLength={80} placeholder="Add a to-do for tomorrow" aria-label="To-do for tomorrow" autoComplete="off" />
+          <input
+            type="text"
+            maxLength={80}
+            placeholder="Add a to-do for tomorrow"
+            aria-label="To-do for tomorrow"
+            autoComplete="off"
+          />
           <button type="submit">Add</button>
         </AddForm>
       </>
@@ -942,7 +974,13 @@ export function CheckinsLayer() {
                   </p>
                 ) : null}
                 <div className="ck-foot">
-                  <button type="button" className="ck-next" data-ck="close" style={{ margin: '0 auto' }} onClick={close}>
+                  <button
+                    type="button"
+                    className="ck-next"
+                    data-ck="close"
+                    style={{ margin: '0 auto' }}
+                    onClick={close}
+                  >
                     Done
                   </button>
                 </div>

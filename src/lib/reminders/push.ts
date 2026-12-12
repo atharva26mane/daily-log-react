@@ -2,8 +2,7 @@
 // (old index.html ~6636-6720): the local flag, what the switch shows, the toasts and the VAPID key decode.
 // Real delivery (service worker push, native local notifications) is Phase 5.
 
-export const VAPID_PUB =
-  'BCZGNjg_MOwSmBMavDZfpwrqkl58SyrbVJJ5gQmGiR1-4zG9a6uypjUHWk2_Am-HclHwCz38x-9n2hfnpk2mdOY';
+export const VAPID_PUB = 'BCZGNjg_MOwSmBMavDZfpwrqkl58SyrbVJJ5gQmGiR1-4zG9a6uypjUHWk2_Am-HclHwCz38x-9n2hfnpk2mdOY';
 
 /** `daily_log_push_v1` === '1': alerts were turned on on this device. */
 export function subscribedHere(stored: string | null): boolean {

@@ -7,7 +7,15 @@ import { categoryState, findCategory } from '../../lib/categories/categories';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { dayEntries, getWaterTotal } from '../../lib/water/amount';
-import { dayList, dayRows, DAY_EMPTY, daySummary, PULL_OPEN_PX, pullHint, type PlanDrink } from '../../lib/water/dayTimeline';
+import {
+  dayList,
+  dayRows,
+  DAY_EMPTY,
+  daySummary,
+  PULL_OPEN_PX,
+  pullHint,
+  type PlanDrink,
+} from '../../lib/water/dayTimeline';
 import { nowMinOf } from '../../lib/waterPlan/v1/util';
 import { isPast } from './actions';
 import { buzz } from './fx';
@@ -21,7 +29,8 @@ function rowsNow() {
   let planUpcoming: PlanDrink[] = [];
   try {
     const T = v1Today(now);
-    if (T) planUpcoming = T.L.upcoming.map((s) => ({ at: s.at, amt: (s.amt as number) || 0, kind: s.kind, label: s.label }));
+    if (T)
+      planUpcoming = T.L.upcoming.map((s) => ({ at: s.at, amt: (s.amt as number) || 0, kind: s.kind, label: s.label }));
   } catch {
     planUpcoming = [];
   }
@@ -161,7 +170,11 @@ export function DayPull() {
           sw.current = e.touches[0].clientY;
         }}
         onTouchEnd={(e) => {
-          if (sw.current !== null && e.changedTouches[0].clientY - sw.current < -60 && (list.current?.scrollTop || 0) <= 0)
+          if (
+            sw.current !== null &&
+            e.changedTouches[0].clientY - sw.current < -60 &&
+            (list.current?.scrollTop || 0) <= 0
+          )
             doClose();
           sw.current = null;
         }}

@@ -17,7 +17,13 @@ let host: HTMLDivElement;
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
 const $$ = (s: string) => Array.from(document.querySelectorAll(s)) as HTMLElement[];
 
-const water = (k: string, ml: number) => ({ id: k + ml, text: 'water ' + ml + 'ml', cat: 'water', time: '09:00', createdAt: 1 });
+const water = (k: string, ml: number) => ({
+  id: k + ml,
+  text: 'water ' + ml + 'ml',
+  cat: 'water',
+  time: '09:00',
+  createdAt: 1,
+});
 function seed() {
   const data: AllData = {
     '2026-12-08': [water('2026-12-08', 2500)],

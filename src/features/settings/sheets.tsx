@@ -227,8 +227,7 @@ export function AiSettingsSheet() {
     const lines = diagLines(me, cloud.aiOn());
     if (cloud.aiOn()) {
       setDiag({ lines, busy: 'Testing a real AI call…' });
-      diagClient =
-        diagClient || new AiClient({ isOn: () => cloud.aiOn(), server: (b, ms) => cloud.aiServer(b, ms) });
+      diagClient = diagClient || new AiClient({ isOn: () => cloud.aiOn(), server: (b, ms) => cloud.aiServer(b, ms) });
       const t0 = Date.now();
       let raw: string | null = null;
       try {

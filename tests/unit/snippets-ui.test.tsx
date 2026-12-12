@@ -83,7 +83,10 @@ beforeEach(() => {
   Object.assign(S, { add: null, mine: null, fresh: {}, busy: false, ejected: {}, pend: {}, anim: 0, dirty: false });
   LB.me = { member: false };
   store.data = {};
-  store.settings = { waterTarget: 2500, reminders: { custom: [{ id: 'r1', label: 'Stretch', time: '10:50', days: [], on: true }] } };
+  store.settings = {
+    waterTarget: 2500,
+    reminders: { custom: [{ id: 'r1', label: 'Stretch', time: '10:50', days: [], on: true }] },
+  };
   store.emit();
 });
 afterEach(async () => {
@@ -164,7 +167,9 @@ describe('snippets', () => {
       'Reminders today',
     ]);
     expect($('#sn-up-body [data-open="a1"] .tx').textContent).toBe('Vedant shared a snippetHub · 23 h left');
-    expect($('#sn-up-body [data-mine="m1"] .tx').textContent).toBe('2 friends stamped your snippet5 min ago · tap to see');
+    expect($('#sn-up-body [data-mine="m1"] .tx').textContent).toBe(
+      '2 friends stamped your snippet5 min ago · tap to see',
+    );
     expect($('#sn-up-body [data-rem]').className).toBe('sn-up-i new');
     expect(Number(localStorage.getItem('daily_log_sn_seen_v1'))).toBe(NOW.getTime());
     await act(async () => $('#sn-up-body [data-rem]').click());

@@ -232,7 +232,13 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
         <button className="prop-btn add" data-m={mi} data-p={pi} data-act="add" onClick={() => cardAct(mi, 'add', pi)}>
           {p.cat === 'action' ? 'Apply' : 'Add'}
         </button>
-        <button className="prop-btn skip" data-m={mi} data-p={pi} data-act="skip" onClick={() => cardAct(mi, 'skip', pi)}>
+        <button
+          className="prop-btn skip"
+          data-m={mi}
+          data-p={pi}
+          data-act="skip"
+          onClick={() => cardAct(mi, 'skip', pi)}
+        >
           Skip
         </button>
       </>
@@ -394,7 +400,11 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
         }
       }}
     >
-      {auto ? <span className="v3-autotext">{'Saved ' + fmt(mlAuto) + ' ml of water.'}</span> : <Words text={m.text} fade={fade} />}
+      {auto ? (
+        <span className="v3-autotext">{'Saved ' + fmt(mlAuto) + ' ml of water.'}</span>
+      ) : (
+        <Words text={m.text} fade={fade} />
+      )}
       {m.debug ? (
         <div className="ai-dbg" hidden={!dbg}>
           {m.debug}

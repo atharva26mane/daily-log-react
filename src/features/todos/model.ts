@@ -3,6 +3,7 @@
 // redraw delay), `render` (ensureDaily), the Home swipe delete + 5 s undo and `edit`.
 // All list rules come from src/lib/todos; this file only applies their results to the store.
 import { useSyncExternalStore } from 'react';
+import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
 import { toast } from '../../components/toast';
 import type { Todo } from '../../lib/storage/types';
@@ -62,6 +63,7 @@ export function writeTodos(s: TodoState) {
   store.settings.todos = s.todos as Todo[];
   store.settings.todoDaily = s.todoDaily;
   store.saveSettings();
+  schedSoon();
 }
 
 /** Viewing an older day on the today page (old `#past-actions` shown). */

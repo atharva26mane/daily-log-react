@@ -27,7 +27,9 @@ const ok = (data: unknown) => () => ({ data, error: null });
 
 function signIn(on: boolean) {
   (cloud as unknown as { sb: unknown }).sb = on ? fake : null;
-  cloud.me = on ? { uid: 'u1', email: 'a@b.c', name: 'Atharva Mane', status: 'approved', ai: false, admin: false } : null;
+  cloud.me = on
+    ? { uid: 'u1', email: 'a@b.c', name: 'Atharva Mane', status: 'approved', ai: false, admin: false }
+    : null;
 }
 
 const row = (rank: number, name: string, points: number, me = false): LbRow => ({
@@ -39,7 +41,13 @@ const row = (rank: number, name: string, points: number, me = false): LbRow => (
   perfect: 1,
   is_me: me,
 });
-const ROWS = [row(1, 'Vedant', 300), row(2, 'Rutu', 260), row(3, 'Hacker', 240, true), row(4, 'DJ', 200), row(5, 'Moizt', 120)];
+const ROWS = [
+  row(1, 'Vedant', 300),
+  row(2, 'Rutu', 260),
+  row(3, 'Hacker', 240, true),
+  row(4, 'DJ', 200),
+  row(5, 'Moizt', 120),
+];
 
 let root: Root;
 let host: HTMLDivElement;
@@ -56,7 +64,15 @@ beforeEach(async () => {
   ui.openNames().forEach((x) => ui.close(x));
   calls.length = 0;
   handlers = {};
-  Object.assign(S, { me: { member: false }, groups: [], tab: 'global', gid: null, rows: null, loading: false, err: '' });
+  Object.assign(S, {
+    me: { member: false },
+    groups: [],
+    tab: 'global',
+    gid: null,
+    rows: null,
+    loading: false,
+    err: '',
+  });
   Object.assign(S, { form: '', edit: false, segHidden: false, sure: '', busy: '' });
   store.data = {};
   store.settings = { name: 'Atharva Mane', waterTarget: 2500 };
@@ -195,7 +211,11 @@ describe('group invite sheet', () => {
     handlers.lb_me = ok({ member: true, nickname: 'Atharva', anonymous: false, in_global: false });
     await flush();
     off();
-    expect(calls.find((c) => c[0] === 'lb_join')?.[1]).toEqual({ p_nick: 'Atharva Mane', p_anon: false, p_global: false });
+    expect(calls.find((c) => c[0] === 'lb_join')?.[1]).toEqual({
+      p_nick: 'Atharva Mane',
+      p_anon: false,
+      p_global: false,
+    });
     expect(calls.find((c) => c[0] === 'lb_join_group')?.[1]).toEqual({ p_code: 'ABC123' });
     expect(msgs).toContain('You joined the group');
     expect(localStorage.getItem('daily_log_pending_join_v1')).toBeNull();

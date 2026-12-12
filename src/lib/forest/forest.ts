@@ -103,15 +103,25 @@ export function plantSvg(kind: DayKindName, seed: number, p: number): string {
     let t = '<g transform="scale(' + s.toFixed(3) + ')">';
     if (v === 'pine')
       t +=
-        '<rect x="-2" y="-8" width="4" height="9" rx="1" fill="' + C.c_8a6a4a + '"/><path d="M0 -44 L13 -20 L7 -20 L16 -6 L-16 -6 L-7 -20 L-13 -20Z" fill="' +
+        '<rect x="-2" y="-8" width="4" height="9" rx="1" fill="' +
+        C.c_8a6a4a +
+        '"/><path d="M0 -44 L13 -20 L7 -20 L16 -6 L-16 -6 L-7 -20 L-13 -20Z" fill="' +
         tone +
         '"/>';
     else if (v === 'round')
       t +=
-        '<rect x="-2" y="-12" width="4" height="13" rx="1" fill="' + C.c_8a6a4a + '"/><circle cx="0" cy="-24" r="14" fill="' + C.c_609966 + '"/><circle cx="-5" cy="-28" r="6" fill="' + C.c_77ab74 + '"/>';
+        '<rect x="-2" y="-12" width="4" height="13" rx="1" fill="' +
+        C.c_8a6a4a +
+        '"/><circle cx="0" cy="-24" r="14" fill="' +
+        C.c_609966 +
+        '"/><circle cx="-5" cy="-28" r="6" fill="' +
+        C.c_77ab74 +
+        '"/>';
     else
       t +=
-        '<rect x="-2" y="-8" width="4" height="9" rx="1" fill="' + C.c_8a6a4a + '"/><ellipse cx="0" cy="-27" rx="8" ry="21" fill="' +
+        '<rect x="-2" y="-8" width="4" height="9" rx="1" fill="' +
+        C.c_8a6a4a +
+        '"/><ellipse cx="0" cy="-27" rx="8" ry="21" fill="' +
         tone +
         '"/>';
     return t + '</g>';
@@ -120,16 +130,36 @@ export function plantSvg(kind: DayKindName, seed: number, p: number): string {
   if (kind === 'young') return tree(0.5);
   if (kind === 'grow')
     return (
-      '<ellipse cx="0" cy="1" rx="15" ry="4" fill="none" stroke="' + C.c_40513b + '" stroke-width="1.4" stroke-dasharray="3 3" opacity=".55"/>' +
+      '<ellipse cx="0" cy="1" rx="15" ry="4" fill="none" stroke="' +
+      C.c_40513b +
+      '" stroke-width="1.4" stroke-dasharray="3 3" opacity=".55"/>' +
       (p > 0.02
         ? tree(0.22 + 0.6 * p)
-        : '<path d="M0 0 C0 -6 -4 -8 -6 -8 M0 -3 C1 -7 4 -8 6 -8" stroke="' + C.c_609966 + '" stroke-width="2" fill="none" stroke-linecap="round"/>')
+        : '<path d="M0 0 C0 -6 -4 -8 -6 -8 M0 -3 C1 -7 4 -8 6 -8" stroke="' +
+          C.c_609966 +
+          '" stroke-width="2" fill="none" stroke-linecap="round"/>')
     );
   if (kind === 'dry')
-    return '<ellipse cx="0" cy="1" rx="12" ry="3.5" fill="' + C.c_c9a77c + '" opacity=".75"/><path d="M0 0 L0 -10 M0 -6 L-4 -10 M0 -8 L3 -12" stroke="' + C.c_8a6a4a + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+    return (
+      '<ellipse cx="0" cy="1" rx="12" ry="3.5" fill="' +
+      C.c_c9a77c +
+      '" opacity=".75"/><path d="M0 0 L0 -10 M0 -6 L-4 -10 M0 -8 L3 -12" stroke="' +
+      C.c_8a6a4a +
+      '" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+    );
   if (kind === 'future')
-    return '<ellipse cx="0" cy="1" rx="11" ry="3" fill="none" stroke="' + C.c_40513b + '" stroke-width="1.1" stroke-dasharray="2 3" opacity=".3"/>';
-  return '<circle cx="-4" cy="0" r="1.2" fill="' + C.c_609966 + '" opacity=".5"/><circle cx="3" cy="-1" r="1" fill="' + C.c_609966 + '" opacity=".4"/>';
+    return (
+      '<ellipse cx="0" cy="1" rx="11" ry="3" fill="none" stroke="' +
+      C.c_40513b +
+      '" stroke-width="1.1" stroke-dasharray="2 3" opacity=".3"/>'
+    );
+  return (
+    '<circle cx="-4" cy="0" r="1.2" fill="' +
+    C.c_609966 +
+    '" opacity=".5"/><circle cx="3" cy="-1" r="1" fill="' +
+    C.c_609966 +
+    '" opacity=".4"/>'
+  );
 }
 
 /** Screen-reader label of one day in the forest. */

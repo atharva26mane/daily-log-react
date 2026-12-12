@@ -19,10 +19,42 @@ const NOW = Date.parse('2026-12-12T10:18:00Z');
 const ME = '00000000-0000-4000-8000-000000000001';
 const iso = (msAgo: number) => new Date(NOW - msAgo).toISOString();
 const PEOPLE = [
-  { id: 'b1', email: 'b@x.com', name: 'Blocked Bo', status: 'blocked', ai_access: false, created_at: iso(9e8), last_seen: iso(9e8) },
-  { id: ME, email: 'atharva26mane@gmail.com', name: 'Admin', status: 'approved', ai_access: true, created_at: iso(5e9), last_seen: iso(10000) },
-  { id: 'a1', email: 'a@x.com', name: 'Asha', status: 'approved', ai_access: true, created_at: iso(3e8), last_seen: iso(7200000) },
-  { id: 'p1', email: 'p@x.com', name: null, status: 'pending', ai_access: false, created_at: iso(600000), last_seen: iso(600000) },
+  {
+    id: 'b1',
+    email: 'b@x.com',
+    name: 'Blocked Bo',
+    status: 'blocked',
+    ai_access: false,
+    created_at: iso(9e8),
+    last_seen: iso(9e8),
+  },
+  {
+    id: ME,
+    email: 'atharva26mane@gmail.com',
+    name: 'Admin',
+    status: 'approved',
+    ai_access: true,
+    created_at: iso(5e9),
+    last_seen: iso(10000),
+  },
+  {
+    id: 'a1',
+    email: 'a@x.com',
+    name: 'Asha',
+    status: 'approved',
+    ai_access: true,
+    created_at: iso(3e8),
+    last_seen: iso(7200000),
+  },
+  {
+    id: 'p1',
+    email: 'p@x.com',
+    name: null,
+    status: 'pending',
+    ai_access: false,
+    created_at: iso(600000),
+    last_seen: iso(600000),
+  },
 ];
 const FEEDBACK = [
   { id: 'f1', name: 'Asha', email: 'a@x.com', message: 'Old note', created_at: iso(86400000) },
@@ -36,9 +68,10 @@ let offToast: () => void;
 let calls: FakeCall[];
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
 const $$ = (s: string) => Array.from(document.querySelectorAll(s)) as HTMLElement[];
-const flush = () => act(async () => {
-  for (let i = 0; i < 5; i++) await Promise.resolve();
-});
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
 
 function useDb(reply: (c: FakeCall) => Reply) {
   const f = fakeSupabase(reply);
@@ -104,7 +137,12 @@ describe('Admin panel', () => {
     expect($('#admin-modal .sheet-title').textContent).toBe('Admin');
     expect($('#adm-close').textContent).toBe('Done');
     const cards = $$('#adm-list .adm-card');
-    expect(cards.map((c) => c.querySelector('b')!.textContent)).toEqual(['No name', 'Admin (you)', 'Asha', 'Blocked Bo']);
+    expect(cards.map((c) => c.querySelector('b')!.textContent)).toEqual([
+      'No name',
+      'Admin (you)',
+      'Asha',
+      'Blocked Bo',
+    ]);
     expect(cards.map((c) => c.querySelector('.adm-chip')!.className)).toEqual([
       'adm-chip st-pending',
       'adm-chip st-approved',
@@ -114,7 +152,9 @@ describe('Admin panel', () => {
     expect(cards[0].querySelector('.adm-chip')!.textContent).toBe('Waiting');
     expect(cards[0].querySelector('.adm-meta')!.textContent).toBe('Last active 10 min ago. Joined 10 min ago.');
     expect(cards[0].querySelector('.adm-mail')!.textContent).toBe('p@x.com');
-    expect(Array.from(cards[0].querySelectorAll('button')).map((b) => [b.textContent, b.className, b.dataset.a])).toEqual([
+    expect(
+      Array.from(cards[0].querySelectorAll('button')).map((b) => [b.textContent, b.className, b.dataset.a]),
+    ).toEqual([
       ['Approve', 'adm-btn main', 'approve'],
       ['Approve with AI', 'adm-btn main', 'approve-ai'],
       ['Block', 'adm-btn', 'block'],
@@ -192,7 +232,9 @@ describe('Admin panel', () => {
     const rows = $$('#adm-fb .adm-fb');
     expect(rows.map((r) => r.querySelector('b')!.textContent)).toEqual(['p@x.com', 'Asha']);
     expect(rows[0].textContent).toContain(': Newest <b>note</b>');
-    expect(rows[0].querySelector('small')!.textContent).toBe('p@x.com - ' + new Date(FEEDBACK[1].created_at).toLocaleString());
+    expect(rows[0].querySelector('small')!.textContent).toBe(
+      'p@x.com - ' + new Date(FEEDBACK[1].created_at).toLocaleString(),
+    );
     const before = calls.length;
     await act(async () => (rows[1].querySelector('[data-fbdel]') as HTMLElement).click());
     await flush();

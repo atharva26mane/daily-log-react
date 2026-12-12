@@ -28,11 +28,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Reminder rule tests (ReminderCore on a plain JDK, before the Android build)
+        run: bash tests/native/run.sh
       - run: npm ci
       - run: npm run build
       - name: Create the Android project
         run: npx cap add android
-      - name: Apply icon, splash, permissions, link, version
+      - name: Apply icon, splash, permissions, link, widgets, alarms, plugins, version
         run: python3 android-shell/patch.py
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}

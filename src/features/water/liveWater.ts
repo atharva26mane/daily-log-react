@@ -107,7 +107,8 @@ export function startLiveWater(tk: HTMLElement, cv: HTMLCanvasElement): () => vo
   }
   let foam = 0;
   const fpool: { k: number; r: number; o: number }[] = [];
-  for (let fi = 0; fi < 26; fi++) fpool.push({ k: Math.random() * N, r: 2 + Math.random() * 3.5, o: Math.random() * 6.3 });
+  for (let fi = 0; fi < 26; fi++)
+    fpool.push({ k: Math.random() * N, r: 2 + Math.random() * 3.5, o: Math.random() * 6.3 });
   const size = () => {
     const r = tk.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -226,7 +227,13 @@ export function startLiveWater(tk: HTMLElement, cv: HTMLCanvasElement): () => vo
     foam = Math.min(1, foam + Math.min(0.06, (energy / N) * 0.02));
     foam *= 0.992;
     if (Math.random() < 0.05 && level < 1.1 && bubs.length < 14)
-      bubs.push({ x: Math.random() * W, y: H, vy: 0.5 + Math.random() * 0.9, r: 1 + Math.random() * 2, ph: Math.random() * 6 });
+      bubs.push({
+        x: Math.random() * W,
+        y: H,
+        vy: 0.5 + Math.random() * 0.9,
+        r: 1 + Math.random() * 2,
+        ph: Math.random() * 6,
+      });
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, H);
     if (level < 1.15) {

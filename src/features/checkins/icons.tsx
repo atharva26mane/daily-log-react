@@ -95,7 +95,9 @@ export function Face({ m }: { m: number }) {
       <circle cx="8.6" cy="10" r="1.25" fill={ink} />
       <circle cx="15.4" cy="10" r="1.25" fill={ink} />
       <path d={mouth} stroke={ink} strokeWidth="1.7" fill="none" strokeLinecap="round" />
-      {m === 0 ? <path d="M5.5 7.6l1.4-.8M18.5 7.6l-1.4-.8" stroke={ink} strokeWidth="1.3" strokeLinecap="round" /> : null}
+      {m === 0 ? (
+        <path d="M5.5 7.6l1.4-.8M18.5 7.6l-1.4-.8" stroke={ink} strokeWidth="1.3" strokeLinecap="round" />
+      ) : null}
     </svg>
   );
 }

@@ -8,7 +8,13 @@ import { toast } from '../../components/toast';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { sortOnSave } from '../../lib/ai/classify';
-import { categoryState, detectCategory, findCategory, localCat, visibleCategories } from '../../lib/categories/categories';
+import {
+  categoryState,
+  detectCategory,
+  findCategory,
+  localCat,
+  visibleCategories,
+} from '../../lib/categories/categories';
 import {
   addEntry,
   againList,
@@ -53,11 +59,25 @@ function init(a: EntryArg): Init {
   if (a.id) {
     const item = getDayEntries(store.data, day).find((e) => e.id === a.id);
     if (!item) return { ...base, ok: false, cat: 'food', locked: false, tag: '' };
-    return { ...base, editId: a.id, text: item.text, cat: item.cat, time: item.time || defaultEntryTime(), locked: true, tag: '' };
+    return {
+      ...base,
+      editId: a.id,
+      text: item.text,
+      cat: item.cat,
+      time: item.time || defaultEntryTime(),
+      locked: true,
+      tag: '',
+    };
   }
   if (a.cat) {
     const fc = findCategory(st, a.cat);
-    return { ...base, cat: a.cat, locked: true, tag: '', placeholder: fc && fc.hint ? fc.name + ': ' + fc.hint : 'Type a line' };
+    return {
+      ...base,
+      cat: a.cat,
+      locked: true,
+      tag: '',
+      placeholder: fc && fc.hint ? fc.name + ': ' + fc.hint : 'Type a line',
+    };
   }
   if (a.pick) return { ...base, cat: a.pick, locked: true, tag: '' };
   return { ...base, cat: 'food', locked: false, tag: aiOn() ? '(AI will pick)' : '(auto)' };
@@ -114,7 +134,14 @@ function EntryBody({ a }: { a: EntryArg }) {
     }
     let r: Awaited<ReturnType<typeof sortOnSave>>;
     try {
-      r = await sortOnSave({ text: t, editing: !!editId, manualLocked: locked, selectedCat: cat, st, client: aiClient });
+      r = await sortOnSave({
+        text: t,
+        editing: !!editId,
+        manualLocked: locked,
+        selectedCat: cat,
+        st,
+        client: aiClient,
+      });
     } finally {
       busy.current = false;
       if (asks) setSorting(false);
@@ -231,7 +258,13 @@ function EntryBody({ a }: { a: EntryArg }) {
           <label className="field-label" htmlFor="entry-time-input">
             Time
           </label>
-          <input id="entry-time-input" className="time-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <input
+            id="entry-time-input"
+            className="time-input"
+            type="time"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+          />
         </div>
       </div>
 

@@ -4,7 +4,13 @@
 import { useEffect, useRef } from 'react';
 import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
-import { SN_BADGE_MS, SN_BOOT_EVERY_MS, SN_BOOT_TRIES, SN_FEED_RELOAD_MS, type SnView } from '../../lib/social/snippets';
+import {
+  SN_BADGE_MS,
+  SN_BOOT_EVERY_MS,
+  SN_BOOT_TRIES,
+  SN_FEED_RELOAD_MS,
+  type SnView,
+} from '../../lib/social/snippets';
 import { KEYS } from '../../lib/storage/keys';
 import { store } from '../../lib/storage/store';
 import { jset, ready } from '../friends/lbStore';

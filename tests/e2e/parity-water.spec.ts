@@ -9,7 +9,10 @@ const extra = {
   daily_log_tip_pour: '1',
   daily_log_morning_v1: TODAY,
 };
-const day = { profile: { wake: '06:30', bed: '22:30' }, mealTimes: { breakfast: '08:30', lunch: '13:00', dinner: '20:30' } };
+const day = {
+  profile: { wake: '06:30', bed: '22:30' },
+  mealTimes: { breakfast: '08:30', lunch: '13:00', dinner: '20:30' },
+};
 /** The dynamic water plan (wp2) is on: it needs wake and sleep times. */
 const wp2 = () => ({ data: seedData(), settings: seedSettings({ ...day }), extra });
 /** wp2 off and the older water plan on (its card in the tank and its timeline). */

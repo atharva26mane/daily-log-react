@@ -69,7 +69,9 @@ describe('Send feedback sheet', () => {
     expect($('#fb-modal .sheet').className).toBe('sheet settings-sheet');
     expect($('#fb-modal .sheet-title').textContent).toBe('Send feedback');
     expect($('#fb-close').textContent).toBe('Close');
-    expect($('#fb-modal .set-note').textContent).toBe('Tell me what is confusing, missing or broken. I read every message.');
+    expect($('#fb-modal .set-note').textContent).toBe(
+      'Tell me what is confusing, missing or broken. I read every message.',
+    );
     const ta = $('#fb-text') as HTMLTextAreaElement;
     expect(ta.className).toBe('fb-text');
     expect(ta.maxLength).toBe(1500);

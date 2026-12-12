@@ -270,11 +270,25 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
         </div>
         <div className="onb-card" style={{ marginTop: '10px' }}>
           <h4>HEIGHT</h4>
-          <Slider id="o-h" label="Height" unit=" cm" range={BODY_RANGES.height} val={P.height} onInput={set('height')} />
+          <Slider
+            id="o-h"
+            label="Height"
+            unit=" cm"
+            range={BODY_RANGES.height}
+            val={P.height}
+            onInput={set('height')}
+          />
         </div>
         <div className="onb-card" style={{ marginTop: '10px' }}>
           <h4>WEIGHT</h4>
-          <Slider id="o-w" label="Weight" unit=" kg" range={BODY_RANGES.weight} val={P.weight} onInput={set('weight')} />
+          <Slider
+            id="o-w"
+            label="Weight"
+            unit=" kg"
+            range={BODY_RANGES.weight}
+            val={P.weight}
+            onInput={set('weight')}
+          />
         </div>
       </>
     );

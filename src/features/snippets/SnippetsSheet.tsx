@@ -275,7 +275,12 @@ function Groups() {
               autoComplete="off"
               ref={codeRef}
             />
-            <button className="lb-btn" data-act="gjoin" type="button" onClick={() => gjoin(codeRef.current?.value || '')}>
+            <button
+              className="lb-btn"
+              data-act="gjoin"
+              type="button"
+              onClick={() => gjoin(codeRef.current?.value || '')}
+            >
               Join group
             </button>
           </div>

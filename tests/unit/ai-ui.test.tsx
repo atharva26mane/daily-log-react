@@ -170,7 +170,9 @@ describe('chat', () => {
     await click($('#chat-send-btn'));
     await flush(10);
     const ai = $$('#chat-log .bubble.ai');
-    expect(ai[ai.length - 1].textContent).toContain('AI is not switched on for your account yet. Ask the admin to turn on AI access for you.');
+    expect(ai[ai.length - 1].textContent).toContain(
+      'AI is not switched on for your account yet. Ask the admin to turn on AI access for you.',
+    );
   });
 
   it('opening with {send} sends the text', async () => {

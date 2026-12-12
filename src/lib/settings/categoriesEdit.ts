@@ -48,7 +48,8 @@ export function addCat(
   name = name.trim();
   if (!name) return { ok: false, toast: 'Give it a name first' };
   const cats = categoryState(s).categories;
-  if (cats.some((c) => c.name.toLowerCase() === name.toLowerCase())) return { ok: false, toast: 'That name already exists' };
+  if (cats.some((c) => c.name.toLowerCase() === name.toLowerCase()))
+    return { ok: false, toast: 'That name already exists' };
   let kws = keywords
     .split(',')
     .map((x) => x.trim().toLowerCase())

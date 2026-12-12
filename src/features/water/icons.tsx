@@ -58,7 +58,10 @@ export const PalCrab = () => (
   <svg viewBox="0 0 60 46" aria-hidden="true">
     <path className="pl" d="M18 34 L11 40 M20 37 L15 44 M42 34 L49 40 M40 37 L45 44" />
     <path className="claw l pb" d="M17 28 C9 27 5 20 8 14 C10 16 12 18 15 18 C13 14 14 11 16 10 C19 14 20 22 17 28Z" />
-    <path className="claw r pb" d="M43 28 C51 27 55 20 52 14 C50 16 48 18 45 18 C47 14 46 11 44 10 C41 14 40 22 43 28Z" />
+    <path
+      className="claw r pb"
+      d="M43 28 C51 27 55 20 52 14 C50 16 48 18 45 18 C47 14 46 11 44 10 C41 14 40 22 43 28Z"
+    />
     <ellipse className="pb" cx="30" cy="31" rx="15" ry="10" />
     <path className="stalk" d="M25 23 L24 14 M35 23 L36 14" />
     <g className="e-open">

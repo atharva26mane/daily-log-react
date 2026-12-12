@@ -127,7 +127,12 @@ function QuickBody() {
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <button type="button" id="qa-mic" aria-label="Speak" onClick={() => after(() => ui.open('ai', { mic: true }))}>
+          <button
+            type="button"
+            id="qa-mic"
+            aria-label="Speak"
+            onClick={() => after(() => ui.open('ai', { mic: true }))}
+          >
             <Ic n="mic" />
           </button>
           <button type="submit" className="go" aria-label="Send to AI">
@@ -174,7 +179,13 @@ function QuickBody() {
       <div className="qa-h">Log by category</div>
       <div className="qa-cats" id="qa-cats">
         {cats.map((c) => (
-          <button type="button" key={c.id} className="qa-cat" data-cat={c.id} onClick={() => after(() => openEntry({ pick: c.id }))}>
+          <button
+            type="button"
+            key={c.id}
+            className="qa-cat"
+            data-cat={c.id}
+            onClick={() => after(() => openEntry({ pick: c.id }))}
+          >
             <b style={{ ['--dot' as string]: categoryColor(st, c.id) }}></b>
             {c.name}
           </button>

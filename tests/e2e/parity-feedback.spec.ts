@@ -8,19 +8,68 @@ const NOW = FIXED_NOW.getTime();
 const iso = (ago: number) => new Date(NOW - ago).toISOString();
 const UID = '00000000-0000-4000-8000-000000000001';
 const PEOPLE = [
-  { id: 'p1', email: 'new.person@example.com', name: 'New Person', status: 'pending', ai_access: false, created_at: iso(600000), last_seen: iso(600000) },
-  { id: UID, email: 'test@example.com', name: 'Test', status: 'approved', ai_access: true, created_at: iso(9e9), last_seen: iso(30000) },
-  { id: 'a1', email: 'asha@example.com', name: 'Asha', status: 'approved', ai_access: false, created_at: iso(5e8), last_seen: iso(7200000) },
-  { id: 'b1', email: 'spam@example.com', name: 'Spam', status: 'blocked', ai_access: false, created_at: iso(9e8), last_seen: iso(9e8) },
+  {
+    id: 'p1',
+    email: 'new.person@example.com',
+    name: 'New Person',
+    status: 'pending',
+    ai_access: false,
+    created_at: iso(600000),
+    last_seen: iso(600000),
+  },
+  {
+    id: UID,
+    email: 'test@example.com',
+    name: 'Test',
+    status: 'approved',
+    ai_access: true,
+    created_at: iso(9e9),
+    last_seen: iso(30000),
+  },
+  {
+    id: 'a1',
+    email: 'asha@example.com',
+    name: 'Asha',
+    status: 'approved',
+    ai_access: false,
+    created_at: iso(5e8),
+    last_seen: iso(7200000),
+  },
+  {
+    id: 'b1',
+    email: 'spam@example.com',
+    name: 'Spam',
+    status: 'blocked',
+    ai_access: false,
+    created_at: iso(9e8),
+    last_seen: iso(9e8),
+  },
 ];
 const FEEDBACK = [
-  { id: 'f1', name: 'Asha', email: 'asha@example.com', message: 'The water tank is lovely.', created_at: iso(86400000) },
-  { id: 'f2', name: '', email: 'new.person@example.com', message: 'Please add a dark theme.', created_at: iso(3600000) },
+  {
+    id: 'f1',
+    name: 'Asha',
+    email: 'asha@example.com',
+    message: 'The water tank is lovely.',
+    created_at: iso(86400000),
+  },
+  {
+    id: 'f2',
+    name: '',
+    email: 'new.person@example.com',
+    message: 'Please add a dark theme.',
+    created_at: iso(3600000),
+  },
 ];
 
 async function mockRest(p: Page) {
   const reply = (body: unknown) => async (r: Route) =>
-    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-0/1' }, body: JSON.stringify(body) });
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'content-range': '0-0/1' },
+      body: JSON.stringify(body),
+    });
   await p.route(/\/rest\/v1\/profiles/, reply(PEOPLE));
   await p.route(/\/rest\/v1\/feedback/, reply(FEEDBACK));
 }
@@ -37,11 +86,22 @@ const feedback = async (p: Page) => {
 const admin = () => ({
   ...seed(),
   extra: {
-    daily_log_auth_v1: JSON.stringify({ uid: UID, email: 'atharva26mane@gmail.com', name: 'Test', status: 'approved', ai: true, admin: true }),
+    daily_log_auth_v1: JSON.stringify({
+      uid: UID,
+      email: 'atharva26mane@gmail.com',
+      name: 'Test',
+      status: 'approved',
+      ai: true,
+      admin: true,
+    }),
   },
 });
 
-const states: [string, () => ReturnType<typeof seed> & { extra?: Record<string, string> }, (p: Page) => Promise<void>][] = [
+const states: [
+  string,
+  () => ReturnType<typeof seed> & { extra?: Record<string, string> },
+  (p: Page) => Promise<void>,
+][] = [
   ['feedback-sheet', () => seed(), feedback],
   [
     'feedback-typed',

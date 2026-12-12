@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
+import { isNative } from '../../lib/native/platform';
+import { createNativeVoice, nativeSpeechPlugin } from '../../lib/native/speech';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { hello, START, START_PREFILL, statusLine } from '../../lib/ai/page';
@@ -14,7 +16,17 @@ import { store } from '../../lib/storage/store';
 import { planToday } from '../../lib/waterPlan/v2/ui';
 import { AiMark, IC, MicIcon, SendIcon, chipIcon } from './assets.svg';
 import { ChatLog } from './ChatLog';
-import { chatClosed, chatOpened, clearChat, maybeAuto, renderChat, sendChat, setPlanMode, skipAll, useChat } from './chatStore';
+import {
+  chatClosed,
+  chatOpened,
+  clearChat,
+  maybeAuto,
+  renderChat,
+  sendChat,
+  setPlanMode,
+  skipAll,
+  useChat,
+} from './chatStore';
 import { activeDay } from './world';
 
 export interface AiArg {
@@ -28,7 +40,14 @@ export interface AiArg {
 export function goTo(target: string): void {
   const t = String(target || '').toLowerCase();
   const closeAll = () => ui.openNames().forEach((n) => ui.close(n));
-  const simple: Record<string, string> = { todo: 'todos', leaderboard: 'friends', reminders: 'reminders', plans: 'plans', snippets: 'snippets', bottle: 'bottle' };
+  const simple: Record<string, string> = {
+    todo: 'todos',
+    leaderboard: 'friends',
+    reminders: 'reminders',
+    plans: 'plans',
+    snippets: 'snippets',
+    bottle: 'bottle',
+  };
   if (simple[t]) {
     closeAll();
     ui.open(simple[t]);
@@ -50,7 +69,7 @@ export function goTo(target: string): void {
   }
 }
 
-/** Web speech input, as the old page did in a browser (the phone's own voice is Phase 5). */
+/** Web speech input, as the old page did in a browser (the app uses the phone's own voice, src/lib/native/speech.ts). */
 type Rec = {
   lang: string;
   interimResults: boolean;
@@ -72,7 +91,12 @@ function useVoice(getText: () => string, setText: (v: string) => void, focus: ()
   const [live, setLive] = useState(false);
   const rec = useRef<Rec | null>(null);
   const SR = speechCtor();
+  // In the Android app the phone's own speech recognition is used first, like the old page (NSR before SR).
+  const [nat] = useState(() =>
+    isNative() ? createNativeVoice(nativeSpeechPlugin, { getText, setText, setLive, focus, toast }) : null,
+  );
   const toggle = () => {
+    if (nat) return void nat.toggle();
     if (!SR) return;
     if (live && rec.current) {
       rec.current.stop();
@@ -97,7 +121,8 @@ function useVoice(getText: () => string, setText: (v: string) => void, focus: ()
         focus();
       };
       r.onerror = (ev) => {
-        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Allow the microphone to use voice');
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')
+          toast('Allow the microphone to use voice');
         else if (ev.error !== 'aborted' && ev.error !== 'no-speech') toast('Voice did not work, try typing');
       };
       r.start();
@@ -107,15 +132,16 @@ function useVoice(getText: () => string, setText: (v: string) => void, focus: ()
   };
   useEffect(
     () => () => {
+      nat?.stop();
       try {
         rec.current?.stop();
       } catch {
         /* ignore */
       }
     },
-    [],
+    [nat],
   );
-  return { has: !!SR, live, toggle };
+  return { has: !!nat || !!SR, live, toggle };
 }
 
 function ToneRow({ id }: { id: string }) {
@@ -293,7 +319,13 @@ function ChatBody({ text, setText }: { text: string; setText: (v: string) => voi
           Plan mode ×
         </button>
         <div className="chat-head-btns">
-          <button id="chat-plan-btn" type="button" aria-pressed={plan} aria-label="Plan mode" onClick={() => setPlanMode(!plan)}>
+          <button
+            id="chat-plan-btn"
+            type="button"
+            aria-pressed={plan}
+            aria-label="Plan mode"
+            onClick={() => setPlanMode(!plan)}
+          >
             Plan
           </button>
           <button id="chat-clear-btn" onClick={clearChat}>
@@ -441,7 +473,11 @@ export function ChatSheet() {
   // the typing box keeps its text when the page closes, like the old input
   const [text, setText] = useState('');
   const empty = !chat.history.length && !chat.busy;
-  const cls = [empty ? 'v3-empty' : '', s.settings.aiStarters === false ? 'v3-nosugg' : '', open && text.trim() ? 'v3-typing' : '']
+  const cls = [
+    empty ? 'v3-empty' : '',
+    s.settings.aiStarters === false ? 'v3-nosugg' : '',
+    open && text.trim() ? 'v3-typing' : '',
+  ]
     .filter(Boolean)
     .join(' ');
   return (

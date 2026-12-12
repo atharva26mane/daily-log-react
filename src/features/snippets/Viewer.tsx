@@ -75,7 +75,12 @@ function onMotionEv(ev: DeviceMotionEvent) {
 function wmSet() {
   const me = LB.me;
   const u = cloud.me;
-  const text = watermark(me && me.member ? me.nickname : null, (u && u.name) || null, (u && u.email) || null, new Date());
+  const text = watermark(
+    me && me.member ? me.nickname : null,
+    (u && u.name) || null,
+    (u && u.email) || null,
+    new Date(),
+  );
   const svg =
     "<svg xmlns='http://www.w3.org/2000/svg' width='190' height='100'><text x='95' y='54' text-anchor='middle' transform='rotate(-26 95 50)' font-family='sans-serif' font-size='15' font-weight='700' fill='white' fill-opacity='.4' stroke='black' stroke-opacity='.2' stroke-width='.6'>" +
     text +
@@ -147,7 +152,8 @@ export async function openView(item: SnItem): Promise<void> {
     return;
   }
   try {
-    const DME = (globalThis as { DeviceMotionEvent?: { requestPermission?: () => Promise<unknown> } }).DeviceMotionEvent;
+    const DME = (globalThis as { DeviceMotionEvent?: { requestPermission?: () => Promise<unknown> } })
+      .DeviceMotionEvent;
     if (DME && typeof DME.requestPermission === 'function') DME.requestPermission().catch(() => {});
   } catch {
     /* ignore */

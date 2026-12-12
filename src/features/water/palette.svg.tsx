@@ -7,7 +7,10 @@ export const WC = {
   simWhite: (a: string) => 'rgba(255,255,255,' + a + ')',
   simBubble: 'rgba(255,255,255,0.35)',
   /** pull-down day timeline dots */
-  dot: { water: '#5f97b4', food: '#c98a5e', plan: '#9dc08b', todo: '#40513b', rem: '#b99470' } as Record<string, string>,
+  dot: { water: '#5f97b4', food: '#c98a5e', plan: '#9dc08b', todo: '#40513b', rem: '#b99470' } as Record<
+    string,
+    string
+  >,
   dotDefault: '#a9b388',
   /** urine chips of the plan sheet */
   uClear: '#f3f1d8',

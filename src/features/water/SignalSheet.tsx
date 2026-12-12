@@ -2,6 +2,7 @@
 // Port of old index.html block `track-signal` (12954-13116: rowHtml, form, result, bar, paint, build,
 // save, askAi, open, close). The "+ sheet" card that opens it belongs to the add sheet (ui.open('signal')).
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
 import { store } from '../../lib/storage/store';
 import {
@@ -92,6 +93,7 @@ function SignalBody() {
     addEntries(r.key, [r.entry]);
     setLast({ words: r.words, note: typeof A.note === 'string' ? A.note : '' });
     setView('done');
+    schedSoon();
   };
   const askAi = () => {
     const L = last || { words: words(A), note: typeof A.note === 'string' ? A.note : '' };
