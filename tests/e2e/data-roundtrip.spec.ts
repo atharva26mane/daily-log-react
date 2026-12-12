@@ -87,7 +87,8 @@ function dialogs(page: Page): string[] {
 
 async function openBackup(page: Page) {
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  const settingsOpen = /\bopen\b/.test((await page.locator('#settings-modal').getAttribute('class')) || '');
+  // The new app only adds #settings-modal to the page while Settings is shown, so count instead of reading it.
+  const settingsOpen = (await page.locator('#settings-modal.open').count()) > 0;
   if (!settingsOpen) await page.locator('.tab[data-tab="settings"]').click();
   await expect(page.locator('#settings-modal')).toHaveClass(/\bopen\b/);
   await page.locator('#set-backup-row').click();
