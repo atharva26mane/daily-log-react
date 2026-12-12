@@ -26,6 +26,9 @@ export function App() {
   // Local data before the first render: Home is drawn from it under the "Opening your log" cover while sign-in
   // runs, like the old page (Home was in the page from the start), so the cover lifts onto a ready Home.
   useState(() => store.init());
+  // Home comes in right after the first frame (the cover, the lock and the tab bar): sign-in starts first, and as
+  // it mostly waits on the network, Home is drawn while it waits instead of before it starts.
+  const [page, setPage] = useState(false);
   const gate = useSyncExternalStore(cloud.subscribe, () => cloud.gate);
   const tab = useUi().tab;
 
@@ -33,6 +36,7 @@ export function App() {
     // old boot: restoreFromMirror() (toast "Your saved data was restored") and protectStorage()
     bootStorage(store, toast);
     cloud.boot();
+    setPage(true);
     const vis = () => cloud.onVisibility(document.visibilityState === 'hidden');
     const online = () => cloud.onOnline();
     document.addEventListener('visibilitychange', vis);
@@ -94,9 +98,9 @@ export function App() {
     <>
       <LockLayer />
       <AuthGate />
-      {/* the page and the tab bar are there from the first frame, under the sign-in cover; the sheets come once
-          the app is open (as before) */}
-      <Screens open={gate === 'open'} />
+      {/* the page is drawn under the sign-in cover while sign-in runs; the sheets come once the app is open (as
+          before) */}
+      {page && <Screens open={gate === 'open'} />}
       <TabBar current={ui.litTab()} onPick={pick} />
       <Toast />
       {/* kit toasts (the gallery shows its own while it is open) */}

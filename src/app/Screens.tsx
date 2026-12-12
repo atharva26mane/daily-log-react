@@ -97,12 +97,13 @@ export function Screens({ open = true }: { open?: boolean }) {
     return () => uiState.releaseOpens();
   }, []);
   useEffect(() => {
-    if (!later) return;
-    // History, Settings and the animation library: load now too, so they are in before the first tap
+    if (!later || !open) return;
+    // History, Settings and the animation library: load now too, so they are in before the first tap (once the
+    // app is open, so they do not slow down sign-in under the cover)
     loadHistory().catch(() => {});
     loadSettings().catch(() => {});
     loadGsap().catch(() => {});
-  }, [later]);
+  }, [later, open]);
   return (
     <>
       {tab === 'history' ? (
