@@ -3,7 +3,8 @@ import { hasOld, shoot } from './parity';
 import { seed, seedData, seedSettings, TODAY } from './seed-todos-history';
 
 // Old and new, same seed, same clock (Sat 12 Dec 2026, 10:18), same selectors (the ids are kept):
-// the Home view of the today page (hero, next up, cards, friends), an empty day, the Water view and a past day.
+// the Home view of the today page (built from the design kit since the old app's PR #15: scene card, week strip,
+// next up, today's to-dos, friends), an empty day, the Water view and a past day (which still shows the entry cards).
 const home = async (p: Page) => {
   await expect(p.locator('#hx .hx-hero')).toBeVisible({ timeout: 15000 });
 };
@@ -31,15 +32,15 @@ const states: [string, () => ReturnType<typeof seed>, (p: Page) => Promise<void>
     seed,
     async (p) => {
       await home(p);
-      await p.locator('#hx .hx-next').scrollIntoViewIfNeeded();
+      await p.locator('#hx-next').scrollIntoViewIfNeeded();
     },
   ],
   [
-    'home-cards',
+    'home-todos',
     seed,
     async (p) => {
       await home(p);
-      await p.locator('#cards-container').scrollIntoViewIfNeeded();
+      await p.locator('#hx-todos').scrollIntoViewIfNeeded();
     },
   ],
   [
@@ -55,15 +56,17 @@ const states: [string, () => ReturnType<typeof seed>, (p: Page) => Promise<void>
     emptyToday,
     async (p) => {
       await home(p);
-      await p.locator('#cards-container .empty-state').scrollIntoViewIfNeeded();
+      // nothing logged yet: next up is the first glass of the day
+      await expect(p.locator('#hx-next .hx-what')).toHaveText(/^Drink \d+ ml$/);
+      await p.locator('#hx-next').scrollIntoViewIfNeeded();
     },
   ],
   [
-    'home-morning-card',
-    emptyToday,
+    'home-week',
+    seed,
     async (p) => {
       await home(p);
-      await p.locator('#morning').scrollIntoViewIfNeeded();
+      await p.locator('#hx-week').scrollIntoViewIfNeeded();
     },
   ],
   [

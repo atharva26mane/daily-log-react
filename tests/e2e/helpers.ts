@@ -40,3 +40,12 @@ export async function openSignedIn(
   }, seed);
   await page.goto(url);
 }
+
+/**
+ * Opens a sheet from the + sheet's Quick tiles (Plans, Snippets, Forest, To-do, ...). Since the Home restyle (old
+ * app PR #15) the strips and the to-do card are off Home today; the + sheet has them, in old and new alike.
+ */
+export async function openFromPlus(page: Page, tile: string) {
+  await page.locator('#tabbar [data-tab="add"]').click();
+  await page.locator(`#qa-modal .qa-t[data-qa="${tile}"]`).click();
+}

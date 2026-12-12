@@ -6,7 +6,9 @@ import { seed } from './seed-add';
 // Supabase is blocked, so the AI is off and shows its plain message.
 const openAi = async (p: Page) => {
   await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await p.locator('#open-chat-btn').click();
+  // Talk to AI left Home with the Home restyle (old app PR #15): the + sheet's Ask AI box, sent empty, opens it
+  await p.locator('#tabbar [data-tab="add"]').click();
+  await p.locator('#qa-ask .go').click();
   await expect(p.locator('#chat-modal.open #chat-input')).toBeVisible();
 };
 const say = async (p: Page, text: string) => {

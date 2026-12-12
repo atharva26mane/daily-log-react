@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFromPlus } from './helpers';
 import { hasOld, shoot } from './parity';
 import { seed } from './seed-todos-history';
 
-// Old and new, same seed, same clock, same selectors (the ids are kept): the Home to-do card + strip and the sheet.
+// Old and new, same seed, same clock, same selectors (the ids are kept): Home's to-dos (kit swipe rows since the
+// Home restyle, old app PR #15) and the sheet, opened from the + sheet's To-do tile.
 const openSheet = async (p: Page) => {
-  await p.locator('#todo-strip').click();
+  await openFromPlus(p, 'todo');
   await expect(p.locator('#todo-modal.open #td-list')).toBeVisible();
 };
 
@@ -12,8 +14,8 @@ const states: [string, (p: Page) => Promise<void>][] = [
   [
     'todos-home-card',
     async (p) => {
-      await expect(p.locator('#todo-today')).toBeVisible({ timeout: 15000 });
-      await p.locator('#todo-today').scrollIntoViewIfNeeded();
+      await expect(p.locator('#hx-todos')).toBeVisible({ timeout: 15000 });
+      await p.locator('#hx-todos').scrollIntoViewIfNeeded();
     },
   ],
   ['todos-sheet', openSheet],
@@ -46,10 +48,10 @@ const states: [string, (p: Page) => Promise<void>][] = [
     'todos-all-done',
     async (p) => {
       for (const id of ['td2', 'td1', 'td3']) {
-        await p.locator(`#todo-today [data-id="${id}"] .td-check`).click();
+        await p.locator(`#hx-todos .ds-swipe[data-id="${id}"] .td-check`).click();
         await p.waitForTimeout(750);
       }
-      await p.locator('#todo-today').scrollIntoViewIfNeeded();
+      await p.locator('#hx-todos').scrollIntoViewIfNeeded();
     },
   ],
 ];

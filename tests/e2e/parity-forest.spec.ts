@@ -1,22 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFromPlus } from './helpers';
 import { hasOld, shoot } from './parity';
 import { seed } from './seed-plans';
 
-// Old and new, same seed, same clock, same selectors: the Forest strip, the Forest sheet, a picked day.
+// Old and new, same seed, same clock, same selectors: the Forest sheet, a picked day. The Forest strip is off Home
+// since the Home restyle (old app PR #15), so the sheet opens from the + sheet's Forest tile.
 const openSheet = async (p: Page) => {
-  await expect(p.locator('#fr-strip')).toBeVisible({ timeout: 15000 });
-  await p.locator('#fr-strip').click();
+  await openFromPlus(p, 'forest');
   await expect(p.locator('#fr-modal.open .fr-svg')).toBeVisible();
 };
 
 const states: [string, (p: Page) => Promise<void>][] = [
-  [
-    'forest-strip',
-    async (p) => {
-      await expect(p.locator('#fr-strip')).toBeVisible({ timeout: 15000 });
-      await p.locator('#fr-strip').scrollIntoViewIfNeeded();
-    },
-  ],
   ['forest-sheet', openSheet],
   [
     'forest-scene',

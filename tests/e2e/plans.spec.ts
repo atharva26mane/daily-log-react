@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openFromPlus, openSignedIn } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-plans';
 
@@ -9,12 +9,15 @@ async function start(page: Page, withPlans = true) {
   await openSignedIn(page, seed(withPlans));
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
 }
+// the Plans, Forest and to-do strips are off Home since the Home restyle (old app PR #15): the + sheet opens them
 const sheet = async (page: Page) => {
-  await page.locator('#plan-strip').click();
+  await openFromPlus(page, 'plans');
   await expect(page.locator('#plan-modal')).toHaveClass(/\bopen\b/);
 };
 
-test('the Home strip shows the first active plan and its next step', async ({ page }) => {
+test('the Plans strip (drawn, though off Home today) shows the first active plan and its next step', async ({
+  page,
+}) => {
   await start(page);
   await expect(page.locator('#plan-strip .ps-main b')).toHaveText('2 plans · Gain 3 kg 25%');
   await expect(page.locator('#plan-strip .ps-main small')).toHaveText('Next: Add a banana shake after lunch');
@@ -54,7 +57,7 @@ test('a step goes to the to-dos, and the plan can be deleted with two taps', asy
   await expect(page.locator('#toast')).toHaveText('Plan deleted');
   await expect(page.locator('.pl-card[data-plan="pl1"]')).toHaveCount(0);
   await page.locator('#pl-close').click();
-  await page.locator('#todo-strip').click();
+  await openFromPlus(page, 'todo');
   await expect(page.locator('#td-list .td-row', { hasText: 'Weigh in on Sunday' })).toBeVisible();
 });
 
@@ -67,9 +70,9 @@ test('Plan with AI opens the AI page in plan mode', async ({ page }) => {
   await expect(page.locator('#chat-plan-btn')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the Forest strip opens the forest with today picked', async ({ page }) => {
+test('+ > Forest opens the forest with today picked', async ({ page }) => {
   await start(page);
-  await page.locator('#fr-strip').click();
+  await openFromPlus(page, 'forest');
   await expect(page.locator('#fr-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('#fr-modal .fr-c')).toHaveCount(56);
   await expect(page.locator('#fr-modal .fr-c.sel')).toHaveAttribute('data-k', '2026-12-12');
