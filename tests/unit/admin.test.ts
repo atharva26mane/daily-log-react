@@ -157,3 +157,22 @@ describe('feedback', () => {
     ]);
   });
 });
+
+describe('admin badge (Settings > Admin row)', () => {
+  it('shows "N waiting" or "People" and tells listeners only on a change', async () => {
+    const { adminBadge } = await import('../../src/lib/admin/badge');
+    let n = 0;
+    const off = adminBadge.subscribe(() => n++);
+    expect(adminBadge.get()).toBe('People');
+    adminBadge.set(2);
+    expect(adminBadge.get()).toBe('2 waiting');
+    adminBadge.set(2);
+    expect(n).toBe(1);
+    adminBadge.set(null);
+    expect(adminBadge.get()).toBe('People');
+    off();
+    adminBadge.set(5);
+    expect(n).toBe(2);
+    adminBadge.set(0);
+  });
+});
