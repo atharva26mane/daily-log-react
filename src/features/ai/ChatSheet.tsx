@@ -10,11 +10,12 @@ import { createNativeVoice, nativeSpeechPlugin } from '../../lib/native/speech';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { hello, START, START_PREFILL, statusLine } from '../../lib/ai/page';
-import { aiSuggest, type Chip } from '../../lib/ai/suggest';
+import { aiSuggest, type Chip as AiChip } from '../../lib/ai/suggest';
 import { AI_TONES, toneOf, type ToneId } from '../../lib/ai/tone';
 import { store } from '../../lib/storage/store';
 import { planToday } from '../../lib/waterPlan/v2/ui';
-import { AiMark, IC, MicIcon, SendIcon, chipIcon } from './assets.svg';
+import { Chip, Chips, Icon, IconButton, haptic, type IconName } from '../../components/kit';
+import { AiMark, chipIcon } from './assets.svg';
 import { ChatLog } from './ChatLog';
 import {
   chatClosed,
@@ -28,6 +29,7 @@ import {
   useChat,
 } from './chatStore';
 import { activeDay } from './world';
+import './ai.css';
 
 export interface AiArg {
   send?: string;
@@ -147,30 +149,52 @@ function useVoice(getText: () => string, setText: (v: string) => void, focus: ()
 function ToneRow({ id }: { id: string }) {
   const s = useStore();
   const cur = toneOf(s.settings);
+  const keys = Object.keys(AI_TONES) as ToneId[];
   return (
-    <div id={id} className="ai-tone-row" data-ai-tones="" role="radiogroup" aria-label="Personality">
-      {(Object.keys(AI_TONES) as ToneId[]).map((k) => (
-        <button
-          type="button"
-          role="radio"
-          key={k}
-          aria-checked={k === cur}
-          data-ai-tone={k}
-          onClick={() => {
-            store.settings = { ...store.settings, aiTone: k };
-            store.saveSettings();
-            renderChat();
-          }}
-        >
-          {AI_TONES[k].name}
-          <small>{AI_TONES[k].desc}</small>
-        </button>
-      ))}
+    <div className="r2-tone">
+      <div
+        id={id}
+        className="ds-seg"
+        style={{ ['--n' as string]: keys.length, ['--i' as string]: Math.max(0, keys.indexOf(cur)) }}
+        data-ai-tones=""
+        role="radiogroup"
+        aria-label="Personality"
+      >
+        <span className="ds-seg-thumb" aria-hidden="true"></span>
+        {keys.map((k) => (
+          <button
+            type="button"
+            role="radio"
+            key={k}
+            aria-checked={k === cur}
+            data-ai-tone={k}
+            onClick={() => {
+              if (k !== cur) haptic('tick');
+              store.settings = { ...store.settings, aiTone: k };
+              store.saveSettings();
+              renderChat();
+            }}
+          >
+            {AI_TONES[k].name}
+          </button>
+        ))}
+      </div>
+      <p className="ds-caption">{AI_TONES[cur].desc}</p>
     </div>
   );
 }
 
-function suggestions(history: Parameters<typeof aiSuggest>[0], planMode: boolean): Chip[] {
+/** The old chip icons (by name in assets.svg) as kit icons. */
+const CHIP_ICON: Record<string, IconName> = {
+  drop: 'drop',
+  sun: 'sun',
+  bell: 'bell',
+  check: 'check',
+  list: 'list',
+  chart: 'chart',
+};
+
+function suggestions(history: Parameters<typeof aiSuggest>[0], planMode: boolean): AiChip[] {
   const now = new Date();
   try {
     return aiSuggest(history, {
@@ -208,7 +232,7 @@ function ChatBody({
   const inp = useRef<HTMLInputElement>(null);
   const textRef = useRef(text);
   textRef.current = text;
-  const menuBtn = useRef<HTMLButtonElement>(null);
+  const menuBtn = useRef<HTMLSpanElement>(null);
   const voice = useVoice(
     () => textRef.current,
     setText,
@@ -292,7 +316,7 @@ function ChatBody({
       if (e.key === 'Escape') {
         e.stopPropagation();
         setMenu(false);
-        menuBtn.current?.focus();
+        menuBtn.current?.querySelector('button')?.focus();
       }
     };
     const id = setTimeout(() => document.addEventListener('click', click), 0);
@@ -316,108 +340,82 @@ function ChatBody({
 
   return (
     <>
-      <div className="chat-head v3-head">
-        <button type="button" id="ai-back" className="v3-ib" aria-label="Back" onClick={close}>
-          {IC.back}
-        </button>
-        <h2 className="sheet-title">AI</h2>
-        <button
-          type="button"
-          id="ai-planpill"
-          hidden={!plan}
-          aria-label="Plan mode is on. Tap to turn it off"
-          onClick={() => setPlanMode(false)}
+      <header className="r2-head">
+        <IconButton id="ai-back" icon="caret-left" label="Back" variant="plain" onClick={close} />
+        <h2 className="ds-h2 r2-title" id="ai-title">
+          AI
+        </h2>
+        <Chip
+          id="chat-plan-btn"
+          icon="list"
+          selected={plan}
+          aria-label="Plan mode"
+          onSelectedChange={(on) => setPlanMode(on)}
         >
-          Plan mode ×
-        </button>
-        <div className="chat-head-btns">
-          <button
-            id="chat-plan-btn"
-            type="button"
-            aria-pressed={plan}
-            aria-label="Plan mode"
-            onClick={() => setPlanMode(!plan)}
-          >
-            Plan
-          </button>
-          <button id="chat-clear-btn" onClick={clearChat}>
-            Clear
-          </button>
-          <button id="chat-close-btn" onClick={close}>
-            Close
-          </button>
-        </div>
-        <button
-          type="button"
-          id="ai-menu-btn"
-          className="v3-ib"
-          aria-label="More"
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          ref={menuBtn}
-          onClick={(e) => {
-            e.stopPropagation();
-            setMenu(!menu);
-          }}
-        >
-          {IC.more}
-        </button>
-      </div>
-      <div className="ai-top">
-        <div id="ai-mascot-wrap" key={chat.moodSeq} className={'ai-mascot-wrap m-' + chat.mood}>
+          Plan
+        </Chip>
+        <span ref={menuBtn} className="r2-menu-btn">
+          <IconButton
+            id="ai-menu-btn"
+            icon="more"
+            label="More"
+            variant="plain"
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenu(!menu);
+            }}
+          />
+        </span>
+      </header>
+      <div className="r2-top">
+        <div id="ai-mascot-wrap" key={chat.moodSeq} className={'r2-mascot m-' + chat.mood}>
           <AiMark />
         </div>
-        <p id="ai-status-line" className="ai-statusline v3-sr" role="status">
+        <p id="ai-status-line" className="ds-sr" role="status">
           {status}
         </p>
-        <div className="v3-hello">
-          <h2 id="ai-hello-h">{greet.h}</h2>
-          <p id="ai-hello-p">{greet.p}</p>
+        <div className="r2-hello">
+          <h2 id="ai-hello-h" className="ds-h2">
+            {greet.h}
+          </h2>
+          <p id="ai-hello-p" className="ds-text-2">
+            {greet.p}
+          </p>
         </div>
       </div>
       <ToneRow id="ai-tone-row" />
       <ChatLog onGo={goTo} onStart={start} />
-      <div id="ai-chips" className="ai-chips" aria-label="Suggested replies">
+      <Chips scroll id="ai-chips" className="r2-chips">
         {chips.map((c, i) => {
           const k = chipIcon(c.label);
           return (
-            <button
-              type="button"
+            <Chip
               key={i}
-              className="ai-chip"
+              variant="suggest"
+              icon={k ? (CHIP_ICON[k[0]] ?? undefined) : undefined}
               data-ai-chip={i}
               data-ai-skip={c.skip ? '1' : undefined}
               data-text={c.text}
-              style={k ? { ['--c' as string]: k[1] } : undefined}
               onClick={() => {
                 if (chat.busy) return;
                 if (c.skip) skipAll();
                 else send(c.text);
               }}
             >
-              {k ? <i className="v3-ci">{IC[k[0]]}</i> : null}
               {c.label}
-            </button>
+            </Chip>
           );
         })}
-      </div>
-      <div className="chat-input-row">
-        <button
-          id="chat-mic-btn"
-          className={'chat-mic' + (voice.live ? ' live' : '')}
-          type="button"
-          aria-label={voice.live ? 'Stop' : 'Speak'}
-          hidden={!voice.has}
-          onClick={voice.toggle}
-        >
-          <MicIcon />
-        </button>
+      </Chips>
+      <div className="ds-ai-bar r2-bar">
         <input
           id="chat-input"
-          className="chat-field"
           type="text"
           autoComplete="off"
           enterKeyHint="send"
+          aria-label="Message for the AI"
           placeholder={plan ? 'Tell me a goal to plan...' : 'Tell me what you did...'}
           ref={inp}
           value={text}
@@ -433,13 +431,30 @@ function ChatBody({
           }}
         />
         <button
+          id="chat-mic-btn"
+          className={'ds-icon-btn ds-ai-mic r2-mic' + (voice.live ? ' live is-listening' : '')}
+          type="button"
+          aria-label={voice.live ? 'Stop' : 'Speak'}
+          aria-pressed={voice.live}
+          hidden={!voice.has}
+          onClick={() => {
+            haptic('tap');
+            voice.toggle();
+          }}
+        >
+          <Icon name="mic" fill={voice.live} />
+        </button>
+        <button
           id="chat-send-btn"
-          className={'chat-send' + (text.trim() ? '' : ' empty')}
+          className={'ds-icon-btn ds-ai-send r2-send' + (text.trim() ? '' : ' empty')}
           type="button"
           aria-label="Send"
-          onClick={() => send()}
+          onClick={() => {
+            if (text.trim()) haptic('success');
+            send();
+          }}
         >
-          <SendIcon />
+          <Icon name="send" fill />
         </button>
       </div>
       <div id="ai-menu" role="menu" className={menu ? 'open' : undefined}>
@@ -448,33 +463,39 @@ function ChatBody({
           role="menuitem"
           data-v3="plan"
           onClick={() => {
+            haptic('tap');
             setMenu(false);
             setPlanMode(!plan);
           }}
         >
-          {IC.plan}Plan mode<em id="ai-menu-plan">{plan ? 'On' : 'Off'}</em>
+          <Icon name="list" />
+          Plan mode<em id="ai-menu-plan">{plan ? 'On' : 'Off'}</em>
         </button>
         <button
           type="button"
           role="menuitem"
           data-v3="clear"
           onClick={() => {
+            haptic('warn');
             setMenu(false);
             clearChat();
           }}
         >
-          {IC.clear}Clear chat
+          <Icon name="trash" />
+          Clear chat
         </button>
         <button
           type="button"
           role="menuitem"
           data-v3="settings"
           onClick={() => {
+            haptic('tap');
             setMenu(false);
             ui.open('ai-settings');
           }}
         >
-          {IC.gear}AI settings
+          <Icon name="settings" />
+          AI settings
         </button>
       </div>
     </>
@@ -503,7 +524,7 @@ export function ChatSheet() {
     .filter(Boolean)
     .join(' ');
   return (
-    <Overlay name="ai" id="chat-modal" label="Talk to AI" sheetClass="chat-sheet ai-page" overlayClass={cls} sticky>
+    <Overlay name="ai" id="chat-modal" label="Talk to AI" sheetClass="chat-sheet r2-page" overlayClass={cls} sticky>
       <ChatBody text={text} setText={setText} setTyping={setTyping} />
     </Overlay>
   );

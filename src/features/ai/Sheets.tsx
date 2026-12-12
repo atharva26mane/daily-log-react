@@ -5,7 +5,9 @@ import { Overlay } from '../../components/Overlay';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { store } from '../../lib/storage/store';
+import { Button, IconButton } from '../../components/kit';
 import { aiUndoNow, useChat } from './chatStore';
+import './ai.css';
 
 function MemoryBody() {
   const s = useStore().settings;
@@ -17,63 +19,55 @@ function MemoryBody() {
   };
   return (
     <>
-      <div className="chat-head">
-        <h2 className="sheet-title">What the AI remembers</h2>
-        <div className="chat-head-btns">
-          <button id="mem-close" type="button" onClick={() => ui.close('memory')}>
-            Done
-          </button>
-        </div>
+      <div className="r2-mem-head">
+        <h2 className="ds-h2 r2-title">What the AI remembers</h2>
+        <Button id="mem-close" variant="primary" haptic="tap" onClick={() => ui.close('memory')}>
+          Done
+        </Button>
       </div>
-      <div id="mem-body" className="lb-body">
-        <div className="lb-card">
-          <p>
-            {a.length
-              ? 'These short notes help the AI answer better. They stay with your account. Remove any you do not want.'
-              : 'Nothing yet. When you tell the AI something lasting, like when you wake up or your bottle size, it notes it here.'}
-          </p>
-          {a.length ? (
-            <>
-              <ul className="pl-steps">
-                {a.map((x, i) => (
-                  <li className="pl-step" key={i + '|' + x}>
-                    <span className="pl-tx" style={{ paddingLeft: '10px' }}>
-                      {x}
-                    </span>
-                    <button
-                      type="button"
-                      className="pl-mini"
-                      data-mdel={i}
-                      aria-label="Remove"
-                      onClick={() => {
-                        setSure(false);
-                        save(a.filter((_, j) => j !== i));
-                      }}
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button
-                className="lb-btn danger"
-                id="mem-clear"
-                type="button"
-                data-sure={sure ? '1' : undefined}
-                onClick={() => {
-                  if (!sure) {
-                    setSure(true);
-                    return;
-                  }
-                  setSure(false);
-                  save([]);
-                }}
-              >
-                {sure ? 'Tap again' : 'Forget everything'}
-              </button>
-            </>
-          ) : null}
-        </div>
+      <div id="mem-body" className="r2-mem-body">
+        <p className="ds-text-2">
+          {a.length
+            ? 'These short notes help the AI answer better. They stay with your account. Remove any you do not want.'
+            : 'Nothing yet. When you tell the AI something lasting, like when you wake up or your bottle size, it notes it here.'}
+        </p>
+        {a.length ? (
+          <>
+            <ul className="r2-notes">
+              {a.map((x, i) => (
+                <li className="r2-note-row" key={i + '|' + x}>
+                  <span className="r2-note-tx">{x}</span>
+                  <IconButton
+                    icon="x"
+                    label="Remove"
+                    variant="plain"
+                    data-mdel={i}
+                    onClick={() => {
+                      setSure(false);
+                      save(a.filter((_, j) => j !== i));
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+            <Button
+              id="mem-clear"
+              variant="danger"
+              haptic="warn"
+              data-sure={sure ? '1' : undefined}
+              onClick={() => {
+                if (!sure) {
+                  setSure(true);
+                  return;
+                }
+                setSure(false);
+                save([]);
+              }}
+            >
+              {sure ? 'Tap again' : 'Forget everything'}
+            </Button>
+          </>
+        ) : null}
       </div>
     </>
   );
@@ -81,7 +75,7 @@ function MemoryBody() {
 
 export function MemorySheet() {
   return (
-    <Overlay name="memory" id="mem-modal" label="What the AI remembers" sheetClass="lb-sheet">
+    <Overlay name="memory" id="mem-modal" label="What the AI remembers" sheetClass="r2-sheet r2-mem">
       <MemoryBody />
     </Overlay>
   );
@@ -94,9 +88,9 @@ export function AiUndoBar() {
   return (
     <div id="ai-undo" className={u.show ? 'show' : undefined}>
       <span>{u.label}</span>
-      <button type="button" onClick={aiUndoNow}>
+      <Button variant="ghost" onClick={aiUndoNow}>
         Undo
-      </button>
+      </Button>
     </div>
   );
 }

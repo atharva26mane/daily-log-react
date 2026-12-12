@@ -1,0 +1,999 @@
+/* Talk to AI, What the AI remembers and the AI undo bar, built from the design kit (src/design/RULES.md).
+   Tokens only, so the page follows the theme (Forest / Volcano / Himalaya) and light / dark / device like every
+   other screen. The old AI rules (src/design/legacy 02, 10, 11) still load; this file sets what it needs again
+   with a higher specificity and uses new r2- class names, so almost none of them match any more. */
+
+/* ---------- The page ---------- */
+body #chat-modal {
+  align-items: stretch;
+  background: var(--bg);
+}
+#chat-modal .sheet.r2-page {
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  padding: calc(var(--sp-2) + var(--safe-top)) var(--sp-4) calc(var(--sp-2) + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow: hidden;
+  box-shadow: none;
+}
+#chat-modal .sheet.r2-page::before {
+  display: none;
+}
+#chat-modal .sheet.r2-page *,
+#chat-modal .sheet.r2-page *::before,
+#chat-modal .sheet.r2-page *::after {
+  box-sizing: border-box;
+}
+#chat-modal .sheet.r2-page button,
+#chat-modal .sheet.r2-page input {
+  font-family: inherit;
+}
+#chat-modal .sheet.r2-page [hidden] {
+  display: none;
+}
+body.kb-open #chat-modal .sheet.r2-page {
+  padding-bottom: var(--sp-3);
+}
+
+/* ---------- Header ---------- */
+.r2-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  margin: 0 calc(var(--sp-2) * -1);
+}
+.r2-head .r2-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.r2-menu-btn {
+  display: inline-flex;
+}
+/* with a chat open the mark sits next to the title (it is a separate element, placed over the header) */
+.r2-top {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#chat-modal:not(.v3-empty) .r2-top {
+  position: absolute;
+  left: calc(var(--sp-4) + var(--tap) + var(--sp-2));
+  top: calc(var(--safe-top) + var(--sp-2) + var(--sp-2));
+  z-index: 2;
+  pointer-events: none;
+}
+#chat-modal:not(.v3-empty) .r2-head .r2-title {
+  padding-left: calc(var(--sp-8) + var(--sp-2));
+}
+#chat-modal:not(.v3-empty) .r2-hello {
+  display: none;
+}
+#chat-modal.v3-empty .r2-top {
+  flex: 1 1 auto;
+  min-height: 0;
+  justify-content: center;
+  text-align: center;
+  padding-bottom: var(--sp-6);
+  overflow: hidden;
+}
+
+/* The mark: big in the middle when the chat is empty, small once you talk */
+.r2-mascot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--sp-8);
+  height: var(--sp-8);
+}
+.r2-mascot .ai-mark {
+  width: var(--sp-8);
+  height: var(--sp-8);
+}
+#chat-modal.v3-empty .r2-mascot {
+  width: 108px;
+  height: 108px;
+  margin-bottom: var(--sp-6);
+}
+#chat-modal.v3-empty .r2-mascot .ai-mark {
+  width: 92px;
+  height: 92px;
+}
+.r2-mascot::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--sp-2) * -1);
+  border-radius: var(--r-pill);
+  background: radial-gradient(circle, var(--accent-soft), transparent 70%);
+  animation: r2Halo 3.2s ease-in-out infinite;
+}
+#chat-modal.v3-empty .r2-mascot::before {
+  inset: calc(var(--sp-6) * -1);
+}
+.r2-mascot.m-think .am-ring {
+  animation-duration: 1.1s;
+}
+.r2-mascot.m-think::before {
+  animation-duration: 1.2s;
+}
+.r2-mascot.m-happy .ai-mark {
+  animation: r2Pop 700ms var(--ease-spring);
+}
+@keyframes r2Halo {
+  0%,
+  100% {
+    transform: scale(0.92);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+@keyframes r2Pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.22) rotate(8deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.r2-hello h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-tight);
+}
+.r2-hello p {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-lg);
+}
+body.kb-open #chat-modal.v3-empty .r2-hello p {
+  display: none;
+}
+body.kb-open #chat-modal.v3-empty .r2-mascot {
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--sp-3);
+}
+body.kb-open #chat-modal.v3-empty .r2-mascot .ai-mark {
+  width: 56px;
+  height: 56px;
+}
+
+/* Hidden today, like in the old app (v3): the tone row, the "Try" starters and the empty-chat hint */
+.r2-tone,
+.r2-start,
+.r2-start-h,
+.r2-hint-empty {
+  display: none !important;
+}
+.r2-tone .ds-caption {
+  margin-top: var(--sp-2);
+  text-align: center;
+}
+
+/* ---------- Conversation ---------- */
+.r2-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow-y: auto;
+  padding: var(--sp-4) 0 var(--sp-3);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--bg) var(--sp-4));
+  mask-image: linear-gradient(to bottom, transparent 0, var(--bg) var(--sp-4));
+}
+#chat-modal.v3-empty .r2-log {
+  flex: 0 0 auto;
+  padding: 0;
+  overflow: hidden;
+}
+.r2-msg {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+}
+.r2-msg--user {
+  align-self: flex-end;
+  max-width: 84%;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg) var(--r-lg) var(--sp-1) var(--r-lg);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--fw-semibold);
+}
+/* the AI's words are plain text on the page with the mark beside them: the cards are the only surfaces */
+.r2-msg--ai {
+  position: relative;
+  align-self: stretch;
+  padding: var(--sp-1) 0 0 calc(var(--sp-8) + var(--sp-2));
+  color: var(--text);
+}
+.r2-msg--ai::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--sp-1);
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border-radius: var(--r-pill);
+  background: conic-gradient(
+    from 0deg,
+    var(--accent),
+    var(--cat-water),
+    var(--cat-meds),
+    var(--cat-food),
+    var(--accent)
+  );
+  -webkit-mask: radial-gradient(circle, transparent 8px, var(--text) 9px);
+  mask: radial-gradient(circle, transparent 8px, var(--text) 9px);
+}
+.r2-msg.is-pop {
+  animation: r2Rise 320ms var(--ease-out) both;
+}
+.r2-thinking {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--sp-8);
+  padding-top: 0;
+}
+.r2-thinking::before {
+  animation: r2Spin 1.1s linear infinite;
+}
+.r2-thinking i {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--text-3);
+  animation: r2Dot 1s ease-in-out infinite;
+}
+.r2-thinking i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.r2-thinking i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes r2Spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes r2Dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes r2Rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-3)) scale(0.98);
+  }
+}
+.r2-w {
+  display: inline-block;
+  white-space: pre;
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(var(--sp-1));
+  animation: r2Word 420ms var(--ease-out) forwards;
+}
+@keyframes r2Word {
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+.r2-note {
+  display: block;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.r2-dbg {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.r2-open {
+  margin-top: var(--sp-3);
+}
+
+/* ---------- Cards ---------- */
+.r2-cards {
+  display: grid;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0 0 calc((var(--sp-8) + var(--sp-2)) * -1);
+}
+.r2-card {
+  --c: var(--accent);
+  position: relative;
+  display: block;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+  white-space: normal;
+  overflow: hidden;
+}
+.r2-card-cat {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+.r2-card-cat::before {
+  content: '';
+  flex: none;
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c);
+}
+.r2-card-text {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+.r2-card.is-editable .r2-card-text {
+  cursor: text;
+}
+.r2-edit {
+  margin-top: var(--sp-1);
+}
+.r2-old {
+  color: var(--text-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.r2-arrow {
+  font-weight: var(--fw-heavy);
+}
+.r2-new {
+  font-weight: var(--fw-heavy);
+}
+.r2-card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.r2-card-actions .ds-btn {
+  flex: 1;
+  min-width: 0;
+}
+.r2-card.is-done .r2-card-actions,
+.r2-card.is-off .r2-card-actions {
+  position: relative;
+  margin: var(--sp-3) calc(var(--sp-4) * -1) calc(var(--sp-4) * -1);
+  padding: var(--sp-2) var(--sp-4);
+  border-top: var(--line-w) solid var(--line);
+}
+.r2-card.is-done .r2-card-actions .ds-btn {
+  flex: none;
+}
+.r2-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--sp-8);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+.r2-card.is-done .r2-state {
+  color: var(--good);
+}
+.r2-state[data-v3] {
+  font-size: 0;
+}
+.r2-state[data-v3]::after {
+  content: attr(data-v3);
+  font-size: var(--fs-sm);
+}
+.r2-state .ds-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.r2-card.is-off {
+  opacity: 0.7;
+}
+.r2-undo-line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: var(--sp-1);
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: r2Shrink linear forwards;
+}
+@keyframes r2Shrink {
+  to {
+    transform: scaleX(0);
+  }
+}
+.r2-hint {
+  margin: 0 var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.r2-all {
+  width: 100%;
+}
+.r2-card.is-anim,
+.r2-cards.is-anim {
+  animation: r2Rise 500ms var(--ease-out) both;
+}
+
+/* Several things at once: one card, flat rows with dividers (no card inside a card) */
+.r2-cards.is-multi {
+  gap: 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+}
+.r2-multi-h {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+.r2-cards.is-multi .r2-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  border-bottom: var(--line-w) solid var(--line);
+}
+.r2-cards.is-multi .r2-card:last-of-type {
+  border-bottom: 0;
+}
+.r2-cards.is-multi .r2-card-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.r2-cards.is-multi .r2-art,
+.r2-cards.is-multi .r2-meal-chips {
+  display: none;
+}
+.r2-cards.is-multi .r2-card-text.ds-sr {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  white-space: normal;
+}
+.r2-cards.is-multi .r2-card-text {
+  font-size: var(--fs-md);
+}
+.r2-cards.is-multi .r2-card-actions,
+.r2-cards.is-multi .r2-card.is-done .r2-card-actions,
+.r2-cards.is-multi .r2-card.is-off .r2-card-actions {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.r2-cards.is-multi .r2-card-actions .ds-btn {
+  flex: none;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.r2-cards.is-multi .r2-card.is-done .r2-state {
+  font-size: 0;
+  gap: 0;
+}
+.r2-cards.is-multi .r2-card.is-done .r2-state::after {
+  content: none;
+}
+.r2-cards.is-multi .r2-hint {
+  margin: var(--sp-3) 0 0;
+}
+.r2-cards.is-multi .r2-all {
+  margin-top: var(--sp-3);
+}
+
+/* ---------- Pictures inside cards ---------- */
+.r2-art {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+.r2-art > svg {
+  flex: none;
+}
+.r2-big {
+  flex: 1;
+  min-width: 0;
+}
+.r2-big b {
+  display: block;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+}
+.r2-big small {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.r2-art .v3-glass {
+  width: 54px;
+  height: 72px;
+}
+.r2-art .v3-glass .v3-liq {
+  transition: transform 1.3s var(--ease-out);
+}
+.r2-art .v3-glass .v3-wave {
+  animation: r2Wave 2.4s linear infinite;
+}
+@keyframes r2Wave {
+  to {
+    transform: translateX(-40px);
+  }
+}
+.r2-ring {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  flex: none;
+}
+.r2-ring svg {
+  width: 66px;
+  height: 66px;
+  transform: rotate(-90deg);
+}
+.r2-ring .v3-p {
+  transition: stroke-dashoffset 1.3s var(--ease-out);
+}
+.r2-ring span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+.r2-art-ic {
+  flex: none;
+  width: var(--sp-12);
+  height: var(--sp-12);
+  border-radius: var(--r-md);
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--c);
+}
+.r2-meal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+}
+.r2-meal-chips span {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.r2-card.is-anim .r2-meal-chips span {
+  opacity: 0;
+  transform: scale(0.6);
+  animation: r2Pop2 420ms var(--ease-spring) forwards;
+}
+@keyframes r2Pop2 {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.r2-pill {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-lg);
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+}
+.r2-pill svg {
+  width: 46px;
+  height: 46px;
+  transform: rotate(-35deg);
+}
+.r2-card.is-anim .r2-pill svg {
+  animation: r2Tumble 900ms var(--ease-spring) both;
+}
+@keyframes r2Tumble {
+  from {
+    transform: rotate(-140deg) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-35deg);
+    opacity: 1;
+  }
+}
+.r2-art .v3-clock {
+  width: 78px;
+  height: 78px;
+  color: var(--text);
+}
+.r2-art .v3-clock .v3-h,
+.r2-art .v3-clock .v3-m {
+  transform-origin: 50px 50px;
+  transition: transform 1.2s var(--ease-out);
+}
+.r2-bell {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--cat-food);
+  transform-origin: 50% 0;
+}
+.r2-card.is-anim .r2-bell {
+  animation: r2Ring 1s 0.8s;
+}
+@keyframes r2Ring {
+  20% {
+    transform: rotate(18deg);
+  }
+  40% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+/* a to-do: a row with a tick box (not a card: it sits on the card with a divider above) */
+.r2-art.is-todo {
+  gap: var(--sp-3);
+  margin: var(--sp-2) 0 var(--sp-1);
+}
+.r2-card.is-anim .r2-art.is-todo {
+  animation: r2Drop 700ms var(--ease-spring) both;
+}
+@keyframes r2Drop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--sp-8) * -1)) scale(0.96);
+  }
+}
+.r2-cb {
+  flex: none;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border-radius: var(--r-pill);
+  border: 2px solid var(--text-3);
+}
+.r2-card.is-done .r2-cb {
+  border-color: var(--c);
+  background: var(--c);
+}
+.r2-art.is-todo b {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+.r2-art.is-todo em {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-style: normal;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+/* a plan: a timeline */
+.r2-steps {
+  position: relative;
+  list-style: none;
+  margin: var(--sp-3) 0 var(--sp-1);
+  padding: 0 0 0 var(--sp-6);
+}
+.r2-steps::before {
+  content: '';
+  position: absolute;
+  left: var(--sp-1);
+  top: var(--sp-3);
+  bottom: var(--sp-3);
+  width: 2px;
+  border-radius: var(--r-pill);
+  background: var(--c);
+  opacity: 0.5;
+}
+.r2-card.is-anim .r2-steps::before {
+  transform-origin: top;
+  animation: r2Grow 1.4s var(--ease-out) both;
+}
+@keyframes r2Grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.r2-steps li {
+  position: relative;
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-md);
+}
+.r2-steps li::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--sp-6) * -1);
+  top: var(--sp-3);
+  width: var(--sp-3);
+  height: var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 2px solid var(--c);
+}
+.r2-card.is-anim .r2-steps li {
+  opacity: 0;
+  animation: r2Slide 450ms var(--ease-out) forwards;
+}
+@keyframes r2Slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--sp-2) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Suggested replies and the typing bar ---------- */
+.r2-chips {
+  flex: none;
+}
+.r2-chips:empty {
+  display: none;
+}
+#chat-modal.v3-typing .r2-chips,
+#chat-modal.v3-nosugg.v3-empty .r2-chips {
+  display: none;
+}
+.r2-bar {
+  flex: none;
+}
+.r2-bar .r2-send.empty {
+  opacity: 1;
+}
+.r2-bar:has(.r2-mic:not([hidden])) .r2-send.empty {
+  display: none;
+}
+.r2-bar:has(.r2-send:not(.empty)) .r2-mic:not(.live) {
+  display: none;
+}
+
+/* ---------- Menu ---------- */
+#ai-menu {
+  position: absolute;
+  right: var(--sp-3);
+  top: calc(var(--safe-top) + var(--sp-2) + var(--tap) + var(--sp-1));
+  z-index: 30;
+  min-width: 220px;
+  padding: var(--sp-2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  border: var(--line-w) solid var(--line);
+  box-shadow: var(--sh-2);
+  font-family: var(--font);
+  transform-origin: top right;
+  transform: scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dur-med) var(--ease-out),
+    opacity var(--dur-fast);
+}
+#ai-menu.open {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+#ai-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+#ai-menu button:active {
+  background: var(--surface-2);
+}
+#ai-menu button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+#ai-menu svg {
+  color: var(--text-2);
+}
+#ai-menu button em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+
+/* ---------- What the AI remembers ---------- */
+#mem-modal .sheet.r2-sheet {
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  padding: var(--sp-6) var(--sp-4) calc(var(--sp-4) + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+#mem-modal .sheet.r2-sheet::before {
+  top: var(--sp-2);
+  height: 5px;
+  background: var(--line);
+}
+#mem-modal .sheet.r2-sheet [hidden] {
+  display: none;
+}
+.r2-mem-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.r2-mem-head .r2-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.r2-mem-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.r2-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+}
+.r2-note-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4);
+  border-bottom: var(--line-w) solid var(--line);
+}
+.r2-note-row:last-child {
+  border-bottom: 0;
+}
+.r2-note-tx {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- The undo bar after the AI changed something ---------- */
+#ai-undo {
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--sh-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4);
+}
+#ai-undo .ds-btn {
+  min-height: var(--tap);
+  background: var(--bg);
+  color: var(--text);
+}
+body.ai-open #ai-undo {
+  bottom: calc(var(--kb, 0px) + var(--safe-bottom) + var(--sp-12) + var(--sp-8));
+}
+body.ai-open #ai-undo span {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+
+/* ---------- Reduced motion: fade only, nothing moves ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .r2-mascot::before,
+  .r2-mascot .am-ring,
+  .r2-mascot .ai-mark,
+  .r2-msg.is-pop,
+  .r2-thinking::before,
+  .r2-thinking i,
+  .r2-card.is-anim,
+  .r2-cards.is-anim,
+  .r2-card.is-anim .r2-art.is-todo,
+  .r2-card.is-anim .r2-bell,
+  .r2-card.is-anim .r2-pill svg,
+  .r2-card.is-anim .r2-steps::before,
+  .r2-art .v3-glass .v3-wave,
+  .r2-undo-line {
+    animation: none !important;
+  }
+  .r2-w,
+  .r2-card.is-anim .r2-meal-chips span,
+  .r2-card.is-anim .r2-steps li {
+    animation: none !important;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  .r2-art .v3-glass .v3-liq,
+  .r2-ring .v3-p,
+  .r2-art .v3-clock .v3-h,
+  .r2-art .v3-clock .v3-m,
+  #ai-menu {
+    transition: none !important;
+  }
+}

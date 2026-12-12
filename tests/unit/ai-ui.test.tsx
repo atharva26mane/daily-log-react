@@ -82,20 +82,20 @@ describe('AI page markup', () => {
     expect(ov.classList.contains('open')).toBe(true);
     expect(ov.classList.contains('v3-empty')).toBe(true);
     const sheet = $('#chat-modal .sheet');
-    expect(sheet.className).toBe('sheet chat-sheet ai-page');
+    expect(sheet.className).toBe('sheet chat-sheet r2-page');
     expect(sheet.getAttribute('aria-label')).toBe('Talk to AI');
-    expect($('.chat-head.v3-head .sheet-title').textContent).toBe('AI');
-    expect($('#ai-planpill').hidden).toBe(true);
+    expect($('#ai-title').textContent).toBe('AI');
+    expect($('#chat-plan-btn').getAttribute('aria-pressed')).toBe('false');
     expect($('#ai-hello-h').textContent).toBe('Good morning');
     expect($('#ai-hello-p').textContent).toBe('What happened today?');
     expect($('#ai-status-line').textContent).toBe('Ready when you are');
     expect($$('#ai-tone-row [role="radio"]').map((b) => b.dataset.aiTone)).toEqual(['calm', 'coach', 'short']);
     expect($('#ai-tone-row [data-ai-tone="calm"]').getAttribute('aria-checked')).toBe('true');
-    expect($$('#chat-log .ai-start button').length).toBe(4);
-    expect($('#chat-log .chat-hint').textContent).toContain('Example:');
+    expect($$('#chat-log .r2-start button').length).toBe(4);
+    expect($('#chat-log .r2-hint-empty').textContent).toContain('Example:');
     expect($('#chat-input').getAttribute('placeholder')).toBe('Tell me what you did...');
     expect($('#chat-send-btn').classList.contains('empty')).toBe(true);
-    expect($$('#ai-chips .ai-chip').length).toBeGreaterThan(0);
+    expect($$('#ai-chips [data-ai-chip]').length).toBeGreaterThan(0);
     expect(document.body.classList.contains('ai-open')).toBe(true);
   });
 
@@ -107,11 +107,11 @@ describe('AI page markup', () => {
     await click($('#ai-menu [data-v3="plan"]'));
     expect($('#ai-menu').classList.contains('open')).toBe(false);
     expect($('#ai-menu-plan').textContent).toBe('On');
-    expect($('#ai-planpill').hidden).toBe(false);
+    expect($('#chat-plan-btn').getAttribute('aria-pressed')).toBe('true');
     expect($('#chat-input').getAttribute('placeholder')).toBe('Tell me a goal to plan...');
     expect($('#chat-plan-btn').getAttribute('aria-pressed')).toBe('true');
-    await click($('#ai-planpill'));
-    expect($('#ai-planpill').hidden).toBe(true);
+    await click($('#chat-plan-btn'));
+    expect($('#chat-plan-btn').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('tone buttons save the tone', async () => {
@@ -139,17 +139,17 @@ describe('chat', () => {
     await click($('#chat-send-btn'));
     await flush(10);
     expect(($('#chat-input') as HTMLInputElement).value).toBe('');
-    expect($('#chat-log .bubble.user').textContent).toBe('Drank 500 ml water');
-    const card = $('#chat-log .prop');
+    expect($('#chat-log .r2-msg--user').textContent).toBe('Drank 500 ml water');
+    const card = $('#chat-log .r2-card');
     expect(card).toBeTruthy();
-    expect(card.querySelector('.v3-big b')!.textContent).toContain('ml');
+    expect(card.querySelector('.r2-big b')!.textContent).toContain('ml');
     expect($('#ai-status-line').textContent).toBe('Tap Apply or Skip');
-    await click(card.querySelector('.prop-btn.add') as HTMLElement);
+    await click(card.querySelector('[data-act="add"]') as HTMLElement);
     const list = store.data[getTodayKey(NOW)] || [];
     expect(list.length).toBe(1);
     expect(list[0].cat).toBe('water');
     expect(toasts).toContain('Added');
-    expect($('#chat-log .prop .prop-state').getAttribute('data-v3')).toBe('Saved');
+    expect($('#chat-log .r2-card .r2-state').getAttribute('data-v3')).toBe('Saved');
   });
 
   it('save water right away: the card is added by itself, with Undo for 5 s', async () => {
@@ -158,8 +158,8 @@ describe('chat', () => {
     await click($('#chat-send-btn'));
     await flush(700);
     expect((store.data[getTodayKey(NOW)] || []).length).toBe(1);
-    expect($('#chat-log .v3-autotext').textContent).toBe('Saved 500 ml of water.');
-    await click($('#chat-log .v3-undo'));
+    expect($('#chat-log .r2-autotext').textContent).toBe('Saved 500 ml of water.');
+    await click($('#chat-log [data-v3undo]'));
     expect((store.data[getTodayKey(NOW)] || []).length).toBe(0);
     expect(toasts).toContain('Undone. Nothing was saved.');
   });
@@ -169,7 +169,7 @@ describe('chat', () => {
     await type('How is my day going?');
     await click($('#chat-send-btn'));
     await flush(10);
-    const ai = $$('#chat-log .bubble.ai');
+    const ai = $$('#chat-log .r2-msg--ai');
     expect(ai[ai.length - 1].textContent).toContain(
       'AI is not switched on for your account yet. Ask the admin to turn on AI access for you.',
     );
@@ -179,7 +179,7 @@ describe('chat', () => {
     store.settings = { ...store.settings, aiAutoWater: false };
     await openAi({ send: 'water 250' });
     await flush(200);
-    expect($('#chat-log .bubble.user').textContent).toBe('water 250');
+    expect($('#chat-log .r2-msg--user').textContent).toBe('water 250');
   });
 
   it('Skip chip skips every waiting card', async () => {
@@ -188,10 +188,10 @@ describe('chat', () => {
     await type('Drank 500 ml water');
     await click($('#chat-send-btn'));
     await flush(10);
-    const skip = $$('#ai-chips .ai-chip').find((b) => b.dataset.aiSkip === '1')!;
+    const skip = $$('#ai-chips [data-ai-chip]').find((b) => b.dataset.aiSkip === '1')!;
     expect(skip.textContent).toBe('Skip');
     await click(skip);
-    expect($('#chat-log .prop').classList.contains('is-off')).toBe(true);
+    expect($('#chat-log .r2-card').classList.contains('is-off')).toBe(true);
     expect((store.data[getTodayKey(NOW)] || []).length).toBe(0);
   });
 
@@ -201,8 +201,9 @@ describe('chat', () => {
     await type('water 250');
     await click($('#chat-send-btn'));
     await flush(10);
-    await click($('#chat-clear-btn'));
-    expect($$('#chat-log .bubble').length).toBe(0);
+    await click($('#ai-menu-btn'));
+    await click($('#ai-menu [data-v3="clear"]'));
+    expect($$('#chat-log .r2-msg').length).toBe(0);
     expect($('#chat-modal').classList.contains('v3-empty')).toBe(true);
   });
 });
@@ -212,7 +213,7 @@ describe('memory sheet', () => {
     store.settings = { ...store.settings, aiNotes: ['wakes at 7', 'bottle is 1 litre'] };
     await act(async () => ui.open('memory'));
     expect($('#mem-modal .sheet').getAttribute('aria-label')).toBe('What the AI remembers');
-    expect($$('#mem-body .pl-step').map((l) => l.textContent)).toEqual(['wakes at 7×', 'bottle is 1 litre×']);
+    expect($$('#mem-body .r2-note-row').map((l) => l.textContent)).toEqual(['wakes at 7', 'bottle is 1 litre']);
     await click($('#mem-body [data-mdel="0"]'));
     expect(store.settings.aiNotes).toEqual(['bottle is 1 litre']);
     await click($('#mem-clear'));

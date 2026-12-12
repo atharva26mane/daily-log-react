@@ -23,7 +23,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
     async (p) => {
       await openAi(p);
       await say(p, 'Drank 500 ml water');
-      await expect(p.locator('#chat-log .prop')).toBeVisible();
+      await expect(p.locator('#chat-log .r2-card')).toBeVisible();
       await p.waitForTimeout(1500);
     },
   ],
@@ -34,7 +34,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
       await say(p, 'water 200 and idli 3 sambar');
       // Two categories, so this goes to the AI path: with the AI off it first waits for the access check (up to 5 s
       // here, as the blocked Supabase request is retried), then says the AI is off. Same wait as ai-off-message.
-      await expect(p.locator('#chat-log .bubble.ai').last()).toBeVisible({ timeout: 12000 });
+      await expect(p.locator('#chat-log .r2-msg--ai').last()).toBeVisible({ timeout: 12000 });
       await p.waitForTimeout(1500);
     },
   ],
@@ -43,7 +43,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
     async (p) => {
       await openAi(p);
       await say(p, 'How is my day going?');
-      await expect(p.locator('#chat-log .bubble.ai').last()).toContainText('AI', { timeout: 12000 });
+      await expect(p.locator('#chat-log .r2-msg--ai').last()).toContainText('AI', { timeout: 12000 });
     },
   ],
   [
@@ -60,7 +60,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
       await openAi(p);
       await p.locator('#ai-menu-btn').click();
       await p.locator('#ai-menu [data-v3="plan"]').click();
-      await expect(p.locator('#ai-planpill')).toBeVisible();
+      await expect(p.locator('#chat-plan-btn')).toHaveAttribute('aria-pressed', 'true');
     },
   ],
 ];
