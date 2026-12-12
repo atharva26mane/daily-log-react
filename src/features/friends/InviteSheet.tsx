@@ -33,6 +33,8 @@ import { buzz, lbSubscribe, lbVersion, loadGroups, loadMe, openFriends, S, sb, s
 // This module loads with the app, so the code is kept here the same way; the address is cleaned on mount.
 const START = typeof location !== 'undefined' ? readUrlLinks(location.search) : null;
 if (START && START.join) lsSet(KEYS.pendingJoin, START.join);
+/** `?go=` the app was opened with (old `goAfter`), read before the address is cleaned. */
+export const startGo: string | null = START ? START.go : null;
 
 const pending = () => lsGet(KEYS.pendingJoin) || '';
 const clearPending = () => lsDel(KEYS.pendingJoin);

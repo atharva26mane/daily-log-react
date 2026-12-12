@@ -5,7 +5,7 @@ import { FriendsSheet } from './FriendsSheet';
 import { InviteSheet } from './InviteSheet';
 import { startScoreSync } from './lbStore';
 
-export { showInvite } from './InviteSheet';
+export { showInvite, startGo } from './InviteSheet';
 
 /** Always mounted while the app is open. */
 export function FriendsLayer() {

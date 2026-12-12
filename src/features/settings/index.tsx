@@ -1,3 +1,4 @@
+import { adminBadge } from '../../lib/admin/badge';
 // Settings tab: the old "#settings-modal" shown as a full page (".as-page"), same rows, ids and words.
 // Ports the static markup (old index.html ~2192-2248) and the row handlers spread over the page:
 // settings block (~5893-5918), account (~6386-6455), weather row (~7346-7352), Update app (~7362-7372),
@@ -112,6 +113,7 @@ interface TiltState {
 }
 
 export function SettingsPage() {
+  const admBadge = useSyncExternalStore(adminBadge.subscribe, adminBadge.get);
   const s = useStore();
   useUi();
   const sync = useSyncExternalStore(cloud.subscribe, () => cloud.syncText);
@@ -231,7 +233,8 @@ export function SettingsPage() {
       setTilt('Tap to test');
       return;
     }
-    const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tick = () => {
       if (!tiltOn.current) return;
       const t = tiltState.current;
@@ -334,7 +337,7 @@ export function SettingsPage() {
           >
             <span className="set-name">Admin</span>
             <span className="set-val" id="adm-badge">
-              People
+              {admBadge}
             </span>
           </button>
           <button className="set-row set-link" id="set-signout-row" onClick={signOut}>

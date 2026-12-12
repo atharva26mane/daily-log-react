@@ -13,7 +13,6 @@ import { PlansLayer } from '../features/plans';
 import { ForestLayer } from '../features/forest';
 import { AdminLayer } from '../features/admin';
 import { FeedbackLayer } from '../features/feedback';
-import { LockLayer } from '../features/lock';
 import { OnboardingLayer } from '../features/onboarding';
 import { WaterLayer } from '../features/water';
 import { useUi } from './ui';
@@ -44,7 +43,6 @@ export function Screens() {
       <ForestLayer />
       <AdminLayer />
       <FeedbackLayer />
-      <LockLayer />
       <OnboardingLayer />
     </>
   );

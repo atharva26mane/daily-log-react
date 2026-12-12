@@ -1,5 +1,13 @@
 /* Static inline styles of the old leaderboard + invite markup (old index.html ~7910, ~8055-8058), moved here
    because this port keeps inline styles for dynamic values only. No colours. */
-#lb-gcode { letter-spacing: 0.2em; text-transform: uppercase; }
-#inv-body .lb-note-sm { text-align: center; }
-#inv-body label[for='inv-nick'] { text-align: left; display: block; }
+#lb-gcode {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+#inv-body .lb-note-sm {
+  text-align: center;
+}
+#inv-body label[for='inv-nick'] {
+  text-align: left;
+  display: block;
+}

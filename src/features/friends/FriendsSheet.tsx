@@ -104,8 +104,8 @@ function How() {
             ))}
           </tbody>
         </table>
-        Parts you do not use do not count against you. To-dos only count on days you had some. Scores are based on
-        your own goals, so everyone competes fairly.
+        Parts you do not use do not count against you. To-dos only count on days you had some. Scores are based on your
+        own goals, so everyone competes fairly.
       </div>
     </details>
   );
@@ -422,9 +422,7 @@ function JoinForm({ editing }: { editing: boolean }) {
           id="lb-save"
           type="button"
           disabled={S.busy === 'lb-save'}
-          onClick={() =>
-            save(nickRef.current?.value || '', !!anonRef.current?.checked, !!globRef.current?.checked)
-          }
+          onClick={() => save(nickRef.current?.value || '', !!anonRef.current?.checked, !!globRef.current?.checked)}
         >
           {editing ? 'Save' : 'Join the leaderboard'}
         </button>
@@ -519,12 +517,7 @@ function GroupsView() {
       <button type="button" data-form="new" className={S.form === 'new' ? 'on' : ''} onClick={() => pickForm('new')}>
         New
       </button>
-      <button
-        type="button"
-        data-form="join"
-        className={S.form === 'join' ? 'on' : ''}
-        onClick={() => pickForm('join')}
-      >
+      <button type="button" data-form="join" className={S.form === 'join' ? 'on' : ''} onClick={() => pickForm('join')}>
         Join with code
       </button>
     </div>
@@ -673,8 +666,7 @@ function Body() {
         ) : (
           <div className="lb-card">
             <p>
-              You are not on the global board. Your groups are not affected. Tap Join global board below to appear
-              here.
+              You are not on the global board. Your groups are not affected. Tap Join global board below to appear here.
             </p>
           </div>
         )}
@@ -731,10 +723,22 @@ export function FriendsSheet() {
         {S.drawn ? weekLine(getTodayKey()) : ''}
       </div>
       <div className="lb-seg" id="lb-seg" data-active={S.tab} role="tablist" hidden={S.segHidden}>
-        <button type="button" role="tab" data-tab="global" aria-selected={S.tab === 'global'} onClick={() => tabTo('global')}>
+        <button
+          type="button"
+          role="tab"
+          data-tab="global"
+          aria-selected={S.tab === 'global'}
+          onClick={() => tabTo('global')}
+        >
           Global
         </button>
-        <button type="button" role="tab" data-tab="groups" aria-selected={S.tab === 'groups'} onClick={() => tabTo('groups')}>
+        <button
+          type="button"
+          role="tab"
+          data-tab="groups"
+          aria-selected={S.tab === 'groups'}
+          onClick={() => tabTo('groups')}
+        >
           Groups
         </button>
       </div>

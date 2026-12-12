@@ -29,7 +29,7 @@ const timeout = <T>(ms: number, v: T) => new Promise<T>((r) => setTimeout(() => 
 export class Cloud {
   gate: GateState = 'loading';
   gateMsg = '';
-  syncText = 'Synced';
+  syncText = '';
   me: AuthCache | null = null;
   private dirty = false;
   private timer: ReturnType<typeof setTimeout> | undefined;

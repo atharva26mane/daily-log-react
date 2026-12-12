@@ -7,6 +7,10 @@ import { KEYS } from '../lib/storage/keys';
 import { store } from '../lib/storage/store';
 import { applyBodyClasses, readTheme } from './body';
 import { cloud } from './cloud';
+import { LockLayer } from '../features/lock';
+import { startGo } from '../features/friends';
+import { GO_AFTER_LOAD_MS, LAUNCH_GO_DELAY_MS, swGoMessage } from '../lib/home/router';
+import { go } from './go';
 import { Screens } from './Screens';
 import { ui, useUi } from './ui';
 
@@ -32,8 +36,8 @@ export function App() {
     }, 90000);
     let off: (() => void) | undefined;
     onAppUrl(async (url) => {
-      const go = await cloud.handleAppUrl(url);
-      if (go) setTab(go === 'water' ? 'water' : 'home');
+      const target = await cloud.handleAppUrl(url);
+      if (target) go(target);
     }).then((f) => (off = f));
     // Opened from a widget while the app was closed (handled once per URL, like the old dl_launch_go).
     getLaunchUrl().then((url) => {
@@ -42,11 +46,23 @@ export function App() {
         const u = new URL(url);
         if (u.host !== 'go' || sessionStorage.getItem(KEYS.launchGo) === url) return;
         sessionStorage.setItem(KEYS.launchGo, url);
+        const target = u.pathname.replace(/^\/+/, '');
+        if (target) setTimeout(() => go(target), LAUNCH_GO_DELAY_MS);
       } catch {
         /* ignore */
       }
     });
+    // ?go= link (old goAfter), 400 ms after load like the old page.
+    const goT = startGo ? setTimeout(() => go(startGo!), GO_AFTER_LOAD_MS) : undefined;
+    // A notification tapped while the app is open (service worker message).
+    const swMsg = (e: MessageEvent) => {
+      const t = swGoMessage(e.data);
+      if (t) go(t);
+    };
+    navigator.serviceWorker?.addEventListener('message', swMsg);
     return () => {
+      clearTimeout(goT);
+      navigator.serviceWorker?.removeEventListener('message', swMsg);
       document.removeEventListener('visibilitychange', vis);
       window.removeEventListener('online', online);
       clearInterval(access);
@@ -68,6 +84,7 @@ export function App() {
 
   return (
     <>
+      <LockLayer />
       <AuthGate />
       {gate === 'open' && (
         <>
