@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+android/app/build
+android/build
+android/.gradle
+android/local.properties
+android/app/src/main/assets/public
+*.keystore
+!android-shell/debug.keystore
+!android/debug.keystore
+.env
+.env.*
+!.env.example
