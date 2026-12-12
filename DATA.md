@@ -89,6 +89,7 @@ Not in localStorage at all: AI chat history (`chatHistory`, memory only), widget
 | `createdAt` | number (ms) | When created. Widget/bottle entries use the real drink time. |
 | `bottle` | `true` (optional) | Entry made by the bottle feature (`finish()`, 8133). Undo removes them by id (`SETTINGS.bottleLast.ids`). |
 | `signal` | `true` (optional) | Symptom line added by the track-signal block (13088). |
+| `sleep` | object (optional) | Morning welcome record on a `sleep` entry: `{bed:"HH:MM", wake:"HH:MM", hours:number, quality:1..5\|null, skipped:false, src:"welcome"}`. Id `<ms>-slp<rand4>`, text `slept 23:00, woke 07:00 (8h, quality 4/5)`, `time` = wake time; saving again the same day changes it and adds `editedAt` (ms). Stored on the 4 AM day of waking. Code: `src/lib/welcome`. |
 
 There is **no `ml` field**. Water amount is always parsed from `text` by `extractWaterMl(text)` (line 3475): litres (`1.5 l`, `2 liters` → ×1000) + millilitres (`250ml`); if none, a bare 2–4 digit number 20–5000 (clock times removed); if still 0, `N glass` → N×200, `glass` → 200. `getWaterTotal(entries)` sums it over `cat === 'water'`. All writers store water as `"water <n>ml"`. (A second, stricter parser `parseWaterAmount()` with the user's glass/cup/katori/bottle sizes is used only by the AI/local parser before saving.)
 
@@ -129,6 +130,7 @@ Entry edit (`saveEntry`): `{...old, text, cat, time}` – other fields kept. Del
 | `checkins` | `{ "<dayKey>": { "<slot>": {at:ms, ...answers} } }`, last 30 days | `{}` | Answers of check-in cards (slots `wake`, `breakfast`, `lunch`, `dinner`, `sleep`; `{old:1}` when skipped because wp2 already had a check-in). |
 | `waterPlan` | `{on:boolean, gap:number(min), remind:"all"\|"hourly"\|"off", smart:boolean, acts:[{id, label, time, dur, type, days:"all"\|"once"\|..., date}]}` | `gap 20`, `remind "all"`, `acts []` (`W()`) | Older "water plan" (`window.__wp`). |
 | `wp2` | `{on?:boolean, sig:[{kind:"urine"\|"lips"\|"sweat"\|..., v:number, at:ms}], ci:{ "<dayKey>": {sleep?, urine?, thirst?, activity?, at:ms} }}` | on unless `on === false` (needs wake/bed set) | Dynamic water plan (`window.__wp2`, `__wp2ui`). Signals kept 36 h; check-ins kept 14 days. |
+| `welcome` | `{days:{ "<dayKey>": {s:"done"\|"skip", at:ms} }, hist:[{k:dayKey, i:lineIndex}], msg:{k:dayKey, text, i?, ai:boolean}}` | missing | Morning welcome: show-once marks (last 45 days), the daily line history for no-repeat (last 35 days) and the day's kept message. A skip writes no diary entry. Code: `src/lib/welcome`. |
 | `badges` | `{first?:{on:dayKey}, streak7?:{on:dayKey}, comeback?:{on:dayKey, n:number≥1}}` | `{}` | Earned badges; merged with the local shadow `daily_log_badges_v1` (earliest date wins, `n` only goes up). |
 | `weather` | `{on:boolean}` | off | Weather sky switch (reading goes to `daily_log_wx_v1`). |
 
