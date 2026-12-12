@@ -1,0 +1,261 @@
+// The to-do sheet (#todo-modal): add form with When + alert time, groups Overdue / Today / Tomorrow / This week /
+// Later, open a row to move or delete it, Show done. Ports the static markup (index.html ~2137-2152) and
+// `row(t, today, false)`, `renderSheet`, `openSheet`, the click handler, the time input and the form submit (~7622-7716).
+import { useRef, useState, type FormEvent } from 'react';
+import { ui, useSheet } from '../../app/ui';
+import { useStore } from '../../app/useStore';
+import { Overlay } from '../../components/Overlay';
+import { getTodayKey } from '../../lib/time/day';
+import { WHEN, rowTags, timeChipLabel, todoSheet, type TodoItem } from '../../lib/todos';
+import { IcCheck, IcClock, IcPlus, IcTrash, IcX } from './icons';
+import {
+  addFromSheet,
+  deleteFromSheet,
+  drawnDone,
+  getShowDone,
+  moveFromSheet,
+  setShowDone,
+  shownTodos,
+  tickTodo,
+  useTodoView,
+  vibrate,
+} from './model';
+
+export interface TodosArg {
+  /** open this row (Home swipe right) */
+  edit?: string;
+}
+
+function SheetRow({
+  t,
+  today,
+  open,
+  pop,
+  onText,
+  onMove,
+  onDel,
+}: {
+  t: TodoItem;
+  today: string;
+  open: boolean;
+  pop: boolean;
+  onText: () => void;
+  onMove: (to: string) => void;
+  onDel: () => void;
+}) {
+  const tags = rowTags(t, today);
+  return (
+    <li className={'td-row' + (pop ? ' pop' : '') + (open ? ' open' : '')} data-id={t.id}>
+      <div className={'td-item' + (drawnDone(t) ? ' is-done' : '')}>
+        <button
+          className="td-check"
+          type="button"
+          aria-label={t.done ? 'Mark not done' : 'Mark done'}
+          onClick={() => tickTodo(t.id)}
+        >
+          <IcCheck />
+        </button>
+        <span className="td-text" data-open="1" onClick={onText}>
+          {t.text}
+        </span>
+        {tags.overdue && <span className="td-tag late">Overdue</span>}
+        {tags.daily && <span className="td-tag daily">Daily</span>}
+        {tags.time && <span className="td-tag">{tags.time}</span>}
+      </div>
+      <div className="td-edit">
+        <div className="td-mv">
+          {WHEN.map((w) => (
+            <button
+              key={w[0]}
+              type="button"
+              data-move={w[0]}
+              className={tags.activeWhen === w[0] ? 'on' : undefined}
+              onClick={() => onMove(w[0])}
+            >
+              {w[1]}
+            </button>
+          ))}
+        </div>
+        <button className="td-del" type="button" data-del="1" onClick={onDel}>
+          <IcTrash />
+          Delete
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function SheetBody() {
+  useStore();
+  useTodoView();
+  const arg = ui.arg<TodosArg>('todos');
+  const [seen, setSeen] = useState(arg);
+  const [whenSel, setWhen] = useState('today');
+  const [timeSel, setTime] = useState('');
+  const [openId, setOpenId] = useState<string | null>(arg && typeof arg === 'object' ? arg.edit || null : null);
+  const [popId, setPop] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // Opened again (old openSheet): reset the form and the open row.
+  if (arg !== seen) {
+    setSeen(arg);
+    setWhen('today');
+    setTime('');
+    setOpenId(arg && typeof arg === 'object' ? arg.edit || null : null);
+  }
+
+  const now = new Date();
+  const today = getTodayKey(now);
+  const showDone = getShowDone();
+  const v = todoSheet(shownTodos(), now, showDone);
+  const close = () => ui.close('todos');
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const inp = input.current as HTMLInputElement;
+    const val = inp.value.trim();
+    if (!val) {
+      inp.focus();
+      return;
+    }
+    const t = addFromSheet(val, whenSel, timeSel);
+    setPop(t ? t.id : null);
+    inp.value = '';
+    setTime('');
+    inp.focus();
+    vibrate(10);
+  };
+  const row = (x: TodoItem) => (
+    <SheetRow
+      key={x.id}
+      t={x}
+      today={today}
+      open={openId === x.id}
+      pop={popId === x.id}
+      onText={() => {
+        setPop(null);
+        setOpenId(openId === x.id ? null : x.id);
+      }}
+      onMove={(to) => {
+        setPop(null);
+        setOpenId(null);
+        moveFromSheet(x.id, to);
+      }}
+      onDel={() => {
+        setPop(null);
+        setOpenId(null);
+        deleteFromSheet(x.id);
+      }}
+    />
+  );
+
+  return (
+    <>
+      <div className="chat-head">
+        <h2 className="sheet-title">To-do</h2>
+        <div className="chat-head-btns">
+          <button id="td-close" type="button" onClick={close}>
+            Done
+          </button>
+        </div>
+      </div>
+      <form id="td-form" className="td-form" autoComplete="off" onSubmit={submit}>
+        <div className="td-inputrow">
+          <input
+            ref={input}
+            id="td-input"
+            className="td-field"
+            type="text"
+            maxLength={140}
+            enterKeyHint="done"
+            placeholder="What do you want to get done?"
+          />
+          <button className="td-addbtn" type="submit" aria-label="Add to-do">
+            <IcPlus />
+          </button>
+        </div>
+        <div className="td-when" id="td-when" role="radiogroup" aria-label="When">
+          {WHEN.map((w) => (
+            <button
+              key={w[0]}
+              type="button"
+              role="radio"
+              data-when={w[0]}
+              aria-checked={whenSel === w[0]}
+              onClick={() => {
+                setPop(null);
+                setWhen(w[0]);
+              }}
+            >
+              {w[1]}
+            </button>
+          ))}
+        </div>
+        <div className="td-timerow">
+          <label className={'td-timechip' + (timeSel ? ' set' : '')} id="td-timechip">
+            <IcClock />
+            <span id="td-time-label">{timeChipLabel(timeSel)}</span>
+            <input
+              id="td-time"
+              type="time"
+              aria-label="Alert time"
+              value={timeSel}
+              onChange={(e) => setTime(e.target.value || '')}
+            />
+          </label>
+          <button
+            className="td-timeclear"
+            id="td-time-clear"
+            type="button"
+            aria-label="Remove time"
+            hidden={!timeSel}
+            onClick={() => setTime('')}
+          >
+            <IcX />
+          </button>
+        </div>
+      </form>
+      <div id="td-list" className="td-sections">
+        {v.emptyText ? (
+          <div className="td-empty">{v.emptyText}</div>
+        ) : (
+          v.groups.map((g) => (
+            <div className="td-sec" key={g.title}>
+              <h3 className={g.late ? 'late' : ''}>
+                {g.title.toUpperCase()} <span>{g.items.length}</span>
+              </h3>
+              <ul>{g.items.map(row)}</ul>
+            </div>
+          ))
+        )}
+        {v.doneToggle && (
+          <button
+            className="td-doneToggle"
+            type="button"
+            id="td-done-toggle"
+            onClick={() => {
+              setPop(null);
+              setShowDone(!showDone);
+            }}
+          >
+            {v.doneToggle}
+          </button>
+        )}
+        {v.doneToggle && showDone && (
+          <div className="td-sec">
+            <ul>{v.done.map(row)}</ul>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** The sheet itself; mounted by TodosLayer. Open it with ui.open('todos'). */
+export function TodoSheet() {
+  const { open } = useSheet('todos');
+  return (
+    <Overlay name="todos" id="todo-modal" sheetClass="todo-sheet" label="To-do list">
+      {open && <SheetBody />}
+    </Overlay>
+  );
+}
