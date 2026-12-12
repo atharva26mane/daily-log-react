@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const PALETTES = ['src/design/palette.css', 'src/design/palette-extra.css'];
+const PALETTES = ['src/design/palette.css', 'src/design/palette-extra.css', 'src/design/jsPalette.ts'];
 const COLOR = /#[0-9a-fA-F]{8}(?![\w-])|#[0-9a-fA-F]{6}(?![\w-])|#[0-9a-fA-F]{3,4}(?![\w-])|rgba?\(\s*\d/g;
 function walk(d, out = []) {
   for (const f of readdirSync(d)) {

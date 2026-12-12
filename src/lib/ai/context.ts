@@ -1,0 +1,97 @@
+// Extra context for the AI and the small title line of to-do / reminder / plan cards.
+// Ported from the old index.html `__aiCtx` (~8612-8626), `REP` and `__propLabel` (~8577-8584).
+import { getDayEntries } from '../entries/entries';
+import type { AllData, Settings } from '../storage/types';
+import { getTodayKey, shiftDateKey, DAYS } from '../time/day';
+import { friendlyDue } from '../nlp/when';
+import { memCtx } from './memory';
+import { planCtx, propLabelPlan } from './plans';
+import { todoLabel } from './todoAdd';
+import type { Proposal } from './types';
+
+export interface AiCtxDeps {
+  /** The bottle area's line for the AI (old window.__bottleCtx). */
+  bottleCtx?: () => string;
+}
+
+/** USUAL ITEMS (last 30 days), REMINDERS SET, bottle, PLANS and memory. */
+export function aiCtx(data: AllData, settings: Settings, now: Date, deps: AiCtxDeps = {}): string {
+  const t = getTodayKey(now);
+  const freq: Record<string, number> = {};
+  const out: string[] = [];
+  for (let i = 0; i < 30; i++)
+    getDayEntries(data, shiftDateKey(t, -i)).forEach((e) => {
+      if (['food', 'medicines', 'fibre'].indexOf(e.cat) < 0) return;
+      const k = e.cat + '|' + e.text.toLowerCase().trim().slice(0, 40);
+      freq[k] = (freq[k] || 0) + 1;
+    });
+  const by: Record<string, string[]> = {};
+  Object.keys(freq)
+    .sort((a, b) => freq[b] - freq[a])
+    .forEach((k) => {
+      const c = k.split('|')[0];
+      by[c] = by[c] || [];
+      if (by[c].length < 6 && freq[k] >= 2) by[c].push(k.split('|')[1]);
+    });
+  const u = Object.keys(by)
+    .filter((c) => by[c].length)
+    .map((c) => c + ': ' + by[c].join(', '));
+  if (u.length) out.push("USUAL ITEMS (the user's own words, reuse these names): " + u.join(' | '));
+  const custom = (settings.reminders && settings.reminders.custom) || [];
+  out.push(
+    'REMINDERS SET:\n' +
+      (custom.length
+        ? custom
+            .map(
+              (x) =>
+                '- ' +
+                x.label +
+                ' at ' +
+                x.time +
+                ' ' +
+                (x.days && x.days.length ? x.days.map((d) => DAYS[d]).join(',') : 'every day') +
+                (x.on === false ? ' (off)' : ''),
+            )
+            .join('\n')
+        : '(none)'),
+  );
+  if (deps.bottleCtx) out.push(deps.bottleCtx());
+  out.push(planCtx(settings));
+  const mc = memCtx(settings);
+  if (mc) out.push(mc);
+  return out.join('\n');
+}
+
+export const REPEAT_LABEL: Readonly<Record<string, string>> = {
+  daily: 'every day',
+  weekdays: 'weekdays',
+  weekends: 'weekends',
+  today: 'today only',
+  tomorrow: 'tomorrow only',
+};
+const EVERY_DAY_RE = /\b(every ?day|daily|each day|roz|every morning|every night|every evening)\b/i;
+
+/** Title line of a to-do, reminder or plan card (old __propLabel). */
+export function propLabel(p: Proposal, now: Date): string {
+  if (p.cat === 'plan') return propLabelPlan(p, now);
+  if (p.cat === 'todo')
+    return (
+      'To-do · ' +
+      (p.due
+        ? friendlyDue(p.due, now)
+        : (p.when === 'today' || p.when === 'daily') && EVERY_DAY_RE.test(p.text || '')
+          ? 'Every day'
+          : todoLabel(p.when || '')) +
+      (p.time ? ' · ' + p.time : '')
+    );
+  if (p.remove) return 'Remove reminder · "' + (p.replaces || p.text) + '"';
+  const rep =
+    p.repeat && Object.prototype.hasOwnProperty.call(REPEAT_LABEL, p.repeat) ? REPEAT_LABEL[p.repeat] : 'every day';
+  return (
+    'Reminder · ' +
+    p.time +
+    ' · ' +
+    (p.due ? friendlyDue(p.due, now) : rep) +
+    (p.replaces ? ' · changes "' + p.replaces + '"' : '')
+  );
+}

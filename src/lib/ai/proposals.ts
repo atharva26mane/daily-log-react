@@ -1,0 +1,95 @@
+// Apply one chat card. Ported from the old index.html `addProposal` (~4412-4430), which calls
+// `aiRunAction` for change cards and `__todoAdd` / `__remAdd` / `__planAdd` for the others.
+// Pure about data: returns the new world, a toast and (for change cards) an undo step.
+// The card's status is chat state and is set on the card itself, as in the old code.
+import { categoryState, visibleIds } from '../categories/categories';
+import { newEntryId } from '../entries/entries';
+import { getCurrentHHMM, shiftDateKey, type DayKey } from '../time/day';
+import { runAction } from './actions';
+import { planAdd } from './plans';
+import { remAdd } from './reminders';
+import { todoAdd } from './todoAdd';
+import type { AiEnv, AiWorld, Proposal } from './types';
+
+export interface ProposalEnv extends AiEnv {
+  /** The day open in the app (old activeDateKey). */
+  dayKey: DayKey;
+  /** Phone alerts allowed (for the reminder toast). */
+  alertsOn: boolean;
+}
+
+export interface ApplyResult {
+  world: AiWorld;
+  toast?: string;
+  undo?: (w: AiWorld) => AiWorld;
+}
+
+export function addProposal(p: Proposal, w: AiWorld, env: ProposalEnv): ApplyResult {
+  if (p.cat === 'action') {
+    const r = runAction(p, w, env);
+    if (!r.ok) {
+      p.status = 'refused';
+      return { world: w, toast: r.toast };
+    }
+    p.status = 'added';
+    return { world: r.world, undo: r.undo };
+  }
+  if (p.cat === 'todo') {
+    const r = todoAdd(w.settings, p.text, p.when, p.time, p.due, env);
+    p.status = 'added';
+    return { world: { ...w, settings: r.settings } };
+  }
+  if (p.cat === 'reminder') {
+    const r = remAdd(w.settings, p, env);
+    p.status = 'added';
+    return { world: { ...w, settings: r.settings }, toast: r.toast };
+  }
+  if (p.cat === 'plan') {
+    const r = planAdd(w.settings, { ...(p.plan || {}), title: p.text }, env);
+    p.status = 'added';
+    return { world: { ...w, settings: r.settings }, toast: r.toast || undefined };
+  }
+  const ids = visibleIds(categoryState(w.settings));
+  const cat = ids.includes(p.cat) ? p.cat : 'notes';
+  const time = /^\d{1,2}:\d{2}$/.test(p.time || '') ? p.time.padStart(5, '0') : getCurrentHHMM(env.now);
+  const dateKey = p.day === 'yesterday' ? shiftDateKey(env.dayKey, -1) : env.dayKey;
+  const nowMs = env.now.getTime();
+  const list = Array.isArray(w.data[dateKey]) ? w.data[dateKey] : [];
+  const entry = { id: newEntryId(nowMs, env.rand), text: p.text, cat, time, createdAt: nowMs };
+  p.status = 'added';
+  return { world: { ...w, data: { ...w.data, [dateKey]: list.concat([entry]) } } };
+}
+
+/** Apply every pending card in the chat ("yes", "Add all"). Returns the count, toasts and undo steps. */
+export function addAllPending(
+  history: readonly { proposals?: Proposal[] }[],
+  w: AiWorld,
+  env: ProposalEnv,
+): { world: AiWorld; n: number; toasts: string[]; undos: { p: Proposal; undo: (w: AiWorld) => AiWorld }[] } {
+  let world = w;
+  let n = 0;
+  const toasts: string[] = [];
+  const undos: { p: Proposal; undo: (w: AiWorld) => AiWorld }[] = [];
+  history.forEach((m) =>
+    (m.proposals || []).forEach((p) => {
+      if (p.status !== 'pending') return;
+      const r = addProposal(p, world, env);
+      world = r.world;
+      if (r.toast) toasts.push(r.toast);
+      if (r.undo) undos.push({ p, undo: r.undo });
+      n++;
+    }),
+  );
+  return { world, n, toasts, undos };
+}
+
+/** Old pending -> 'replaced' when new cards arrive. */
+export function replacePending(history: readonly { proposals?: Proposal[] }[]): void {
+  history.forEach((m) =>
+    (m.proposals || []).forEach((p) => {
+      if (p.status === 'pending') p.status = 'replaced';
+    }),
+  );
+}
+
+export const addedToast = (n: number): string => 'Added ' + n + (n === 1 ? ' item' : ' items');
