@@ -308,7 +308,6 @@ export default function Gallery({ onClose }: { onClose: () => void }) {
   const [rows, setRows] = useState<Row[]>(SWIPE_ROWS);
   const [todos, setTodos] = useState<Todo[]>(TODOS);
   const [mw, setMw] = useState(1250);
-  const [mood, setMood] = useState(3);
 
   useEffect(() => {
     if (alertsKey && alertsBox.current) enter(alertsBox.current.querySelectorAll('.ds-alert'));
@@ -1175,7 +1174,7 @@ export default function Gallery({ onClose }: { onClose: () => void }) {
         >
           <Card>
             <p className="g-mood-q">How did you sleep?</p>
-            <MoodPicker id="mood-picker" value={mood} onChange={setMood} ariaLabel="How did you sleep" />
+            <MoodPicker id="mood-picker" defaultValue={3} ariaLabel="How did you sleep" />
             <div className="g-mood-row" id="mood-row">
               {MOOD_LABELS.map((l, i) => (
                 <figure key={l}>

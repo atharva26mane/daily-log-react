@@ -40,6 +40,8 @@ export function MoodPicker({
   useEffect(() => {
     if (value === undefined) return;
     const s = Math.round(moodClamp(+value, 1, 5));
+    // our own onChange echoed back mid-drag: keep following the thumb
+    if (s === stepRef.current) return;
     setStep(s);
     setRaw(s);
   }, [value]);
