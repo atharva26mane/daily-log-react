@@ -1,19 +1,119 @@
-// Phase 4: Home and Water views of the today page. Placeholder until ported.
+// The today page: Home and Water are two views of one page, like the old #main-screen (old index.html ~1808-1953).
+// body.hx-home / body.hx-water come from App; a past day shows everything (body.hx-past, home-next `apply` ~2880-2888).
+import { useEffect } from 'react';
+import { useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
-import { formatDisplayDate, getTodayKey } from '../../lib/time/day';
+import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
+import { WeekCard } from '../insights';
+import { TodoCard, TodoStrip } from '../todos';
+import { WaterView } from '../water';
+import { activeKey, onTdCheckCapture, viewingPastDay } from './actions';
+import { DayCards, UndoBar } from './DayCards';
+import { Header } from './Header';
+import { FriendsCard, HomeActions, Morning, OfflineBar, Proverb } from './HomeCards';
+import { HomeNext } from './HomeNext';
+import { useNow } from './homeBus';
+import { HomeBg, SkyFx, ThemeBg, TreeScene, useMood } from './Scene';
+import { Shore } from './Shore';
+import { ForestStrip, PlanStrip, SnippetsStrip } from './Strips';
+
+export { homeBus } from './homeBus';
+
+/** Past-day body classes. App sets hx-home / hx-water in its own effect, which runs after ours, so apply again. */
+function usePastClasses(past: boolean, view: 'home' | 'water') {
+  useEffect(() => {
+    const apply = () => {
+      const b = document.body;
+      b.classList.toggle('hx-past', past);
+      b.classList.toggle('past-day', past);
+      if (past) b.classList.remove('hx-home', 'hx-water');
+      else {
+        b.classList.toggle('hx-home', view === 'home');
+        b.classList.toggle('hx-water', view === 'water');
+      }
+    };
+    apply();
+    const t = setTimeout(apply, 0);
+    return () => clearTimeout(t);
+  }, [past, view]);
+  useEffect(
+    () => () => {
+      document.body.classList.remove('hx-past', 'past-day');
+    },
+    [],
+  );
+}
+
+/** Cards of the view that just opened rise in, once (home-next `enter`). */
+function useEnterAnim(view: 'home' | 'water') {
+  useEffect(() => {
+    const b = document.body;
+    b.classList.remove('hx-anim');
+    void b.offsetWidth;
+    b.classList.add('hx-anim');
+    const t = setTimeout(() => b.classList.remove('hx-anim'), HOME_ENTER_ANIM_MS);
+    return () => clearTimeout(t);
+  }, [view]);
+}
 
 export function TodayPage({ view }: { view: 'home' | 'water' }) {
-  const s = useStore();
-  const today = getTodayKey();
-  const n = (s.data[today] || []).length;
+  useUi();
+  useStore();
+  // day rollover: a new day after 4 AM shows by itself (old renderMain each minute)
+  const now = useNow(60000);
+  const past = viewingPastDay(now);
+  const dayKey = activeKey(now);
+  usePastClasses(past, view);
+  useEnterAnim(view);
+  useMood(past);
+  useEffect(() => {
+    document.addEventListener('click', onTdCheckCapture, true);
+    return () => document.removeEventListener('click', onTdCheckCapture, true);
+  }, []);
+
   return (
-    <main id="main-screen" className="screen active">
-      <div className="screen-placeholder" data-testid={`screen-${view}`}>
-        <h1>{view === 'home' ? 'Home' : 'Water'}</h1>
-        <p>
-          {formatDisplayDate(today)} · {n} {n === 1 ? 'entry' : 'entries'} today
-        </p>
+    <>
+      <div id="main-screen" className="screen active">
+        <HomeBg />
+        <ThemeBg />
+        <div className="sky has-scene">
+          <SkyFx />
+          <div className="container">
+            <Header dayKey={dayKey} past={past} />
+          </div>
+          <TreeScene />
+        </div>
+
+        <div className="ground">
+          <div className="container">
+            <HomeNext view={view} />
+            <Proverb past={past} />
+            <Morning past={past} />
+            <TodoCard />
+            {(view === 'water' || past) && <WaterView />}
+            <WeekCard />
+            <TodoStrip />
+            <PlanStrip past={past} />
+            <SnippetsStrip past={past} />
+            <ForestStrip past={past} />
+            <HomeActions dayKey={dayKey} past={past} />
+            <DayCards dayKey={dayKey} past={past} />
+            <FriendsCard />
+          </div>
+        </div>
+
+        <Shore dayKey={dayKey} />
+        <div className="theme-end" aria-hidden="true"></div>
+
+        <div className="edge-blur" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+          <i></i>
+        </div>
       </div>
-    </main>
+      <UndoBar />
+      <OfflineBar />
+    </>
   );
 }
