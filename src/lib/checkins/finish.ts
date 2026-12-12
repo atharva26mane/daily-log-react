@@ -7,6 +7,7 @@ import { URINE, URINE_TO_PLAN, SIGS, type FoodAnswer } from './cards';
 import type { MedsAnswer, MealsAnswer, Signals } from './answers';
 import { ckMeals, nextSlot, TITLE, windows, type Meal, type Slot } from './slots';
 import { ckNowMin, ckToMin, fmtT, hm } from './time';
+import { welcomeAnswered, welcomeSleepFace } from '../welcome/state';
 
 export interface Wp2Checkin {
   sleep?: number;
@@ -25,6 +26,8 @@ export interface FinishInput {
   now: Date;
   /** `window.__wp2ui` is there (signals are sent only then) */
   wp2Available: boolean;
+  /** the diary, to read today's morning welcome (its sleep quality stands in for a skipped sleep card) */
+  data?: AllData;
 }
 
 export interface NewEntry {
@@ -68,7 +71,11 @@ export function finishCheckin(i: FinishInput): FinishResult {
   if (slot === 'wake') {
     const ci: Wp2Checkin = {};
     const n = (k: string): number | null => (a[k] == null ? null : (a[k] as number));
-    const sl = n('sleep');
+    // welcome quality 5 (great) .. 1 (bad) = face 0 .. 4, so the plan still hears about poor sleep
+    // (old: `a.sleep = 5 - ws.quality`; `out` was copied before, so it does not get it)
+    const ws = a.sleep == null && i.data ? welcomeAnswered(i.data, i.settings, getTodayKey(i.now)) : null;
+    const wf = welcomeSleepFace(ws);
+    const sl = wf != null ? wf : n('sleep');
     const ur = n('urine');
     if (sl != null) ci.sleep = sl <= 1 ? 0 : sl === 2 ? 1 : 2;
     if (ur != null) ci.urine = URINE_TO_PLAN[ur];

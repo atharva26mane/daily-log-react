@@ -122,7 +122,15 @@ function alertsOn(): boolean {
 /** Old `finish()`: save the answers (see finishCheckin for the order) and return the done card lines. */
 function saveDeck(d: DeckState): string[] {
   const now = new Date();
-  const r = finishCheckin({ slot: d.slot, a: d.a, done: d.done, settings: store.settings, now, wp2Available: true });
+  const r = finishCheckin({
+    slot: d.slot,
+    a: d.a,
+    done: d.done,
+    settings: store.settings,
+    now,
+    wp2Available: true,
+    data: store.data,
+  });
   const lines = r.lines.slice();
   let s: Settings = store.settings;
   if (r.mealTimes) s = { ...s, mealTimes: r.mealTimes };
