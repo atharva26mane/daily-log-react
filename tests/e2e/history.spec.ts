@@ -75,7 +75,7 @@ test('header forest: layers, leaves, fireflies, parallax on scroll and sway on t
   await expect(forest.locator('.forest-fx .leaf')).toHaveCount(7);
   await expect(forest.locator('.forest-fx .fly')).toHaveCount(9);
   await page.evaluate('window.scrollTo(0, 100)');
-  await expect(forest.locator('> .f-layer').first()).toHaveAttribute('style', /translateY\(42\.0px\)/);
+  await expect(forest.locator('> .f-layer').first()).toHaveAttribute('style', /translateY\(42(\.0)?px\)/);
   await page.evaluate('window.scrollTo(0, 0)');
   await forest.click({ position: { x: 40, y: 150 } });
   await expect(forest).toHaveClass(/\bsway\b/);

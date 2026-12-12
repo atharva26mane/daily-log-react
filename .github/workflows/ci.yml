@@ -37,7 +37,10 @@ jobs:
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/dev'
         run: |
           [ -d test-results/parity ] || exit 0
-          mkdir -p /tmp/shots && cp test-results/parity/*.png /tmp/shots/
+          mkdir -p /tmp/shots
+          for f in test-results/parity/*.png test-results/parity/*.json test-results/parity/*.txt; do
+            if [ -e "$f" ]; then cp "$f" /tmp/shots/; fi
+          done
           cd /tmp/shots && git init -q -b parity-shots && git add . && \
             git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "screenshots for ${GITHUB_SHA}" && \
             git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" parity-shots
