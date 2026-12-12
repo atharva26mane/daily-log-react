@@ -20,6 +20,12 @@ let underSettings: TabName = 'home';
 /** Day the today page / history shows (null = today). */
 let day: string | null = null;
 const open = new Map<string, unknown>();
+/**
+ * Sheets asked to open while their code is still loading (the first moments after start, see Screens.tsx).
+ * They open once it has loaded, so each sheet is first in the page closed and then opens with its usual
+ * fade, the same as when all the code came in one file. null = not waiting (the normal case).
+ */
+let held: Array<[string, unknown]> | null = null;
 
 export const ui = {
   subscribe(l: Listener) {
@@ -86,10 +92,15 @@ export const ui = {
   },
   /** Open a sheet by name (e.g. 'entry', 'settings', 'todos'), with an optional argument. */
   open(name: string, arg: unknown = true) {
+    if (held) {
+      held.push([name, arg]);
+      return;
+    }
     open.set(name, arg);
     emit();
   },
   close(name: string) {
+    if (held) held = held.filter(([n]) => n !== name);
     if (!open.has(name)) return;
     open.delete(name);
     emit();
@@ -98,6 +109,19 @@ export const ui = {
   arg: <T = unknown>(name: string) => open.get(name) as T | undefined,
   /** Names of open sheets, oldest first. */
   openNames: () => [...open.keys()],
+  /** The sheets' code is loading: opens wait until `releaseOpens` (Screens.tsx). */
+  holdOpens() {
+    if (!held) held = [];
+  },
+  /** The sheets are in the page (closed): open the ones that were asked for meanwhile, in order. */
+  releaseOpens() {
+    const q = held;
+    held = null;
+    if (!q || !q.length) return;
+    // let the browser see the closed sheets first, so the open fade runs (old sheets were always in the page)
+    void document.body.offsetWidth;
+    q.forEach(([n, a]) => ui.open(n, a));
+  },
 };
 
 /** Re-render on any UI change. */

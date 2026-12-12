@@ -1,13 +1,12 @@
 // The today page: Home and Water are two views of one page, like the old #main-screen (old index.html ~1808-1953).
 // body.hx-home / body.hx-water come from App; a past day shows everything (body.hx-past, home-next `apply` ~2880-2888).
-import { useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
 import { scopeThemes } from '../../lib/home/themeScope';
 import { WeekCard } from '../insights';
 import { TodoCard, TodoStrip } from '../todos';
-import { WaterView } from '../water';
 import { activeKey, onTdCheckCapture, viewingPastDay } from './actions';
 import { DayCards, UndoBar } from './DayCards';
 import { Header } from './Header';
@@ -19,6 +18,9 @@ import { Shore } from './Shore';
 import { ForestStrip, PlanStrip, SnippetsStrip } from './Strips';
 
 export { homeBus } from './homeBus';
+
+/** The Water view comes in the water file (with the water sheets), loaded right after the first screen (app/Screens.tsx). */
+const WaterView = lazy(() => import('../water').then((m) => ({ default: m.WaterView })));
 
 /** Past-day body classes. App sets hx-home / hx-water in its own effect, which runs after ours, so apply again. */
 function usePastClasses(past: boolean, view: 'home' | 'water') {
@@ -109,7 +111,11 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
             <Proverb past={past} />
             <Morning past={past} />
             <TodoCard />
-            {(view === 'water' || past) && <WaterView />}
+            {(view === 'water' || past) && (
+              <Suspense fallback={null}>
+                <WaterView />
+              </Suspense>
+            )}
             <WeekCard />
             <TodoStrip />
             <PlanStrip past={past} />

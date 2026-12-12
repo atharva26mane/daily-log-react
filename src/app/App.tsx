@@ -10,7 +10,7 @@ import { store } from '../lib/storage/store';
 import { applyBodyClasses, readTheme } from './body';
 import { cloud } from './cloud';
 import { LockLayer } from '../features/lock';
-import { startGo } from '../features/friends';
+import { startGo } from '../features/friends/start';
 import { GO_AFTER_LOAD_MS, LAUNCH_GO_DELAY_MS, swGoMessage } from '../lib/home/router';
 import { go } from './go';
 import { startNative, startWebAlerts } from './native';
