@@ -1,9 +1,11 @@
 // The cards of each check-in (data only). Ports `URINE`, `URINE_TO_PLAN`, `BATT`, `FACE5`, `SIGS`, `recent`,
 // `FOOD_DEF`, `foods`, `todayRems`, `cards`, `eaten`, `needsNext`, `answered` (index.html ~11821-11902).
+// The morning sleep card is left out when today's morning welcome was answered (old PR #11, `welcomeSleep`).
 // Icons are named (sun, moon, ...) instead of SVG; the screens draw them.
 import { C } from '../../design/jsPalette';
 import type { AllData, CustomReminder, Settings } from '../storage/types';
 import { getTodayKey, shiftDateKey } from '../time/day';
+import { welcomeAnswered } from '../welcome/state';
 import { ckDay, ckMeals, type Meal, type Slot } from './slots';
 import { ckToMin, fix, fmtT } from './time';
 
@@ -146,14 +148,16 @@ export function cards(slot: Slot, settings: Settings, data: AllData, now: Date):
   const m = ckMeals(settings);
   const C: Card[] = [];
   if (slot === 'wake') {
-    C.push({
-      id: 'sleep',
-      t: 'faces',
-      ic: 'moon',
-      eb: 'Sleep',
-      q: 'How did you sleep?',
-      sub: 'Poor sleep makes you thirstier, so the plan adds a little water.',
-    });
+    // answered in the morning welcome: not asked twice (a skipped welcome still gets the card)
+    if (!welcomeAnswered(data, settings, getTodayKey(now)))
+      C.push({
+        id: 'sleep',
+        t: 'faces',
+        ic: 'moon',
+        eb: 'Sleep',
+        q: 'How did you sleep?',
+        sub: 'Poor sleep makes you thirstier, so the plan adds a little water.',
+      });
     C.push({
       id: 'recovery',
       t: 'battery',
