@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { TabBar, type TabName } from '../components/TabBar';
 import { Toast } from '../components/Toast';
 import { AuthGate } from '../features/auth/AuthGate';
@@ -8,6 +8,7 @@ import { store } from '../lib/storage/store';
 import { applyBodyClasses, readTheme } from './body';
 import { cloud } from './cloud';
 import { Screens } from './Screens';
+import { ui, useUi } from './ui';
 
 /**
  * App shell. Navigation is simple tab state, not a router: the old app has no page URLs
@@ -15,7 +16,8 @@ import { Screens } from './Screens';
  */
 export function App() {
   const gate = useSyncExternalStore(cloud.subscribe, () => cloud.gate);
-  const [tab, setTab] = useState<TabName>('home');
+  const tab = useUi().tab;
+  const setTab = (t: TabName) => ui.setTab(t);
 
   useEffect(() => {
     store.init();
@@ -58,8 +60,10 @@ export function App() {
   }, [tab, gate]);
 
   const pick = (t: TabName) => {
+    // The + tab opens the quick-add sheet over the current page, like the old app.
+    if (t === 'add') return ui.open('add');
     setTab(t);
-    if (t !== 'add') window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   return (
@@ -67,7 +71,7 @@ export function App() {
       <AuthGate />
       {gate === 'open' && (
         <>
-          <Screens tab={tab} onClose={() => setTab('home')} />
+          <Screens />
           <TabBar current={tab} onPick={pick} />
         </>
       )}

@@ -5,7 +5,11 @@ import type { Page } from '@playwright/test';
  * a cached approved profile (daily_log_auth_v1) + a saved supabase-js session with the same user id,
  * and every Supabase request blocked.
  */
-export async function openSignedIn(page: Page, seed: { data?: unknown; settings?: unknown } = {}) {
+export async function openSignedIn(
+  page: Page,
+  seed: { data?: unknown; settings?: unknown; extra?: Record<string, string> } = {},
+  url = '/',
+) {
   await page.route('**/*.supabase.co/**', (r) => r.abort());
   await page.addInitScript((s) => {
     if (sessionStorage.getItem('e2e-seeded')) return;
@@ -18,10 +22,18 @@ export async function openSignedIn(page: Page, seed: { data?: unknown; settings?
     localStorage.setItem('daily_log_uid_v1', uid);
     localStorage.setItem(
       'sb-xapgfsajjmrtdboukjoc-auth-token',
-      JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: 4102444800, expires_in: 3600, token_type: 'bearer', user: { id: uid } }),
+      JSON.stringify({
+        access_token: 'x',
+        refresh_token: 'y',
+        expires_at: 4102444800,
+        expires_in: 3600,
+        token_type: 'bearer',
+        user: { id: uid },
+      }),
     );
     if (s.data) localStorage.setItem('daily_log_data_v1', JSON.stringify(s.data));
     if (s.settings) localStorage.setItem('daily_log_settings_v1', JSON.stringify(s.settings));
+    for (const [k, v] of Object.entries(s.extra || {})) localStorage.setItem(k, v);
   }, seed);
-  await page.goto('/');
+  await page.goto(url);
 }

@@ -1,29 +1,49 @@
-import type { TabName } from '../components/TabBar';
-import { useStore } from './useStore';
-import { getTodayKey, formatDisplayDate } from '../lib/time/day';
+import { HistoryPage } from '../features/history';
+import { SettingsPage } from '../features/settings';
+import { TodayPage } from '../features/today';
+import { AddLayer } from '../features/add';
+import { AiLayer } from '../features/ai';
+import { TodosLayer } from '../features/todos';
+import { RemindersLayer } from '../features/reminders';
+import { CheckinsLayer } from '../features/checkins';
+import { InsightsLayer } from '../features/insights';
+import { FriendsLayer } from '../features/friends';
+import { SnippetsLayer } from '../features/snippets';
+import { PlansLayer } from '../features/plans';
+import { ForestLayer } from '../features/forest';
+import { AdminLayer } from '../features/admin';
+import { FeedbackLayer } from '../features/feedback';
+import { LockLayer } from '../features/lock';
+import { OnboardingLayer } from '../features/onboarding';
+import { useUi } from './ui';
 
-/**
- * Phase 2: empty screens for each tab. Each feature folder replaces its placeholder in Phase 4.
- */
-export function Screens({ tab }: { tab: TabName; onClose: () => void }) {
-  const s = useStore();
-  const today = getTodayKey();
-  const n = (s.data[today] || []).length;
-  const title: Record<TabName, string> = {
-    home: 'Home',
-    water: 'Water',
-    add: 'Add entry',
-    history: 'History',
-    settings: 'Settings',
-  };
+/** The page for the current tab, plus every feature's sheets (each feature owns its folder). */
+export function Screens() {
+  const ui = useUi();
+  const tab = ui.tab;
   return (
-    <main id="main-screen" className="screen active">
-      <div className="screen-placeholder" data-testid={`screen-${tab}`}>
-        <h1>{title[tab]}</h1>
-        <p>
-          {formatDisplayDate(today)} · {n} {n === 1 ? 'entry' : 'entries'} today
-        </p>
-      </div>
-    </main>
+    <>
+      {tab === 'history' ? (
+        <HistoryPage />
+      ) : tab === 'settings' ? (
+        <SettingsPage />
+      ) : (
+        <TodayPage view={tab === 'water' ? 'water' : 'home'} />
+      )}
+      <AddLayer />
+      <AiLayer />
+      <TodosLayer />
+      <RemindersLayer />
+      <CheckinsLayer />
+      <InsightsLayer />
+      <FriendsLayer />
+      <SnippetsLayer />
+      <PlansLayer />
+      <ForestLayer />
+      <AdminLayer />
+      <FeedbackLayer />
+      <LockLayer />
+      <OnboardingLayer />
+    </>
   );
 }

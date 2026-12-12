@@ -26,7 +26,10 @@ jobs:
       - run: npm run build
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+      - run: sh scripts/fetch-old-app.sh old-app
       - run: npm run test:e2e
+        env:
+          OLD_APP_DIR: old-app
       - uses: actions/upload-artifact@v4
         if: always()
         with:
