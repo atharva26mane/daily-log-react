@@ -33,6 +33,7 @@ import {
 } from '../../lib/history';
 import { getTodayKey, keyToDate, shortDate, weekdayLong } from '../../lib/time/day';
 import { openWeekly } from '../insights/weekly';
+import { keep } from './keep';
 import { openDay } from './openDay';
 import { HistoryForest } from './Forest';
 import { SkyFx, useMood } from '../today/Scene';
@@ -41,16 +42,6 @@ import { viewingPastDay } from '../today/actions';
 export { openDay } from './openDay';
 export { useHistoryBackground } from './background';
 
-// Kept between visits, like the old module variables and the search inputs that stayed in the page.
-const keep: {
-  cal: CalMonth | null;
-  sel: string | null;
-  bw: RangeKind;
-  q: string;
-  cat: string;
-  from: string;
-  to: string;
-} = { cal: null, sel: null, bw: 'week', q: '', cat: '', from: '', to: '' };
 
 function reduced(): boolean {
   try {

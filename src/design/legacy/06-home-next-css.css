@@ -33,15 +33,7 @@ body.hx-home, body.hx-water { --sx-bg: var(--c-ecedee); --sx-card: var(--c-fffff
   body.hx-home #main-screen .act.primary { background: var(--sx-ink); color: var(--c-ffffff); border-color: var(--sx-ink); }
   body.hx-home #main-screen .act svg { stroke: currentColor; }
   body.hx-home .bottom-bar.in-flow .bottom-inner { background: transparent; box-shadow: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  body.hx-home .bottom-bar.in-flow .btn-primary { background: var(--sx-card); color: var(--sx-ink); border: 1px solid var(--sx-line); border-radius: 999px; }
-  body.hx-home .bottom-bar.in-flow .btn-secondary { background: var(--sx-card); color: var(--sx-ink); border: 1px solid var(--sx-line); border-radius: 999px; }
-  body.hx-home .bottom-bar.in-flow svg { stroke: currentColor; }
-  /* the tab bar in the same look */
-  body.hx-home .tabbar-in, body.hx-water .tabbar-in { background: var(--c-rgb-255-255-255-0p96) !important; border: 1px solid var(--sx-line) !important; box-shadow: 0 8px 26px var(--c-rgb-17-17-17-0p10) !important; }
-  body.hx-home .tab, body.hx-water .tab { color: var(--c-6b6c70) !important; }
-  body.hx-home .tab.on, body.hx-water .tab.on { color: var(--sx-ink) !important; }
-  body.hx-home .tab-add, body.hx-water .tab-add { background: var(--sx-ink) !important; color: var(--c-ffffff) !important; }
-  body.hx-home .tab:focus-visible, body.hx-water .tab:focus-visible { outline-color: var(--sx-ink); }
+  /* the tab bar and the copy buttons are kit components now (components/kit) */
 
   /* ---- the new top of Home ---- */
   .hx { color: var(--sx-ink); padding: 0 0 6px; }

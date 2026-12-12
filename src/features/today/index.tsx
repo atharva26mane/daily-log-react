@@ -1,11 +1,12 @@
 // The today page: Home and Water are two views of one page, like the old #main-screen (old index.html ~1808-1953).
 // body.hx-home / body.hx-water come from App; a past day shows everything (body.hx-past, home-next `apply` ~2880-2888).
+// Home today is built from the design kit (HomeNext, old repo PR #15): the morning card, Talk to AI / Add, the entry
+// cards, the strips and the to-do card stay in the page but are hidden on Home today (home.css), as in the old page.
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
 import { scopeThemes } from '../../lib/home/themeScope';
-import { WeekCard } from '../insights';
 import { TodoCard, TodoStrip } from '../todos';
 import { activeKey, onTdCheckCapture, viewingPastDay } from './actions';
 import { DayCards, UndoBar } from './DayCards';
@@ -122,7 +123,6 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
                 <WaterView />
               </Suspense>
             )}
-            <WeekCard />
             <TodoStrip />
             <PlanStrip past={past} />
             <SnippetsStrip past={past} />

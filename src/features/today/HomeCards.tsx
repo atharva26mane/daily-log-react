@@ -1,9 +1,10 @@
 // Smaller parts of the today page: the proverb aside (old index.html ~5882-5890), the morning card (~10161-10188, Drank it pours ~10187),
-// the friends card (home-friends ~2457-2496), the Talk to AI / Add buttons (~1912-1915, ~5602, ~5750), the copy bars
+// the friends card (home-friends ~2457-2496; kit card since the Home restyle, old PR #15), the Talk to AI / Add buttons (~1912-1915, ~5602, ~5750), the copy bars
 // (~1939-1952, moved in-flow by home-tabs ~2344-2347; handlers ~5651-5683) and the offline bar (FEATURES 34).
 import { useEffect, useRef, useState } from 'react';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
+import { Button } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { categoryState } from '../../lib/categories/categories';
 import { copyText } from '../../lib/copy/clipboard';
@@ -175,7 +176,7 @@ export function FriendsCard() {
   const c = friendsCard(jget<{ member?: boolean }>(KEYS.lbMe), jget<LbCache>(KEYS.lbCache), pts, todayKey);
   return (
     <button
-      className="hx-friends"
+      className="ds-card hx-friends"
       id="hx-friends"
       type="button"
       aria-label="Friends leaderboard"
@@ -299,13 +300,12 @@ export function HomeActions({ dayKey, past }: { dayKey: string; past: boolean })
       </div>
       <div className="bottom-bar in-flow" id="today-bottom-bar" style={{ display: past ? 'none' : 'block' }}>
         <div className="bottom-inner">
-          <button className="btn-primary" id="copy-today-btn" onClick={copyToday}>
-            <CopyIc />
+          <Button variant="secondary" icon="copy" id="copy-today-btn" onClick={copyToday}>
             Copy today
-          </button>
-          <button className="btn-secondary" id="copy-3days-btn" onClick={copy3}>
+          </Button>
+          <Button variant="outline" id="copy-3days-btn" onClick={copy3}>
             Last 3 days
-          </button>
+          </Button>
         </div>
       </div>
     </>
