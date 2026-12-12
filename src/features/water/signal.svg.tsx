@@ -65,12 +65,12 @@ export function DropSvg({ c }: { c: string }) {
 }
 
 const card = (tc: string, ti: string) => ({ '--tc': tc, '--ti': ti }) as CSSProperties;
-/** --tc / --ti of the sheet's cards. */
+/** --tc / --ti of the sheet's cards (theme tokens). */
 export const TS_CARD = {
-  water: card('#e3f0f7', '#1f5f80'),
-  body: card('#f8ecdf', '#8e3d1c'),
-  mind: card('#ece9f7', '#4b3d8f'),
-  tips: card('#fff3d6', '#8a5a00'),
+  water: card('var(--water-soft)', 'var(--cat-water)'),
+  body: card('var(--warn-soft)', 'var(--cat-body)'),
+  mind: card('var(--accent-soft)', 'var(--cat-mood)'),
+  tips: card('var(--warn-soft)', 'var(--warn)'),
 };
 /** Sparkles from the tick after Save. */
 export const TS_GLIM = ['#7ee0c3', '#6aa8ff', '#ffd27a'] as const;

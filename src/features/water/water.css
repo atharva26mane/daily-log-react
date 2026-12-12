@@ -1,0 +1,1017 @@
+/* The Water tab built from the design kit (src/design/RULES.md). Tokens only (src/design/tokens.css).
+   Everything below is scoped to .wr (the Water column) or to body.hx-water (the page behind it), so Home,
+   History and the sheets keep their look. The older water styles stay in src/design/legacy and are covered here. */
+
+/* ---- the page behind the Water column: same colours as Home, from the tokens ---- */
+body.hx-water {
+  --sx-bg: var(--bg);
+  --sx-card: var(--surface);
+  --sx-ink: var(--text);
+  --sx-sub: var(--text-2);
+  --sx-line: var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+body.hx-water #main-screen {
+  background: var(--bg);
+  --cream: var(--surface);
+  --forest: var(--text);
+  --ink: var(--text);
+  --moss: var(--text-2);
+  --mist: var(--surface-2);
+  --head: var(--text);
+  --head-sub: var(--text-2);
+  --head-bg: var(--surface);
+  --head-line: var(--line);
+}
+body.hx-water .edge-blur {
+  --eb-tint: var(--bg);
+}
+html:has(> body.hx-water) {
+  background: var(--bg);
+}
+
+/* ---- the column ---- */
+.wr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+}
+.wr [hidden] {
+  display: none !important;
+}
+.wr button {
+  font-family: var(--font);
+}
+
+/* ---- the hero card (the water tank): big number, goal, what is left, quick amounts ---- */
+.wr .tank {
+  margin: 0;
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    var(--sh-2),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  --fillc: var(--water-soft);
+  --wavec: var(--water);
+}
+.wr .tank.done {
+  --fillc: var(--good-soft);
+  --wavec: var(--good);
+}
+.wr .tank.pouring {
+  box-shadow:
+    0 0 0 var(--sp-1) var(--water),
+    var(--sh-2);
+}
+.wr .wr-lab {
+  margin: 0 0 var(--sp-1);
+  max-width: calc(100% - 72px);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+.wr .tank-num {
+  font-family: var(--font);
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-heavy);
+  line-height: 1;
+  letter-spacing: var(--ls-hero);
+  color: var(--text);
+  text-shadow: none;
+}
+.wr .tank-num small {
+  margin-left: var(--sp-1);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+.wr .tank-sub {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+.wr .tank.done .tank-sub {
+  color: var(--text);
+  font-weight: var(--fw-bold);
+}
+.wr .tank-since,
+.wr .tank-ghost {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+.wr .tank-ghost::before {
+  display: none;
+}
+.wr .pal {
+  top: var(--sp-3);
+  right: var(--sp-3);
+  width: 58px;
+  height: 46px;
+}
+.wr .pal-say {
+  top: var(--sp-3);
+  right: calc(var(--sp-3) + 66px);
+  max-width: 200px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--sh-2);
+}
+.wr .pal-say::after {
+  border-left-color: var(--surface);
+}
+.wr .pour-tip {
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font);
+}
+/* quick amounts: the kit's amount chips, four in a row */
+.wr .tank-quick {
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+.wr .tank-quick .quick-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--sp-1);
+  justify-content: center;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.wr .tank-quick .quick-btn:active {
+  background: var(--surface-2);
+}
+
+/* ---- list-row cards under the hero: water plan and whole bottle ---- */
+.wr .wr-row {
+  min-height: calc(var(--tap) + var(--sp-6));
+  cursor: pointer;
+}
+.wr .wr-row .ds-btn {
+  flex: none;
+  min-height: var(--tap);
+}
+.wr .wr-row .ds-row-title,
+.wr .wr-row .ds-row-sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wr .wr-live {
+  color: var(--water);
+  background: var(--water-soft);
+}
+.wr .wr-bottle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.wr .wr-bottle:empty {
+  display: none;
+}
+.wr .wr-undo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.wr .wr-undo b {
+  color: var(--text);
+}
+
+/* ---- bottle plan (when a bottle is open) ---- */
+.wr .wr-pace-wrap:empty {
+  display: none;
+}
+.wr .wr-pace-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.wr .wr-pace-bottle {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 64px;
+}
+.wr .wr-pace-bottle svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wr .wr-pace-bottle .bp-fill {
+  transition:
+    y var(--dur-slow) var(--ease-out),
+    height var(--dur-slow) var(--ease-out);
+}
+.wr .wr-pace-main {
+  flex: 1;
+  min-width: 0;
+}
+.wr .wr-pace-lab {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+.wr .wr-pace-now {
+  margin: var(--sp-1) 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-snug);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.wr .wr-pace-sub {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.wr .wr-pace-sub b {
+  color: var(--text);
+}
+.wr .wr-pace-go {
+  flex: none;
+}
+.wr .wr-pace-go.due {
+  background: var(--accent-soft);
+  color: var(--accent);
+  animation: wr-due 1.8s var(--ease-out) infinite;
+}
+@keyframes wr-due {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 var(--sp-3) transparent;
+  }
+}
+.wr .wr-pace-dots {
+  display: flex;
+  gap: var(--sp-1);
+  margin: var(--sp-3) 0 0;
+}
+.wr .wr-pace-dots i {
+  flex: 1;
+  height: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  transition: background var(--dur-med) var(--ease-out);
+}
+.wr .wr-pace-dots i.on {
+  background: var(--water);
+}
+.wr .wr-pace-dots i.due {
+  background: var(--warn);
+}
+.wr .wr-pace-by {
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-top: var(--sp-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wr .wr-pace-by::-webkit-scrollbar {
+  display: none;
+}
+.wr .wr-pace-by .ds-caption {
+  flex: none;
+}
+.wr .wr-pace-by .ds-chip {
+  flex: none;
+  min-height: var(--tap);
+}
+.wr .wr-pace-by .ds-chip[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ---- the water plan card (dynamic plan) ---- */
+.wr .wr-plan {
+  padding: var(--sp-4);
+  border-radius: var(--r-xl);
+}
+.wr .wr2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.wr .wr2-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.wr .wr2-eyebrow .ds-icon {
+  color: var(--water);
+}
+.wr .wr2-total {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.wr .wr2-hero {
+  margin: var(--sp-3) 0 var(--sp-4);
+}
+.wr .wr2-when {
+  display: inline-block;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.wr .wr2-when.now {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.wr .wr2-amt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.wr .wr2-amt b {
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-heavy);
+  line-height: 1;
+  letter-spacing: var(--ls-hero);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.wr .wr2-amt small {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+.wr .wr2-cup {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.wr .wr2-state {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-snug);
+  color: var(--text);
+}
+.wr .wr2-msg {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+.wr .wr2-msg.slow {
+  background: var(--warn-soft);
+}
+.wr .wr2-why {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--text-2);
+}
+.wr .wr2-sec {
+  margin: var(--sp-5) 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.wr .wr2-tl {
+  position: relative;
+}
+.wr .wr2-track {
+  position: relative;
+  height: var(--sp-6);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+.wr .wr2-seg {
+  position: absolute;
+  top: var(--sp-1);
+  bottom: var(--sp-1);
+  border-radius: var(--sp-1);
+  background: var(--water-soft);
+}
+.wr .wr2-seg.done {
+  background: var(--water);
+}
+.wr .wr2-seg.missed,
+.wr .wr2-seg.none {
+  background: var(--line);
+}
+.wr .wr2-seg.plan {
+  background: var(--water-soft);
+  box-shadow: inset 0 0 0 var(--line-w) var(--water);
+}
+.wr .wr2-seg.next {
+  top: 0;
+  bottom: 0;
+  background: var(--accent);
+  box-shadow: 0 0 0 var(--sp-1) var(--accent-soft);
+  z-index: 1;
+}
+.wr .wr2-seg.meal {
+  background-image: repeating-linear-gradient(135deg, var(--surface) 0 2px, transparent 2px 6px);
+}
+.wr .wr2-sleep {
+  position: absolute;
+  top: var(--sp-1);
+  bottom: var(--sp-1);
+  border-radius: var(--sp-1);
+  background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 6px);
+}
+.wr .wr2-now {
+  position: absolute;
+  top: calc(var(--sp-1) * -1);
+  bottom: calc(var(--sp-1) * -1);
+  width: var(--sp-1);
+  margin-left: -2px;
+  border-radius: var(--r-pill);
+  background: var(--text);
+  z-index: 2;
+}
+.wr .wr2-meals {
+  position: relative;
+  height: calc(var(--sp-12) + var(--sp-3));
+  margin-top: var(--sp-2);
+}
+.wr .wr2-meal {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.wr .wr2-meal svg,
+.wr .wp-m svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wr .wr2-meal b {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+  color: var(--text);
+}
+.wr .wr2-meal small {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-snug);
+}
+.wr .wr2-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.wr .wr2-legend,
+.wr .wr-tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+.wr .wr2-legend span,
+.wr .wr-tl-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.wr .wr2-legend i,
+.wr .wr-tl-legend i {
+  display: inline-block;
+  width: var(--sp-3);
+  height: var(--sp-3);
+  margin: 0;
+  border-radius: var(--sp-1);
+  background: var(--water-soft);
+  box-shadow: none;
+}
+.wr .wr2-legend i.done,
+.wr .wr-tl-legend i.dn {
+  background: var(--water);
+}
+.wr .wr2-legend i.next,
+.wr .wr-tl-legend i.nx {
+  background: var(--accent);
+}
+.wr .wr2-legend i.plan {
+  background: var(--water-soft);
+  box-shadow: inset 0 0 0 var(--line-w) var(--water);
+}
+.wr .wr2-legend i.now,
+.wr .wr-tl-legend i.now {
+  width: var(--sp-1);
+  background: var(--text);
+}
+/* coming up (both plans): plain rows split by thin lines, no card in the card */
+.wr .wr2-up,
+.wr .wr-tl-list {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.wr .wr2-up li,
+.wr .wr-tl-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  padding: var(--sp-2) 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-top: var(--line-w) solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.wr .wr2-up li:first-child,
+.wr .wr-tl-list li:first-child {
+  border-top: 0;
+}
+.wr .wr2-up .t,
+.wr .wr-tl-list .t {
+  flex: none;
+  min-width: var(--sp-12);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.wr .wr2-up .a,
+.wr .wr-tl-list .a {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.wr .wr2-up .a small,
+.wr .wr-tl-list .a small {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  color: var(--text-2);
+}
+.wr .wr2-up .k,
+.wr .wr-tl-list .k {
+  flex: none;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+.wr .wr2-up li.nx .k,
+.wr .wr-tl-list li.nx .k {
+  color: var(--accent);
+}
+.wr .wr2-rule {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--text-2);
+}
+
+/* ---- water timeline (water plan v1) ---- */
+.wr .wr-tl {
+  border-radius: var(--r-xl);
+  cursor: pointer;
+}
+.wr .wr-tl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.wr .wr-tl .wp-chip {
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font);
+}
+.wr .wr-tl .wp-chip.good {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.wr .wr-tl .wp-chip.warn {
+  background: var(--warn-soft);
+  color: var(--text);
+}
+.wr .wr-tl .wp-strip {
+  margin-top: var(--sp-4);
+}
+.wr .wr-tl .wp-track {
+  background: var(--surface-2);
+}
+.wr .wr-tl .wp-q {
+  background: var(--line);
+}
+.wr .wr-tl .wp-q.busy {
+  background: var(--water-soft);
+}
+.wr .wr-tl .wp-t {
+  background: var(--text-3);
+}
+.wr .wr-tl .wp-t.dn {
+  background: var(--water);
+}
+.wr .wr-tl .wp-t.nx {
+  background: var(--accent);
+  box-shadow: 0 0 0 var(--sp-1) var(--accent-soft);
+}
+.wr .wr-tl .wp-now {
+  background: var(--text);
+}
+.wr .wr-tl .wp-m,
+.wr .wr-tl .wp-ends,
+.wr .wr-tl-foot {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.wr .wr-tl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.wr .wr-tl .wp-open,
+.wr .wr-walk .wt-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* ---- water walk card ---- */
+.wr .wr-walk {
+  position: relative;
+  padding: var(--sp-4);
+  border-radius: var(--r-xl);
+  color: var(--text);
+}
+.wr .wr-walk .wt-open {
+  border-radius: var(--r-lg);
+}
+.wr .wr-walk .wt-open:focus-visible {
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: var(--sp-1);
+}
+.wr .wr-walk .wt-head {
+  padding: 0;
+}
+.wr .wr-walk .wt-eyebrow {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.wr .wr-walk .wt-scene {
+  margin-top: var(--sp-3);
+  border-radius: var(--r-lg);
+}
+.wr .wr-walk .wt-status {
+  padding: var(--sp-3) 0 0;
+}
+.wr .wr-walk .wt-stt {
+  font-family: var(--font);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.wr .wr-walk .wt-sub {
+  padding: 0 0 0 var(--sp-5);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.wr .wr-walk .wt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- "Your week on the shore": a plain card with the week of shells, readable in every theme ---- */
+body.hx-water #shore {
+  min-height: 0;
+  padding: var(--sp-3) var(--sp-4) 0;
+  background: none !important;
+}
+body.hx-water #shore::before,
+body.hx-water #shore .sea,
+body.hx-water #shore .wet,
+body.hx-water #shore .glints {
+  display: none !important;
+}
+body.hx-water #shore .shore-inner {
+  max-width: none;
+  margin: 0;
+  padding: var(--sp-4);
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.hx-water #shore .shore-title {
+  margin: 0 0 var(--sp-1);
+  font-family: var(--font);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+  color: var(--text);
+}
+body.hx-water #shore .shore-sub {
+  margin: 0 0 var(--sp-4);
+  max-width: none;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+body.hx-water #shore .shell {
+  min-height: var(--tap);
+  color: var(--text-2);
+}
+body.hx-water #shore .shell .s-day {
+  font-family: var(--font);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+body.hx-water #shore .shell.sel .s-day {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body.hx-water #shore .shell .sh-body {
+  fill: var(--surface-2);
+  stroke: var(--text-3);
+}
+body.hx-water #shore .shell.met .sh-body {
+  fill: var(--water);
+  stroke: var(--water);
+}
+body.hx-water #shore .shell .sh-rib {
+  stroke: var(--text-3);
+}
+body.hx-water #shore .shell.met .sh-rib {
+  stroke: var(--surface);
+}
+
+/* ---- motion: reduced motion fades only ---- */
+@media (prefers-reduced-motion: reduce) {
+  .wr .wr-pace-go.due {
+    animation: none;
+  }
+  .wr .wr-pace-bottle .bp-fill {
+    transition: none;
+  }
+}
+.wr .wr-tl .wp-open::after,
+.wr .wr-walk .wt-more::after {
+  content: none;
+}
+
+/* ---- Track signal: a full page, built from the kit (cards, buttons, tokens) ---- */
+#ts-modal {
+  background: var(--bg);
+  font-family: var(--font);
+}
+#ts-modal .sheet.ts-page {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+#ts-modal button {
+  font-family: var(--font);
+}
+#ts-modal .ts-head {
+  gap: var(--sp-3);
+  padding: calc(var(--sp-3) + env(safe-area-inset-top, 0px)) var(--sp-4) var(--sp-2);
+}
+#ts-modal .ts-head h2 {
+  font-family: var(--font);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-tight);
+  color: var(--text);
+}
+#ts-modal .ts-body {
+  padding: 0 var(--sp-4) calc(var(--sp-12) * 2);
+}
+#ts-modal .ts-lead {
+  margin: 0 var(--sp-1) var(--sp-4);
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+#ts-modal .ts-card {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-xl);
+}
+#ts-modal .ts-card h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  font-family: var(--font);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+#ts-modal .ts-card h3 i {
+  width: var(--sp-8);
+  height: var(--sp-8);
+  border-radius: var(--r-pill);
+  background: var(--tc, var(--surface-2));
+  color: var(--ti, var(--text));
+}
+#ts-modal .ts-drop svg {
+  filter: none;
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+#ts-modal .ts-drop {
+  min-height: var(--tap);
+  height: 52px;
+}
+#ts-modal .ts-drop.on::after {
+  background: var(--text);
+}
+#ts-modal .ts-scale {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+#ts-modal .ts-note {
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+#ts-modal .ts-row {
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-top: var(--line-w) solid var(--line);
+}
+#ts-modal .ts-row > span {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  white-space: normal;
+}
+#ts-modal .ts-seg {
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+#ts-modal .ts-seg button {
+  min-height: var(--tap);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+#ts-modal .ts-seg button.on,
+#ts-modal .ts-seg button.on.warm {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#ts-modal .ts-faces {
+  gap: var(--sp-2);
+}
+#ts-modal .ts-face {
+  min-height: calc(var(--tap) + var(--sp-8));
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+#ts-modal .ts-face.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 var(--line-w) var(--accent);
+}
+#ts-modal .ts-face-shape {
+  display: block;
+  width: var(--sp-8);
+  height: var(--sp-8);
+}
+#ts-modal .ts-face-shape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#ts-modal .ts-text {
+  min-height: var(--sp-12);
+  padding: var(--sp-3);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+}
+#ts-modal .ts-bar {
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom, 0px));
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+}
+#ts-modal .ts-save {
+  flex: 1;
+  min-height: var(--ctl-h);
+}
+#ts-modal .ts-ai {
+  gap: var(--sp-2);
+}
+#ts-modal .ts-ai .ai-mark {
+  width: var(--sp-6);
+  height: var(--sp-6);
+}
+#ts-modal .ts-done .ts-big {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  background: var(--good);
+  color: var(--on-accent);
+}
+#ts-modal .ts-done h3 {
+  font-family: var(--font);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+  color: var(--text);
+}
+#ts-modal .ts-done p {
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+#ts-modal .ts-tips li {
+  border-top: var(--line-w) solid var(--line);
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+#ts-modal .ts-tips li:first-child {
+  border-top: 0;
+}
+#ts-modal .ts-plan b {
+  font-size: var(--fs-lg);
+}
+#ts-modal .ts-plan small {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}

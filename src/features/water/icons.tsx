@@ -100,13 +100,20 @@ export function PaceBottle({ frac }: { frac: number }) {
         </clipPath>
       </defs>
       <g clipPath="url(#bpClip)">
-        <rect x="0" y="0" width="34" height="64" fill={WC.bpBack} />
-        <rect className="bp-fill" x="0" y={y.toFixed(1)} width="34" height={(h + 4).toFixed(1)} fill={WC.bpFill} />
+        <rect x="0" y="0" width="34" height="64" style={{ fill: 'var(--water-soft)' }} />
+        <rect
+          className="bp-fill"
+          x="0"
+          y={y.toFixed(1)}
+          width="34"
+          height={(h + 4).toFixed(1)}
+          style={{ fill: 'var(--water)' }}
+        />
       </g>
       <path
         d="M12 2h10v6l5 5v47a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V13l5-5z"
         fill="none"
-        stroke={WC.bpLine}
+        style={{ stroke: 'var(--text-3)' }}
         strokeWidth="1.6"
         strokeLinejoin="round"
       />

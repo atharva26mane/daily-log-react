@@ -1,5 +1,6 @@
 // Water plan v1 pieces drawn on the Water view and in the plan sheet: the day strip, the status chip and
 // the "Water timeline" card. Ports old index.html strip / chip / tlHtml / drawTl (~9321-9375).
+import { Icon, haptic } from '../../components/kit';
 import { ui } from '../../app/ui';
 import { store } from '../../lib/storage/store';
 import { zones } from '../../lib/waterPlan/v1/diary';
@@ -46,6 +47,7 @@ export function Strip({ T, big }: { T: WpToday; big?: boolean }) {
 }
 
 function openPlan() {
+  haptic('tap');
   closeOtherSheets('water-plan');
   ui.open('water-plan', 'plan');
 }
@@ -56,7 +58,7 @@ export function WpTimeline({ w }: { w: WaterNow }) {
   const m = T ? tlModel(T) : null;
   return (
     <section
-      className="wp-tl hx-water-only"
+      className="ds-card wr-tl"
       id="wp-tl"
       role="button"
       tabIndex={0}
@@ -72,12 +74,12 @@ export function WpTimeline({ w }: { w: WaterNow }) {
     >
       {T && m ? (
         <>
-          <div className="wp-tl-head">
-            <h3>Water timeline</h3>
+          <div className="wr-tl-head">
+            <h3 className="ds-h3">Water timeline</h3>
             <Chip L={T.L} />
           </div>
           <Strip T={T} big />
-          <div className="wp-tl-legend">
+          <div className="wr-tl-legend">
             <span>
               <i className="dn"></i>Drunk
             </span>
@@ -89,7 +91,7 @@ export function WpTimeline({ w }: { w: WaterNow }) {
             </span>
           </div>
           {m.up.length ? (
-            <ul className="wp-tl-list" aria-label="Coming up">
+            <ul className="wr-tl-list" aria-label="Coming up">
               {m.up.map((x, i) => (
                 <li key={i} className={x.next ? 'nx' : undefined}>
                   <span className="t">{x.time}</span>
@@ -101,9 +103,12 @@ export function WpTimeline({ w }: { w: WaterNow }) {
               ))}
             </ul>
           ) : null}
-          <div className="wp-tl-foot">
+          <div className="wr-tl-foot">
             <span>{m.foot}</span>
-            <span className="wp-open">Full plan</span>
+            <span className="wp-open">
+              Full plan
+              <Icon name="caret-right" size="sm" />
+            </span>
           </div>
         </>
       ) : null}

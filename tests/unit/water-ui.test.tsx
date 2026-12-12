@@ -87,9 +87,20 @@ afterEach(async () => {
 describe('water view', () => {
   it('draws the tank as the old page: number, goal line, quick buttons, bottle set-up', async () => {
     await mount();
+    // one column (.hx-water-only keeps it visible on the Water tab); the "No water yet today" banner is gone
     const kids = Array.from($('.ground .container').children).map((c) => c.id);
-    expect(kids).toEqual(['nudge', 'tank', 'wp2-plan', 'wt-card', 'wp-tl']);
-    $$('.ground .container > *').forEach((c) => expect(c.classList.contains('hx-water-only')).toBe(true));
+    expect(kids).toEqual(['wr']);
+    expect($('#wr').classList.contains('hx-water-only')).toBe(true);
+    expect(Array.from($('#wr').children).map((c) => c.id)).toEqual([
+      'tank',
+      'wp2-plan',
+      'wp-card',
+      'tank-bottle',
+      'bt-pace',
+      'wt-card',
+      'wp-tl',
+    ]);
+    expect(document.getElementById('nudge')).toBeNull();
     expect($('#tank').classList.contains('tank')).toBe(true);
     expect($('#tank-sub').textContent).toBe('2000 ml to go of 2500');
     expect($$('#tank-quick .quick-btn').map((b) => b.textContent)).toEqual(['+100', '+200', '+250', '+500']);

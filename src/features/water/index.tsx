@@ -16,12 +16,12 @@ import { isPast } from './actions';
 import { DayPull } from './DayPull';
 import { celebrate, plop } from './fx';
 import { v2Plan, waterNow } from './model';
-import { Nudge } from './Nudge';
 import { BottleSheet, QuickSheet, WaterSizesSheet } from './Sheets';
 import { SignalSheet } from './SignalSheet';
 import { useTick, waterState } from './state';
-import { Tank } from './Tank';
+import { BottlePace, BottleStrip, Tank, WpCard } from './Tank';
 import { WalkCard, WalkSheet } from './WaterWalk';
+import './water.css';
 import { WaterPlanSheet } from './WaterPlanSheet';
 import { Wp2Plan } from './Wp2Plan';
 import { WpTimeline } from './WpViews';
@@ -32,21 +32,24 @@ export { addQuickWater, bottleFinish, bottleStart, logWater } from './actions';
 export { crabCelebrate } from './state';
 export { celebrate as waterCelebrate, glimmer } from './fx';
 
-/** The Water view (old #nudge, #tank, #wp2-plan, #wt-card, #wp-tl). */
+/** The Water view (#tank, #wp-card, #tank-bottle, #wp2-plan, #wt-card, #wp-tl). The old "No water yet today" banner (#nudge) is gone. */
 export function WaterView() {
   useStore();
   useUi();
   useTick(30000);
   const w = waterNow(new Date());
   const P = w.past ? null : v2Plan(w.now);
+  // one column of cards, top to bottom: the hero, the plan (card, or a row to set it up), the bottle, the walk, the timeline
   return (
-    <>
-      <Nudge w={w} />
+    <div className="wr hx-water-only" id="wr">
       <Tank w={w} />
       <Wp2Plan P={P} />
+      <WpCard w={w} />
+      <BottleStrip w={w} />
+      <BottlePace w={w} />
       <WalkCard w={w} P={P} />
       <WpTimeline w={w} />
-    </>
+    </div>
   );
 }
 
