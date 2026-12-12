@@ -9,6 +9,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -30,6 +33,14 @@ jobs:
       - run: npm run test:e2e
         env:
           OLD_APP_DIR: old-app
+      - name: Save old-vs-new screenshots to the parity-shots branch
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          [ -d test-results/parity ] || exit 0
+          mkdir -p /tmp/shots && cp test-results/parity/*.png /tmp/shots/
+          cd /tmp/shots && git init -q -b parity-shots && git add . && \
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "screenshots for ${GITHUB_SHA}" && \
+            git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" parity-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

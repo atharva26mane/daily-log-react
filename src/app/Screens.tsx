@@ -15,6 +15,7 @@ import { AdminLayer } from '../features/admin';
 import { FeedbackLayer } from '../features/feedback';
 import { LockLayer } from '../features/lock';
 import { OnboardingLayer } from '../features/onboarding';
+import { WaterLayer } from '../features/water';
 import { useUi } from './ui';
 
 /** The page for the current tab, plus every feature's sheets (each feature owns its folder). */
@@ -30,6 +31,7 @@ export function Screens() {
       ) : (
         <TodayPage view={tab === 'water' ? 'water' : 'home'} />
       )}
+      <WaterLayer />
       <AddLayer />
       <AiLayer />
       <TodosLayer />
