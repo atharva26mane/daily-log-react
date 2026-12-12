@@ -253,3 +253,21 @@ describe('tree scene', () => {
     expect(tr.randomGust(0.35, 0.5)).toBeNull();
   });
 });
+
+describe('plantSvg colours (old markup: quoted fill / stroke values)', () => {
+  it('writes every colour as a quoted attribute', () => {
+    const all = (['tree', 'young', 'grow', 'dry', 'future', 'none'] as const)
+      .map((k) => fr.plantSvg(k, 0.5, 0.5) + fr.plantSvg(k, 0.1, 0) + fr.plantSvg(k, 0.9, 1))
+      .join('');
+    expect(all).not.toMatch(/(fill|stroke)=[^"]/);
+    expect(fr.plantSvg('tree', 0.2, 1)).toContain('fill="#8a6a4a"');
+    expect(fr.plantSvg('tree', 0.6, 1)).toContain('fill="#609966"');
+    expect(fr.plantSvg('dry', 0.2, 1)).toContain('fill="#c9a77c"');
+    expect(fr.plantSvg('future', 0.2, 1)).toContain('stroke="#40513b"');
+    const doc = new DOMParser().parseFromString(
+      '<svg xmlns="http://www.w3.org/2000/svg">' + all + '</svg>',
+      'image/svg+xml',
+    );
+    expect(doc.getElementsByTagName('parsererror').length).toBe(0);
+  });
+});

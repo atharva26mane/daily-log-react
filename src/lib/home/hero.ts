@@ -109,7 +109,9 @@ function stars(seed: number, n: number, maxY: number): string {
       Math.round(r() * maxY) +
       '" r="' +
       (0.6 + r() * 1.1).toFixed(1) +
-      '" fill=C.c_fff style="animation-delay:-' +
+      '" fill="' +
+      C.c_fff +
+      '" style="animation-delay:-' +
       (r() * 3.4).toFixed(1) +
       's"/>';
   return s;
@@ -154,13 +156,29 @@ export function heroScene(th: ThemeName, pt: HeroPart): string {
     '"/></linearGradient>' +
     '<radialGradient id="' +
     id +
-    'r"><stop offset="0" stop-color=C.c_fff stop-opacity=".55"/><stop offset="1" stop-color=C.c_fff stop-opacity="0"/></radialGradient>' +
+    'r"><stop offset="0" stop-color="' +
+    C.c_fff +
+    '" stop-opacity=".55"/><stop offset="1" stop-color="' +
+    C.c_fff +
+    '" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="' +
     id +
-    'l"><stop offset="0" stop-color=C.c_ffb347 stop-opacity=".95"/><stop offset=".5" stop-color=C.c_ff6a2a stop-opacity=".45"/><stop offset="1" stop-color=C.c_ff4a1a stop-opacity="0"/></radialGradient>' +
+    'l"><stop offset="0" stop-color="' +
+    C.c_ffb347 +
+    '" stop-opacity=".95"/><stop offset=".5" stop-color="' +
+    C.c_ff6a2a +
+    '" stop-opacity=".45"/><stop offset="1" stop-color="' +
+    C.c_ff4a1a +
+    '" stop-opacity="0"/></radialGradient>' +
     '<linearGradient id="' +
     id +
-    'm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color=C.c_fff stop-opacity="0"/><stop offset=".5" stop-color=C.c_fff stop-opacity=".22"/><stop offset="1" stop-color=C.c_fff stop-opacity="0"/></linearGradient></defs>' +
+    'm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' +
+    C.c_fff +
+    '" stop-opacity="0"/><stop offset=".5" stop-color="' +
+    C.c_fff +
+    '" stop-opacity=".22"/><stop offset="1" stop-color="' +
+    C.c_fff +
+    '" stop-opacity="0"/></linearGradient></defs>' +
     '<rect width="400" height="250" fill="url(#' +
     id +
     'g)"/>';
@@ -207,7 +225,9 @@ export function heroScene(th: ThemeName, pt: HeroPart): string {
           Math.round(20 + r() * 360) +
           '" cy="' +
           Math.round(170 + r() * 60) +
-          '" r="1.6" fill=C.c_ffe98a style="animation-delay:-' +
+          '" r="1.6" fill="' +
+          C.c_ffe98a +
+          '" style="animation-delay:-' +
           (r() * 6).toFixed(1) +
           's"/>';
     }
@@ -218,7 +238,11 @@ export function heroScene(th: ThemeName, pt: HeroPart): string {
       '"/>';
     s += '<ellipse class="hs-glow" cx="222" cy="110" rx="46" ry="26" fill="url(#' + id + 'l)"/>';
     s +=
-      '<path class="hs-glow" d="M216 112 Q210 140 198 160 Q192 176 182 190" stroke=C.c_ff7a2f stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/><path class="hs-glow" d="M230 112 Q236 136 246 152" stroke=C.c_ff9a3d stroke-width="2.4" fill="none" stroke-linecap="round" style="animation-delay:-1.2s"/>';
+      '<path class="hs-glow" d="M216 112 Q210 140 198 160 Q192 176 182 190" stroke="' +
+      C.c_ff7a2f +
+      '" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/><path class="hs-glow" d="M230 112 Q236 136 246 152" stroke="' +
+      C.c_ff9a3d +
+      '" stroke-width="2.4" fill="none" stroke-linecap="round" style="animation-delay:-1.2s"/>';
     const sr = seededRandom(9);
     for (let k = 0; k < 4; k++)
       s +=
@@ -226,7 +250,9 @@ export function heroScene(th: ThemeName, pt: HeroPart): string {
         (214 + k * 6) +
         '" cy="96" r="' +
         (12 + k * 3) +
-        '" fill=C.c_6a5a5e style="animation-delay:-' +
+        '" fill="' +
+        C.c_6a5a5e +
+        '" style="animation-delay:-' +
         (k * 2.2).toFixed(1) +
         's"/>';
     for (let e = 0; e < 8; e++)
@@ -235,10 +261,12 @@ export function heroScene(th: ThemeName, pt: HeroPart): string {
         Math.round(205 + sr() * 36) +
         '" cy="' +
         Math.round(104 + sr() * 10) +
-        '" r="1.3" fill=C.c_ffb35a style="animation-delay:-' +
+        '" r="1.3" fill="' +
+        C.c_ffb35a +
+        '" style="animation-delay:-' +
         (sr() * 5).toFixed(1) +
         's"/>';
-    s += '<path d="M0 220 Q70 200 140 214 T280 208 T400 214 V250 H0Z" fill=C.c_120a0c/>';
+    s += '<path d="M0 220 Q70 200 140 214 T280 208 T400 214 V250 H0Z" fill="' + C.c_120a0c + '"/>';
   } else {
     const snow = dark ? C.c_dfe7f2 : C.c_f7fbff;
     const rock = dark ? C.c_4a5d7c : C.c_8ea6c4;
@@ -252,9 +280,13 @@ export function heroScene(th: ThemeName, pt: HeroPart): string {
       snow +
       '"/>';
     s +=
-      '<ellipse class="hs-cloud" cx="110" cy="120" rx="56" ry="9" fill=C.c_fff opacity="' +
+      '<ellipse class="hs-cloud" cx="110" cy="120" rx="56" ry="9" fill="' +
+      C.c_fff +
+      '" opacity="' +
       (dark ? '.18' : '.6') +
-      '"/><ellipse class="hs-cloud" cx="300" cy="146" rx="46" ry="7" fill=C.c_fff opacity="' +
+      '"/><ellipse class="hs-cloud" cx="300" cy="146" rx="46" ry="7" fill="' +
+      C.c_fff +
+      '" opacity="' +
       (dark ? '.14' : '.5') +
       '" style="animation-delay:-14s"/>';
     s += '<path d="M-10 214 L50 168 L104 200 L170 150 L236 204 L300 166 L410 214 V250 H-10Z" fill="' + shade + '"/>';
