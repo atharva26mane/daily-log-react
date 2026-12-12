@@ -1,5 +1,7 @@
 // Daily Log Next service worker: lets the app open offline. Port of the old sw.js.
-// Network first (so new versions show up), cache as backup.
+// Network first (so new versions show up), cache as backup. Cache lookups ignore the Vary header: the
+// preview/host server can send 'Vary: Origin', and module scripts are requested with an Origin header
+// that the stored copies don't have, so without it an offline start gets index.html instead of the JS.
 // The JS and CSS files Vite builds have hashed names, so they are not listed here: on install the ones
 // index.html loads are read from it, so the very first visit already works offline. Any other file
 // (lazy chunks, pictures) is stored by the fetch handler the first time the page loads it.
@@ -46,7 +48,7 @@ self.addEventListener('fetch', e => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then(r => r || (sameSite ? caches.match('./index.html') : Response.error())))
+      .catch(() => caches.match(req, { ignoreVary: true }).then(r => r || (sameSite ? caches.match('./index.html') : Response.error())))
   );
 });
 

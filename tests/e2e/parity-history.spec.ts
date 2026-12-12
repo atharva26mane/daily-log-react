@@ -11,6 +11,14 @@ const openHistory = async (p: Page) => {
 const states: [string, (p: Page) => Promise<void>][] = [
   ['history-top', openHistory],
   [
+    'history-forest-scrolled',
+    async (p) => {
+      await openHistory(p);
+      await p.evaluate('window.scrollTo(0, 120)');
+      await p.waitForTimeout(300);
+    },
+  ],
+  [
     'history-day-selected',
     async (p) => {
       await openHistory(p);

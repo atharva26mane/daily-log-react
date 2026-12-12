@@ -1,7 +1,8 @@
 // History tab (FEATURES section 25): calendar, selected day, search, best and worst day, weekly summary button and
 // the old "All days" list. Ports the #history-screen markup (index.html ~1960-1995), `renderHistory` (~5033-5058),
 // the close-history / history-list handlers (~5686-5717) and the p5-history UI (`renderCal`, `renderDay`,
-// `fillCats`, `runSearch`, `renderBW`, events, swipe; ~10387-10484). Logic: src/lib/history.
+// `fillCats`, `runSearch`, `renderBW`, events, swipe; ~10387-10484). Logic: src/lib/history. The header's sky
+// (.sky-fx, shared with Home) and forest (./Forest.tsx) are what buildFx / buildForest added to every .sky / .forest.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
@@ -33,6 +34,9 @@ import {
 import { getTodayKey, keyToDate, shortDate, weekdayLong } from '../../lib/time/day';
 import { openWeekly } from '../insights/weekly';
 import { openDay } from './openDay';
+import { HistoryForest } from './Forest';
+import { SkyFx, useMood } from '../today/Scene';
+import { viewingPastDay } from '../today/actions';
 
 export { openDay } from './openDay';
 export { useHistoryBackground } from './background';
@@ -458,6 +462,8 @@ export function HistoryPage() {
     keep.sel = n;
     setSel(n);
   };
+  // The old applyMood ran on every tab (every 60 s), so the History sky and forest follow the time of day too.
+  useMood(viewingPastDay());
   // The tab bar hides while the keyboard is up on a page field.
   useEffect(() => () => document.body.classList.remove('kb-open'), []);
   return (
@@ -471,6 +477,7 @@ export function HistoryPage() {
       onBlur={() => document.body.classList.remove('kb-open')}
     >
       <div className="sky">
+        <SkyFx />
         <div className="container">
           <header className="top">
             <div>
@@ -492,7 +499,7 @@ export function HistoryPage() {
             </div>
           </header>
         </div>
-        <div className="forest" aria-hidden="true" />
+        <HistoryForest />
       </div>
       <div className="ground">
         <div className="container">

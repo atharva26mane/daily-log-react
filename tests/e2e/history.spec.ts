@@ -66,3 +66,17 @@ test('the All days list opens a day', async ({ page }) => {
   await page.locator('#history-list .history-item[data-date="2026-12-11"]').click();
   await expect(page.locator('.tab[data-tab="home"]')).toHaveClass(/\bon\b/);
 });
+
+test('header forest: layers, leaves, fireflies, parallax on scroll and sway on tap', async ({ page }) => {
+  await history(page);
+  const forest = page.locator('#history-screen .sky > .forest');
+  await expect(page.locator('#history-screen .sky > .sky-fx')).toHaveCount(1);
+  await expect(forest.locator('> .f-layer')).toHaveCount(4);
+  await expect(forest.locator('.forest-fx .leaf')).toHaveCount(7);
+  await expect(forest.locator('.forest-fx .fly')).toHaveCount(9);
+  await page.evaluate('window.scrollTo(0, 100)');
+  await expect(forest.locator('> .f-layer').first()).toHaveAttribute('style', /translateY\(42\.0px\)/);
+  await page.evaluate('window.scrollTo(0, 0)');
+  await forest.click({ position: { x: 40, y: 150 } });
+  await expect(forest).toHaveClass(/\bsway\b/);
+});
