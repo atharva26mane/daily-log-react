@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run check:tokens
+      - run: npm test
+      - run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - run: sh scripts/fetch-old-app.sh old-app
+      - run: npm run test:e2e
+        env:
+          OLD_APP_DIR: old-app
+      - name: Save old-vs-new screenshots to the parity-shots branch
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          [ -d test-results/parity ] || exit 0
+          mkdir -p /tmp/shots
+          for f in test-results/parity/*.png test-results/parity/*.json test-results/parity/*.txt; do
+            if [ -e "$f" ]; then cp "$f" /tmp/shots/; fi
+          done
+          cd /tmp/shots && git init -q -b parity-shots && git add . && \
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "screenshots for ${GITHUB_SHA}" && \
+            git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" parity-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-results
+          path: |
+            test-results
+            playwright-report
+          if-no-files-found: ignore

@@ -1,0 +1,54 @@
+// The app's own Android plugins (android-shell/native/java: WidgetBridgePlugin, Wp2BridgePlugin), registered once.
+// Old page: window.Capacitor.Plugins.WidgetBridge / .Wp2Bridge, only when window.__NATIVE.
+// Both getters return null on the website and on an app that does not have the plugin, so callers never call it there.
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { WIDGET_PLUGIN, WP2_PLUGIN } from '../nativeBridge/constants';
+import { isNative } from './platform';
+
+/** WidgetBridgePlugin.java */
+export interface WidgetBridgePlugin {
+  /** Save the widget summary (JSON) and redraw the classic widgets. */
+  update(o: { json: string }): Promise<void>;
+  /** Water tapped on widgets while the app was closed; cleared once read. `list` = JSON [[ms, ml], ...]. */
+  takePending(): Promise<{ ml?: number; list?: string }>;
+  /** `{level}`: what this app's native side can do (WidgetUtil.LEVEL). */
+  info(): Promise<{ level?: number }>;
+  /** Block screenshots and screen recording (FLAG_SECURE) while on. */
+  secure(o: { on: boolean }): Promise<void>;
+}
+
+/** Wp2BridgePlugin.java (app level 4+). */
+export interface Wp2BridgePlugin {
+  info(): Promise<{ level?: number; snoozeMin?: number }>;
+  /** Plan reminders JSON [{id, at, end, ml, title, body}]; replaces the list, snoozes stay. */
+  setReminders(o: { json: string }): Promise<void>;
+  /** Plan summary JSON for the plan widgets and the reminder "covered" check. */
+  update(o: { json: string }): Promise<void>;
+  /** Body-signal answers tapped on the Signals widget; cleared once read. `list` = JSON [[ms, kind, v], ...]. */
+  takeSignals(): Promise<{ list?: string }>;
+}
+
+let wb: WidgetBridgePlugin | null = null;
+let wp: Wp2BridgePlugin | null = null;
+
+function available(name: string): boolean {
+  try {
+    return isNative() && Capacitor.isPluginAvailable(name);
+  } catch {
+    return false;
+  }
+}
+
+/** The WidgetBridge plugin, or null (website, or an app without it). */
+export function widgetBridge(): WidgetBridgePlugin | null {
+  if (!available(WIDGET_PLUGIN)) return null;
+  if (!wb) wb = registerPlugin<WidgetBridgePlugin>(WIDGET_PLUGIN);
+  return wb;
+}
+
+/** The Wp2Bridge plugin, or null (website, or an app older than level 4). */
+export function wp2Bridge(): Wp2BridgePlugin | null {
+  if (!available(WP2_PLUGIN)) return null;
+  if (!wp) wp = registerPlugin<Wp2BridgePlugin>(WP2_PLUGIN);
+  return wp;
+}

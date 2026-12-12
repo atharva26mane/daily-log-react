@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test';
+import { openSignedIn } from './helpers';
+import { FIXED_NOW } from './parity';
+import { seed, TODAY } from './seed-add';
+
+// + sheet, Add / Edit entry and the AI page on the new app. Supabase is blocked, so AI is off:
+// typing in the AI box uses the local parser, and other questions get the "AI is off" message.
+async function start(page: Page) {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await openSignedIn(page, seed());
+  await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
+}
+async function saved(page: Page): Promise<{ id: string; text: string; cat: string; time: string }[]> {
+  return page.evaluate((k) => {
+    const all = JSON.parse(localStorage.getItem('daily_log_data_v1') || '{}');
+    return all[k] || [];
+  }, TODAY);
+}
+const plus = async (page: Page) => {
+  await page.locator('.tab[data-tab="add"]').click();
+  await expect(page.locator('#qa-modal')).toHaveClass(/\bopen\b/);
+};
+
+test('+ > Entry: type, save, the entry is stored and shown', async ({ page }) => {
+  await start(page);
+  await plus(page);
+  await page.locator('.qa-t[data-qa="entry"]').click();
+  await expect(page.locator('#entry-modal')).toHaveClass(/\bopen\b/);
+  await expect(page.locator('#modal-title')).toHaveText('Add entry');
+  await page.locator('#entry-text-input').fill('banana shake 300');
+  await page.locator('#save-entry-btn').click();
+  await expect(page.locator('#entry-modal')).not.toHaveClass(/\bopen\b/);
+  await expect.poll(async () => (await saved(page)).map((e) => e.text)).toContain('banana shake 300');
+  const e = (await saved(page)).find((x) => x.text === 'banana shake 300')!;
+  expect(e.cat).toBe('food');
+  expect(e.time).toBe('10:18');
+  await expect(page.locator(`.entry-item[data-id="${e.id}"]`)).toBeVisible();
+});
+
+test('Again chips fill the line; Enter saves', async ({ page }) => {
+  await start(page);
+  await plus(page);
+  await page.locator('.qa-t[data-qa="entry"]').click();
+  await page.locator('.again-chips .achip', { hasText: 'idli 3 sambar' }).click();
+  await expect(page.locator('#entry-text-input')).toHaveValue('idli 3 sambar');
+  await expect(page.locator('.cchip.on')).toHaveAttribute('data-v', 'food');
+  await page.locator('#entry-text-input').press('Enter');
+  await expect.poll(async () => (await saved(page)).map((e) => e.text)).toContain('idli 3 sambar');
+});
+
+test('edit an entry from the day, then delete it with Undo', async ({ page }) => {
+  await start(page);
+  await page.locator('.entry-item[data-id="t2"]').click();
+  await expect(page.locator('#modal-title')).toHaveText('Edit entry');
+  await expect(page.locator('#entry-text-input')).toHaveValue('poha');
+  await page.locator('#entry-text-input').fill('poha and tea');
+  await page.locator('#save-entry-btn').click();
+  await expect.poll(async () => (await saved(page)).find((e) => e.id === 't2')?.text).toBe('poha and tea');
+  await page.locator('.entry-item[data-id="t2"]').click();
+  await page.locator('#delete-entry-btn').click();
+  await expect(page.locator('#undo-bar')).toHaveClass(/\bshow\b/);
+  await expect.poll(async () => (await saved(page)).map((e) => e.id)).toEqual(['t1']);
+  await page.locator('#undo-bar button').click();
+  await expect.poll(async () => (await saved(page)).map((e) => e.id)).toEqual(['t1', 't2']);
+});
+
+test('+ > Water logs the next sip', async ({ page }) => {
+  await start(page);
+  await plus(page);
+  await page.locator('.qa-t[data-qa="water"]').click();
+  await expect(page.locator('#toast')).toHaveText('Added 250 ml');
+  await expect.poll(async () => (await saved(page)).filter((e) => e.text === 'water 250ml').length).toBe(2);
+});
+
+test('Ask AI from +: a water line becomes a card and is saved by itself, with Undo', async ({ page }) => {
+  await start(page);
+  await plus(page);
+  await page.locator('#qa-input').fill('Drank 500 ml water');
+  await page.locator('#qa-ask .go').click();
+  await expect(page.locator('#chat-modal')).toHaveClass(/\bopen\b/);
+  await expect(page.locator('#chat-log .bubble.user')).toHaveText('Drank 500 ml water');
+  await expect(page.locator('#chat-log .v3-autotext')).toHaveText('Saved 500 ml of water.');
+  await expect.poll(async () => (await saved(page)).filter((e) => e.text === 'water 500ml').length).toBe(1);
+  await page.locator('#chat-log .v3-undo').click();
+  await expect(page.locator('#toast')).toHaveText('Undone. Nothing was saved.');
+  await expect.poll(async () => (await saved(page)).filter((e) => e.text === 'water 500ml').length).toBe(0);
+});
+
+test('AI page with AI off (network blocked): the plain off message', async ({ page }) => {
+  await start(page);
+  await page.locator('#open-chat-btn').click();
+  await expect(page.locator('#chat-modal')).toHaveClass(/\bopen\b/);
+  await expect(page.locator('#ai-hello-h')).toHaveText('Good morning, Test');
+  await page.locator('#chat-input').fill('How is my day going?');
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('#chat-log .bubble.ai').last()).toHaveText(
+    'AI is not switched on for your account yet. Ask the admin to turn on AI access for you.',
+    { timeout: 12000 },
+  );
+  await page.locator('#ai-back').click();
+  await expect(page.locator('#chat-modal')).not.toHaveClass(/\bopen\b/);
+});
+
+test('AI memory sheet lists and forgets notes', async ({ page }) => {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await openSignedIn(page, { ...seed(), settings: { ...seed().settings, aiNotes: ['wakes at 7', 'bottle 1 litre'] } });
+  await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
+  await page.locator('.tab[data-tab="settings"]').click();
+  await page.locator('#set-mem-row').click();
+  await expect(page.locator('#mem-modal .pl-step')).toHaveCount(2);
+  await page.locator('#mem-clear').click();
+  await expect(page.locator('#mem-clear')).toHaveText('Tap again');
+  await page.locator('#mem-clear').click();
+  await expect(page.locator('#mem-body p')).toContainText('Nothing yet.');
+});

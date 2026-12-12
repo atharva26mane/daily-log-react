@@ -1,0 +1,116 @@
+/* Ported verbatim from the old index.html <style id="home-next-css">. Colours live in ../palette.css. */
+body.hx-home, body.hx-water { --sx-bg: var(--c-ecedee); --sx-card: var(--c-ffffff); --sx-ink: var(--c-111111); --sx-sub: var(--c-5b5c60); --sx-line: var(--c-rgb-17-17-17-0p08); --sx-warm: var(--c-8e3d1c); --sx-warm-bg: var(--c-f6e6dc); }
+  body.hx-home, body.hx-water { background: var(--sx-bg); }
+  /* the scenery steps back on Home and Water; History keeps it */
+  body.hx-home #main-screen, body.hx-water #main-screen { min-height: 0; background: var(--sx-bg); --cream: var(--c-ffffff); --forest: var(--c-111111); --ink: var(--c-111111); --moss: var(--c-5b5c60); --mist: var(--c-rgb-17-17-17-0p06); --head: var(--c-111111); --head-sub: var(--c-5b5c60); --head-bg: var(--c-ffffff); --head-line: var(--c-rgb-17-17-17-0p1); }
+  body.hx-home #main-screen > .hm-bg, body.hx-home #main-screen > .theme-bg, body.hx-home #main-screen > .theme-end,
+  body.hx-water #main-screen > .hm-bg, body.hx-water #main-screen > .theme-bg, body.hx-water #main-screen > .theme-end { display: none !important; }
+  body.hx-home #main-screen .sky, body.hx-water #main-screen .sky { background: none !important; min-height: 0 !important; }
+  body.hx-home #main-screen .sky::before, body.hx-water #main-screen .sky::before { display: none; }
+  body.hx-home #main-screen .sky > .forest, body.hx-water #main-screen .sky > .forest, body.hx-home #main-screen .sky-fx, body.hx-water #main-screen .sky-fx { display: none !important; }
+  body.hx-home #main-screen .top h1, body.hx-home #main-screen .top .top-sub, body.hx-home #main-screen .top .clock,
+  body.hx-water #main-screen .top h1, body.hx-water #main-screen .top .top-sub, body.hx-water #main-screen .top .clock { display: none; }
+  body.hx-home #main-screen .top, body.hx-water #main-screen .top { min-height: 58px; padding: 14px 0 0; }
+  body.hx-home #main-screen .tray-btn, body.hx-water #main-screen .tray-btn { background: var(--sx-card); color: var(--sx-ink); border: 1px solid var(--sx-line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.hx-home #main-screen .tray-btn svg, body.hx-water #main-screen .tray-btn svg { fill: var(--sx-ink); stroke: var(--sx-ink); }
+  body.hx-home #main-screen .icon-btn, body.hx-water #main-screen .icon-btn { background: var(--sx-card); color: var(--sx-ink); border: 1px solid var(--sx-line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.hx-home #main-screen .icon-btn svg, body.hx-water #main-screen .icon-btn svg { stroke: var(--sx-ink); }
+  body.hx-home #main-screen .ground, body.hx-water #main-screen .ground { background: none !important; padding-top: 0; }
+  body.hx-home #main-screen .ground-fx, body.hx-water #main-screen .ground-fx { display: none; }
+  body.hx-home .edge-blur, body.hx-water .edge-blur { --eb-tint: var(--c-rgb-236-237-238-0p92); }
+  /* what shows where */
+  body.hx-home #main-screen .hx-water-only, body.hx-home #shore { display: none !important; }
+  body.hx-water #main-screen .ground .container > :not(.hx-water-only):not(#hx-wtitle) { display: none !important; }
+  #hx, #hx-wtitle { display: none; }
+  body.hx-home #hx { display: block; }
+  body.hx-water #hx-wtitle { display: block; }
+  body.hx-home #main-screen #proverb { display: none !important; }
+  /* cards on Home and Water: white, soft, round */
+  body.hx-home #main-screen .todo-card, body.hx-home #main-screen .morning, body.hx-home #main-screen .todo-strip, body.hx-water #main-screen .nudge,
+  body.hx-home #main-screen .card, body.hx-home #main-screen .wk-card, body.hx-water #main-screen .wp2-card, body.hx-water #main-screen .wp-tl, body.hx-water #main-screen .wt-card {
+    background: var(--sx-card) !important; color: var(--sx-ink); border: 0 !important; border-radius: 28px !important; box-shadow: 0 1px 2px var(--c-rgb-17-17-17-0p04) !important; }
+  body.hx-home #main-screen .act { border-radius: 999px; background: var(--sx-card); color: var(--sx-ink); border: 1px solid var(--sx-line); box-shadow: none; }
+  body.hx-home #main-screen .act.primary { background: var(--sx-ink); color: var(--c-ffffff); border-color: var(--sx-ink); }
+  body.hx-home #main-screen .act svg { stroke: currentColor; }
+  body.hx-home .bottom-bar.in-flow .bottom-inner { background: transparent; box-shadow: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.hx-home .bottom-bar.in-flow .btn-primary { background: var(--sx-card); color: var(--sx-ink); border: 1px solid var(--sx-line); border-radius: 999px; }
+  body.hx-home .bottom-bar.in-flow .btn-secondary { background: var(--sx-card); color: var(--sx-ink); border: 1px solid var(--sx-line); border-radius: 999px; }
+  body.hx-home .bottom-bar.in-flow svg { stroke: currentColor; }
+  /* the tab bar in the same look */
+  body.hx-home .tabbar-in, body.hx-water .tabbar-in { background: var(--c-rgb-255-255-255-0p96) !important; border: 1px solid var(--sx-line) !important; box-shadow: 0 8px 26px var(--c-rgb-17-17-17-0p10) !important; }
+  body.hx-home .tab, body.hx-water .tab { color: var(--c-6b6c70) !important; }
+  body.hx-home .tab.on, body.hx-water .tab.on { color: var(--sx-ink) !important; }
+  body.hx-home .tab-add, body.hx-water .tab-add { background: var(--sx-ink) !important; color: var(--c-ffffff) !important; }
+  body.hx-home .tab:focus-visible, body.hx-water .tab:focus-visible { outline-color: var(--sx-ink); }
+
+  /* ---- the new top of Home ---- */
+  .hx { color: var(--sx-ink); padding: 0 0 6px; }
+  .hx-lab { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sx-sub); margin: 0 0 8px; }
+  .hx-prov { margin: -46px 56px 22px 0; }
+  #hx .hx-prov .hx-lab { font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1.2; font-style: normal; letter-spacing: .14em; color: var(--sx-sub); margin: 0 0 6px; }
+  .hx-prov p { margin: 0; font-family: var(--display, Georgia, serif); font-style: italic; font-size: 19px; line-height: 1.35; color: var(--sx-ink); }
+  .hx-hi { font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; margin: 0 0 16px; }
+  .hx-urg { display: flex; align-items: center; gap: 12px; background: var(--sx-warm-bg); color: var(--sx-warm); border-radius: 22px; padding: 12px 14px 12px 16px; margin: 0 0 10px; }
+  .hx-urg .hx-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sx-warm); flex: none; }
+  .hx-urg .hx-t { flex: 1; font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .hx-urg .hx-t small { display: block; font-weight: 500; }
+  .hx-card { background: var(--sx-card); border-radius: 28px; padding: 20px 20px 18px; margin: 0 0 14px; box-shadow: 0 1px 2px var(--c-rgb-17-17-17-0p04); }
+  .hx-next .hx-when { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; }
+  .hx-next .hx-time { font-size: 15px; font-weight: 700; }
+  .hx-next .hx-in { font-size: 13px; color: var(--sx-sub); }
+  .hx-next .hx-what { font-size: 26px; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; margin: 0 0 4px; }
+  .hx-next .hx-sub { font-size: 14px; color: var(--sx-sub); margin: 0 0 16px; }
+  .hx-next .hx-sub:last-child { margin-bottom: 0; }
+  .hx-pill { appearance: none; border: 0; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--sx-ink); color: var(--c-ffffff); font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: transform 160ms ease; }
+  .hx-pill:active { transform: scale(.97); }
+  .hx-pill.ghost { background: transparent; color: var(--sx-ink); border: 1px solid var(--sx-line); }
+  .hx-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hx-later { padding: 16px 8px 8px 18px; }
+  .hx-later .hx-lab { margin-left: 2px; }
+  .hx-list { list-style: none; margin: 0; padding: 0; }
+  .hx-row { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--sx-line); padding-right: 6px; }
+  .hx-row:first-child { border-top: 0; }
+  .hx-row .hx-rt { width: 64px; flex: none; font-size: 13px; font-weight: 700; color: var(--sx-sub); }
+  .hx-row .hx-rx { flex: 1; font-size: 15px; line-height: 1.3; }
+  .hx-row .hx-rx small { display: block; font-size: 12px; color: var(--sx-sub); }
+  .hx-row .td-check::before { border-color: var(--c-rgb-17-17-17-0p35); }
+  .hx-row .td-check svg { stroke: var(--c-ffffff); }
+  .hx-row .hx-ic { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--sx-sub); }
+  .hx-row .hx-ic svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .hx-more { appearance: none; border: 0; background: none; color: var(--sx-ink); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 2px; cursor: pointer; }
+  .hx-set { text-align: left; }
+  .hx-set .hx-what { font-size: 26px; font-weight: 700; margin: 0 0 4px; }
+  .hx-sec { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sx-sub); margin: 22px 2px 10px; }
+  #hx-wtitle { color: var(--sx-ink); margin: -46px 56px 18px 0; }
+  #hx-wtitle .hx-hi { margin: 0; }
+  /* parts that fade in on scroll always show on Home and Water; the cards there have their own rise-in */
+  body.hx-home #cards-container .card, body.hx-home #cards-container .more, body.hx-water #shore .shore-title, body.hx-water #shore .shore-sub, body.hx-water #shells .shell { opacity: 1 !important; transform: none !important; }
+  body.hx-water #main-screen .wp2-card .k { color: var(--c-2b5a70); }
+  /* the header is see-through here and sits over the proverb: only its buttons take taps */
+  body.hx-home #main-screen .sky, body.hx-water #main-screen .sky, body.hx-home #main-screen .top, body.hx-water #main-screen .top { pointer-events: none; }
+  body.hx-home #main-screen .top button, body.hx-home #main-screen .top a, body.hx-home #main-screen .top #today-actions,
+  body.hx-water #main-screen .top button, body.hx-water #main-screen .top a, body.hx-water #main-screen .top #today-actions { pointer-events: auto; }
+  body.hx-home #main-screen .top #today-actions:not(.x), body.hx-water #main-screen .top #today-actions:not(.x) { position: relative; z-index: 7; }
+  /* the icon row stops before the ... button, so the last icon (Settings) is never under it */
+  body.hx-home #main-screen .top #today-actions, body.hx-water #main-screen .top #today-actions { padding-right: 56px; box-sizing: border-box; }
+  body:not(.tray-open).hx-home #main-screen .top #today-actions, body:not(.tray-open).hx-water #main-screen .top #today-actions { pointer-events: none; }
+  /* the ... menu opens a row of icons under the header: the proverb and the Water title move down under it */
+  body.tray-open .hx-prov, body.tray-open #hx-wtitle { margin-top: 10px; transition: margin 260ms cubic-bezier(.23,1,.32,1); }
+  /* ---- motion: cards rise in when a tab opens, a finished item slides away, a logged drink pops ---- */
+  @keyframes hxIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes hxPop { 0% { transform: scale(1); } 40% { transform: scale(.94); } 75% { transform: scale(1.04); } 100% { transform: scale(1); } }
+  body.hx-anim.hx-home #hx > *, body.hx-anim.hx-water #hx-wtitle, body.hx-anim.hx-water #main-screen .hx-water-only { animation: hxIn 280ms cubic-bezier(.2,.7,.2,1) both; }
+  body.hx-anim.hx-home #hx > :nth-child(2) { animation-delay: 40ms; }
+  body.hx-anim.hx-home #hx > :nth-child(3), body.hx-anim.hx-water #main-screen .hx-water-only:nth-child(3) { animation-delay: 80ms; }
+  body.hx-anim.hx-home #hx > :nth-child(4), body.hx-anim.hx-water #main-screen .hx-water-only:nth-child(4) { animation-delay: 120ms; }
+  body.hx-anim.hx-home #hx > :nth-child(n+5), body.hx-anim.hx-water #main-screen .hx-water-only:nth-child(n+5) { animation-delay: 160ms; }
+  .hx-urg, .hx-next, .hx-row { transition: opacity 220ms ease, transform 220ms ease; }
+  .hx-out { opacity: 0 !important; transform: translateX(14px) scale(.98) !important; pointer-events: none; }
+  .hx-pop { animation: hxPop 360ms cubic-bezier(.3,.7,.3,1.3); }
+  .tab svg { transition: transform 220ms cubic-bezier(.3,.7,.3,1.3); }
+  .tab.on svg { transform: translateY(-1px) scale(1.06); }
+  @media (prefers-reduced-motion: reduce) {
+    .hx-pill, .hx-urg, .hx-next, .hx-row, .tab svg { transition: none; }
+    body.hx-anim #hx > *, body.hx-anim #hx-wtitle, body.hx-anim #main-screen .hx-water-only, .hx-pop { animation: none !important; }
+    .tab.on svg { transform: none; }
+  }

@@ -1,0 +1,173 @@
+// Admin panel (old #admin-modal, static markup ~3011-3024; JS in the auth block ~6457-6516 and the feedback block
+// ~6850-6864). Only for the admin (cloud.me.admin): the people list (waiting, then approved, then blocked), the
+// Approve / Approve with AI / Block buttons, the AI access switch, and all feedback. Opened from Settings > Admin with
+// ui.open('admin'); each open reloads people and feedback, like the old row click did.
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { cloud } from '../../app/cloud';
+import { ui, useSheet } from '../../app/ui';
+import { Overlay } from '../../components/Overlay';
+import { toast } from '../../components/toast';
+import {
+  ACTION_LABELS,
+  actionPatch,
+  aiToggleToast,
+  AI_SWITCH_LABEL,
+  loadPeople,
+  patchPerson,
+  PEOPLE_EMPTY,
+  PEOPLE_LOAD_FAILED,
+  pendingCount,
+  personCard,
+  saveToast,
+  type Person,
+} from '../../lib/admin/admin';
+import { adminBadge } from '../../lib/admin/badge';
+import { supabaseDb, type DbError } from '../../lib/admin/db';
+import { getSupabase } from '../../lib/supabase/client';
+import { AdminFeedback, useAdminFeedback } from '../feedback';
+
+const db = () => supabaseDb(getSupabase());
+
+type People = 'loading' | 'error' | Person[];
+
+async function patch(id: string, values: Record<string, unknown>): Promise<DbError | null> {
+  try {
+    return await patchPerson(db(), id, values);
+  } catch (e) {
+    return { message: String(e) };
+  }
+}
+
+function PersonCardView({ p, myId, onAction }: { p: Person; myId: string; onAction: (id: string, a: string) => void }) {
+  const c = personCard(p, myId, Date.now());
+  // The switch flips at once; a failed save flips it back (old `i.checked = !i.checked`).
+  const [aiOn, setAiOn] = useState(c.aiOn);
+  const toggleAi = async (on: boolean) => {
+    setAiOn(on);
+    const err = await patch(p.id, { ai_access: on });
+    if (err) setAiOn(!on);
+    toast(aiToggleToast(err, on));
+  };
+  return (
+    <div className="adm-card">
+      <div className="adm-top">
+        <div>
+          <b>{c.title}</b>
+          <span className="adm-mail">{c.mail}</span>
+        </div>
+        <span className={'adm-chip st-' + p.status}>{c.chip}</span>
+      </div>
+      <div className="adm-meta">{c.meta}</div>
+      {c.actions.length > 0 && (
+        <div className="adm-actions">
+          {c.actions.map((a) =>
+            a === 'ai' ? (
+              <label className="adm-ai" key={a}>
+                {AI_SWITCH_LABEL}
+                <span className="switch">
+                  <input
+                    type="checkbox"
+                    data-a="ai"
+                    data-id={p.id}
+                    checked={aiOn}
+                    onChange={(e) => toggleAi(e.target.checked)}
+                  />
+                  <span></span>
+                </span>
+              </label>
+            ) : (
+              <button
+                key={a}
+                className={'adm-btn' + (a === 'block' ? '' : ' main')}
+                data-a={a}
+                data-id={p.id}
+                onClick={() => onAction(p.id, a)}
+              >
+                {ACTION_LABELS[a]}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AdminLayer() {
+  const isAdmin = useSyncExternalStore(cloud.subscribe, () => !!(cloud.me && cloud.me.admin));
+  const { open } = useSheet('admin');
+  const [people, setPeople] = useState<People>('loading');
+  // Bumped on each load so the cards (and their switch state) are drawn fresh, like the old innerHTML.
+  const [gen, setGen] = useState(0);
+  const fb = useAdminFeedback(open && isAdmin);
+
+  const reload = useCallback(async () => {
+    let r: Awaited<ReturnType<typeof loadPeople>> = null;
+    try {
+      r = await loadPeople(db());
+    } catch {
+      r = null;
+    }
+    if (!r) return setPeople('error');
+    adminBadge.set(r.waiting);
+    setPeople(r.rows);
+    setGen((g) => g + 1);
+  }, []);
+
+  // Right after the admin signs in: the "N waiting" badge on the Settings row (old refreshPending).
+  useEffect(() => {
+    if (!isAdmin) return;
+    let live = true;
+    pendingCount(db()).then((n) => {
+      if (live && n !== null) adminBadge.set(n);
+    });
+    return () => {
+      live = false;
+    };
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (open && isAdmin) void reload();
+  }, [open, isAdmin, reload]);
+
+  const onAction = async (id: string, a: string) => {
+    const values = actionPatch(a);
+    if (!values) return;
+    toast(saveToast(await patch(id, values)));
+    void reload();
+  };
+
+  if (!isAdmin) return null;
+  const myId = (cloud.me && cloud.me.uid) || '';
+  return (
+    <Overlay name="admin" id="admin-modal" label="Admin" sheetClass="settings-sheet">
+      <div className="chat-head">
+        <h2 className="sheet-title">Admin</h2>
+        <div className="chat-head-btns">
+          <button id="adm-close" onClick={() => ui.close('admin')}>
+            Done
+          </button>
+        </div>
+      </div>
+      <div className="set-group">
+        <div className="set-label">People</div>
+        <div id="adm-list">
+          {people === 'loading' ? (
+            <p className="set-note">Loading...</p>
+          ) : people === 'error' ? (
+            <p className="set-note">{PEOPLE_LOAD_FAILED}</p>
+          ) : people.length ? (
+            people.map((p) => <PersonCardView key={gen + ':' + p.id} p={p} myId={myId} onAction={onAction} />)
+          ) : (
+            <p className="set-note">{PEOPLE_EMPTY}</p>
+          )}
+        </div>
+        <p className="set-note">You see name, email and last active. Never anyone&apos;s logs.</p>
+      </div>
+      <div className="set-group">
+        <div className="set-label">Feedback</div>
+        <AdminFeedback list={fb.list} onDelete={fb.remove} />
+      </div>
+    </Overlay>
+  );
+}

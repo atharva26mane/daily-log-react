@@ -1,0 +1,103 @@
+import { useEffect, useSyncExternalStore } from 'react';
+import { TabBar, type TabName } from '../components/TabBar';
+import { Toast } from '../components/Toast';
+import { toast } from '../components/toast';
+import { AuthGate } from '../features/auth/AuthGate';
+import { getLaunchUrl, onAppUrl } from '../lib/native/platform';
+import { KEYS } from '../lib/storage/keys';
+import { bootStorage } from '../lib/storage/persist';
+import { store } from '../lib/storage/store';
+import { applyBodyClasses, readTheme } from './body';
+import { cloud } from './cloud';
+import { LockLayer } from '../features/lock';
+import { startGo } from '../features/friends';
+import { GO_AFTER_LOAD_MS, LAUNCH_GO_DELAY_MS, swGoMessage } from '../lib/home/router';
+import { go } from './go';
+import { startNative, startWebAlerts } from './native';
+import { Screens } from './Screens';
+import { ui, useUi } from './ui';
+
+/**
+ * App shell. Navigation is simple tab state, not a router: the old app has no page URLs
+ * (only ?join= style links), and Home/Water are two views of the same today page.
+ */
+export function App() {
+  const gate = useSyncExternalStore(cloud.subscribe, () => cloud.gate);
+  const tab = useUi().tab;
+
+  useEffect(() => {
+    store.init();
+    // old boot: restoreFromMirror() (toast "Your saved data was restored") and protectStorage()
+    bootStorage(store, toast);
+    cloud.boot();
+    const vis = () => cloud.onVisibility(document.visibilityState === 'hidden');
+    const online = () => cloud.onOnline();
+    document.addEventListener('visibilitychange', vis);
+    window.addEventListener('online', online);
+    const access = setInterval(() => {
+      if (!document.hidden) cloud.refreshAccess(false);
+    }, 90000);
+    let off: (() => void) | undefined;
+    onAppUrl(async (url) => {
+      const target = await cloud.handleAppUrl(url);
+      if (target) go(target);
+    }).then((f) => (off = f));
+    // Opened from a widget while the app was closed (handled once per URL, like the old dl_launch_go).
+    getLaunchUrl().then((url) => {
+      try {
+        if (!url) return;
+        const u = new URL(url);
+        if (u.host !== 'go' || sessionStorage.getItem(KEYS.launchGo) === url) return;
+        sessionStorage.setItem(KEYS.launchGo, url);
+        const target = u.pathname.replace(/^\/+/, '');
+        if (target) setTimeout(() => go(target), LAUNCH_GO_DELAY_MS);
+      } catch {
+        /* ignore */
+      }
+    });
+    // ?go= link (old goAfter), 400 ms after load like the old page.
+    const goT = startGo ? setTimeout(() => go(startGo!), GO_AFTER_LOAD_MS) : undefined;
+    // A notification tapped while the app is open (service worker message).
+    const swMsg = (e: MessageEvent) => {
+      const t = swGoMessage(e.data);
+      if (t) go(t);
+    };
+    navigator.serviceWorker?.addEventListener('message', swMsg);
+    // Android app only: widgets, phone alerts, widget water / signals, screenshot block (nothing on the website).
+    const offNative = startNative();
+    // Website only: keep the web-push alerts schedule in the cloud up to date (nothing in the app).
+    const offWeb = startWebAlerts();
+    return () => {
+      offWeb();
+      offNative();
+      clearTimeout(goT);
+      navigator.serviceWorker?.removeEventListener('message', swMsg);
+      document.removeEventListener('visibilitychange', vis);
+      window.removeEventListener('online', online);
+      clearInterval(access);
+      off?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    applyBodyClasses({ theme: readTheme(), view: tab === 'home' || tab === 'water' ? tab : null });
+    document.body.classList.toggle('auth-open', gate !== 'open');
+  }, [tab, gate]);
+
+  // The + tab opens the quick-add sheet over the current page; Home / Water go back to today (see ui.pickTab).
+  const pick = (t: TabName) => ui.pickTab(t);
+
+  return (
+    <>
+      <LockLayer />
+      <AuthGate />
+      {gate === 'open' && (
+        <>
+          <Screens />
+          <TabBar current={ui.litTab()} onPick={pick} />
+        </>
+      )}
+      <Toast />
+    </>
+  );
+}

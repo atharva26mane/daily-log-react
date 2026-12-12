@@ -1,0 +1,54 @@
+{
+  "name": "daily-log-react",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Daily Log Next: React + Vite + TypeScript port of Daily Log",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check:tokens": "node scripts/check-tokens.mjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "6.0.3",
+    "@capacitor/browser": "6.0.6",
+    "@capacitor/core": "6.2.4",
+    "@capacitor/local-notifications": "6.1.3",
+    "@capacitor/share": "6.0.4",
+    "@capacitor-community/speech-recognition": "6.0.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "gsap": "^3.15.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/cli": "6.2.4",
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.0.0",
+    "jsdom": "^26.0.0",
+    "prettier": "^3.10.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  }
+}

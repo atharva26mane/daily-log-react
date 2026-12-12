@@ -1,0 +1,23 @@
+/* Ported verbatim from the old index.html <style id="home-tabs-css">. Colours live in ../palette.css. */
+body.has-tabs .edge-blur { height: calc(118px + var(--safe-bottom)); }
+  body.has-tabs #main-screen, body.has-tabs #history-screen { padding-bottom: calc(96px + var(--safe-bottom)); }
+  body.has-tabs .bottom-bar.in-flow { position: relative; z-index: 2; left: auto; right: auto; bottom: auto; padding: 0 0 14px; }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 0 14px calc(10px + var(--safe-bottom)); pointer-events: none; }
+  .tabbar-in { max-width: 528px; margin: 0 auto; height: 64px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; pointer-events: auto;
+    background: var(--c-rgb-44-56-40-0p94); border-radius: 24px; box-shadow: 0 10px 30px var(--c-rgb-26-38-24-0p4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .tab { appearance: none; border: 0; background: none; color: var(--c-rgb-254-250-224-0p62); height: 64px; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .01em; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color 200ms ease; }
+  .tab svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 250ms cubic-bezier(.34,1.56,.64,1); }
+  .tab.on { color: var(--cream, var(--c-fefae0)); }
+  .tab.on svg { transform: translateY(-1px) scale(1.06); }
+  .tab:active svg { transform: scale(.9); }
+  .tab:focus-visible { outline: 2px solid var(--cream, var(--c-fefae0)); outline-offset: -6px; border-radius: 16px; }
+  .tab-add { justify-self: center; width: 52px; height: 52px; min-width: 52px; border-radius: 50%; background: var(--cream, var(--c-fefae0)); color: var(--c-2c3828); gap: 0; box-shadow: 0 6px 16px var(--c-rgb-0-0-0-0p25); }
+  .tab-add svg { width: 26px; height: 26px; stroke-width: 2.2; }
+  .tab-add span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  body.theme-volcano .tabbar-in { background: var(--c-rgb-26-16-12-0p92); box-shadow: 0 10px 30px var(--c-rgb-0-0-0-0p5); border: 1px solid var(--edge, var(--c-rgb-255-140-80-p25)); }
+  body.theme-volcano .tab { color: var(--c-rgb-246-235-224-0p6); }
+  body.theme-volcano .tab.on { color: var(--c-ffe3c8); }
+  body.theme-volcano .tab-add { background: linear-gradient(180deg, var(--c-ff8f45), var(--c-e8590c)); color: var(--c-1f120c); }
+  body.kb-open .tabbar { display: none; }
+  @media (prefers-reduced-motion: reduce) { .tab, .tab svg { transition: none; } .tab.on svg, .tab:active svg { transform: none; } }

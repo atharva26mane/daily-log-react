@@ -1,0 +1,51 @@
+/* Ported verbatim from the old index.html <style id="settings-tab-css">. Colours live in ../palette.css. */
+/* The menu button and its icon row are gone: Settings is a tab, Updates is a bell on Home. The buttons stay in the page (hidden) so every feature keeps its own opener. */
+  body.has-tabs #tray-btn, body.has-tabs #today-actions { display: none !important; }
+  .hx-bell { position: absolute; right: 0; top: 16px; z-index: 7; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer;
+    background: var(--sx-card, var(--head-bg)); color: var(--sx-ink, var(--head)); border: 1px solid var(--sx-line, var(--head-line)); -webkit-tap-highlight-color: transparent;
+    transition: transform 160ms cubic-bezier(.23,1,.32,1); pointer-events: auto; }
+  .hx-bell svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 10%; }
+  .hx-bell:active { transform: scale(.92); }
+  .hx-bell.ring svg { animation: hxRing 900ms cubic-bezier(.36,.07,.19,.97); }
+  @keyframes hxRing { 0%,100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 75% { transform: rotate(2deg); } }
+  .hx-bell-n { position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--c-d4572a); color: var(--c-ffffff); font: 700 10px/16px system-ui, sans-serif; text-align: center; border: 2px solid var(--sx-card, var(--c-ffffff)); box-sizing: content-box; }
+  .hx-bell-n[hidden] { display: none; }
+  body.past-day .hx-bell { display: none; }
+
+  /* Settings as a full page above the tab bar */
+  #settings-modal.as-page { bottom: calc(78px + var(--safe-bottom)); background: var(--cream); align-items: stretch; }
+  #settings-modal.as-page .sheet { max-width: none; width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; padding: calc(18px + env(safe-area-inset-top, 0px)) 18px 28px; }
+  #settings-modal.as-page.open .sheet { animation: setPageIn 260ms cubic-bezier(.23,1,.32,1); }
+  @keyframes setPageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  #settings-modal.as-page .sheet > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+  #settings-modal.as-page #settings-close-btn { display: none; }
+  #settings-modal.as-page .sheet-title { font-size: 30px; letter-spacing: -0.02em; }
+  body.set-page { overflow: hidden; }
+  body.set-page .overlay.open:not(#settings-modal) { z-index: 60; }
+  .set-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 22px; }
+  .sq-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 84px; padding: 12px 6px; border-radius: 18px; cursor: pointer;
+    background: var(--sx-card, var(--c-rgb-255-255-255-p75)); border: 1px solid var(--sx-line, var(--c-rgb-0-0-0-p08)); color: var(--ink); -webkit-tap-highlight-color: transparent;
+    transition: transform 140ms cubic-bezier(.23,1,.32,1), background-color 140ms ease; }
+  .sq-tile:active { transform: scale(.95); }
+  .sq-ic { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--c-rgb-17-17-17-p06); }
+  .sq-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .sq-lb { font-size: 13px; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { #settings-modal.as-page.open .sheet, .hx-bell.ring svg { animation: none; } }
+  /* Friends card near the end of Home: your place this week and the top 3. Tap opens the full board. */
+  .hx-friends { display: none; width: 100%; margin: 18px 0 8px; padding: 16px; border-radius: 22px; text-align: left; cursor: pointer; font: inherit; color: var(--sx-ink, var(--ink));
+    background: var(--sx-card, var(--c-ffffff)); border: 1px solid var(--sx-line, var(--c-rgb-0-0-0-p08)); -webkit-tap-highlight-color: transparent; transition: transform 150ms cubic-bezier(.23,1,.32,1); }
+  body.hx-home:not(.past-day) .hx-friends { display: block; }
+  .hx-friends:active { transform: scale(.985); }
+  .hf-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .hf-lab { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sx-sub, var(--c-5b5c60)); }
+  .hf-go { font-size: 13px; font-weight: 600; color: var(--sx-sub, var(--c-5b5c60)); }
+  .hf-me { margin: 6px 0 12px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .hf-me small { font-size: 14px; font-weight: 500; color: var(--sx-sub, var(--c-5b5c60)); margin-left: 6px; }
+  .hf-row { display: flex; gap: 8px; }
+  .hf-p { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: var(--c-rgb-17-17-17-p04); }
+  .hf-p.me { background: var(--c-rgb-17-17-17-p09); }
+  .hf-av { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--c-ffffff); font-size: 13px; font-weight: 700; }
+  .hf-n { min-width: 0; font-size: 12px; line-height: 1.25; }
+  .hf-n b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hf-n span { color: var(--sx-sub, var(--c-5b5c60)); }
+  .hf-empty { font-size: 14px; color: var(--sx-sub, var(--c-5b5c60)); line-height: 1.4; }

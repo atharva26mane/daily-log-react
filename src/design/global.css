@@ -1,0 +1,18 @@
+/* App-level rules for the React shell. Old screen styles are in legacy/. */
+@import './palette.css';
+@import './palette-extra.css';
+@import './tokens.css';
+@import './legacy/index.css';
+
+/* Inline style from the old gate's second line (style="margin-top:-8px;font-size:14px"). */
+.auth-sub-small {
+  margin-top: -8px;
+  font-size: 14px;
+}
+.screen-placeholder {
+  padding: 32px 20px 140px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  font-family: var(--display);
+  color: var(--ink);
+}

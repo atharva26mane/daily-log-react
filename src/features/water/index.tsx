@@ -1,0 +1,117 @@
+// Water: the Water view of the today page (tank, quick buttons, bottle, plan cards, water walk, nudge) and
+// all water sheets. WaterView is rendered by the today page as direct children of `.ground .container`
+// (old #main-screen markup ~1865-1904 and the cards the old blocks inserted after #tank); WaterLayer is
+// mounted once by the app and holds the sheets, the pull-down day panel and the watchers that ran on every
+// old renderMain (goal celebration ~3149-3166, plop ~10254-10260, crab pal ~9836-9841, wp2-on ~11389).
+import { useEffect } from 'react';
+import { useUi } from '../../app/ui';
+import { useStore } from '../../app/useStore';
+import { toast } from '../../components/toast';
+import { happyAfterSip } from '../../lib/forest/crab';
+import { KEYS } from '../../lib/storage/keys';
+import { lsGet, lsSet } from '../../lib/storage/local';
+import { shouldPlop } from '../../lib/water/quick';
+import { shouldCelebrate } from '../../lib/water/tank';
+import { isPast } from './actions';
+import { DayPull } from './DayPull';
+import { celebrate, plop } from './fx';
+import { v2Plan, waterNow } from './model';
+import { Nudge } from './Nudge';
+import { BottleSheet, QuickSheet, WaterSizesSheet } from './Sheets';
+import { SignalSheet } from './SignalSheet';
+import { useTick, waterState } from './state';
+import { Tank } from './Tank';
+import { WalkCard, WalkSheet } from './WaterWalk';
+import { WaterPlanSheet } from './WaterPlanSheet';
+import { Wp2Plan } from './Wp2Plan';
+import { WpTimeline } from './WpViews';
+
+export { addQuickWater, bottleFinish, bottleStart, logWater } from './actions';
+export { crabCelebrate } from './state';
+export { celebrate as waterCelebrate, glimmer } from './fx';
+
+/** The Water view (old #nudge, #tank, #wp2-plan, #wt-card, #wp-tl). */
+export function WaterView() {
+  useStore();
+  useUi();
+  useTick(30000);
+  const w = waterNow(new Date());
+  const P = w.past ? null : v2Plan(w.now);
+  return (
+    <>
+      <Nudge w={w} />
+      <Tank w={w} />
+      <Wp2Plan P={P} />
+      <WalkCard w={w} P={P} />
+      <WpTimeline w={w} />
+    </>
+  );
+}
+
+// what the old renderMain hooks remembered between redraws
+let lastDone: boolean | null = null;
+let lastTot: number | null = null;
+
+/** Runs after every data / settings / day change, like the old renderMain wrappers. */
+function useWatchers() {
+  useEffect(() => {
+    const now = new Date();
+    const w = waterNow(now);
+    const past = w.past;
+    // goal celebration, once a day (old __fx.tank)
+    if (!past) {
+      const done = w.total >= w.target;
+      if (shouldCelebrate(lastDone, done, past, lsGet(KEYS.goalFx) || '', w.key)) {
+        lsSet(KEYS.goalFx, w.key);
+        setTimeout(celebrate, 350);
+      }
+      lastDone = done;
+      waterState.shown = w.total;
+    }
+    // water sound (round 2 `all`)
+    if (shouldPlop(lastTot, w.todayTotal, Date.now() - waterState.bootAt, past)) plop();
+    lastTot = w.todayTotal;
+    // crab pal: happy for 5 s after a sip (old pal())
+    if (!past) {
+      const hu = happyAfterSip(waterState.palLast, w.todayTotal, Date.now(), waterState.bootAt, waterState.happyUntil);
+      waterState.palLast = w.todayTotal;
+      if (hu !== waterState.happyUntil) {
+        waterState.happyUntil = hu;
+        waterState.emit();
+        setTimeout(waterState.emit, 5100);
+      }
+    }
+    // one plan at a time: the wp2 plan hides the old plan cards and the nudge
+    document.body.classList.toggle('wp2-on', !!v2Plan(now));
+  });
+  useEffect(() => () => document.body.classList.remove('wp2-on'), []);
+  // a one-time tip about the gestures (round 2, ~10267)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (isPast() || lsGet(KEYS.tipPour)) return;
+      lsSet(KEYS.tipPour, '1');
+      toast('New: hold the water card and drag up to pour. Hold a + button to change it.');
+    }, 3500);
+    return () => clearTimeout(t);
+  }, []);
+}
+
+/** All water sheets and the always-on water parts. */
+export function WaterLayer() {
+  useStore();
+  useUi();
+  useWatchers();
+  const P = isPast() ? null : v2Plan(new Date());
+  return (
+    <>
+      <WaterSizesSheet />
+      <QuickSheet />
+      <BottleSheet />
+      <WaterPlanSheet />
+      <SignalSheet />
+      <WalkSheet P={P} />
+      <DayPull />
+      <div id="ff-live" className="sr-live" aria-live="polite"></div>
+    </>
+  );
+}

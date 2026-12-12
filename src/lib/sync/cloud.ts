@@ -1,0 +1,520 @@
+// Sign-in, approval gate and sync, ported from the old auth block (index.html ~6134-6516).
+// Same Supabase project, same tables (profiles via rpc touch_me, user_data), same timings:
+// push 2.5 s after a change, pull at most every 20 s when the app comes back, pending users re-checked
+// every 15 s, AI access re-checked every 90 s.
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import { ADMIN_EMAIL, NATIVE_AUTH_REDIRECT, NATIVE_SCHEME } from '../config';
+import { KEYS, LEGACY_AI_KEYS } from '../storage/keys';
+import { lsDel, lsGet, lsJson, lsSet } from '../storage/local';
+import { mirrorSet } from '../storage/mirror';
+import { store } from '../storage/store';
+import type { AuthCache } from '../storage/types';
+import { decide, hasData, mergeFrom, replaceWith, type CloudRow } from './merge';
+
+export type GateState = 'loading' | 'signin' | 'pending' | 'blocked' | 'error' | 'open';
+
+export interface CloudHooks {
+  /** Called after cloud data replaced/merged local data (old applyLocal re-render). */
+  onApplied?: () => void;
+  toast?: (msg: string) => void;
+  /** Open an external browser (native sign-in). */
+  openBrowser?: (url: string) => Promise<void>;
+  closeBrowser?: () => Promise<void>;
+  isNative?: () => boolean;
+  reload?: () => void;
+}
+
+const timeout = <T>(ms: number, v: T) => new Promise<T>((r) => setTimeout(() => r(v), ms));
+
+export class Cloud {
+  gate: GateState = 'loading';
+  gateMsg = '';
+  syncText = '';
+  me: AuthCache | null = null;
+  private dirty = false;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private lastPull = 0;
+  private ready = false;
+  private queue: Array<() => void> = [];
+  private mute = false;
+  private poll: ReturnType<typeof setInterval> | undefined;
+  private booting = false;
+  private signingOut = false;
+  private accessBusy = false;
+  private listeners = new Set<() => void>();
+  private sb: SupabaseClient | null = null;
+
+  constructor(
+    private getClient: () => Promise<SupabaseClient>,
+    private hooks: CloudHooks = {},
+  ) {}
+
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+  private emit() {
+    this.listeners.forEach((l) => l());
+  }
+  private setGate(st: GateState, msg?: string) {
+    this.gate = st;
+    if (msg) this.gateMsg = msg;
+    this.emit();
+  }
+  private setSync(t: string) {
+    this.syncText = t;
+    this.emit();
+  }
+  client(): SupabaseClient | null {
+    return this.sb;
+  }
+
+  whenAuthed(fn: () => void) {
+    if (this.ready) setTimeout(fn, 300);
+    else this.queue.push(fn);
+  }
+  private markReady() {
+    if (this.ready) return;
+    this.ready = true;
+    this.queue.splice(0).forEach((f) => setTimeout(f, 300));
+  }
+  private openApp() {
+    this.setGate('open');
+  }
+  /** Old setupUi's sync label: filled when the app opens for a signed-in user (blank before). */
+  private setupUi() {
+    this.setSync(this.dirty ? 'Saving' : 'Synced');
+  }
+
+  private getCache(): AuthCache | null {
+    return lsJson<AuthCache | null>(KEYS.auth, null);
+  }
+  /** uid in supabase-js's saved session (sb-<ref>-auth-token), used for the offline open. */
+  private savedSessionUid(): string | null {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && /^sb-.*-auth-token$/.test(k)) {
+          const o = JSON.parse(localStorage.getItem(k) || 'null');
+          return (o && o.user && o.user.id) || null;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }
+
+  async boot(): Promise<void> {
+    if (this.booting) return;
+    this.booting = true;
+    this.setGate('loading');
+    try {
+      this.sb = await Promise.race([this.getClient(), timeout(9000, null)]);
+      if (!this.sb) throw new Error('slow');
+    } catch {
+      this.booting = false;
+      return this.offline();
+    }
+    try {
+      const sb = this.sb;
+      sb.auth.onAuthStateChange((ev) => {
+        if (ev === 'SIGNED_OUT' && this.ready && !this.signingOut) this.setGate('signin');
+      });
+      const r = await sb.auth.getSession();
+      if (/[?&]code=|access_token=/.test(location.search + location.hash)) {
+        try {
+          history.replaceState(null, '', location.pathname);
+        } catch {
+          /* ignore */
+        }
+      }
+      if (!r.data || !r.data.session) {
+        this.booting = false;
+        return this.setGate('signin');
+      }
+      await this.afterSession(r.data.session);
+    } catch {
+      this.offline();
+    }
+    this.booting = false;
+  }
+
+  private offline() {
+    const c = this.getCache();
+    if (c && c.status === 'approved' && this.savedSessionUid() === c.uid) {
+      this.me = c;
+      this.openApp();
+      this.setupUi();
+      this.markReady();
+    } else this.setGate('error', "Can't reach sign-in. Check your internet and try again.");
+  }
+
+  private async afterSession(session: Session) {
+    const sb = this.sb!;
+    const u = session.user;
+    const uid = u.id;
+    const meta = (u.user_metadata || {}) as { full_name?: string; name?: string };
+    const name = meta.full_name || meta.name || '';
+    const prev = lsGet(KEYS.uid);
+    if (prev && prev !== uid) {
+      this.wipeLocal();
+      (this.hooks.reload || (() => location.reload()))();
+      return;
+    }
+    let prof: { email?: string; name?: string; status: string; ai_access?: boolean } | null;
+    try {
+      const r = await sb.rpc('touch_me', { p_name: name });
+      if (r.error) throw r.error;
+      prof = Array.isArray(r.data) ? r.data[0] : r.data;
+      if (!prof) throw new Error('no profile');
+    } catch {
+      const c = this.getCache();
+      if (c && c.uid === uid && c.status === 'approved' && this.savedSessionUid() === uid) {
+        this.me = c;
+        this.openApp();
+        this.setupUi();
+        this.markReady();
+        return;
+      }
+      return this.setGate('error', 'Could not reach the server. Try again in a moment.');
+    }
+    const mail = (prof!.email || u.email || '').toLowerCase();
+    if (u.email && prof!.email && u.email.toLowerCase() !== prof!.email.toLowerCase())
+      return this.setGate('error', 'Account mismatch. Sign out and try again.');
+    this.me = {
+      uid,
+      email: mail,
+      name: prof!.name || name,
+      status: prof!.status,
+      ai: !!prof!.ai_access,
+      admin: mail === ADMIN_EMAIL,
+    };
+    lsSet(KEYS.auth, JSON.stringify(this.me));
+    if (this.me.status === 'approved') {
+      this.stopPoll();
+      await this.enter();
+    } else if (this.me.status === 'blocked') {
+      this.stopPoll();
+      this.setGate('blocked');
+    } else {
+      this.setGate('pending');
+      this.startPoll();
+    }
+  }
+
+  private async enter() {
+    this.setGate('loading');
+    this.setupUi();
+    await Promise.race([this.syncOnLogin(), timeout(8000, undefined)]);
+    lsSet(KEYS.uid, this.me!.uid);
+    this.openApp();
+    this.markReady();
+  }
+  private startPoll() {
+    this.stopPoll();
+    this.poll = setInterval(() => this.recheck(), 15000);
+  }
+  private stopPoll() {
+    if (this.poll) clearInterval(this.poll);
+    this.poll = undefined;
+  }
+  async recheck() {
+    if (!this.sb) return;
+    const r = await this.sb.auth.getSession();
+    if (r.data && r.data.session) await this.afterSession(r.data.session);
+  }
+
+  // ---------- sync ----------
+  private applyLocal() {
+    this.mute = true;
+    try {
+      store.writeQuiet();
+    } catch {
+      /* ignore */
+    }
+    this.mute = false;
+    this.hooks.onApplied?.();
+  }
+  private async push() {
+    const sb = this.sb;
+    const me = this.me;
+    if (!sb || !me || me.status !== 'approved') return;
+    clearTimeout(this.timer);
+    try {
+      const r = await sb
+        .from('user_data')
+        .upsert({ user_id: me.uid, data: store.data, settings: store.settings })
+        .select('updated_at')
+        .single();
+      if (r.error) throw r.error;
+      lsSet(KEYS.sync, String(Date.parse((r.data as { updated_at: string }).updated_at)));
+      this.dirty = false;
+      this.setSync('Synced');
+    } catch {
+      this.dirty = true;
+      this.setSync('Waiting for internet');
+    }
+  }
+  private async fetchRow(): Promise<{ row: CloudRow | null; ok: boolean }> {
+    try {
+      const r = await this.sb!.from('user_data')
+        .select('data,settings,updated_at')
+        .eq('user_id', this.me!.uid)
+        .maybeSingle();
+      if (r.error) return { row: null, ok: false };
+      return { row: (r.data as CloudRow) || null, ok: true };
+    } catch {
+      return { row: null, ok: false };
+    }
+  }
+  private async syncOnLogin() {
+    const { row, ok } = await this.fetchRow();
+    if (!ok) return;
+    const firstHere = lsGet(KEYS.uid) !== this.me!.uid || !lsGet(KEYS.sync);
+    const act = decide(row, firstHere, Number(lsGet(KEYS.sync)) || 0, this.dirty);
+    if (act === 'push-new') {
+      if (!hasData(store.data) && !store.settings.onboarded) {
+        // a brand new person: start clean, without the personal categories
+        const h = store.settings.catHidden || [];
+        if (h.indexOf('gudlax') < 0) h.push('gudlax');
+        store.settings.catHidden = h;
+        this.applyLocal();
+      }
+      await this.push();
+      return;
+    }
+    this.applyRow(act, row!);
+    if (act === 'merge-push' || act === 'push') await this.push();
+    this.setSync('Synced');
+  }
+  private applyRow(act: string, row: CloudRow) {
+    if (act === 'merge-push') {
+      const m = mergeFrom({ data: store.data, settings: store.settings }, row);
+      store.data = m.data;
+      store.settings = m.settings;
+      this.applyLocal();
+    } else if (act === 'replace') {
+      const m = replaceWith(row);
+      store.data = m.data;
+      store.settings = m.settings;
+      this.applyLocal();
+      lsSet(KEYS.sync, String(Date.parse(row.updated_at)));
+    }
+  }
+  async pull() {
+    if (!this.sb || !this.me || this.me.status !== 'approved' || Date.now() - this.lastPull < 20000) return;
+    this.lastPull = Date.now();
+    const { row } = await this.fetchRow();
+    if (!row) return;
+    const ts = Date.parse(row.updated_at);
+    if (ts > (Number(lsGet(KEYS.sync)) || 0)) {
+      if (this.dirty) {
+        this.applyRow('merge-push', row);
+        await this.push();
+      } else this.applyRow('replace', row);
+      this.setSync('Synced');
+    }
+  }
+  /** Old window.__cloud.dirty(): called after every local save. */
+  markDirty = () => {
+    if (this.mute || !this.me || this.me.status !== 'approved') return;
+    this.dirty = true;
+    this.setSync('Saving');
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.push(), 2500);
+  };
+  onVisibility(hidden: boolean) {
+    if (hidden) {
+      if (this.dirty) this.push();
+    } else if (this.gate === 'pending') this.recheck();
+    else {
+      this.pull();
+      this.refreshAccess(false);
+    }
+  }
+  onOnline() {
+    if (this.dirty) this.push();
+  }
+
+  aiOn(): boolean {
+    return !!(this.sb && this.me && this.me.status === 'approved' && (this.me.ai || this.me.admin));
+  }
+  async refreshAccess(manual: boolean) {
+    const sb = this.sb;
+    if (!sb || !this.me || this.me.status !== 'approved' || this.accessBusy) return;
+    this.accessBusy = true;
+    try {
+      const had = this.aiOn();
+      try {
+        const r = (await Promise.race([
+          sb.from('profiles').select('status,ai_access').eq('id', this.me.uid).maybeSingle(),
+          timeout(5000, {} as { data?: null }),
+        ])) as { data?: { status: string; ai_access: boolean } | null };
+        if (r.data) {
+          if (r.data.status === 'blocked') {
+            (this.hooks.reload || (() => location.reload()))();
+            return;
+          }
+          this.me.ai = !!r.data.ai_access;
+          lsSet(KEYS.auth, JSON.stringify(this.me));
+        }
+      } catch {
+        /* ignore */
+      }
+      const has = this.aiOn();
+      if (has && !had) this.hooks.toast?.('AI is now on for you');
+      else if (manual) this.hooks.toast?.(has ? 'AI is on' : 'AI is off for your account');
+      this.emit();
+    } finally {
+      this.accessBusy = false;
+    }
+  }
+
+  // ---------- sign in / out ----------
+  wipeLocal() {
+    [KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth].forEach((k) => {
+      lsDel(k);
+      mirrorSet(k, null);
+    });
+    LEGACY_AI_KEYS.forEach((k) => {
+      lsDel(k);
+      mirrorSet(k, null);
+    });
+  }
+  async signIn() {
+    if (!this.sb) return this.boot();
+    const sb = this.sb;
+    try {
+      await sb.auth.signOut({ scope: 'local' });
+    } catch {
+      /* ignore */
+    }
+    if (this.hooks.isNative?.()) {
+      // Google does not allow sign-in inside an app's own web view: use the browser and come back by link.
+      const rn = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: NATIVE_AUTH_REDIRECT,
+          skipBrowserRedirect: true,
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+      if (rn.error || !rn.data || !rn.data.url)
+        return this.setGate('error', 'Google sign-in did not start. Try again.');
+      try {
+        await this.hooks.openBrowser?.(rn.data.url);
+      } catch {
+        this.setGate('error', 'Could not open the sign-in page.');
+      }
+      return;
+    }
+    const r = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } },
+    });
+    if (r.error) this.setGate('error', 'Google sign-in did not start. Try again.');
+  }
+  /** Native deep link back from Google (com.atharva.dailylog.next://auth?code=...). Returns a "go" target if any. */
+  async handleAppUrl(url: string): Promise<string | null> {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== `${NATIVE_SCHEME}:`) return null;
+      if (u.host === 'go') return u.pathname.replace(/^\/+/, '') || null;
+      try {
+        await this.hooks.closeBrowser?.();
+      } catch {
+        /* ignore */
+      }
+      const code = u.searchParams.get('code');
+      if (code && this.sb) {
+        const rr = await this.sb.auth.exchangeCodeForSession(code);
+        if (rr.error) this.setGate('error', 'Sign-in did not finish. Try again.');
+        else (this.hooks.reload || (() => location.reload()))();
+      } else if (u.searchParams.get('error') || u.hash.indexOf('error') >= 0)
+        this.setGate('error', 'Google sign-in was cancelled. Try again.');
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }
+  /** Settings "Sign out" (after the confirm tap): pushes unsent changes first. */
+  async signOut() {
+    this.signingOut = true;
+    try {
+      if (this.dirty) await this.push();
+    } catch {
+      /* ignore */
+    }
+    try {
+      await this.sb?.auth.signOut({ scope: 'local' });
+    } catch {
+      /* ignore */
+    }
+    this.wipeLocal();
+    (this.hooks.reload || (() => location.reload()))();
+  }
+  /** Gate "Sign out" (pending / blocked screens). */
+  async plainSignOut() {
+    this.signingOut = true;
+    try {
+      await this.sb?.auth.signOut({ scope: 'local' });
+    } catch {
+      /* ignore */
+    }
+    this.wipeLocal();
+    (this.hooks.reload || (() => location.reload()))();
+  }
+  retry() {
+    this.booting = false;
+    this.boot();
+  }
+
+  /** Server AI call through the existing Edge Function `ai` (unchanged). */
+  async aiServer(
+    body: unknown,
+    ms?: number,
+  ): Promise<{ text?: string; provider?: string; model?: string; why?: string; detail?: string; status?: number }> {
+    const sb = this.sb;
+    if (!sb) return { why: 'auth', detail: 'not signed in' };
+    const t = Math.max(4000, Math.min(ms || 20000, 28000));
+    try {
+      const r = (await Promise.race([
+        sb.functions.invoke('ai', { body: { body, timeoutMs: t } }),
+        timeout(t + 4000, { data: null, error: { name: 'Timeout' } }),
+      ])) as {
+        data: { text?: string; provider?: string; model?: string; why?: string; detail?: string } | null;
+        error: { name?: string; message?: string; context?: Response } | null;
+      };
+      if (!r.error && r.data && typeof r.data.text === 'string')
+        return { text: r.data.text, provider: r.data.provider, model: r.data.model };
+      const e = r.error || {};
+      const ctx = e.context;
+      const st = ctx && ctx.status;
+      let j: { why?: string; detail?: string } | null = null;
+      if (r.data && r.data.why) j = r.data;
+      else if (ctx && typeof ctx.json === 'function') {
+        try {
+          j = await ctx.json();
+        } catch {
+          j = null;
+        }
+      }
+      let why =
+        j && j.why
+          ? j.why
+          : e.name === 'Timeout'
+            ? 'slow'
+            : st === 429 || (st && st >= 500)
+              ? 'busy'
+              : st
+                ? 'other'
+                : 'offline';
+      if ((st === 429 || (st && st >= 500)) && why !== 'busy' && why !== 'notallowed')
+        why = why === 'slow' || why === 'offline' ? why : 'busy';
+      return { why, detail: (j && j.detail) || e.name || e.message || 'no answer', status: st };
+    } catch (x) {
+      return { why: 'offline', detail: String((x as Error)?.message || x).slice(0, 80) };
+    }
+  }
+}

@@ -1,0 +1,27 @@
+/* Ported verbatim from the old index.html <style id="bottle-pace-css">. Colours live in ../palette.css. */
+/* Bottle pace: when a bottle is open, a plan to finish it in small steps ("2 to 3 sips / 60 ml") by a set time. */
+  .bp { margin-top: 10px; padding: 14px; border-radius: 20px; background: var(--c-ffffff); border: 1px solid var(--c-rgb-64-81-59-0p14); box-shadow: 0 8px 24px var(--c-rgb-30-40-30-0p06); }
+  .bp-top { display: flex; gap: 14px; align-items: center; }
+  .bp-bottle { flex: none; width: 34px; height: 64px; position: relative; }
+  .bp-bottle svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bp-bottle .bp-fill { transition: y 500ms cubic-bezier(.2,.9,.25,1), height 500ms cubic-bezier(.2,.9,.25,1); }
+  .bp-main { flex: 1; min-width: 0; }
+  .bp-lab { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--moss); }
+  .bp-now { margin: 4px 0 2px; font-size: 18px; font-weight: 800; color: var(--ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .bp-sub { margin: 0; font-size: 14px; color: var(--moss); line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .bp-sub b { color: var(--ink); }
+  .bp-go { flex: none; min-height: 48px; min-width: 64px; padding: 0 14px; border-radius: 16px; border: 0; background: var(--forest); color: var(--cream); font: 800 16px var(--body); cursor: pointer; transition: transform 160ms cubic-bezier(.23,1,.32,1); }
+  .bp-go:active { transform: scale(.95); }
+  .bp-go.due { box-shadow: 0 0 0 0 var(--c-rgb-64-81-59-p45); animation: bpPulse 1.8s ease-out infinite; }
+  @keyframes bpPulse { 0% { box-shadow: 0 0 0 0 var(--c-rgb-64-81-59-p45); } 100% { box-shadow: 0 0 0 14px var(--c-rgb-64-81-59-0); } }
+  .bp-dots { display: flex; gap: 5px; margin: 12px 0 2px; }
+  .bp-dots i { flex: 1; height: 6px; border-radius: 3px; background: var(--c-rgb-64-81-59-0p14); transition: background 300ms; }
+  .bp-dots i.on { background: var(--forest); }
+  .bp-dots i.due { background: var(--c-e9a23b); }
+  .bp-by { display: flex; align-items: center; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .bp-by::-webkit-scrollbar { display: none; }
+  .bp-by span { flex: none; font-size: 13px; font-weight: 700; color: var(--moss); margin-right: 2px; }
+  .bp-by button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--c-rgb-64-81-59-0p25); background: none; color: var(--ink); font: 700 14px var(--body); cursor: pointer; }
+  .bp-by button.on { background: var(--ink); color: var(--c-ffffff); border-color: var(--ink); }
+  .bp-done { margin: 10px 0 0; font-size: 14px; font-weight: 700; color: var(--forest); }
+  @media (prefers-reduced-motion: reduce) { .bp-go.due { animation: none; } }

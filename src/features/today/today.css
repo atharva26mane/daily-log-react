@@ -1,0 +1,8 @@
+/* The old "Done" pill of a late to-do carried these as an inline style (home-next draw, old index.html ~2858).
+   Its border colour (red 180, green 85, blue 45 at 35%) is not in the palette: the nearest palette colour is used. */
+#hx .hx-urg > .hx-pill[data-hx='done'] {
+  min-height: 40px;
+  padding: 0 14px;
+  border-color: color-mix(in srgb, var(--c-rgb-180-83-42-0p5) 70%, transparent);
+  color: inherit;
+}

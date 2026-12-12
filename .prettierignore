@@ -1,0 +1,6 @@
+dist
+android
+node_modules
+public
+*.md
+src/design/legacy

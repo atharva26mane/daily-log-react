@@ -1,0 +1,25 @@
+/* Static inline styles of the old Snippets markup (old index.html ~8768, ~8823-8824, ~8831, ~8836, ~8940),
+   moved here because this port keeps inline styles for dynamic values only. No colours. */
+#sn-body .sn-stage + .sn-empty {
+  padding-top: 8px;
+}
+#sn-up-body .sn-empty {
+  padding-top: 12px;
+}
+#sn-body .sn-cam + .lb-btn {
+  margin: -4px 0 14px;
+}
+#sn-body .lb-card:has(#sn-gname) {
+  margin-top: 6px;
+}
+#sn-body > .sn-note:first-child {
+  margin: 0 0 10px;
+  text-align: left;
+}
+#sn-mine-ph img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
