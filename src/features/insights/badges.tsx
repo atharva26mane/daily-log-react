@@ -10,6 +10,7 @@ import { KEYS } from '../../lib/storage/keys';
 import { lsGet, lsSet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
+import { afterWelcome } from '../../lib/welcome/gate';
 
 /** Fired on window when a badge is earned today (old `window.__forest.celebrate()`: the crab is happy for 5 s). */
 export const BADGE_EVENT = 'dl:badge-earned';
@@ -34,7 +35,9 @@ export function runBadges() {
     } catch {
       /* ignore */
     }
-    if (r.toast) toast(r.toast);
+    // the toast waits while the morning welcome is open
+    const t = r.toast;
+    if (t) afterWelcome(() => toast(t));
   }
   if (r.writeShadow) lsSet(KEYS.badges, JSON.stringify(r.merged));
 }

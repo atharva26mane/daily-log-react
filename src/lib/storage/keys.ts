@@ -31,6 +31,8 @@ export const KEYS = {
   ckSnooze: 'dl_ck_snooze',
   opens: 'dl_opens',
   wp2CiSkip: 'dl_wp2_ci_skip',
+  /** test only: '1' lets the morning welcome pop up by itself under browser automation */
+  welcomeTest: 'dl_welcome_test',
   /** sessionStorage, not localStorage */
   launchGo: 'dl_launch_go',
 } as const;

@@ -9,6 +9,9 @@
 
 type Listener = (open: boolean) => void;
 
+/** When the welcome closes, the check-in cards look whether they are due this long after (old: 400 ms). */
+export const WELCOME_CLOSED_CHECKIN_MS = 400;
+
 let open = false;
 let waiting: (() => void)[] = [];
 const listeners = new Set<Listener>();

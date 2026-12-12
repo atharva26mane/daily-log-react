@@ -235,8 +235,8 @@ function MorningLine() {
 }
 
 /**
- * The slot for the "Log last night's sleep" card (after noon, while the welcome is not answered). The morning
- * welcome screen step fills it (children); until then it only says whether the card is wanted (data-want).
+ * The slot for the "Log last night's sleep" card (after noon, while the welcome is not answered). HomeNext puts the
+ * card in it (children: it opens the morning welcome at step 2); data-want says whether the card is wanted.
  */
 export function WelcomeCardSlot({ children }: { children?: ReactNode }) {
   useStore();
@@ -374,7 +374,16 @@ export function HomeNext({ view }: { view: 'home' | 'water' }) {
             </section>
             <Week />
             <MorningLine />
-            <WelcomeCardSlot />
+            <WelcomeCardSlot>
+              <ListRowCard
+                icon="moon"
+                color="var(--cat-sleep)"
+                title="Log last night's sleep"
+                sub="Two quick taps. It keeps your water plan right."
+                data-wl="card"
+                onClick={() => ui.open('welcome', 2)}
+              />
+            </WelcomeCardSlot>
             <NextUp />
             <CheckinCard />
             {/* the weekly summary card (Sunday evening) sits in the Home column (old: #wk-card moved into #hx-weekly) */}
