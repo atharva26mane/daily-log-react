@@ -60,6 +60,7 @@ Words used below:
 | `dl_apk_snooze` | APK-update prompt (Android only, 10947) | ms of last "Later"/"Install" tap; prompt hidden for 20 h | `0` | No |
 | `dl_wp2_ci_skip` | water-plan morning check-in (11462, 11474); check-in cards `auto()` (12116) | day key when the check-in was skipped | missing | No |
 | `dl_ck_snooze` | check-in cards `later()`, `snoozed()` | `{"day":"2026-12-12","slot":"breakfast","until":1765500000000}` (45 min) | `null` | No |
+| `dl_welcome_test` | morning welcome screen `auto()` (old PR #16, test only) | `"1"` lets the welcome pop up by itself under browser automation (`navigator.webdriver`) | missing | No |
 | `dl_wk_hide_<mondayKey>` (dynamic) | weekly summary card: `hideKey()`, `wkHidden()`, `'hide'` action | `"1"`; e.g. key `dl_wk_hide_2026-12-08`. One flag per week (Monday day key) | missing = shown | No. Old weeks' keys are never cleaned up. |
 | `dl_launch_go` (**sessionStorage**) | `App.getLaunchUrl()` handler (6441) | the launch URL already handled, e.g. `"com.atharva.dailylog://go/todo"` | missing | No |
 

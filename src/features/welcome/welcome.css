@@ -1,0 +1,224 @@
+/* Morning welcome (old repo PR #16, index.html at 41c4728 <style id="welcome-ui-css">): the full-screen welcome built
+   from the design kit (src/design/RULES.md). Tokens only. Same classes as the old screen (mw-...). */
+.mw {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-sheet) + 10);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--sp-3) + var(--safe-top)) var(--sp-4) calc(var(--sp-6) + var(--safe-bottom));
+  overflow-y: auto;
+  outline: none;
+}
+.mw[hidden],
+.mw [hidden] {
+  display: none !important;
+}
+.mw-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+}
+.mw-dots {
+  display: flex;
+  gap: var(--sp-2);
+}
+.mw-dots i {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--line);
+  transition:
+    width var(--dur-med) var(--ease-out),
+    background var(--dur-med) var(--ease-out);
+}
+.mw-dots i.on {
+  width: var(--sp-6);
+  background: var(--accent);
+}
+.mw-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: var(--page-max);
+  width: 100%;
+  margin: 0 auto;
+}
+.mw-step {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding-top: var(--sp-6);
+}
+.mw-step.on {
+  display: flex;
+  animation: mw-in var(--dur-slow) var(--ease-out) both;
+}
+.mw-step.on.back {
+  animation-name: mw-in-back;
+}
+@keyframes mw-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--sp-6));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mw-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--sp-6) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mw-art {
+  width: min(200px, 52vw);
+  aspect-ratio: 1;
+  margin: var(--sp-4) auto 0;
+  color: var(--warn);
+}
+.mw-art .ds-icon {
+  width: 100%;
+  height: 100%;
+}
+.mw-hi {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+}
+.mw-msg {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-snug);
+  color: var(--text-2);
+}
+.mw-q {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  text-align: center;
+}
+.mw-grow {
+  flex: 1;
+}
+.mw-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.mw .ds-input {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.mw-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+.mw-hours {
+  margin: 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.mw-hours b {
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-hero);
+  line-height: 1;
+}
+.mw-hours span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.mw-err {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--fs-sm);
+  min-height: 1.2em;
+}
+.mw-done {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  text-align: center;
+}
+.mw-done.on {
+  display: flex;
+  animation: mw-pop var(--dur-slow) var(--ease-spring) both;
+}
+.mw-done .ds-badge-ic {
+  width: calc(var(--tap) * 2);
+  height: calc(var(--tap) * 2);
+  --ic-c: var(--good);
+}
+.mw-done .ds-badge-ic .ds-icon {
+  width: 50%;
+  height: 50%;
+}
+@keyframes mw-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes mw-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes mw-in-back {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes mw-pop {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .mw-dots i {
+    transition: none;
+  }
+}
+body.mw-open {
+  overflow: hidden;
+}

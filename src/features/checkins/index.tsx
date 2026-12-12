@@ -81,6 +81,7 @@ import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
 import { planToday, saveCheckin, setSignal, wp2On } from '../../lib/waterPlan/v2/ui';
+import { isWelcomeOpen, subscribeWelcomeOpen, WELCOME_CLOSED_CHECKIN_MS } from '../../lib/welcome/gate';
 import { todoAdd } from '../todos/model';
 import { glimmer, reduceMotion } from './glimmer';
 import { DropSwatch, Face, Ic } from './icons';
@@ -789,7 +790,8 @@ export function CheckinsLayer() {
           wp2On: wp2On(s),
           pastDay: !!ui.day && ui.day !== getTodayKey(now),
           skipDay: lsGet(KEYS.wp2CiSkip),
-          sheetOpen: ui.openNames().length > 0 || document.body.classList.contains('set-page'),
+          // the morning welcome counts as an open sheet (old: it had class "overlay open")
+          sheetOpen: ui.openNames().length > 0 || document.body.classList.contains('set-page') || isWelcomeOpen(),
           gateShown: cloud.gate !== 'open',
           snooze: lsJson<unknown>(KEYS.ckSnooze, null),
         });
@@ -810,10 +812,20 @@ export function CheckinsLayer() {
     const every = setInterval(() => {
       if (!document.hidden) auto();
     }, AUTO_EVERY_MS);
+    // the morning welcome closed (saved, skipped, Escape): look again 400 ms later (old welcome close():
+    // setTimeout(__checkin.auto, 400))
+    let afterW: ReturnType<typeof setTimeout> | undefined;
+    const offW = subscribeWelcomeOpen((o) => {
+      if (o) return;
+      clearTimeout(afterW);
+      afterW = setTimeout(auto, WELCOME_CLOSED_CHECKIN_MS);
+    });
     return () => {
       clearTimeout(first);
       clearTimeout(resume);
       clearInterval(every);
+      clearTimeout(afterW);
+      offW();
       document.removeEventListener('visibilitychange', vis);
       document.body.classList.remove('ck-open');
     };
