@@ -1,4 +1,574 @@
-// Phase 4: Onboarding sheets and overlays. Empty until ported. Always mounted while the app is open.
+// Onboarding ('onboarding', old #onb, a full-screen page, not an overlay). Markup: old index.html ~2286-2291 (static)
+// and the step views of the questionnaire (`VIEWS`, `chip`, `slider`, `draw` ~6917-6965), the rank drag (`bindRank`
+// ~6966-6978), the AI step (`askAi` ~6980-6996), `finish` (~6997-7004), the buttons (~7005-7009) and the first-run
+// check (~7011-7017: after sign-in, only when nothing is logged; else onboarded = 'existing').
+// Argument: true (first run) or 'redo' (Settings > My plan); both start from the saved answers, like the old `open`.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { cloud } from '../../app/cloud';
+import { ui, useSheet } from '../../app/ui';
+import { toast } from '../../components/toast';
+import { categoryState } from '../../lib/categories/categories';
+import {
+  ACTIVITY,
+  AI_PLAN_TIMEOUT_MS,
+  aiPlanRequest,
+  BODY_RANGES,
+  clearAiPlan,
+  EXTRA_MAX,
+  finishOnboarding,
+  firstRun,
+  GOALS,
+  liveSteps,
+  NAME_MAX,
+  onbBack,
+  onbButtons,
+  onbDefaults,
+  onbDots,
+  onbNext,
+  onbSkip,
+  ONB_TEXTS,
+  planCats,
+  planView,
+  planWater,
+  toggleGoal,
+  visibleCats,
+  withAiPlan,
+  type OnbAnswers,
+} from '../../lib/settings/onboarding';
+import { store } from '../../lib/storage/store';
+import type { Settings } from '../../lib/storage/types';
+import { aiClient, aiOn } from '../ai/world';
+
+const NAME = 'onboarding';
+type Upd = (f: (P: OnbAnswers) => OnbAnswers) => void;
+
+function Chip({
+  on,
+  em,
+  t,
+  sm,
+  attr,
+  onClick,
+}: {
+  on: boolean;
+  em: string;
+  t: string;
+  sm: string;
+  attr: Record<string, string>;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className={'onb-chip' + (on ? ' on' : '')} {...attr} onClick={onClick}>
+      <span className="em">{em}</span>
+      <span>
+        {t}
+        {sm ? <small>{sm}</small> : null}
+      </span>
+    </button>
+  );
+}
+
+function Slider({
+  id,
+  label,
+  unit,
+  range,
+  val,
+  onInput,
+}: {
+  id: string;
+  label: string;
+  unit: string;
+  range: readonly [number, number];
+  val: number | string;
+  onInput: (v: number) => void;
+}) {
+  return (
+    <>
+      <div className="onb-big" id={id + '-v'}>
+        {String(val)}
+        <small>{unit}</small>
+      </div>
+      <input
+        className="onb-range"
+        id={id}
+        type="range"
+        min={range[0]}
+        max={range[1]}
+        value={val}
+        aria-label={label}
+        onChange={(e) => onInput(+e.target.value)}
+      />
+    </>
+  );
+}
+
+/** Old `bindRank`: drag the grip to reorder. The drag moves the list items itself (as the old code did); on release
+ * the new order is read and the list is drawn again from it. */
+function Rank({ goals, onDone }: { goals: string[]; onDone: (order: string[]) => void }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  useEffect(() => {
+    const ul = ref.current;
+    if (!ul) return;
+    let cur: HTMLElement | null = null;
+    let startY = 0;
+    const renum = () =>
+      ul.querySelectorAll('li').forEach((li, i) => {
+        const n = li.querySelector('.n');
+        if (n) n.textContent = String(i + 1);
+      });
+    const down = (e: PointerEvent) => {
+      const g = (e.target as HTMLElement).closest('.grip') as HTMLElement | null;
+      if (!g) return;
+      cur = g.parentNode as HTMLElement;
+      startY = e.clientY;
+      cur.classList.add('drag');
+      try {
+        g.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      e.preventDefault();
+    };
+    const move = (e: PointerEvent) => {
+      if (!cur) return;
+      const c = cur;
+      c.style.transform = 'translateY(' + (e.clientY - startY) + 'px) scale(1.03)';
+      const items = ([].slice.call(ul.children) as HTMLElement[]).filter((x) => x !== c);
+      const r = c.getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      for (let i = 0; i < items.length; i++) {
+        const b = items[i].getBoundingClientRect();
+        if (mid < b.top + b.height / 2) {
+          if (c.nextSibling !== items[i]) {
+            const before = c.getBoundingClientRect().top;
+            ul.insertBefore(c, items[i]);
+            startY += c.getBoundingClientRect().top - before;
+            c.style.transform = 'translateY(' + (e.clientY - startY) + 'px) scale(1.03)';
+          }
+          renum();
+          return;
+        }
+      }
+      if (ul.lastElementChild !== c) {
+        const b0 = c.getBoundingClientRect().top;
+        ul.appendChild(c);
+        startY += c.getBoundingClientRect().top - b0;
+        c.style.transform = 'translateY(' + (e.clientY - startY) + 'px) scale(1.03)';
+        renum();
+      }
+    };
+    const end = () => {
+      if (!cur) return;
+      cur.classList.remove('drag');
+      cur.style.transform = '';
+      cur = null;
+      const order = ([].slice.call(ul.children) as HTMLElement[]).map((li) => li.dataset.g || '');
+      renum();
+      done.current(order);
+    };
+    ul.addEventListener('pointerdown', down);
+    ul.addEventListener('pointermove', move);
+    ul.addEventListener('pointerup', end);
+    ul.addEventListener('pointercancel', end);
+    return () => {
+      ul.removeEventListener('pointerdown', down);
+      ul.removeEventListener('pointermove', move);
+      ul.removeEventListener('pointerup', end);
+      ul.removeEventListener('pointercancel', end);
+    };
+  }, []);
+  return (
+    <ul className="onb-rank" id="o-rank" ref={ref}>
+      {goals.map((g, i) => {
+        const d = GOALS.filter((x) => x[0] === g)[0];
+        return (
+          <li data-g={g} key={g}>
+            <span className="n">{i + 1}</span>
+            <span>{d ? d[1] + ' ' + d[2] : g}</span>
+            <span className="grip" aria-label="Drag to reorder">
+              ⋮⋮
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
+  // the rank list is drawn again (new key) after each drag, because the drag moved its items
+  const [rankKey, setRankKey] = useState(0);
+  if (id === 'welcome')
+    return (
+      <>
+        <h1 className="onb-h">{ONB_TEXTS.welcomeH}</h1>
+        <p className="onb-p">{ONB_TEXTS.welcomeP}</p>
+        <input
+          className="onb-in"
+          id="o-name"
+          placeholder={ONB_TEXTS.namePh}
+          maxLength={NAME_MAX}
+          autoComplete="off"
+          defaultValue={P.name}
+          onInput={(e) => {
+            const v = (e.target as HTMLInputElement).value.trim();
+            upd((p) => ({ ...p, name: v }));
+          }}
+        />
+      </>
+    );
+  if (id === 'goals')
+    return (
+      <>
+        <h1 className="onb-h">{ONB_TEXTS.goalsH}</h1>
+        <p className="onb-p">{ONB_TEXTS.goalsP}</p>
+        <div className="onb-chips">
+          {GOALS.map((g) => (
+            <Chip
+              key={g[0]}
+              on={P.goals.indexOf(g[0]) >= 0}
+              em={g[1]}
+              t={g[2]}
+              sm={g[3]}
+              attr={{ 'data-g': g[0] }}
+              onClick={() => upd((p) => ({ ...p, goals: toggleGoal(p.goals, g[0]) }))}
+            />
+          ))}
+        </div>
+      </>
+    );
+  if (id === 'rank')
+    return (
+      <>
+        <h1 className="onb-h">{ONB_TEXTS.rankH}</h1>
+        <p className="onb-p">{ONB_TEXTS.rankP}</p>
+        <Rank
+          key={rankKey}
+          goals={P.goals}
+          onDone={(order) => {
+            upd((p) => ({ ...p, goals: order }));
+            setRankKey((k) => k + 1);
+          }}
+        />
+      </>
+    );
+  if (id === 'body') {
+    const set = (k: 'age' | 'height' | 'weight') => (v: number) =>
+      upd((p) => ({ ...p, [k]: v, touched: { ...p.touched, [k]: 1 } }));
+    return (
+      <>
+        <h1 className="onb-h">{ONB_TEXTS.bodyH}</h1>
+        <p className="onb-p">{ONB_TEXTS.bodyP}</p>
+        <div className="onb-card">
+          <h4>AGE</h4>
+          <Slider id="o-age" label="Age" unit=" yrs" range={BODY_RANGES.age} val={P.age} onInput={set('age')} />
+        </div>
+        <div className="onb-card" style={{ marginTop: '10px' }}>
+          <h4>HEIGHT</h4>
+          <Slider id="o-h" label="Height" unit=" cm" range={BODY_RANGES.height} val={P.height} onInput={set('height')} />
+        </div>
+        <div className="onb-card" style={{ marginTop: '10px' }}>
+          <h4>WEIGHT</h4>
+          <Slider id="o-w" label="Weight" unit=" kg" range={BODY_RANGES.weight} val={P.weight} onInput={set('weight')} />
+        </div>
+      </>
+    );
+  }
+  if (id === 'activity')
+    return (
+      <>
+        <h1 className="onb-h">{ONB_TEXTS.activityH}</h1>
+        <p className="onb-p">{ONB_TEXTS.activityP}</p>
+        <div className="onb-chips">
+          {ACTIVITY.map((a) => (
+            <Chip
+              key={a[0]}
+              on={P.activity === a[0]}
+              em={a[1]}
+              t={a[2]}
+              sm={a[3]}
+              attr={{ 'data-a': a[0] }}
+              onClick={() => upd((p) => ({ ...p, activity: a[0] }))}
+            />
+          ))}
+        </div>
+      </>
+    );
+  if (id === 'rhythm') {
+    const row = (l: string, k: 'wake' | 'breakfast' | 'lunch' | 'dinner' | 'bed') => (
+      <label className="onb-time">
+        <span>{l}</span>
+        <input
+          type="time"
+          data-k={k}
+          defaultValue={P[k]}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v) upd((p) => ({ ...p, [k]: v }));
+          }}
+        />
+      </label>
+    );
+    return (
+      <>
+        <h1 className="onb-h">{ONB_TEXTS.rhythmH}</h1>
+        <p className="onb-p">{ONB_TEXTS.rhythmP}</p>
+        <div className="onb-times">
+          {row('Wake up', 'wake')}
+          {row('Breakfast', 'breakfast')}
+          {row('Lunch', 'lunch')}
+          {row('Dinner', 'dinner')}
+          {row('Bedtime', 'bed')}
+        </div>
+      </>
+    );
+  }
+  if (id === 'extra')
+    return (
+      <>
+        <h1 className="onb-h">{ONB_TEXTS.extraH}</h1>
+        <p className="onb-p">{aiOn() ? ONB_TEXTS.extraAi : ONB_TEXTS.extraNoAi}</p>
+        <textarea
+          className="onb-ta"
+          id="o-extra"
+          maxLength={EXTRA_MAX}
+          placeholder={ONB_TEXTS.extraPh}
+          defaultValue={P.extra}
+          onInput={(e) => {
+            const v = (e.target as HTMLTextAreaElement).value.trim();
+            upd((p) => ({ ...p, extra: v }));
+          }}
+        ></textarea>
+      </>
+    );
+  // plan
+  const v = planView(P);
+  const show = visibleCats(P);
+  const cats = planCats(categoryState(store.settings).categories, P);
+  return (
+    <>
+      <h1 className="onb-h">{v.title}</h1>
+      <p className="onb-p">{ONB_TEXTS.planP}</p>
+      <div className="onb-plan">
+        <div className="onb-card">
+          <h4>DAILY WATER GOAL</h4>
+          <div className="onb-row">
+            <span>{v.waterNote}</span>
+            <span className="stepper">
+              <button
+                type="button"
+                id="p-wm"
+                aria-label="Less"
+                onClick={() => upd((p) => ({ ...p, water: planWater(planView(p).water - 250) }))}
+              >
+                -
+              </button>
+              <output id="p-wv">{v.water}</output>
+              <button
+                type="button"
+                id="p-wp"
+                aria-label="More"
+                onClick={() => upd((p) => ({ ...p, water: planWater(planView(p).water + 250) }))}
+              >
+                +
+              </button>
+            </span>
+          </div>
+        </div>
+        <div className="onb-card">
+          <h4>{v.catsHead}</h4>
+          {cats.map((c) => (
+            <div className="onb-row" key={c.id}>
+              <span>{c.name}</span>
+              {c.id === 'water' ? (
+                <span className="cat-tag">always on</span>
+              ) : (
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    data-c={c.id}
+                    defaultChecked={!!show[c.id]}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      upd((p) => ({ ...p, show: { ...(p.show || {}), [c.id]: on } }));
+                    }}
+                  />
+                  <span></span>
+                </label>
+              )}
+            </div>
+          ))}
+          {P.aiCats.length ? (
+            <>
+              <h4 style={{ marginTop: '10px' }}>SUGGESTED FOR YOU</h4>
+              {P.aiCats.map((c, i) => (
+                <div className="onb-row" key={i + '|' + c.name}>
+                  <span>{c.name}</span>
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      data-ai={i}
+                      defaultChecked
+                      onChange={(e) => {
+                        const off = !e.target.checked;
+                        upd((p) => ({ ...p, aiCats: p.aiCats.map((x, j) => (j === i ? { ...x, off } : x)) }));
+                      }}
+                    />
+                    <span></span>
+                  </label>
+                </div>
+              ))}
+            </>
+          ) : null}
+        </div>
+        <div className="onb-card">
+          <h4>MEALS</h4>
+          <div className="onb-row">
+            <span>{'Breakfast ' + P.breakfast}</span>
+            <span>{'Lunch ' + P.lunch}</span>
+            <span>{'Dinner ' + P.dinner}</span>
+          </div>
+        </div>
+      </div>
+      <p className="onb-note">{ONB_TEXTS.planNote}</p>
+    </>
+  );
+}
+
+function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings) => void }) {
+  const [P, setP] = useState<OnbAnswers>(() => onbDefaults(store.settings));
+  const [step, setStep] = useState(0);
+  const [busy, setBusy] = useState(false);
+  /** Every old `draw()` restarts the body animation and scrolls it to the top. */
+  const [drawn, setDrawn] = useState(0);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+  useLayoutEffect(() => {
+    const b = bodyRef.current;
+    if (!b) return;
+    b.style.animation = 'none';
+    void b.offsetWidth;
+    b.style.animation = '';
+    b.scrollTop = 0;
+  }, [drawn]);
+
+  const list = liveSteps(P.goals);
+  const id = list[step];
+  const btn = onbButtons(step, id);
+  const go = (n: number) => {
+    setStep(n);
+    setDrawn((d) => d + 1);
+  };
+  const upd: Upd = (f) => setP(f);
+
+  const next = async () => {
+    if (id === 'plan') {
+      onClose('done', finishOnboarding(store.settings, P, store.data, Math.random));
+      return;
+    }
+    let cur = P;
+    if (id === 'extra') {
+      // old askAi
+      cur = clearAiPlan(cur);
+      if (aiOn()) {
+        setBusy(true);
+        const raw = await aiClient.generate(aiPlanRequest(cur), AI_PLAN_TIMEOUT_MS);
+        if (!alive.current) return;
+        cur = withAiPlan(cur, raw);
+        setBusy(false);
+      }
+    }
+    const r = onbNext(cur, step);
+    setP(r.P);
+    go(r.step);
+  };
+
+  return (
+    <>
+      <div className="onb-top">
+        <div className="onb-dots" id="onb-dots">
+          {onbDots(list.length, step).map((c, i) => (
+            <i key={i} className={c}></i>
+          ))}
+        </div>
+        <button className="onb-link" id="onb-skipall" hidden={!btn.skipAll} onClick={() => onClose('skipped')}>
+          Skip all
+        </button>
+      </div>
+      <div className="onb-body" id="onb-body" ref={bodyRef}>
+        {busy ? (
+          <div className="onb-spin">{ONB_TEXTS.building}</div>
+        ) : (
+          <StepView key={id + ':' + drawn} id={id} P={P} upd={upd} />
+        )}
+      </div>
+      <div className="onb-foot">
+        <button className="onb-link" id="onb-back" hidden={!btn.back} onClick={() => go(onbBack(step))}>
+          Back
+        </button>
+        <button className="onb-link" id="onb-skip" hidden={!btn.skip} onClick={() => go(onbSkip(P.goals, step))}>
+          Skip
+        </button>
+        <button className="onb-primary" id="onb-next" disabled={busy} onClick={() => void next()}>
+          {btn.next}
+        </button>
+      </div>
+    </>
+  );
+}
+
+let firstRunQueued = false;
+
+/** The old first-run check (run once after sign-in): open for a brand new person, else mark 'existing'. */
+export function firstRunCheck() {
+  const r = firstRun(store.settings, store.data);
+  if (r === 'skip') return;
+  if (r === 'existing') {
+    store.settings.onboarded = 'existing';
+    store.saveSettings();
+    return;
+  }
+  ui.open(NAME, true);
+}
+
 export function OnboardingLayer() {
-  return null;
+  const { open } = useSheet(NAME);
+  useEffect(() => {
+    if (!open) return;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [open]);
+  // first run: only for a brand new person with nothing logged, once signed in
+  useEffect(() => {
+    if (firstRunQueued) return;
+    firstRunQueued = true;
+    cloud.whenAuthed(firstRunCheck);
+  }, []);
+  /** Old `close(status)`: hide, save the status (and the answers on finish), redraw the app. */
+  const close = (status: 'done' | 'skipped', s?: Settings) => {
+    if (s) store.settings = s;
+    store.settings.onboarded = status;
+    store.saveSettings();
+    ui.close(NAME);
+    if (status === 'done') toast(ONB_TEXTS.ready);
+  };
+  return (
+    <div id="onb" className="onb" hidden={!open}>
+      {/* mounted on open: a fresh questionnaire every time (old `open`: P = defaults(), step = 0) */}
+      {open ? <Flow onClose={close} /> : null}
+    </div>
+  );
 }

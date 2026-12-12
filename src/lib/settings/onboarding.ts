@@ -363,3 +363,42 @@ export function firstRun(s: Settings, data: AllData): 'skip' | 'existing' | 'ope
   if (hasAnyData(data)) return 'existing';
   return 'open';
 }
+
+/** The AI request body of `askAi` (prompt + JSON answer schema, temperature 0.3). Sent with a 20 s timeout. */
+export function aiPlanRequest(P: OnbAnswers): unknown {
+  return {
+    contents: [{ parts: [{ text: aiPlanPrompt(P) }] }],
+    generationConfig: {
+      temperature: 0.3,
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        properties: {
+          keep: { type: 'ARRAY', items: { type: 'STRING' } },
+          categories: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: { name: { type: 'STRING' }, keywords: { type: 'ARRAY', items: { type: 'STRING' } } },
+              required: ['name', 'keywords'],
+            },
+          },
+        },
+        required: ['keep', 'categories'],
+      },
+    },
+  };
+}
+export const AI_PLAN_TIMEOUT_MS = 20000;
+
+/** Start of `askAi`: the old AI picks are cleared (also when AI is off). */
+export function clearAiPlan(P: OnbAnswers): OnbAnswers {
+  return { ...P, aiPlan: null, aiCats: [] };
+}
+
+/** End of `askAi`: read the answer (null = no answer). A good answer also clears the plan-step switches. */
+export function withAiPlan(P: OnbAnswers, raw: string | null): OnbAnswers {
+  const r = parseAiPlan(raw == null ? 'null' : raw);
+  if (!r.aiPlan) return { ...P, aiPlan: null, aiCats: [] };
+  return { ...P, aiPlan: r.aiPlan, aiCats: r.aiCats, show: {} };
+}
