@@ -13,8 +13,9 @@
   overflow-y: auto;
   outline: none;
 }
-.mw[hidden] {
-  display: none;
+.mw[hidden],
+.mw [hidden] {
+  display: none !important;
 }
 .mw-top {
   display: flex;
