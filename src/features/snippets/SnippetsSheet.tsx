@@ -1,0 +1,647 @@
+// The Snippets sheet ('snippets', #sn-modal, old index.html ~2086-2093) and the Updates panel (#sn-up, ~2094-2098).
+// Ports drawTray / polHtml / drawGroups / drawAdd / drawMine / onFile / send (~8752-8879), drawUp (~8934-8942)
+// and the click handlers (~8946-8986). The body is rebuilt on every draw (keyed), like the old innerHTML.
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ui } from '../../app/ui';
+import { Overlay } from '../../components/Overlay';
+import { toast } from '../../components/toast';
+import { lbCreateGroup, lbJoinGroup, snDelete, snOpen, snSend, snWho, type SnItem } from '../../lib/social/rpc';
+import {
+  checkJoinCode,
+  checkNewGroup,
+  GROUP_CREATED,
+  GROUP_JOINED,
+  PHOTO_READ_FAILED,
+  pickSendGroup,
+  polaroid,
+  rpcErrorToast,
+  SN_ADD_NOTE,
+  SN_DELETE,
+  SN_DELETE_SURE,
+  SN_DELETE_SURE_MS,
+  SN_DELETED,
+  SN_EMPTY_TABLE,
+  SN_GROUPS_NOTE,
+  SN_NO_GROUP,
+  SN_PICK_NICK,
+  SN_SEND,
+  SN_SEND_BUZZ,
+  SN_SENDING,
+  SN_SETUP,
+  SN_SIGN_IN,
+  SN_TRAY_NOTE,
+  SN_UP_EMPTY,
+  sendToast,
+  snLeft,
+  snTitle,
+  snVisible,
+  whoRows,
+  type SnView,
+  type UpRow,
+} from '../../lib/social/snippets';
+import { KEYS } from '../../lib/storage/keys';
+import { buzz, jget, jset, loadGroups, openFriends, S as LB, sb } from '../friends/lbStore';
+import { shareGroup } from '../friends/share';
+import { Bell, Cam, Camera, DELETE_STYLE, Drop, Eye, GroupsIcon, Img, Star } from './icons';
+import { prep } from './photo';
+import { draw, loadFeed, R, S, snEmit, snSubscribe, snVersion, stampNow, UP } from './snStore';
+import { openView } from './Viewer';
+import './snippets.css';
+
+function Mini() {
+  return (
+    <span className="sn-mini">
+      <i></i>
+      <i></i>
+    </span>
+  );
+}
+
+const setView = (v: SnView) => {
+  S.view = v;
+  draw();
+};
+
+function Pol({ x }: { x: SnItem }) {
+  const p = polaroid(x, Date.now());
+  const style = { '--tilt': p.tilt + 'deg', '--age': p.age } as React.CSSProperties & Record<string, string>;
+  if (R.pend && R.pend[x.id]) style.opacity = '0';
+  return (
+    <button
+      type="button"
+      className={'sn-pol ' + p.state}
+      data-sid={x.id}
+      style={style}
+      onClick={() => {
+        const it = S.feed.filter((y) => y.id === x.id)[0];
+        if (!it) return;
+        if (it.mine) {
+          S.mine = it;
+          setView('mine');
+        } else openView(it);
+      }}
+    >
+      {p.tape ? <span className="sn-tape">NEW</span> : null}
+      <span className="sn-ph">
+        <span>
+          {p.icon === 'cam' ? <Cam /> : p.icon === 'eye' ? <Eye /> : <Drop />}
+          <span>{p.label}</span>
+        </span>
+      </span>
+      <span className="sn-cap">
+        <b>{p.who}</b>
+        <small>{p.sub}</small>
+      </span>
+      {p.stamp ? <span className="sn-stamp">{p.stamp}</span> : null}
+    </button>
+  );
+}
+
+function Tray() {
+  if (!R.groups.length)
+    return (
+      <div className="sn-empty">
+        <Mini />
+        <h3>{SN_NO_GROUP.title}</h3>
+        <p>{SN_NO_GROUP.text}</p>
+        <button className="lb-btn" data-act="groups" type="button" onClick={() => setView('groups')}>
+          {SN_NO_GROUP.button}
+        </button>
+      </div>
+    );
+  const list = snVisible(R.feed, R.gid);
+  const pick = (g: string) => {
+    S.gid = g;
+    draw();
+  };
+  return (
+    <>
+      {R.groups.length > 1 ? (
+        <div className="lb-chips">
+          <button type="button" data-g="all" className={R.gid === 'all' ? 'on' : ''} onClick={() => pick('all')}>
+            All
+          </button>
+          {R.groups.map((g) => (
+            <button
+              type="button"
+              data-g={g.id}
+              key={g.id}
+              className={R.gid === g.id ? 'on' : ''}
+              onClick={() => pick(g.id)}
+            >
+              {g.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <button
+        className="lb-btn sn-add"
+        data-act="add"
+        type="button"
+        onClick={() => {
+          if (!S.groups.length) return setView('groups');
+          S.add = null;
+          setView('add');
+        }}
+      >
+        Add a snippet
+      </button>
+      <div className="sn-stage">
+        <div className="sn-camera" id="sn-camera">
+          <Camera />
+        </div>
+      </div>
+      {list.length ? (
+        <>
+          <div className="sn-pile">
+            {list.map((x) => (
+              <Pol x={x} key={x.id} />
+            ))}
+          </div>
+          <p className="sn-note">{SN_TRAY_NOTE}</p>
+        </>
+      ) : (
+        <div className="sn-empty">
+          <h3>{SN_EMPTY_TABLE.title}</h3>
+          <p>{SN_EMPTY_TABLE.text}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+async function gnew(name: string) {
+  const bad = checkNewGroup(name);
+  if (bad) return toast(bad);
+  const c = sb();
+  if (!c) return;
+  const r = await lbCreateGroup(c, name.trim());
+  if (r.error) return toast(rpcErrorToast(r.error));
+  toast(GROUP_CREATED);
+  await loadFeed();
+  loadGroups();
+  draw();
+}
+async function gjoin(code: string) {
+  const bad = checkJoinCode(code);
+  if (bad) return toast(bad);
+  const c = sb();
+  if (!c) return;
+  const r2 = await lbJoinGroup(c, code.trim());
+  if (r2.error) return toast(rpcErrorToast(r2.error));
+  toast(GROUP_JOINED);
+  await loadFeed();
+  loadGroups();
+  S.view = 'tray';
+  draw();
+}
+
+function Groups() {
+  const mem = !!(LB.me && LB.me.member);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      {!mem ? (
+        <>
+          <div className="sn-cam">
+            <div>
+              <b>{SN_PICK_NICK.title}</b>
+              <small>{SN_PICK_NICK.text}</small>
+            </div>
+          </div>
+          <button
+            className="lb-btn"
+            data-act="nick"
+            type="button"
+            onClick={() => {
+              ui.close('snippets');
+              openFriends();
+            }}
+          >
+            {SN_PICK_NICK.button}
+          </button>
+        </>
+      ) : null}
+      {R.groups.map((g) => (
+        <div className="sn-gcard" key={g.id}>
+          <div>
+            <b>{g.name}</b>
+            <small>
+              {g.members}
+              {g.members === 1 ? ' person' : ' people'} · code {g.code}
+            </small>
+          </div>
+          <button
+            type="button"
+            data-share={g.id}
+            onClick={() => {
+              const gr = S.groups.filter((y) => y.id === g.id)[0];
+              if (gr) shareGroup(gr);
+            }}
+          >
+            Invite
+          </button>
+        </div>
+      ))}
+      {mem ? (
+        <>
+          <div className="lb-card">
+            <label className="field-label" htmlFor="sn-gname">
+              New group
+            </label>
+            <input
+              id="sn-gname"
+              className="lb-field"
+              maxLength={24}
+              placeholder="For example: Hub Boys"
+              autoComplete="off"
+              ref={nameRef}
+            />
+            <button className="lb-btn" data-act="gnew" type="button" onClick={() => gnew(nameRef.current?.value || '')}>
+              Create group
+            </button>
+          </div>
+          <div className="lb-card">
+            <label className="field-label" htmlFor="sn-gcode">
+              Have a code?
+            </label>
+            <input
+              id="sn-gcode"
+              className="lb-field"
+              maxLength={6}
+              placeholder="6 letters"
+              autoCapitalize="characters"
+              autoComplete="off"
+              ref={codeRef}
+            />
+            <button className="lb-btn" data-act="gjoin" type="button" onClick={() => gjoin(codeRef.current?.value || '')}>
+              Join group
+            </button>
+          </div>
+          <p className="sn-note">{SN_GROUPS_NOTE}</p>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+async function send() {
+  const a = S.add;
+  const c = sb();
+  if (!a || !a.img || !a.gid || S.busy || !c) return;
+  S.busy = true;
+  draw();
+  try {
+    const r = await snSend(c, a.gid, a.img, a.stamp ? stampNow() : '');
+    if (r.error) toast(sendToast(r));
+    else {
+      jset(KEYS.snGroup, a.gid);
+      S.add = null;
+      S.view = 'tray';
+      S.gid = 'all';
+      buzz(SN_SEND_BUZZ);
+      toast(sendToast(r));
+      await loadFeed();
+    }
+  } catch {
+    toast(sendToast('offline'));
+  }
+  S.busy = false;
+  if (S.view === 'add') draw();
+}
+
+function Add() {
+  // Old drawAdd made S.add on first draw and fixed its group.
+  const a = S.add || (S.add = { img: '', gid: String(jget(KEYS.snGroup) || ''), stamp: true });
+  a.gid = pickSendGroup(a.gid, S.groups);
+  const gs =
+    R.groups.length > 1 ? (
+      <div className="lb-chips">
+        {R.groups.map((g) => (
+          <button
+            type="button"
+            data-ag={g.id}
+            key={g.id}
+            className={a.gid === g.id ? 'on' : ''}
+            onClick={() => {
+              if (S.add) S.add.gid = g.id;
+              draw();
+            }}
+          >
+            {g.name}
+          </button>
+        ))}
+      </div>
+    ) : (
+      <p className="sn-note">
+        Sending to <b>{(R.groups[0] || { name: '' }).name || ''}</b>
+      </p>
+    );
+  if (!a.img)
+    return (
+      <>
+        {gs}
+        <div className="sn-pick">
+          <button type="button" data-act="cam" onClick={() => document.getElementById('sn-file-cam')?.click()}>
+            <Cam />
+            Take a photo
+          </button>
+          <button type="button" data-act="gal" onClick={() => document.getElementById('sn-file-gal')?.click()}>
+            <Img />
+            From gallery
+          </button>
+        </div>
+        <p className="sn-note">{SN_ADD_NOTE}</p>
+      </>
+    );
+  const st = a.stamp ? stampNow() : '';
+  return (
+    <>
+      {gs}
+      <div className="sn-pol sn-prev" style={{ '--tilt': '-1.2deg' } as React.CSSProperties}>
+        <span className="sn-ph">
+          <img alt="Your photo" src={a.img} />
+        </span>
+        <span className="sn-cap">
+          <b>You</b>
+          <small>Gone in 24 h</small>
+        </span>
+        {st ? <span className="sn-stamp">{st}</span> : null}
+      </div>
+      <button
+        type="button"
+        className="sn-toggle"
+        data-act="stamp"
+        aria-pressed={a.stamp ? 'true' : 'false'}
+        onClick={() => {
+          if (S.add) S.add.stamp = !S.add.stamp;
+          draw();
+        }}
+      >
+        <span>Print my day on the border</span>
+        <i></i>
+      </button>
+      <button className="lb-btn" data-act="send" type="button" disabled={R.busy} onClick={send}>
+        {R.busy ? SN_SENDING : SN_SEND}
+      </button>
+      <button
+        className="sn-link"
+        data-act="retake"
+        type="button"
+        onClick={() => {
+          if (S.add) S.add.img = '';
+          draw();
+        }}
+      >
+        Choose another photo
+      </button>
+    </>
+  );
+}
+
+function Mine() {
+  const x = R.mine;
+  const [img, setImg] = useState<string | null>(null);
+  const [who, setWho] = useState<ReturnType<typeof whoRows> | null>(null);
+  useSyncExternalStore(snSubscribe, snVersion);
+  useEffect(() => {
+    if (!x) return;
+    let live = true;
+    (async () => {
+      const c = sb();
+      if (!c) return;
+      try {
+        const im = await snOpen(c, x.id);
+        if (live && im.data) setImg(im.data);
+        const w = await snWho(c, x.id);
+        if (live && w.data) setWho(whoRows(w.data));
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [x]);
+  useEffect(() => {
+    if (!x) setView('tray');
+  }, [x]);
+  if (!x) return null;
+  const del = async () => {
+    if (!S.delSure) {
+      S.delSure = true;
+      snEmit();
+      setTimeout(() => {
+        S.delSure = false;
+        snEmit();
+      }, SN_DELETE_SURE_MS);
+      return;
+    }
+    const x2 = S.mine;
+    const c = sb();
+    if (x2 && c) {
+      await snDelete(c, x2.id);
+      toast(SN_DELETED);
+      S.mine = null;
+      S.view = 'tray';
+      await loadFeed();
+    }
+  };
+  return (
+    <>
+      <div className="sn-prev sn-pol" style={{ '--tilt': '-1deg' } as React.CSSProperties}>
+        <span className="sn-ph" id="sn-mine-ph">
+          {img ? <img alt="Your photo" src={img} /> : <span>Developing...</span>}
+        </span>
+        <span className="sn-cap">
+          <b>You</b>
+          <small>
+            {x.group_name} · {snLeft(x, Date.now())}
+          </small>
+        </span>
+        {x.stamp ? <span className="sn-stamp">{x.stamp}</span> : null}
+      </div>
+      <ul className="sn-who" id="sn-who">
+        {who === null ? null : typeof who === 'string' ? (
+          <li>
+            <span>{who}</span>
+          </li>
+        ) : (
+          who.map((r, i) => (
+            <li key={i}>
+              <b>{r.name}</b>
+              {r.kind ? <span>{r.kind}</span> : null}
+              {r.note ? <em>{r.note}</em> : null}
+              {r.status ? <span>{r.status}</span> : null}
+            </li>
+          ))
+        )}
+      </ul>
+      <button className="lb-btn danger" data-act="del" type="button" style={DELETE_STYLE} onClick={del}>
+        {S.delSure ? SN_DELETE_SURE : SN_DELETE}
+      </button>
+    </>
+  );
+}
+
+function Body() {
+  let inner: React.ReactNode;
+  if (!R.ready)
+    inner = (
+      <div className="sn-empty">
+        <Mini />
+        <h3>{SN_SIGN_IN.title}</h3>
+        <p>{SN_SIGN_IN.text}</p>
+      </div>
+    );
+  else if (R.sqlMissing)
+    inner = (
+      <div className="sn-empty">
+        <Mini />
+        <h3>{SN_SETUP.title}</h3>
+        <p>
+          The admin needs to run <b>snippets.sql</b> once in Supabase. After that Snippets work for everyone.
+        </p>
+      </div>
+    );
+  else if (R.view === 'groups') inner = <Groups />;
+  else if (R.view === 'add') inner = <Add />;
+  else if (R.view === 'mine') inner = <Mine />;
+  else inner = <Tray />;
+  return (
+    <div id="sn-body" className="lb-body">
+      {inner}
+    </div>
+  );
+}
+
+async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const out = await prep(f);
+    S.add = S.add || { img: '', gid: String(jget(KEYS.snGroup) || ''), stamp: true };
+    S.add.img = out;
+    draw();
+  } catch {
+    toast(PHOTO_READ_FAILED);
+  }
+}
+
+export function SnippetsSheet() {
+  useSyncExternalStore(snSubscribe, snVersion);
+  const v = R.view;
+  return (
+    <Overlay name="snippets" id="sn-modal" label="Snippets" sheetClass="lb-sheet">
+      <div className="chat-head">
+        <h2 className="sheet-title" id="sn-title">
+          {snTitle(v)}
+        </h2>
+        <div className="chat-head-btns">
+          <button
+            id="sn-groups-btn"
+            className="sn-ibtn"
+            type="button"
+            aria-label="Groups"
+            hidden={v !== 'tray'}
+            onClick={() => setView('groups')}
+          >
+            <GroupsIcon />
+          </button>
+          <button
+            id="sn-back"
+            type="button"
+            hidden={v === 'tray'}
+            onClick={() => {
+              S.view = 'tray';
+              S.mine = null;
+              draw();
+            }}
+          >
+            Back
+          </button>
+          <button id="sn-close" type="button" onClick={() => ui.close('snippets')}>
+            Done
+          </button>
+        </div>
+      </div>
+      <Body key={R.drawn} />
+      <input id="sn-file-cam" type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
+      <input id="sn-file-gal" type="file" accept="image/*" hidden onChange={onFile} />
+    </Overlay>
+  );
+}
+
+// ---------- updates panel ----------
+function UpItem({ row }: { row: UpRow }) {
+  const click = () => {
+    ui.close('snippets-up');
+    if (row.kind === 'open') {
+      const it = S.feed.filter((x) => x.id === row.id)[0];
+      if (it) openView(it);
+    } else if (row.kind === 'mine') {
+      const m = S.feed.filter((x) => x.id === row.id)[0];
+      if (m) {
+        S.mine = m;
+        S.view = 'mine';
+        draw();
+        ui.open('snippets', 'mine');
+      }
+    } else {
+      // Old window.__go('reminders'): close every sheet, then open Reminders.
+      ui.openNames().forEach((n) => ui.close(n));
+      ui.open('reminders');
+    }
+  };
+  const data =
+    row.kind === 'open'
+      ? { 'data-open': row.id || '' }
+      : row.kind === 'mine'
+        ? { 'data-mine': row.id || '' }
+        : { 'data-rem': '1' };
+  return (
+    <button type="button" className={'sn-up-i' + (row.isNew ? ' new' : '')} {...data} onClick={click}>
+      <span className="ic">{row.kind === 'open' ? <Cam /> : row.kind === 'mine' ? <Star /> : <Bell />}</span>
+      <span className="tx">
+        {row.text}
+        <small>{row.small}</small>
+      </span>
+      {row.kind === 'open' ? <span className="go">Open</span> : null}
+    </button>
+  );
+}
+
+export function UpdatesSheet() {
+  useSyncExternalStore(snSubscribe, snVersion);
+  return (
+    <Overlay name="snippets-up" id="sn-up" label="Updates" sheetClass="lb-sheet">
+      <div className="chat-head">
+        <h2 className="sheet-title">Updates</h2>
+        <div className="chat-head-btns">
+          <button id="sn-up-close" type="button" onClick={() => ui.close('snippets-up')}>
+            Done
+          </button>
+        </div>
+      </div>
+      <div id="sn-up-body" className="lb-body">
+        {UP.length ? (
+          UP.map((sec) => (
+            <Fragment key={sec.head}>
+              <div className="sn-up-h">{sec.head}</div>
+              {sec.rows.map((r, i) => (
+                <UpItem row={r} key={sec.head + i} />
+              ))}
+            </Fragment>
+          ))
+        ) : (
+          <div className="sn-empty">
+            <h3>{SN_UP_EMPTY.title}</h3>
+            <p>{SN_UP_EMPTY.text}</p>
+          </div>
+        )}
+      </div>
+    </Overlay>
+  );
+}
