@@ -70,9 +70,25 @@ test('opens offline after the first visit', async ({ page, context }) => {
       { timeout: 15000 },
     )
     .toBe(true);
+  const notes: string[] = [];
+  page.on('console', (m) => notes.push('console ' + m.type() + ': ' + m.text()));
+  page.on('pageerror', (e) => notes.push('pageerror: ' + e.message));
+  page.on('requestfailed', (r) => notes.push('failed: ' + r.url() + ' ' + (r.failure()?.errorText || '')));
   await context.setOffline(true);
-  await page.reload();
-  await expect(page.locator('#root > *').first()).toBeAttached({ timeout: 15000 });
+  await page.reload().catch((e: Error) => notes.push('reload: ' + e.message));
+  try {
+    await expect(page.locator('#root > *').first()).toBeAttached({ timeout: 15000 });
+  } catch (e) {
+    // Print what the offline page shows, so a CI failure says why.
+    const what = await page
+      .evaluate(() => {
+        const d = (globalThis as unknown as { document: { title: string; body: { innerText: string } } }).document;
+        return d.title + ' | ' + d.body.innerText.slice(0, 300);
+      })
+      .catch((x: Error) => 'evaluate: ' + x.message);
+    console.log('PWA-DEBUG url=' + page.url() + ' page=' + what + '\n' + notes.slice(0, 30).join('\n'));
+    throw e;
+  }
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
   await context.setOffline(false);
 });
