@@ -48,7 +48,7 @@ Things found while porting. Every item marked "kept" was ported exactly as the o
 ## Differences on purpose
 - The APK bundles the website instead of loading the live site, because the `ai` function only accepts the old site and `https://localhost`.
 - The APK update prompt must point at this repo's `next-latest` release, not the old APK (`apkPrompt.ts` takes the address as an argument).
-- Some logic exists twice after Phase 3 (the AI's own copies of to-do/reminder/plan add steps and water totals; home "what's next" in both `home/next.ts` and `todos/homeItems.ts`). Phase 4 wires each screen to one copy and removes the others.
+- Some logic exists twice after Phase 3 (the AI's own copies of to-do/reminder/plan add steps and water totals; home "what's next" in both `home/next.ts` and `todos/homeItems.ts`). Each screen now uses one copy; removing the spare copies is left for the redesign.
 - Service worker (`public/sw.js`, registered by `src/app/pwa.ts`): not registered inside the Android app (the APK bundles the site, so there is nothing to cache and Capacitor serves it), and not registered by `npm run dev` (so old cached files never hide your edits; `vite preview` and the real site do register it). Cache name `daily-log-next-v1`; gsap is bundled by Vite, so its files are no longer precached, and the hashed JS/CSS files are stored by the network-first handler the first time they load. Default alert title "Daily Log Next".
 - The manifest's name and short name are "Daily Log Next", so the new app never looks like the old one on the home screen. Everything else (colours, icons, `id`, `launch_handler`, the 4 shortcuts) is the same.
 - Website alerts schedule (`createWebSchedule` in `src/lib/reminders/webSchedule.ts`): it is rebuilt after every store change (`store.subscribe`), which also fires when synced data arrives from the cloud; the old page only rebuilt after local saves (`__cloud.dirty`). The signature check means an unchanged schedule is still never re-sent.
@@ -56,3 +56,14 @@ Things found while porting. Every item marked "kept" was ported exactly as the o
 - The Supabase library is bundled into the app instead of loaded from jsdelivr. The 9 s timeout and the offline start are kept.
 - The old morning check-in fallback (`openCheckin` when `window.__checkin` is missing) is not wired to a screen: in both apps the newer check-in cards always exist, so it can never run. The logic is ported and tested (`src/lib/waterPlan/v2/ui.ts`).
 - AI page: after any send, the suggested reply chips stay hidden (the box is emptied without an input event, so `v3-typing` stays on). Kept as in the old app (OLD-BUG comment in `src/features/ai/ChatSheet.tsx`).
+
+## Deferred
+- Spare logic copies (see above).
+- Code splitting: the new app ships one 1.2 MB script (382 KB gzipped), so the main screen shows later than the old app on a cold start (see Speed).
+
+## Speed and size (Phase 6)
+Measured in GitHub Actions at 390 x 844, medians of 3 runs, Supabase and CDNs blocked for both apps (`tests/e2e/perf.spec.ts`, numbers in `docs/parity/README.md`):
+- Main screen visible, cold start: old about 0.5 s, new about 1.3 s. Warm: old 0.4 s, new 0.7 s.
+- Page `load` event, cold: old 1.75 s, new 0.6 s.
+- Bytes downloaded: old 1.76 MB (uncompressed server), new 0.93 MB.
+- APK: old 4.2 MB (loads the live site), new 7.6 MB (carries the site inside).
