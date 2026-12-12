@@ -54,8 +54,6 @@ for (const [th, mode] of COMBOS) {
     test.setTimeout(90_000);
     await open(page, th, mode, new Date(2026, 11, 12, 7, 40));
     await expect(page.locator('#mw')).toBeVisible({ timeout: 15000 });
-    // hold the page clock, so the Saved step stays until its shot is taken
-    await page.clock.pauseAt(new Date(2026, 11, 12, 7, 42));
     await shot(page, n('1-message'));
     await page.click('.mw-step.on [data-mw-go="2"]');
     await page.evaluate(() => {
@@ -66,13 +64,18 @@ for (const [th, mode] of COMBOS) {
       i.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#mw-mood .ds-mood-label')).toHaveText('Good');
+    await page.waitForTimeout(800); // the shape morphs to Good
     await shot(page, n('2-sleep'));
     await page.click('.mw-step.on [data-mw-go="3"]');
     await expect(page.locator('#mw-hrs')).toHaveText('7h 30m');
     await shot(page, n('3-night'));
+    // hold the page clock (timers and animation frames), so the Saved step stays until its shot is taken; the
+    // mood shape morphs on animation frames, so it is held only from here
+    await page.clock.pauseAt(new Date(2026, 11, 12, 7, 42));
     await page.click('#mw-save');
     await expect(page.locator('#mw .mw-done.on')).toBeVisible();
     await shot(page, n('4-saved'));
+    await page.clock.resume();
     await page.clock.runFor(1600);
     await expect(page.locator('#mw')).toBeHidden();
     await expect(page.locator('#hx-morning')).toBeVisible();
