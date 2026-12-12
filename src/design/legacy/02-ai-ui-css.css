@@ -1,0 +1,109 @@
+/* Ported verbatim from the old index.html <style id="ai-ui-css">. Colours live in ../palette.css. */
+/* ===== Phase 4: full-screen AI page. Look only; nothing here changes what the AI does. ===== */
+  #chat-modal, #ai-modal {
+    --ai-bg: var(--c-fefae0); --ai-ink: var(--c-2c3828); --ai-moss: var(--c-526247); --ai-card: var(--c-ffffff); --ai-line: var(--c-rgb-64-81-59-0p28);
+    --ai-bubble: var(--c-ffffff); --ai-bubble-ink: var(--c-2c3828); --ai-user: var(--c-40513b); --ai-user-ink: var(--c-fefae0);
+    --ai-accent: var(--c-40513b); --ai-accent-ink: var(--c-fefae0); --ai-soft: var(--c-rgb-64-81-59-0p10); --ai-ok: var(--c-25652f); --ai-okbg: var(--c-e4f1dc);
+  }
+  body.theme-himalaya #chat-modal, body.theme-himalaya #ai-modal {
+    --ai-bg: var(--c-f1eee3); --ai-ink: var(--c-25302a); --ai-moss: var(--c-46544a); --ai-user: var(--c-2f4a3e); --ai-accent: var(--c-2f4a3e); --ai-line: var(--c-rgb-47-74-62-0p3); --ai-soft: var(--c-rgb-47-74-62-0p10);
+  }
+  body.theme-volcano #chat-modal, body.theme-volcano #ai-modal {
+    --ai-bg: var(--c-1b1210); --ai-ink: var(--c-ffe3c8); --ai-moss: var(--c-dcbda5); --ai-card: var(--c-2a1d18); --ai-line: var(--c-rgb-255-160-100-0p42);
+    --ai-bubble: var(--c-fff3e6); --ai-bubble-ink: var(--c-3a2418); --ai-user: var(--c-8a3410); --ai-user-ink: var(--c-fff3e6);
+    --ai-accent: var(--c-ff7a2f); --ai-accent-ink: var(--c-1f120c); --ai-soft: var(--c-rgb-255-122-47-0p18); --ai-ok: var(--c-1d6a33); --ai-okbg: var(--c-e2f3e0);
+  }
+  #chat-modal { align-items: stretch; }
+  #chat-modal .sheet.ai-page::before { display: none; }
+  #chat-modal .sheet.ai-page { max-width: none; width: 100%; height: 100%; max-height: none; border-radius: 0; background: var(--ai-bg); color: var(--ai-ink);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(10px + var(--safe-bottom)); display: flex; flex-direction: column; overflow: hidden; box-shadow: none; }
+  .ai-page .chat-head { margin-bottom: 4px; gap: 8px; flex: none; }
+  .ai-page .chat-head .sheet-title { color: var(--ai-ink); font-size: 22px; white-space: nowrap; }
+  .ai-page .chat-head button { min-height: 44px; min-width: 44px; padding: 0 12px; background: var(--ai-card); color: var(--ai-ink); border: 1px solid var(--ai-line); border-radius: 12px; }
+  .ai-page .chat-head button[aria-pressed="true"] { background: var(--ai-accent); color: var(--ai-accent-ink); border-color: var(--ai-accent); }
+  .ai-page #chat-close-btn { background: var(--ai-accent); color: var(--ai-accent-ink); border-color: var(--ai-accent); }
+  .ai-top { flex: none; display: flex; flex-direction: column; align-items: center; padding: 0 0 2px; }
+  .ai-mascot-wrap { width: 84px; height: 84px; }
+  .ai-statusline { margin: 2px 0 0; min-height: 20px; font-size: 14px; font-weight: 600; color: var(--ai-moss); text-align: center; }
+  .ai-tone-row { display: flex; gap: 8px; margin: 6px 0 4px; flex: none; }
+  .ai-tone-row button { flex: 1; min-height: 48px; padding: 4px 6px; border-radius: 14px; border: 2px solid var(--ai-line); background: var(--ai-card); color: var(--ai-ink);
+    font: 700 15px var(--body); line-height: 1.15; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+  .ai-tone-row button small { font-weight: 500; font-size: 12px; color: var(--ai-moss); }
+  .ai-tone-row button[aria-checked="true"] { border-color: var(--ai-accent); background: var(--ai-soft); }
+  #ai-modal .ai-tone-h { margin: 14px 0 4px; font-size: 16px; }
+  #ai-modal .ai-tone-row { margin-bottom: 12px; }
+  .ai-page .chat-log { flex: 1 1 auto; min-height: 0; }
+  .ai-page .chat-hint { background: var(--ai-soft); color: var(--ai-ink); max-width: none; }
+  .ai-page .bubble { max-width: 94%; }
+  .ai-page .bubble.ai { background: var(--ai-bubble); color: var(--ai-bubble-ink); border: 1px solid var(--ai-line); }
+  .ai-page .bubble.ai.thinking i { background: var(--ai-user); }
+  .ai-page .bubble.user { background: var(--ai-user); color: var(--ai-user-ink); }
+  .ai-page .ai-mem, .ai-page .prop-hint { color: var(--ai-moss); }
+  body.theme-volcano .ai-page .bubble.ai .ai-mem, body.theme-volcano .ai-page .bubble.ai .prop-hint { color: var(--c-5a3a28); }
+  /* confirm cards */
+  .ai-page .bubble.ai .prop { display: block; background: var(--c-rgb-64-81-59-0p07); border: 1px solid var(--c-rgb-64-81-59-0p22); border-radius: 16px; padding: 12px; }
+  .ai-page .bubble.ai .prop-cat { color: var(--ai-user); font-size: 13px; }
+  body.theme-volcano .ai-page .bubble.ai .prop { background: var(--c-rgb-138-52-16-0p08); border-color: var(--c-rgb-138-52-16-0p3); }
+  body.theme-volcano .ai-page .bubble.ai .prop-cat { color: var(--c-8a3410); }
+  .ai-page .prop-text { font-size: 16px; line-height: 1.4; color: var(--ai-bubble-ink); }
+  .ai-page .prop-old { color: var(--c-5d6b55); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .ai-page .prop-arrow { font-weight: 800; padding: 0 2px; }
+  .ai-page .prop-new { font-weight: 800; }
+  .ai-page .prop-actions { display: flex; gap: 8px; margin-top: 10px; width: 100%; }
+  .ai-page .prop-btn { flex: 1; min-height: 48px; border-radius: 14px; font-size: 16px; font-weight: 800; }
+  .ai-page .prop-btn.add { background: var(--ai-user); color: var(--ai-user-ink); border: none; }
+  .ai-page .prop-btn.skip { background: transparent; color: var(--ai-bubble-ink); border: 2px solid var(--c-rgb-64-81-59-0p4); }
+  .ai-page .prop-state { display: inline-flex; align-items: center; min-height: 36px; font-size: 15px; font-weight: 700; color: var(--c-5d6b55); }
+  .ai-page .prop.is-done { background: var(--ai-okbg); border-color: var(--ai-ok); }
+  .ai-page .prop.is-done .prop-state { color: var(--ai-ok); font-weight: 800; }
+  .ai-page .prop.is-off { opacity: 0.72; }
+  .ai-page .prop-all { min-height: 48px; background: var(--ai-user); color: var(--ai-user-ink); width: 100%; }
+  .ai-page .prop.is-plan .prop-actions { margin-top: 10px; }
+  /* suggested replies */
+  .ai-chips { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 2px; }
+  .ai-chips:empty { display: none; }
+  .ai-chip { min-height: 44px; max-width: 100%; padding: 0 16px; border-radius: 22px; border: 2px solid var(--ai-accent); background: var(--ai-card); color: var(--ai-ink); font: 700 15px var(--body); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ai-chip:active { transform: scale(0.96); }
+  /* input bar */
+  .ai-page .chat-input-row { flex: none; background: var(--ai-card); border-color: var(--ai-line); margin-top: 6px; }
+  .ai-page .chat-field { color: var(--ai-ink); }
+  .ai-page .chat-field::placeholder { color: var(--ai-moss); opacity: 1; }
+  .ai-page .chat-mic { background: var(--ai-soft); color: var(--ai-accent); }
+  .ai-page .chat-send { background: var(--ai-accent); color: var(--ai-accent-ink); }
+  .ai-page .chat-send.empty { transform: none; opacity: 0.5; }
+  body.kb-open .ai-page .ai-tone-row, body.kb-open .ai-page .ai-statusline { display: none; }
+  body.kb-open .ai-page .ai-mascot-wrap { width: 44px; height: 44px; }
+  /* Undo bar: right above the input bar, where the thumb is */
+  body.ai-open #ai-undo { bottom: calc(var(--kb, 0px) + var(--safe-bottom) + 84px); width: calc(100% - 28px); max-width: 520px; justify-content: space-between; white-space: normal; z-index: 9100; }
+  body.ai-open #ai-undo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.ai-open #ai-undo button { min-height: 48px; min-width: 88px; font-size: 16px; }
+  /* mascot: original water drop, drawn in code */
+  .mascot { width: 100%; height: 100%; display: block; overflow: visible; }
+  .mascot * { transform-box: fill-box; }
+  .mini-mascot { display: inline-flex; width: 26px; height: 26px; flex: none; }
+  .ms-sway, .ms-jump, .ms-breath { transform-origin: 50% 100%; }
+  .ms-eye { transform-origin: 50% 50%; }
+  .ms-dots circle, .ms-sparks .spk { opacity: 0; }
+  .m-idle .ms-breath { animation: msBreath 4.2s ease-in-out infinite; }
+  .m-idle .ms-eye { animation: msBlink 5s ease-in-out infinite; }
+  .m-think .ms-sway { animation: msSway 1.8s ease-in-out infinite; }
+  .m-think .ms-eyes { transform: translateY(-3px); }
+  .m-think .ms-dots circle { animation: msDot 1.2s ease-in-out infinite; }
+  .m-think .ms-dots circle:nth-child(2) { animation-delay: 0.2s; }
+  .m-think .ms-dots circle:nth-child(3) { animation-delay: 0.4s; }
+  .m-happy .ms-jump { animation: msJump 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 1; }
+  .m-happy .ms-mouth { transform: scaleY(1.5); }
+  .m-happy .spk { animation: msSpark 1.2s ease-out 1 forwards; }
+  .m-happy .ms-sparks g:nth-child(2) .spk { animation-delay: 0.12s; }
+  .m-happy .ms-sparks g:nth-child(3) .spk { animation-delay: 0.24s; }
+  @keyframes msBreath { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.035, 0.97); } }
+  @keyframes msBlink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+  @keyframes msSway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+  @keyframes msDot { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  @keyframes msJump { 0% { transform: translateY(0); } 45% { transform: translateY(-9px); } 100% { transform: translateY(0); } }
+  @keyframes msSpark { 0% { opacity: 0; transform: scale(0.3); } 30% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(0.8); } }
+  @media (prefers-reduced-motion: reduce) {
+    .mascot, .mascot * { animation: none !important; transition: none !important; }
+    .m-think .ms-dots circle, .m-happy .spk { opacity: 1; }
+    .ai-chip:active { transform: none; }
+  }

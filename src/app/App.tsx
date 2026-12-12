@@ -1,0 +1,77 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { TabBar, type TabName } from '../components/TabBar';
+import { Toast } from '../components/Toast';
+import { AuthGate } from '../features/auth/AuthGate';
+import { getLaunchUrl, onAppUrl } from '../lib/native/platform';
+import { KEYS } from '../lib/storage/keys';
+import { store } from '../lib/storage/store';
+import { applyBodyClasses, readTheme } from './body';
+import { cloud } from './cloud';
+import { Screens } from './Screens';
+
+/**
+ * App shell. Navigation is simple tab state, not a router: the old app has no page URLs
+ * (only ?join= style links), and Home/Water are two views of the same today page.
+ */
+export function App() {
+  const gate = useSyncExternalStore(cloud.subscribe, () => cloud.gate);
+  const [tab, setTab] = useState<TabName>('home');
+
+  useEffect(() => {
+    store.init();
+    store.restoreFromMirror();
+    cloud.boot();
+    const vis = () => cloud.onVisibility(document.visibilityState === 'hidden');
+    const online = () => cloud.onOnline();
+    document.addEventListener('visibilitychange', vis);
+    window.addEventListener('online', online);
+    const access = setInterval(() => {
+      if (!document.hidden) cloud.refreshAccess(false);
+    }, 90000);
+    let off: (() => void) | undefined;
+    onAppUrl(async (url) => {
+      const go = await cloud.handleAppUrl(url);
+      if (go) setTab(go === 'water' ? 'water' : 'home');
+    }).then((f) => (off = f));
+    // Opened from a widget while the app was closed (handled once per URL, like the old dl_launch_go).
+    getLaunchUrl().then((url) => {
+      try {
+        if (!url) return;
+        const u = new URL(url);
+        if (u.host !== 'go' || sessionStorage.getItem(KEYS.launchGo) === url) return;
+        sessionStorage.setItem(KEYS.launchGo, url);
+      } catch {
+        /* ignore */
+      }
+    });
+    return () => {
+      document.removeEventListener('visibilitychange', vis);
+      window.removeEventListener('online', online);
+      clearInterval(access);
+      off?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    applyBodyClasses({ theme: readTheme(), view: tab === 'home' || tab === 'water' ? tab : null });
+    document.body.classList.toggle('auth-open', gate !== 'open');
+  }, [tab, gate]);
+
+  const pick = (t: TabName) => {
+    setTab(t);
+    if (t !== 'add') window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  return (
+    <>
+      <AuthGate />
+      {gate === 'open' && (
+        <>
+          <Screens tab={tab} onClose={() => setTab('home')} />
+          <TabBar current={tab} onPick={pick} />
+        </>
+      )}
+      <Toast />
+    </>
+  );
+}

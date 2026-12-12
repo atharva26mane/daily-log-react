@@ -1,0 +1,67 @@
+name: Build Daily Log Next APK
+
+# Builds "Daily Log Next" (com.atharva.dailylog.next). It installs next to the old Daily Log app and
+# never replaces it. The download link is the release "next-latest" in THIS repo only.
+on:
+  push:
+    branches: [main, dev]
+    paths-ignore: ['**.md', 'docs/**', 'tests/**']
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm run build
+      - name: Create the Android project
+        run: npx cap add android
+      - name: Apply icon, splash, permissions, link, version
+        run: python3 android-shell/patch.py
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+      - run: npx cap sync android
+      - name: Use this app's own fixed debug key (updates install over Daily Log Next)
+        run: |
+          mkdir -p ~/.android
+          cp android-shell/debug.keystore ~/.android/debug.keystore
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Check the app id and name
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | tail -1)
+          $AAPT dump badging android/app/build/outputs/apk/debug/app-debug.apk | tee badging.txt | head -3
+          grep -q "package: name='com.atharva.dailylog.next'" badging.txt
+          grep -q "application-label:'Daily Log Next'" badging.txt
+          cp android/app/build/outputs/apk/debug/app-debug.apk DailyLogNext.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DailyLogNext-apk
+          path: DailyLogNext.apk
+      - name: Publish a download link (this repo only)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete next-latest --yes --cleanup-tag || true
+          gh release create next-latest DailyLogNext.apk \
+            --title "Daily Log Next (build ${{ github.run_number }})" \
+            --notes "Test app. Installs next to the normal Daily Log app and does not replace it. The website is bundled inside the app. Built from ${{ github.ref_name }} at ${{ github.sha }}." \
+            --prerelease --target "${{ github.sha }}"

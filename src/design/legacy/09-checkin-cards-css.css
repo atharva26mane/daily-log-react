@@ -1,0 +1,145 @@
+/* Ported verbatim from the old index.html <style id="checkin-cards-css">. Colours live in ../palette.css. */
+/* Check-in cards: a swipeable stack at the bottom of the screen, like a quick rating prompt. */
+  .ck { position: fixed; inset: 0; z-index: 66; display: flex; align-items: flex-end; justify-content: center; font-family: var(--body); }
+  .ck[hidden] { display: none; }
+  .ck-scrim { position: absolute; inset: 0; background: var(--c-rgb-12-12-14-p38); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: ckFade 260ms ease both; }
+  .ck.out .ck-scrim { animation: ckFadeOut 240ms ease both; }
+  .ck-deck { position: relative; width: 100%; max-width: 460px; padding: 0 12px calc(14px + var(--safe-bottom, 0px)); box-sizing: border-box; animation: ckUp 420ms cubic-bezier(.2,.9,.25,1.05) both; }
+  .ck.out .ck-deck { animation: ckDown 260ms cubic-bezier(.4,0,1,1) both; }
+  @keyframes ckFade { from { opacity: 0; } } @keyframes ckFadeOut { to { opacity: 0; } }
+  @keyframes ckUp { from { transform: translateY(110%); } } @keyframes ckDown { to { transform: translateY(115%); } }
+  .ck-head { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; color: var(--c-ffffff); }
+  .ck-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 8px; border-radius: 999px; background: var(--c-rgb-255-255-255-p16); border: 1px solid var(--c-rgb-255-255-255-p22); font: 600 13px/1 var(--body); backdrop-filter: blur(6px); }
+  .ck-pill i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ck-acc, var(--c-f3b24c)); color: var(--c-111111); }
+  .ck-pill svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .ck-count { font: 600 13px/1 var(--body); opacity: .85; }
+  .ck-later { margin-left: auto; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--c-rgb-255-255-255-p92); color: var(--c-111111); font: 700 13px/1 var(--body); cursor: pointer; }
+  .ck-stack { position: relative; display: grid; }
+  .ck-card { grid-area: 1 / 1; position: relative; background: var(--c-ffffff); color: var(--c-111111); border-radius: 28px; padding: 18px 18px 14px; box-shadow: 0 18px 50px var(--c-rgb-0-0-0-p22), 0 2px 6px var(--c-rgb-0-0-0-p08); touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; overflow: hidden; }
+  .ck-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--ck-grad, linear-gradient(90deg, var(--c-ffcf70), var(--c-ff8a5c))); }
+  .ck-card.back { pointer-events: none; }
+  .ck-card.back > * { visibility: hidden; }
+  .ck-card.b1 { transform: translateY(-12px) scale(.955); opacity: .9; }
+  .ck-card.b2 { transform: translateY(-23px) scale(.91); opacity: .7; }
+  .ck-card.live { z-index: 2; animation: ckIn 360ms cubic-bezier(.2,.9,.25,1) both; }
+  .ck-card.fly-l { transition: transform 300ms ease-in, opacity 300ms ease-in; transform: translateX(-130%) rotate(-14deg) !important; opacity: 0; }
+  .ck-card.fly-r { transition: transform 300ms ease-in, opacity 300ms ease-in; transform: translateX(130%) rotate(14deg) !important; opacity: 0; }
+  .ck-card.snap { transition: transform 260ms cubic-bezier(.2,.9,.25,1.2); }
+  @keyframes ckIn { from { transform: translateY(-12px) scale(.955); } }
+  .ck-stamp { position: absolute; top: 18px; padding: 5px 10px; border-radius: 10px; font: 800 13px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; opacity: 0; pointer-events: none; border: 2px solid currentColor; }
+  .ck-stamp.l { right: 16px; color: var(--c-8a8a8f); transform: rotate(10deg); } .ck-stamp.r { left: 16px; color: var(--c-2f8f5b); transform: rotate(-10deg); }
+  .ck-top { display: flex; align-items: center; gap: 9px; margin-top: 4px; }
+  .ck-ic { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: var(--ck-soft, var(--c-fff1dc)); color: var(--ck-ink, var(--c-8e4b12)); flex: none; }
+  .ck-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ck-eb { font: 700 12px/1 var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--c-6b6c70); }
+  .ck-q { margin: 12px 0 4px; font: 700 22px/1.2 var(--body); letter-spacing: -0.015em; }
+  .ck-sub { margin: 0 0 14px; font-size: 14px; line-height: 1.4; color: var(--c-5b5c60); }
+  .ck-body { min-height: 120px; }
+  .ck-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+  .ck-foot button { min-height: 44px; padding: 0 16px; border-radius: 14px; font: 700 15px/1 var(--body); cursor: pointer; border: 0; }
+  .ck-skip { background: none; color: var(--c-5b5c60); padding-left: 4px !important; }
+  .ck-next { margin-left: auto; background: var(--c-111111); color: var(--c-ffffff); min-width: 96px; }
+  .ck-next:disabled { background: var(--c-e7e7e8); color: var(--c-9a9a9e); cursor: default; }
+  .ck-dots { display: flex; gap: 5px; margin: 0 auto; }
+  .ck-dots b { width: 6px; height: 6px; border-radius: 3px; background: var(--c-dcdcde); transition: width 220ms, background 220ms; }
+  .ck-dots b.on { width: 18px; background: var(--c-111111); } .ck-dots b.done { background: var(--c-8d8e92); }
+  .ck-hint { text-align: center; font-size: 12px; color: var(--c-9a9a9e); margin-top: 6px; }
+  .ck button:active { transform: scale(.96); }
+
+  /* faces */
+  .ck-faces { display: flex; justify-content: space-between; gap: 4px; }
+  .ck-face { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 6px; border: 0; background: none; border-radius: 16px; cursor: pointer; color: var(--c-111111); font: 600 12px/1.1 var(--body); transition: transform 200ms cubic-bezier(.2,.9,.25,1.4), background 200ms; }
+  .ck-face svg { width: 48px; height: 48px; transition: transform 260ms cubic-bezier(.2,.9,.25,1.5); }
+  .ck-face.on { background: var(--c-f3f3f1); } .ck-face.on svg { transform: scale(1.16); }
+  .ck-face span { color: var(--c-5b5c60); } .ck-face.on span { color: var(--c-111111); }
+  /* battery */
+  .ck-batt { display: flex; align-items: center; gap: 10px; }
+  .ck-batt-body { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 6px; border-radius: 18px; border: 2.5px solid var(--c-111111); position: relative; }
+  .ck-batt-body::after { content: ''; position: absolute; right: -10px; top: 50%; width: 6px; height: 22px; margin-top: -11px; border-radius: 0 4px 4px 0; background: var(--c-111111); }
+  .ck-cell { height: 56px; border-radius: 10px; border: 0; background: var(--c-eeeeec); cursor: pointer; transition: background 220ms, transform 200ms; }
+  .ck-cell.on { background: var(--cc, var(--c-3fb56f)); }
+  .ck-batt-l { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--c-5b5c60); }
+  .ck-batt-l b { color: var(--c-111111); font-size: 15px; }
+  /* stepper */
+  .ck-step { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 4px 0 14px; }
+  .ck-step button { width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--c-rgb-17-17-17-p12); background: var(--c-ffffff); font: 600 26px/1 var(--body); cursor: pointer; color: var(--c-111111); }
+  .ck-step output { min-width: 70px; text-align: center; font: 800 54px/1 var(--body); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .ck-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ck-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--c-rgb-17-17-17-p12); background: var(--c-ffffff); color: var(--c-111111); font: 600 14px/1 var(--body); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: background 160ms, color 160ms, border-color 160ms; }
+  .ck-chip.on { background: var(--c-111111); color: var(--c-ffffff); border-color: var(--c-111111); }
+  .ck-chip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  /* urine swatches */
+  .ck-sw { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .ck-drop { aspect-ratio: 3 / 4; border: 0; padding: 0; background: none; cursor: pointer; position: relative; }
+  .ck-drop svg, .ts-drop svg { stroke: none; } /* the app's icon rule outlines the shine inside each drop, which read as a 0 */
+  .ck-drop svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 3px var(--c-rgb-0-0-0-p12)); transition: transform 240ms cubic-bezier(.2,.9,.25,1.5); }
+  .ck-drop.on svg { transform: translateY(-6px) scale(1.12); }
+  .ck-drop.on::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--c-111111); }
+  .ck-sw-scale { display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: var(--c-8a8a8f); }
+  .ck-note { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--c-f4f4f2); font-size: 14px; line-height: 1.4; min-height: 20px; }
+  .ck-note b { font-weight: 700; }
+  /* choices */
+  .ck-opts { display: grid; gap: 8px; }
+  .ck-opt { display: flex; align-items: center; gap: 12px; text-align: left; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--c-rgb-17-17-17-p1); background: var(--c-ffffff); color: var(--c-111111); cursor: pointer; font: 600 15px/1.2 var(--body); }
+  .ck-opt small { display: block; font-weight: 500; font-size: 13px; color: var(--c-6b6c70); margin-top: 2px; }
+  .ck-opt i { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; background: var(--c-f2f2f0); flex: none; }
+  .ck-opt i svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ck-opt.on { border-color: var(--c-111111); box-shadow: inset 0 0 0 1px var(--c-111111); }
+  /* meal times */
+  .ck-meals { display: grid; gap: 8px; }
+  .ck-meal { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 16px; background: var(--c-f6f6f4); }
+  .ck-meal > i { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; background: var(--c-ffffff); flex: none; }
+  .ck-meal > i svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ck-meal b { flex: 1; font-size: 15px; }
+  .ck-meal input { width: 104px; height: 40px; border-radius: 12px; border: 1px solid var(--c-rgb-17-17-17-p12); background: var(--c-ffffff); font: 700 16px/1 var(--body); text-align: center; color: var(--c-111111); padding: 0 6px; }
+  .ck-meal button { width: 34px; height: 40px; border-radius: 12px; border: 0; background: var(--c-ffffff); font: 700 13px/1 var(--body); color: var(--c-5b5c60); cursor: pointer; }
+  /* food / meds inputs */
+  .ck-add { display: flex; gap: 8px; margin-top: 10px; }
+  .ck-add input { flex: 1; min-width: 0; height: 42px; border-radius: 14px; border: 1px solid var(--c-rgb-17-17-17-p14); padding: 0 12px; font: 16px var(--body); color: var(--c-111111); background: var(--c-ffffff); }
+  .ck-add input[type=time] { flex: none; width: 108px; }
+  .ck-add button { height: 42px; padding: 0 14px; border-radius: 14px; border: 0; background: var(--c-111111); color: var(--c-ffffff); font: 700 14px/1 var(--body); cursor: pointer; }
+  .ck-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin-top: 14px; border-radius: 14px; background: var(--c-f0f0ee); }
+  .ck-seg button { min-height: 38px; border: 0; border-radius: 10px; background: none; font: 600 13px/1 var(--body); color: var(--c-5b5c60); cursor: pointer; }
+  .ck-seg button.on { background: var(--c-ffffff); color: var(--c-111111); box-shadow: 0 1px 3px var(--c-rgb-0-0-0-p12); }
+  .ck-lab { margin: 14px 0 8px; font: 700 12px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--c-8a8a8f); }
+  .ck-rems { display: grid; gap: 6px; }
+  .ck-rem { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--c-f6f6f4); font-size: 14px; }
+  .ck-rem b { font-variant-numeric: tabular-nums; min-width: 46px; }
+  .ck-rem span { flex: 1; }
+  .ck-rem small { color: var(--c-8a8a8f); }
+  /* summary */
+  .ck-done { text-align: center; padding: 8px 0 2px; }
+  .ck-done .ck-big { width: 72px; height: 72px; margin: 6px auto 10px; border-radius: 50%; display: grid; place-items: center; background: var(--c-111111); color: var(--c-ffffff); animation: ckPop 520ms cubic-bezier(.2,.9,.25,1.5) both; }
+  .ck-done .ck-big svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  @keyframes ckPop { from { transform: scale(.3); opacity: 0; } }
+  .ck-done ul { list-style: none; margin: 14px 0 0; padding: 0; text-align: left; display: grid; gap: 6px; }
+  .ck-done li { padding: 10px 12px; border-radius: 14px; background: var(--c-f6f6f4); font-size: 14px; line-height: 1.35; }
+
+  /* slot colours */
+  .ck[data-slot="wake"] { --ck-acc: var(--c-f3b24c); --ck-grad: linear-gradient(90deg, var(--c-ffd27a), var(--c-ff8a5c)); --ck-soft: var(--c-fff1dc); --ck-ink: var(--c-8e4b12); }
+  .ck[data-slot="breakfast"], .ck[data-slot="lunch"], .ck[data-slot="dinner"] { --ck-acc: var(--c-8fd3a8); --ck-grad: linear-gradient(90deg, var(--c-9be0b4), var(--c-3fb56f)); --ck-soft: var(--c-e5f5ea); --ck-ink: var(--c-1f6b3e); }
+  .ck[data-slot="sleep"] { --ck-acc: var(--c-b7a8ff); --ck-grad: linear-gradient(90deg, var(--c-a99bff), var(--c-5a4fcf)); --ck-soft: var(--c-ecebff); --ck-ink: var(--c-3d339a); }
+
+  /* volcano theme: dark cards */
+  body.theme-volcano .ck-card { background: var(--c-241917); color: var(--c-ffe3c8); }
+  body.theme-volcano .ck-sub, body.theme-volcano .ck-eb, body.theme-volcano .ck-face span, body.theme-volcano .ck-batt-l, body.theme-volcano .ck-opt small, body.theme-volcano .ck-skip { color: var(--c-d9b8a0); }
+  body.theme-volcano .ck-face, body.theme-volcano .ck-opt, body.theme-volcano .ck-chip, body.theme-volcano .ck-step button, body.theme-volcano .ck-meal input, body.theme-volcano .ck-meal button, body.theme-volcano .ck-add input { color: var(--c-ffe3c8); background: var(--c-rgb-255-255-255-p06); border-color: var(--c-rgb-255-227-200-p18); }
+  body.theme-volcano .ck-face.on, body.theme-volcano .ck-note, body.theme-volcano .ck-meal, body.theme-volcano .ck-rem, body.theme-volcano .ck-done li, body.theme-volcano .ck-seg, body.theme-volcano .ck-cell { background: var(--c-rgb-255-255-255-p07); }
+  body.theme-volcano .ck-chip.on, body.theme-volcano .ck-next, body.theme-volcano .ck-done .ck-big, body.theme-volcano .ck-add button { background: var(--c-ff9a4d); color: var(--c-1f120c); border-color: var(--c-ff9a4d); }
+  body.theme-volcano .ck-opt.on { border-color: var(--c-ff9a4d); box-shadow: inset 0 0 0 1px var(--c-ff9a4d); }
+  body.theme-volcano .ck-batt-body, body.theme-volcano .ck-batt-body::after { border-color: var(--c-ffe3c8); } body.theme-volcano .ck-batt-body::after { background: var(--c-ffe3c8); }
+  body.theme-volcano .ck-seg button.on { background: var(--c-rgb-255-255-255-p16); color: var(--c-ffe3c8); }
+  body.theme-volcano .ck-dots b.on { background: var(--c-ff9a4d); }
+  body.theme-volcano .ck-face { color: var(--c-ffe3c8); }
+
+  /* little celebration sparkles (used by check-ins and to-dos) */
+  .glim { position: fixed; z-index: 90; pointer-events: none; width: 8px; height: 8px; margin: -4px 0 0 -4px; animation: glim 900ms cubic-bezier(.15,.7,.3,1) forwards; }
+  .glim.s { border-radius: 50%; }
+  .glim.t { width: 10px; height: 10px; background: none !important; }
+  .glim.t::before { content: ''; position: absolute; inset: 0; background: var(--gc); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+  @keyframes glim { 0% { transform: translate(0,0) scale(.4) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ck-scrim, .ck-deck, .ck-card.live, .ck-done .ck-big { animation: none !important; }
+    .ck-card.fly-l, .ck-card.fly-r { transition: opacity 120ms; transform: none !important; }
+    .glim { display: none; }
+  }

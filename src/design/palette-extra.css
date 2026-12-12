@@ -1,0 +1,14 @@
+/* Colours the old app set from JavaScript (CAT_COLORS, CUSTOM_COLORS, canvas, inline styles). */
+:root {
+  --c-4f8ea8: #4f8ea8;
+  --c-b99470: #b99470;
+  --c-609966: #609966;
+  --c-8a7bb5: #8a7bb5;
+  --c-8a6a4a: #8a6a4a;
+  --c-c0707f: #c0707f;
+  --c-c4584c: #c4584c;
+  --c-5a76b8: #5a76b8;
+  --c-5f6f52: #5f6f52;
+  --c-b4c2c0: #b4c2c0;
+  --c-rgb-44-56-40-0p14: rgba(44, 56, 40, 0.14);
+}

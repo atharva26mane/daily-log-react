@@ -1,0 +1,27 @@
+import type { Page } from '@playwright/test';
+
+/**
+ * Opens the app as an approved user without the network, using the old app's own offline path:
+ * a cached approved profile (daily_log_auth_v1) + a saved supabase-js session with the same user id,
+ * and every Supabase request blocked.
+ */
+export async function openSignedIn(page: Page, seed: { data?: unknown; settings?: unknown } = {}) {
+  await page.route('**/*.supabase.co/**', (r) => r.abort());
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('e2e-seeded')) return;
+    sessionStorage.setItem('e2e-seeded', '1');
+    const uid = '00000000-0000-4000-8000-000000000001';
+    localStorage.setItem(
+      'daily_log_auth_v1',
+      JSON.stringify({ uid, email: 'test@example.com', name: 'Test', status: 'approved', ai: false, admin: false }),
+    );
+    localStorage.setItem('daily_log_uid_v1', uid);
+    localStorage.setItem(
+      'sb-xapgfsajjmrtdboukjoc-auth-token',
+      JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: 1, token_type: 'bearer', user: { id: uid } }),
+    );
+    if (s.data) localStorage.setItem('daily_log_data_v1', JSON.stringify(s.data));
+    if (s.settings) localStorage.setItem('daily_log_settings_v1', JSON.stringify(s.settings));
+  }, seed);
+  await page.goto('/');
+}

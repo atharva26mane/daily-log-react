@@ -1,0 +1,80 @@
+/*
+ * Design tokens: the one place for colours, type, radius, shadow and motion.
+ * Phase 2: values are the CURRENT look of the old app (Forest theme, light mode).
+ * Legacy screen CSS (src/design/legacy) reads the same variable names, so changing a token here
+ * changes the look everywhere. Raw colours that are not yet named live in palette.css.
+ *
+ * Themes: body.theme-forest (default), body.theme-volcano, body.theme-himalaya.
+ * Modes: [data-mode="light" | "dark" | "device"] on <html>.
+ * TODO(redesign): dark mode currently mirrors light; give it real values.
+ */
+:root {
+  /* Forest to Shore palette (old :root) */
+  --forest: var(--c-40513b);
+  --fern: var(--c-609966);
+  --leaf: var(--c-9dc08b);
+  --mist: var(--c-edf1d6);
+  --moss: var(--c-526247);
+  --sage: var(--c-a9b388);
+  --cream: var(--c-fefae0);
+  --driftwood: var(--c-b99470);
+  --sand: var(--c-eee0c9);
+  --foam: var(--c-f1f0e8);
+  --sea: var(--c-96b6c5);
+  --sea-light: var(--c-adc4ce);
+  --ink: var(--c-2c3828);
+  --text: var(--ink);
+  --muted: var(--moss);
+
+  /* Category colours (old CAT_COLORS) */
+  --cat-water: var(--c-4f8ea8);
+  --cat-food: var(--c-b99470);
+  --cat-fibre: var(--c-609966);
+  --cat-gudlax: var(--c-8a7bb5);
+  --cat-stool: var(--c-8a6a4a);
+  --cat-medicines: var(--c-c0707f);
+  --cat-symptoms: var(--c-c4584c);
+  --cat-sleep: var(--c-5a76b8);
+  --cat-weight: var(--c-4f8ea8);
+  --cat-notes: var(--c-5f6f52);
+  --cat-custom-fallback: var(--c-b4c2c0);
+
+  /* Type */
+  --display: 'Bricolage Grotesque', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
+  --body: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-base: 16px;
+
+  /* Shape */
+  --radius: 20px;
+  --radius-sm: 14px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+
+  /* Shadow */
+  --shadow-card: 0 4px 16px var(--c-rgb-44-56-40-0p14);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 200ms;
+  --dur-med: 250ms;
+
+  /* Layout */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --page-max: 560px;
+}
+
+/* Mode hooks (see TODO above). */
+:root[data-mode='dark'] {
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-mode='device'] {
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+  }
+}
