@@ -59,7 +59,8 @@ test('text size, vibration and sign-out confirm', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('daily_log_haptics_v1'))).not.toBeNull();
   await page.locator('#set-signout-row').click();
   await expect(page.locator('#so-val')).toHaveText('Tap again to confirm');
-  await page.locator('#settings-close-btn').click();
+  // Settings is a page here, so its close button is hidden (old CSS); the user leaves by tapping Home.
+  await page.locator('.tab[data-tab="home"]').click();
   await expect(page.locator('.tab[data-tab="home"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('body')).not.toHaveClass(/\bset-page\b/);
   // Text size last: Large puts the old CSS `zoom: 1.12` on every child of the sheet, and Playwright's clicks
