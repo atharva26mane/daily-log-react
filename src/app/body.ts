@@ -3,6 +3,7 @@
 import { KEYS } from '../lib/storage/keys';
 import { copyButtonOn } from '../lib/settings/settings';
 import { lsGet } from '../lib/storage/local';
+import { getTodayKey } from '../lib/time/day';
 
 export type ThemeName = 'forest' | 'volcano' | 'himalaya';
 
@@ -21,6 +22,15 @@ export function applyBodyClasses(opts: { theme: ThemeName; view: 'home' | 'water
   const ts = lsGet(KEYS.textSize) || '';
   if (ts) b.dataset.ts = ts;
   else delete b.dataset.ts;
+}
+
+/**
+ * The view class for the tab: none on a past day (the today page shows the whole day then, body.hx-past), so a
+ * late re-apply (the sheets mount after the first paint) does not hide a past day's cards.
+ */
+export function bodyView(tab: string, day: string | null, now: Date = new Date()): 'home' | 'water' | null {
+  if (day && day !== getTodayKey(now)) return null;
+  return tab === 'home' || tab === 'water' ? tab : null;
 }
 
 /** The kit's light / dark choice: light until someone picks dark (only Home and the tab bar were on the kit then). */

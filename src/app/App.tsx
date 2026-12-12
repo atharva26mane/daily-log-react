@@ -8,7 +8,7 @@ import { getLaunchUrl, onAppUrl } from '../lib/native/platform';
 import { KEYS } from '../lib/storage/keys';
 import { bootStorage } from '../lib/storage/persist';
 import { store } from '../lib/storage/store';
-import { applyBodyClasses, readTheme } from './body';
+import { applyBodyClasses, bodyView, readTheme } from './body';
 import { cloud } from './cloud';
 import { LockLayer } from '../features/lock';
 import { startGo } from '../features/friends/start';
@@ -83,7 +83,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    applyBodyClasses({ theme: readTheme(), view: tab === 'home' || tab === 'water' ? tab : null });
+    applyBodyClasses({ theme: readTheme(), view: bodyView(tab, ui.day) });
     document.body.classList.toggle('auth-open', gate !== 'open');
   }, [tab, gate]);
 

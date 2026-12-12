@@ -2,7 +2,7 @@
 // text size, and the weather sky. Ports the polish block (old index.html ~7472-7491) and the weather sky block
 // (~7290-7360). Mounted once from the always-mounted layer (see src/features/reminders/index.tsx).
 import { useEffect } from 'react';
-import { applyBodyClasses, readTheme } from '../../app/body';
+import { applyBodyClasses, bodyView, readTheme } from '../../app/body';
 import { ui } from '../../app/ui';
 import { toast } from '../../components/toast';
 import {
@@ -53,8 +53,7 @@ export function buzz(p: number | number[]): void {
 
 /** Re-apply theme / text size body classes the way the shell does. */
 export function reapplyBody(): void {
-  const t = ui.tab;
-  applyBodyClasses({ theme: readTheme(), view: t === 'home' || t === 'water' ? t : null });
+  applyBodyClasses({ theme: readTheme(), view: bodyView(ui.tab, ui.day) });
 }
 
 export function drawCopyClass(): void {
