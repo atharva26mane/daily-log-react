@@ -79,7 +79,6 @@ export class Cloud {
     this.queue.splice(0).forEach((f) => setTimeout(f, 300));
   }
   private openApp() {
-    performance.mark?.('dl:open');
     this.setGate('open');
   }
   /** Old setupUi's sync label: filled when the app opens for a signed-in user (blank before). */
@@ -109,12 +108,10 @@ export class Cloud {
   async boot(): Promise<void> {
     if (this.booting) return;
     this.booting = true;
-    performance.mark?.('dl:boot');
     this.setGate('loading');
     try {
       this.sb = await Promise.race([this.getClient(), timeout(9000, null)]);
       if (!this.sb) throw new Error('slow');
-      performance.mark?.('dl:client');
     } catch {
       this.booting = false;
       return this.offline();
@@ -125,7 +122,6 @@ export class Cloud {
         if (ev === 'SIGNED_OUT' && this.ready && !this.signingOut) this.setGate('signin');
       });
       const r = await sb.auth.getSession();
-      performance.mark?.('dl:session');
       if (/[?&]code=|access_token=/.test(location.search + location.hash)) {
         try {
           history.replaceState(null, '', location.pathname);
@@ -168,7 +164,6 @@ export class Cloud {
     }
     let prof: { email?: string; name?: string; status: string; ai_access?: boolean } | null;
     try {
-      performance.mark?.('dl:rpc');
       const r = await sb.rpc('touch_me', { p_name: name });
       if (r.error) throw r.error;
       prof = Array.isArray(r.data) ? r.data[0] : r.data;

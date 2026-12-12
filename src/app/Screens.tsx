@@ -84,13 +84,11 @@ function Page({ children }: { children: ReactNode }) {
 
 /** The page for the current tab, plus every feature's sheets (each feature owns its folder). */
 export function Screens() {
-  performance.mark?.('dl:screens-render');
   const ui = useUi();
   const tab = ui.tab;
   const later = useAfterFirstPaint();
   // sheets opened before their code is in wait for it (released by SheetsReady)
   useLayoutEffect(() => {
-    performance.mark?.('dl:screens-commit');
     uiState.holdOpens();
     return () => uiState.releaseOpens();
   }, []);

@@ -26,7 +26,6 @@ export function App() {
   const tab = useUi().tab;
 
   useEffect(() => {
-    performance.mark?.('dl:app-effect');
     store.init();
     // old boot: restoreFromMirror() (toast "Your saved data was restored") and protectStorage()
     bootStorage(store, toast);

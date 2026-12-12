@@ -73,13 +73,6 @@ function watchMainScreen() {
     w.requestAnimationFrame(tick);
   };
   w.requestAnimationFrame(tick);
-  try {
-    const W = globalThis as unknown as { __lt: number[][]; PerformanceObserver: new (f: (l: { getEntries(): { startTime: number; duration: number }[] }) => void) => { observe(o: unknown): void } };
-    W.__lt = [];
-    new W.PerformanceObserver((l) => l.getEntries().forEach((e) => W.__lt.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true });
-  } catch {
-    /* ignore */
-  }
 }
 
 async function measure(page: Page): Promise<Sample> {
@@ -91,13 +84,6 @@ async function measure(page: Page): Promise<Sample> {
   });
   // let late resources finish so transferSize is counted
   await page.waitForTimeout(500);
-  const dbg = await page.evaluate(() => {
-    const g = globalThis as unknown as { __lt?: number[][]; performance: { getEntriesByType(t: string): { name: string; startTime: number; duration: number }[] } };
-    const marks = g.performance.getEntriesByType('mark').map((m) => m.name + '@' + Math.round(m.startTime));
-    const res = g.performance.getEntriesByType('resource').map((r) => r.name.split('/').pop() + '@' + Math.round(r.startTime) + '+' + Math.round(r.duration));
-    return 'marks ' + marks.join(' ') + ' | longtasks ' + JSON.stringify(g.__lt || []) + ' | res ' + res.join(' ');
-  });
-  console.log('PERF-DEBUG ' + page.url() + ' ' + dbg);
   return page.evaluate(() => {
     const w = globalThis as unknown as Web;
     const nav = w.performance.getEntriesByType('navigation')[0];
