@@ -187,7 +187,9 @@ test('swipe rows: Delete key deletes with Undo, Undo brings it back, Enter edits
 test('a real finger swipe to the left deletes a to-do row', async ({ page }) => {
   await open(page);
   const f = page.locator('#hx-todos .ds-swipe[data-id="t2"] .ds-swipe-front');
-  await f.scrollIntoViewIfNeeded();
+  // centred, so the press is not on the tab bar that sits over the bottom of the page
+  await f.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
   const b = (await f.boundingBox())!;
   const x = b.x + b.width * 0.7;
   const y = b.y + b.height / 2;

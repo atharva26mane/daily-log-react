@@ -48,7 +48,9 @@ test('Home to-do rows: swipe left deletes with Undo, Enter on a row edits it in 
       (JSON.parse(localStorage.getItem('daily_log_settings_v1') || '{}').todos || []).map((t: { id: string }) => t.id),
     );
   const front = page.locator('#hx-todos .ds-swipe[data-id="td3"] .ds-swipe-front');
-  await front.scrollIntoViewIfNeeded();
+  // centred, so the press is not on the tab bar that sits over the bottom of the page
+  await front.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
   const b = (await front.boundingBox())!;
   await page.mouse.move(b.x + b.width * 0.7, b.y + b.height / 2);
   await page.mouse.down();
