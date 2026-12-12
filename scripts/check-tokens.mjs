@@ -1,9 +1,12 @@
-// Fails when a raw colour (hex / rgb / rgba) appears outside the palette files,
-// or when a var(--c-*) is used but not defined. Run: npm run check:tokens
+// Fails when a raw colour (hex / rgb / rgba) appears outside the palette files and src/design/tokens.css
+// (the design kit's theme colours live there, as in the old kit), or when a var(--c-*) is used but not defined.
+// Run: npm run check:tokens
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const PALETTES = ['src/design/palette.css', 'src/design/palette-extra.css', 'src/design/jsPalette.ts'];
+// Files that may hold raw colours (their var(--c-*) uses are still checked).
+const RAW_OK = [...PALETTES, 'src/design/tokens.css'];
 const COLOR = /#[0-9a-fA-F]{8}(?![\w-])|#[0-9a-fA-F]{6}(?![\w-])|#[0-9a-fA-F]{3,4}(?![\w-])|rgba?\(\s*\d/g;
 function walk(d, out = []) {
   for (const f of readdirSync(d)) {
@@ -17,7 +20,8 @@ const defined = new Set();
 for (const p of PALETTES) for (const m of readFileSync(p, 'utf8').matchAll(/(--c-[\w-]+)\s*:/g)) defined.add(m[1]);
 let bad = 0;
 for (const f of walk('src')) {
-  if (PALETTES.includes(f.replaceAll('\\', '/'))) continue;
+  const rel = f.replaceAll('\\', '/');
+  if (PALETTES.includes(rel)) continue;
   const text = readFileSync(f, 'utf8');
   // Allow colours inside data: URIs and SVG markup strings that are marked as assets.
   const scrub = text.replace(/url\([^)]*\)/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -30,7 +34,7 @@ for (const f of walk('src')) {
           )
         : raw0
       : null;
-  if (raw && !/\.svg\.tsx$|icons\.tsx$/.test(f)) {
+  if (raw && !RAW_OK.includes(rel) && !/\.svg\.tsx$|icons\.tsx$/.test(f)) {
     console.log(`raw colour in ${f}: ${[...new Set(raw)].slice(0, 5).join(' ')}`);
     bad++;
   }
