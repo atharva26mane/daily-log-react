@@ -56,7 +56,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
     'history-best-worst',
     async (p) => {
       await openHistory(p);
-      await p.locator('#p5-bwcard [data-kind="lastmonth"]').click();
+      await p.locator('#p5-bwcard').getByText('Last month', { exact: true }).click();
       await p.locator('#p5-bwcard').scrollIntoViewIfNeeded();
     },
   ],
@@ -89,7 +89,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
     async (p) => {
       await openHistory(p);
       await p.locator('#wk-hist [data-wk="open"]').click();
-      await p.locator('#wk-modal [data-wk="off1"]').click();
+      await p.locator('#wk-modal').getByText('Last week', { exact: true }).click();
     },
   ],
 ];

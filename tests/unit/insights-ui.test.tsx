@@ -69,30 +69,30 @@ describe('Insights sheet', () => {
     await mount('2026-12-12T10:18:00', '2026-12-12');
     await act(async () => ui.open('insights'));
     expect($('#insights-modal').classList.contains('open')).toBe(true);
-    expect($$('#ins-stats .ins-stat b').map((b) => b.textContent)).toEqual(['9', '9', '2300', '7/7']);
-    expect($$('#ins-chart .ins-col').length).toBe(7);
-    expect($('#ins-chart .ins-col.today')?.getAttribute('aria-label')).toBe('Sat 500 ml');
+    expect($$('#ins-stats .ix-stat b').map((b) => b.textContent)).toEqual(['9', '9', '2300', '7/7']);
+    expect($$('#ins-chart .ix-col').length).toBe(7);
+    expect($('#ins-chart .ix-col.today')?.getAttribute('aria-label')).toBe('Sat 500 ml');
     expect($('#ins-chart-note').textContent).toBe('Dashed line is your goal (2500 ml). Tap a bar to open that day.');
-    expect($$('#ins-heat .ins-cell').length).toBe(35);
-    expect($$('#ins-heat .ins-cell.empty').length).toBe(1);
+    expect($$('#ins-heat .ix-cell').length).toBe(35);
+    expect($$('#ins-heat .ix-cell.empty').length).toBe(1);
     expect($('#ins-week-note').textContent).toBe(
       '7 of 7 days logged. Goal met on 6 days. Average 2300 ml on days with water.',
     );
-    expect($('#tr-seg .on').textContent).toBe('Weight');
-    expect($('#tr-box .tr-top b').textContent).toBe('60.1 kg');
+    expect($('#tr-seg [aria-checked="true"]').textContent).toBe('Weight');
+    expect($('#tr-box .ixt-top b').textContent).toBe('60.1 kg');
   });
 
   it('switches trends and opens a day from a bar', async () => {
     await mount('2026-12-12T10:18:00', '2026-12-12');
     await act(async () => ui.open('insights'));
-    await act(async () => $('#tr-seg [data-t="sleep"]').click());
-    expect($('#tr-box .tr-top b').textContent).toBe('7h 30m');
+    await act(async () => $('#tr-seg [value="sleep"]').click());
+    expect($('#tr-box .ixt-top b').textContent).toBe('7h 30m');
     expect($('#tr-note').textContent).toBe(
       'Dark bars are 7 hours or more. Read from entries like "slept 11pm woke 6:30".',
     );
-    await act(async () => $('#tr-seg [data-t="stool"]').click());
-    expect($('#tr-box .tr-empty').textContent).toBe('No stool entries yet.');
-    await act(async () => ($$('#ins-chart .ins-col')[0] as HTMLElement).click());
+    await act(async () => $('#tr-seg [value="stool"]').click());
+    expect($('#tr-box .ixt-empty').textContent).toBe('No stool entries yet.');
+    await act(async () => ($$('#ins-chart .ix-col')[0] as HTMLElement).click());
     expect(ui.isOpen('insights')).toBe(false);
     expect(ui.day).toBe('2026-12-06');
   });
@@ -119,11 +119,11 @@ describe('weekly summary', () => {
     await mount('2026-12-12T19:00:00', '2026-12-12');
     expect($('#wk-card').hidden).toBe(true);
     await act(async () => ui.open('weekly', { off: 0 }));
-    expect($('#wk-modal .sheet-title').textContent).toBe('Weekly summary');
-    expect($('#wk-modal [data-wk="off0"]').getAttribute('aria-pressed')).toBe('true');
+    expect($('#wk-modal .ix-head h2').textContent).toBe('Weekly summary');
+    expect($('#wk-modal [value="off0"]').getAttribute('aria-checked')).toBe('true');
     expect($('#wk-modal [data-wk="hide"]')).toBeNull();
-    await act(async () => $('#wk-modal [data-wk="off1"]').click());
-    expect($('#wk-modal .wk-h span').textContent).toBe('Mon 30 Nov to Sun 6 Dec');
+    await act(async () => $('#wk-modal [value="off1"]').click());
+    expect($('#wk-modal .wks-range').textContent).toBe('Mon 30 Nov to Sun 6 Dec');
   });
 });
 
