@@ -74,6 +74,9 @@ import { FormRow, GoalStepper, Note } from '../../components/kit';
 import { makeCard } from './shareCanvas';
 import { playPlop } from './sound';
 import { alertsSummary } from '../../lib/reminders/alerts';
+import { cafCutoff } from '../../lib/track/caffeine';
+import { habits } from '../../lib/track/habits';
+import { meds } from '../../lib/track/meds';
 
 export { SettingsSheets } from './sheets';
 
@@ -582,6 +585,37 @@ export function SettingsPage() {
                 </Note>
               </>
             )}
+          </SettingsGroup>
+        )}
+
+        {has('tracking medicines habits caffeine cutoff coffee chai tea') && (
+          <SettingsGroup title="Tracking" className="r4-group">
+            <SettingsRow
+              id="set-meds-row"
+              icon="pill"
+              color="var(--cat-meds)"
+              label="Medicines"
+              value={<span id="set-meds-val">{meds(settings).length || 'None'}</span>}
+              onClick={closeThenOpen('set-meds-row', 'meds')}
+            />
+            <SettingsRow
+              id="set-habits-row"
+              icon="star"
+              color="var(--accent)"
+              label="Habits"
+              value={<span id="set-habits-val">{habits(settings).length || 'None'}</span>}
+              onClick={closeThenOpen('set-habits-row', 'habits')}
+            />
+            <div
+              onChange={(e) => {
+                const t = e.target as HTMLInputElement;
+                if (t.id !== 'set-caf-cut' || !/^\d{2}:\d{2}$/.test(t.value)) return;
+                save({ ...store.settings, caffeine: { ...(store.settings.caffeine || {}), cutoff: t.value } });
+              }}
+            >
+              {timeRow('set-caf-cut', 'coffee', 'Caffeine cutoff', cafCutoff(settings))}
+            </div>
+            <Note>After this time, a chai, coffee, tea or cola gets a gentle note about sleep.</Note>
           </SettingsGroup>
         )}
 
