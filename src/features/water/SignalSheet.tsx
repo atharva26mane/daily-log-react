@@ -3,6 +3,7 @@
 // save, askAi, open, close). The "+ sheet" card that opens it belongs to the add sheet (ui.open('signal')).
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { schedSoon } from '../../app/native';
+import { Button, Icon, IconButton, MoodShape } from '../../components/kit';
 import { ui } from '../../app/ui';
 import { store } from '../../lib/storage/store';
 import {
@@ -110,19 +111,19 @@ function SignalBody() {
     <>
       <div className="ts-head">
         <h2 id="ts-title">Track signal</h2>
-        <button type="button" className="ts-x" data-tsa="close" aria-label="Close" onClick={close}>
-          {SIC.x}
-        </button>
+        <IconButton icon="x" label="Close" data-tsa="close" onClick={close} />
       </div>
       <div className="ts-body" id="ts-body" ref={body}>
         {view === 'done' ? (
           <>
             <div className="ts-done">
-              <div className="ts-big">{SIC.ok}</div>
+              <div className="ts-big">
+                <Icon name="check" size="lg" />
+              </div>
               <h3>Saved</h3>
               <p>{resultTitle(words(A))}</p>
             </div>
-            <section className="ts-card" style={TS_CARD.tips}>
+            <section className="ds-card ts-card" style={TS_CARD.tips}>
               <h3>
                 <i>{SIC.bulb}</i>What helps now
               </h3>
@@ -136,7 +137,7 @@ function SignalBody() {
               </ul>
             </section>
             {pl ? (
-              <section className="ts-card" style={TS_CARD.water}>
+              <section className="ds-card ts-card" style={TS_CARD.water}>
                 <h3>
                   <i>{SIC.drop}</i>Water plan
                 </h3>
@@ -152,7 +153,7 @@ function SignalBody() {
         ) : (
           <>
             <p className="ts-lead">{SIGNAL_LEAD}</p>
-            <section className="ts-card" style={TS_CARD.water}>
+            <section className="ds-card ts-card" style={TS_CARD.water}>
               <h3>
                 <i>{SIC.drop}</i>Urine colour
               </h3>
@@ -181,13 +182,13 @@ function SignalBody() {
                 {'bold' in un ? <b>{un.bold}</b> : un.text}
               </p>
             </section>
-            <section className="ts-card" style={TS_CARD.body}>
+            <section className="ds-card ts-card" style={TS_CARD.body}>
               <h3>
                 <i>{SIC.body}</i>Body
               </h3>
               {BODY.map(row)}
             </section>
-            <section className="ts-card" style={TS_CARD.mind}>
+            <section className="ds-card ts-card" style={TS_CARD.mind}>
               <h3>
                 <i>{SIC.mind}</i>Mood and cravings
               </h3>
@@ -205,7 +206,9 @@ function SignalBody() {
                       data-v={i}
                       onClick={() => pick('mood', i)}
                     >
-                      <b aria-hidden="true">{m[0]}</b>
+                      <span className="ts-face-shape" aria-hidden="true">
+                        <MoodShape value={i + 1} label="" />
+                      </span>
                       {m[1]}
                     </button>
                   );
@@ -213,7 +216,7 @@ function SignalBody() {
               </div>
               {MIND.map(row)}
             </section>
-            <section className="ts-card">
+            <section className="ds-card ts-card">
               <h3>
                 <i>{SIC.note}</i>Anything else
               </h3>
@@ -233,18 +236,25 @@ function SignalBody() {
       <div className="ts-bar" id="ts-bar">
         {view === 'done' ? (
           <>
-            <button type="button" className="ts-ai" data-tsa="ai" onClick={askAi}>
+            <Button variant="secondary" className="ts-ai" data-tsa="ai" onClick={askAi}>
               <AiMark />
               Ask AI
-            </button>
-            <button type="button" className="ts-save" data-tsa="close" onClick={close}>
+            </Button>
+            <Button variant="primary" className="ts-save" data-tsa="close" onClick={close}>
               Done
-            </button>
+            </Button>
           </>
         ) : (
-          <button type="button" className="ts-save" data-tsa="save" disabled={sb.disabled} onClick={save}>
+          <Button
+            variant="primary"
+            className="ts-save"
+            data-tsa="save"
+            disabled={sb.disabled}
+            haptic="success"
+            onClick={save}
+          >
             {sb.label}
-          </button>
+          </Button>
         )}
       </div>
     </>

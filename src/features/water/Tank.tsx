@@ -3,10 +3,19 @@
 // Ports old index.html markup ~1868-1902, renderMain tank part (~4950-4966), __fx.tank (~3149),
 // quick buttons + pour (~9943-10027), updateSince (~5294-5318), crab pal + ghost (~9789-9868),
 // v1 card (~9342-9381), bottle strip (~8150-8172) and bottle pace (~12818-12863).
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
 import { toast } from '../../components/toast';
+import { Button, cx, Icon, haptic } from '../../components/kit';
 import { store } from '../../lib/storage/store';
 import { dayEntries, waterEntries } from '../../lib/water/amount';
 import { pourBuzz, pourCommits, pourDrop, pourMl, pourTip, sinceText, tankView } from '../../lib/water/tank';
@@ -29,7 +38,7 @@ import { cardModel } from '../../lib/waterPlan/v1/views';
 import { nowMinOf } from '../../lib/waterPlan/v1/util';
 import { addQuickWater, bottleStart, bottleUndo, closeOtherSheets, logWater, patchSettings } from './actions';
 import { buzz, calm, countUp, glimmer, pour, splashTap } from './fx';
-import { BottleIcon, IcDrop, PaceBottle, PalCrab, TankWaves } from './icons';
+import { BottleIcon, PaceBottle, PalCrab, TankWaves } from './icons';
 import { startLiveWater, startTilt } from './liveWater';
 import { crabPlanOf, mlOf, v1Today, v2Plan, type WaterNow } from './model';
 import { useTick, useWaterState, waterState } from './state';
@@ -129,18 +138,19 @@ function Ghost({ w }: { w: WaterNow }) {
   );
 }
 
-/** Water plan v1 card inside the tank (old cardHtml / drawCard). */
-function WpCard({ w }: { w: WaterNow }) {
+/** The water plan row (v1 card): a list-row card under the hero. Not set up: "Set up". Set up: its status and "Drank it". */
+export function WpCard({ w }: { w: WaterNow }) {
   const T = v1Today(w.now);
   const m = cardModel(T);
   const text = m.title + m.sub + (m.log ? 'Drank it' : m.setup ? 'Set up' : '');
   const open = (v?: string) => {
+    haptic('tap');
     closeOtherSheets('water-plan');
     ui.open('water-plan', v || (T ? 'plan' : 'setup'));
   };
   return (
     <div
-      className="wp-card"
+      className="ds-row-card wr-row"
       id="wp-card"
       role="button"
       tabIndex={0}
@@ -163,24 +173,26 @@ function WpCard({ w }: { w: WaterNow }) {
         }
       }}
     >
-      <div className="wp-row">
-        <span className={'wp-ic' + (m.live ? ' live' : '')}>
-          <IcDrop />
+      <span className={cx('ds-badge-ic', m.live && 'wr-live')}>
+        <Icon name="drop" />
+      </span>
+      <span className="ds-row-main">
+        <span className="ds-row-title">{m.title}</span>
+        <span className="ds-row-sub">{m.sub}</span>
+      </span>
+      {m.setup ? (
+        <Button variant="secondary" data-wp="setup" haptic="tap">
+          Set up
+        </Button>
+      ) : m.log ? (
+        <Button variant="secondary" data-wp="log" data-ml={m.log.ml}>
+          Drank it
+        </Button>
+      ) : (
+        <span className="ds-row-end">
+          <Icon name="caret-right" size="sm" />
         </span>
-        <span className="wp-tx">
-          <b>{m.title}</b>
-          <small>{m.sub}</small>
-        </span>
-        {m.setup ? (
-          <button type="button" className="wp-btn" data-wp="setup">
-            Set up
-          </button>
-        ) : m.log ? (
-          <button type="button" className={'wp-btn' + (m.log.solid ? ' solid' : '')} data-wp="log" data-ml={m.log.ml}>
-            Drank it
-          </button>
-        ) : null}
-      </div>
+      )}
     </div>
   );
 }
@@ -226,7 +238,7 @@ function Quick({ past }: { past: boolean }) {
       {q.map((ml, i) => (
         <button
           key={i}
-          className="quick-btn"
+          className="quick-btn ds-chip ds-chip--amount"
           data-ml={ml}
           aria-label={quickLabel(ml)}
           onPointerDown={(e) => {
@@ -247,6 +259,7 @@ function Quick({ past }: { past: boolean }) {
             if (Math.abs(e.clientX - lp.current.x) + Math.abs(e.clientY - lp.current.y) > QUICK_MOVE_CANCEL_PX) clear();
           }}
           onClick={(e) => {
+            haptic('tap');
             pour(e.currentTarget);
             addQuickWater(ml);
             splashTap();
@@ -259,8 +272,8 @@ function Quick({ past }: { past: boolean }) {
   );
 }
 
-/** The bottle strip (old #tank-bottle). */
-function BottleStrip({ w }: { w: WaterNow }) {
+/** The bottle row (old #tank-bottle): a list-row card under the plan. Not set up: "Set up". Set up: its status. */
+export function BottleStrip({ w }: { w: WaterNow }) {
   const s = bottleStrip(store.settings, w.now.getTime(), w.todayKey, w.past);
   const finish = () => ui.open('bottle', { mode: 'finish' });
   const act = (k: string) => {
@@ -278,7 +291,7 @@ function BottleStrip({ w }: { w: WaterNow }) {
   };
   return (
     <div
-      className="tank-bottle"
+      className="wr-bottle"
       id="tank-bottle"
       onClick={(e) => {
         const a = (e.target as Element).closest<HTMLElement>('[data-bt]');
@@ -286,39 +299,29 @@ function BottleStrip({ w }: { w: WaterNow }) {
       }}
     >
       {s.kind !== 'hidden' && s.undo ? (
-        <p className="bt-line">
+        <p className="wr-undo">
           Logged <b>{s.undo.ml} ml</b> in {s.undo.n}
           {s.undo.n === 1 ? ' part' : ' parts'}.{' '}
-          <button className="bt-undo" data-bt="undo" type="button">
+          <Button variant="ghost" data-bt="undo">
             Undo
-          </button>
+          </Button>
         </p>
       ) : null}
-      {s.kind === 'open' ? (
-        <div className="bt-card open" data-bt="edit" role="button" tabIndex={0} onKeyDown={onKey}>
-          <span className="bt-ic live">
+      {s.kind === 'hidden' ? null : (
+        <div
+          className="ds-row-card wr-row"
+          {...(s.kind === 'open' ? { 'data-bt': 'edit', role: 'button', tabIndex: 0, onKeyDown: onKey } : {})}
+        >
+          <span className={cx('ds-badge-ic', s.kind === 'open' && 'wr-live')}>
             <BottleIcon />
           </span>
-          <span className="bt-tx">
-            <b>{s.title}</b>
-            <small>{s.sub}</small>
+          <span className="ds-row-main">
+            <span className="ds-row-title">{s.title}</span>
+            <span className="ds-row-sub">{s.sub}</span>
           </span>
-          <button className="bt-go solid" data-bt="finish" type="button">
+          <Button variant="secondary" data-bt={s.kind === 'open' ? 'finish' : s.kind}>
             {s.button}
-          </button>
-        </div>
-      ) : s.kind === 'hidden' ? null : (
-        <div className="bt-card">
-          <span className="bt-ic">
-            <BottleIcon />
-          </span>
-          <span className="bt-tx">
-            <b>{s.title}</b>
-            <small>{s.sub}</small>
-          </span>
-          <button className="bt-go" data-bt={s.kind} type="button">
-            {s.button}
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -326,7 +329,7 @@ function BottleStrip({ w }: { w: WaterNow }) {
 }
 
 /** Bottle pace card under the strip (old #bt-pace). */
-function BottlePace({ w }: { w: WaterNow }) {
+export function BottlePace({ w }: { w: WaterNow }) {
   const nowMs = w.now.getTime();
   const open = w.past ? null : paceOpen(store.settings.bottleOpen, nowMs);
   const rate = () => {
@@ -342,13 +345,13 @@ function BottlePace({ w }: { w: WaterNow }) {
   useEffect(() => {
     if (ens && ens.changed) patchSettings({ bottleOpen: ens.o });
   });
-  const goRef = useRef<HTMLButtonElement>(null);
   if (!ens) return <div id="bt-pace" />;
   const o = ens.o;
   const s = paceState(o, nowMs);
   const c = paceCard(s, nowMs);
   const size = o.size || 500;
-  const tick = () => {
+  const tick = (ev: MouseEvent<HTMLButtonElement>) => {
+    const btn = ev.currentTarget;
     const cur = paceOpen(store.settings.bottleOpen, Date.now());
     if (!cur) return;
     const e = ensureBy(cur, cur.by && cur.by > cur.start ? 0 : rate()).o;
@@ -357,9 +360,8 @@ function BottlePace({ w }: { w: WaterNow }) {
     patchSettings({ bottleOpen: r.o });
     schedSoon();
     buzz(12);
-    const b = goRef.current;
-    if (b) {
-      const rr = b.getBoundingClientRect();
+    {
+      const rr = btn.getBoundingClientRect();
       glimmer(rr.left + rr.width / 2, rr.top + rr.height / 2, { n: 10, spread: 40 });
     }
     if (r.toast) toast(r.toast);
@@ -372,66 +374,69 @@ function BottlePace({ w }: { w: WaterNow }) {
     schedSoon();
   };
   return (
-    <div id="bt-pace">
-      <div className="bp" role="region" aria-label="Bottle plan">
-        <div className="bp-top">
-          <div className="bp-bottle">
+    <div id="bt-pace" className="wr-pace-wrap">
+      <section className="ds-card wr-pace" role="region" aria-label="Bottle plan">
+        <div className="wr-pace-top">
+          <div className="wr-pace-bottle">
             <PaceBottle frac={c.frac} />
           </div>
           {c.all ? (
-            <div className="bp-main">
-              <p className="bp-lab">{c.lab}</p>
-              <p className="bp-now">{c.now}</p>
-              <p className="bp-sub">
+            <div className="wr-pace-main">
+              <p className="wr-pace-lab">{c.lab}</p>
+              <p className="wr-pace-now">{c.now}</p>
+              <p className="wr-pace-sub">
                 Tap <b>Finish</b> above to log your {size} ml.
               </p>
             </div>
           ) : (
             <>
-              <div className="bp-main">
-                <p className="bp-lab">{c.lab}</p>
-                <p className="bp-now">{c.now}</p>
-                <p className="bp-sub">
-                  Finish by <b>{clock12(o.by as number)}</b> · {s.left} ml left
+              <div className="wr-pace-main">
+                <p className="wr-pace-lab">{c.lab}</p>
+                <p className="wr-pace-now">{c.now}</p>
+                <p className="wr-pace-sub">
+                  Finish by <b>{clock12(o.by as number)}</b>, {s.left} ml left
                 </p>
               </div>
-              <button
-                ref={goRef}
-                type="button"
-                className={'bp-go' + (c.due ? ' due' : '')}
+              <Button
+                variant="secondary"
+                className={cx('wr-pace-go', c.due && 'due')}
                 data-bp="tick"
                 aria-label={c.doneLabel || ''}
                 onClick={tick}
               >
                 Done
-              </button>
+              </Button>
             </>
           )}
         </div>
-        <div className="bp-dots" aria-hidden="true">
+        <div className="wr-pace-dots" aria-hidden="true">
           {c.dots.map((d, i) => (
             <i key={i} className={d} />
           ))}
         </div>
         {!c.all ? (
-          <div className="bp-by" role="radiogroup" aria-label="Finish the bottle in">
-            <span>Finish in</span>
+          <div className="ds-chips wr-pace-by" role="radiogroup" aria-label="Finish the bottle in">
+            <span className="ds-caption">Finish in</span>
             {PACE_BY.map((b) => (
               <button
                 key={String(b[0])}
                 type="button"
                 role="radio"
                 data-bp-by={b[0]}
-                className={String(c.pick) === String(b[0]) ? 'on' : ''}
+                className="ds-chip"
                 aria-checked={String(c.pick) === String(b[0])}
-                onClick={() => setBy(b[0])}
+                aria-pressed={String(c.pick) === String(b[0])}
+                onClick={() => {
+                  haptic('tap');
+                  setBy(b[0]);
+                }}
               >
                 {b[1]}
               </button>
             ))}
           </div>
         ) : null}
-      </div>
+      </section>
     </div>
   );
 }
@@ -597,6 +602,7 @@ export function Tank({ w }: { w: WaterNow }) {
       </div>
       <canvas id="tank-sim" aria-hidden="true" ref={simRef}></canvas>
       <Pal w={w} />
+      <p className="wr-lab">{w.past ? 'Water that day' : 'Water today'}</p>
       <div className="tank-num">
         <span id="tank-ml" ref={numRef}></span>
         <small>ml</small>
@@ -606,10 +612,7 @@ export function Tank({ w }: { w: WaterNow }) {
       </div>
       <Since past={w.past} todayKey={w.todayKey} />
       <Ghost w={w} />
-      <WpCard w={w} />
       <Quick past={w.past} />
-      <BottleStrip w={w} />
-      <BottlePace w={w} />
     </section>
   );
 }

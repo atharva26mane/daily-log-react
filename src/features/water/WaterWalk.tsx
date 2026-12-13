@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
+import { Icon, haptic } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
@@ -185,7 +186,7 @@ export function WalkCard({ w, P }: { w: WaterNow; P: Wp2PlanOn | null }) {
   }, [lt, sr]);
 
   return (
-    <section ref={card} className="wt-card hx-water-only" id="wt-card" hidden={!show} aria-label="Water walk">
+    <section ref={card} className="ds-card wr-walk" id="wt-card" hidden={!show} aria-label="Water walk">
       <button
         type="button"
         className="wt-open"
@@ -194,13 +195,17 @@ export function WalkCard({ w, P }: { w: WaterNow; P: Wp2PlanOn | null }) {
         aria-label={l ? cardAria(l) : undefined}
         onClick={() => {
           if (!show) return;
+          haptic('tap');
           closeOtherSheets('water-walk');
           ui.open('water-walk');
         }}
       >
         <span className="wt-head">
           <span className="wt-eyebrow">Today’s water walk</span>
-          <span className="wt-more">Full day ›</span>
+          <span className="wt-more">
+            Full day
+            <Icon name="caret-right" size="sm" />
+          </span>
         </span>
         <span className="wt-scene" id="wt-scene" ref={scene}></span>
         <span className="wt-status">
