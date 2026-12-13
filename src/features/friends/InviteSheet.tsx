@@ -24,18 +24,19 @@ import {
 } from '../../lib/social/invite';
 import { lbGroupPeek, lbJoin, lbJoinGroup } from '../../lib/social/rpc';
 import { KEYS } from '../../lib/storage/keys';
-import { lsDel, lsGet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { Trophy } from './icons';
 import { Button } from '../../components/kit';
 import { buzz, lbSubscribe, lbVersion, loadGroups, loadMe, openFriends, S, sb, submitNow } from './lbStore';
 // The `?join=` / `?go=` links are read when the app starts (./start.ts); the address is cleaned on mount.
 import { START } from './start';
+import { setPref } from '../../app/actions';
 
 export { startGo } from './start';
 
 const pending = () => lsGet(KEYS.pendingJoin) || '';
-const clearPending = () => lsDel(KEYS.pendingJoin);
+const clearPending = () => setPref(KEYS.pendingJoin, null);
 
 /** Old `wait(test, ms, cb)`: poll every 250 ms until test() or the time is up. */
 function wait(test: () => boolean, ms: number, cb: (ok: boolean) => void): () => void {

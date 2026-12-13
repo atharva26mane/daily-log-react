@@ -23,15 +23,16 @@ import {
 } from '../../lib/reminders/health';
 import { subscribedHere } from '../../lib/reminders/push';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { getTodayKey } from '../../lib/time/day';
+import { setPref } from '../../app/actions';
 
 /** Hides the warning card for the rest of the day (this phone). */
 const HIDE_KEY = 'dl_health_hide';
 
 /** "This app sends my alerts" (here) or another of the owner's apps does (other): saved on this phone only. */
 export function setAlertsFrom(v: 'here' | 'other'): void {
-  lsSet(KEYS.alertsFrom, v);
+  setPref(KEYS.alertsFrom, v);
   schedSoon(); // "other": this app clears its alarms; "here": sets them again
 }
 
@@ -195,7 +196,7 @@ export function HealthCards({ where = 'home' }: { where?: 'home' | 'reminders' }
           Fix
         </Button>
       }
-      onDismiss={() => lsSet(HIDE_KEY, getTodayKey())}
+      onDismiss={() => setPref(HIDE_KEY, getTodayKey())}
       dismissLabel="Hide for today"
     />
   );

@@ -45,16 +45,12 @@ function defaults(now: Date = new Date()): WelcomeDefaults {
 function save(a: WelcomeAnswer, now: Date = new Date()): WelcomeSaved {
   const r = welcomeSave(store.data, store.settings, a, now);
   if (!r.ok) return r;
-  store.data = r.data;
-  store.settings = r.settings;
-  store.saveData();
-  store.saveSettings();
+  store.commit({ data: r.data, settings: r.settings });
   return { ok: true, record: r.record };
 }
 /** Skip today (no diary entry). */
 function skip(now: Date = new Date()): { ok: true } {
-  store.settings = welcomeSkip(store.settings, now);
-  store.saveSettings();
+  store.commit({ settings: welcomeSkip(store.settings, now) });
   return { ok: true };
 }
 /** "Slept well · 8h · up at 7:00" for today (or `key`); '' when not answered. */
@@ -69,8 +65,7 @@ function record(key?: DayKey): SleepRecord | null {
 function message(now: Date = new Date()): string {
   const r = welcomeMessage(store.settings, now);
   if (r.settings) {
-    store.settings = r.settings;
-    store.saveSettings();
+    store.commit({ settings: r.settings });
   }
   return r.text;
 }
@@ -85,8 +80,7 @@ async function messageAsync(ai: WelcomeAi | null | undefined, now: Date = new Da
   const line = await askAiLine(store.data, store.settings, key, ai);
   // the settings are read again after the wait, so nothing saved meanwhile is lost
   const r = keepMessage(store.settings, key, line);
-  store.settings = r.settings;
-  store.saveSettings();
+  store.commit({ settings: r.settings });
   return r.text;
 }
 /** Day minutes of the day's logged wake time for the water plan, or null for the usual time. */

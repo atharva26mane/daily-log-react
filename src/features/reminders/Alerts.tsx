@@ -39,6 +39,7 @@ import {
 } from '../../lib/reminders/alerts';
 import { store } from '../../lib/storage/store';
 import { HealthGroup } from './Health';
+import { setSettings } from '../../app/actions';
 
 export const CALL_NOTE =
   'Call-like: full screen, also on the lock screen, with big Drank it or Done and Snooze buttons. It only vibrates, never rings. In Do not disturb it stays silent and shows a normal notification.';
@@ -49,8 +50,7 @@ export const QUIET_NOTE =
   'The kinds you pick come as silent notifications: no vibration, no full screen. It turns itself off at 4:00 AM.';
 
 function save(patch: Partial<typeof store.settings>) {
-  store.settings = { ...store.settings, ...patch };
-  store.saveSettings();
+  setSettings({ ...store.settings, ...patch });
   schedSoon();
 }
 export function setKindStyle(kind: AlertKind, v: AlertStyle) {
@@ -60,8 +60,7 @@ export function setCallSecs(secs: number) {
   save({ callSecs: secs });
 }
 function saveAll(next: typeof store.settings) {
-  store.settings = next;
-  store.saveSettings();
+  setSettings(next);
   schedSoon();
 }
 /** Quiet for today on (all kinds) or off. */

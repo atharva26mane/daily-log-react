@@ -17,6 +17,7 @@ import { go } from './go';
 import { startNative, startWebAlerts } from './native';
 import { Screens } from './Screens';
 import { installTestHooks } from './testHooks';
+import { startLive } from './live';
 import { ui, useUi } from './ui';
 
 /**
@@ -82,7 +83,10 @@ export function App() {
     const offNative = startNative();
     // Website only: keep the web-push alerts schedule in the cloud up to date (nothing in the app).
     const offWeb = startWebAlerts();
+    // Back in the app, another tab, the 4 AM day turn: every screen redraws from the saved data.
+    const offLive = startLive();
     return () => {
+      offLive();
       offWeb();
       offNative();
       clearTimeout(goT);

@@ -35,7 +35,7 @@ import {
 } from '../../lib/settings/settings';
 import { THEME_OPTIONS, storedTheme } from '../../lib/settings/theme';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
@@ -43,10 +43,10 @@ import { reapplyBody } from './effects';
 import { backupNow, backupPlugin, readBackupFile, refreshBackups, useBackups } from '../../app/backup';
 import { backupLabel, backupSize, WEEKLY_TEXTS } from '../../lib/backup/weekly';
 import { DoneHead as SheetHead, Field } from '../../components/kit';
+import { setData, setSettings, setNote, redraw } from '../../app/actions';
 
 const saveSettings = (next: Settings) => {
-  store.settings = next;
-  store.saveSettings();
+  setSettings(next);
 };
 
 // ---------- Theme ----------
@@ -67,12 +67,12 @@ export function ThemeSheet() {
             aria-pressed={cur === t.id}
             onClick={() => {
               haptic('success');
-              lsSet(KEYS.theme, t.id);
+              setNote(KEYS.theme, t.id);
               reapplyBody();
               ui.close('theme');
               window.scrollTo(0, 0);
-              // other screens (shore title, scenes) read the theme on their next draw
-              store.emit();
+              // other screens (shore title, scenes) read the theme from the page: redraw them now it is set
+              redraw(KEYS.theme);
             }}
           >
             <span className="r4-dot" data-theme={t.id}></span>
@@ -113,8 +113,7 @@ export function importBackupText(text: string): void {
     const imported = readBackup(text);
     if (!confirm(importConfirmText(imported))) return;
     const ids = categoryState(store.settings).categories.map((c) => c.id);
-    store.data = mergeBackup({ ...store.data }, imported, ids);
-    store.saveData();
+    setData(mergeBackup({ ...store.data }, imported, ids));
     ui.close('backup');
     toast(BACKUP_TEXTS.imported);
   } catch {
@@ -410,8 +409,7 @@ export function CategoriesSheet() {
                     haptic('warn');
                     if (!confirm(deleteConfirmText(c.name))) return;
                     const r = deleteCat(store.data, store.settings, c.id);
-                    store.data = r.data;
-                    store.saveData();
+                    setData(r.data);
                     saveSettings(r.settings);
                   }}
                 >

@@ -61,7 +61,7 @@ import {
 import { SETTINGS_ROWS_CLOSE_FIRST, viewUnderSettings } from '../../lib/home/tabs';
 import { storedTheme, themeLabel } from '../../lib/settings/theme';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
@@ -77,6 +77,7 @@ import { alertsSummary } from '../../lib/reminders/alerts';
 import { cafCutoff } from '../../lib/track/caffeine';
 import { habits } from '../../lib/track/habits';
 import { meds } from '../../lib/track/meds';
+import { setSettings, setPref } from '../../app/actions';
 
 export { SettingsSheets } from './sheets';
 
@@ -119,8 +120,7 @@ const closeThenOpen = (row: string, name: string, arg?: unknown) => () => {
 };
 
 const save = (next: Settings) => {
-  store.settings = next;
-  store.saveSettings();
+  setSettings(next);
 };
 
 interface TiltState {
@@ -738,7 +738,7 @@ export function SettingsPage() {
                 value={<span id="set-ts-val">{sizeText}</span>}
                 chevron={false}
                 onClick={() => {
-                  lsSet(KEYS.textSize, nextTextSize(lsGet(KEYS.textSize)));
+                  setPref(KEYS.textSize, nextTextSize(lsGet(KEYS.textSize)));
                   reapplyBody();
                   bump();
                 }}
@@ -754,7 +754,7 @@ export function SettingsPage() {
                 chevron={false}
                 onClick={() => {
                   const v = toggleHaptics(lsGet(KEYS.haptics));
-                  lsSet(KEYS.haptics, v);
+                  setPref(KEYS.haptics, v);
                   bump();
                   if (v !== 'off') buzz(HAPTICS_ON_BUZZ);
                 }}
@@ -780,7 +780,7 @@ export function SettingsPage() {
                 value={<span id="set-snd-val">{onOff(sndOn)}</span>}
                 chevron={false}
                 onClick={() => {
-                  lsSet(KEYS.sound, sndOn ? 'off' : 'on');
+                  setPref(KEYS.sound, sndOn ? 'off' : 'on');
                   bump();
                   playPlop();
                 }}
@@ -811,7 +811,7 @@ export function SettingsPage() {
                     label="Show copy buttons"
                     checked={copyButtonOn(lsGet(KEYS.copyBtn))}
                     onChange={(on) => {
-                      lsSet(KEYS.copyBtn, on ? 'on' : 'off');
+                      setPref(KEYS.copyBtn, on ? 'on' : 'off');
                       drawCopyClass();
                       bump();
                     }}

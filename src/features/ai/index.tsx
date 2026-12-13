@@ -6,6 +6,7 @@ import { toneOnLoad } from '../../lib/ai/tone';
 import { store } from '../../lib/storage/store';
 import { ChatSheet } from './ChatSheet';
 import { AiUndoBar, MemorySheet } from './Sheets';
+import { setSettings } from '../../app/actions';
 
 export { AiMark } from './assets.svg';
 export type { AiArg } from './ChatSheet';
@@ -25,9 +26,8 @@ export function AiLayer() {
     toneDone = true;
     const next = toneOnLoad(store.settings);
     if (next !== store.settings) {
-      store.settings = next;
       try {
-        store.saveSettings();
+        setSettings(next);
       } catch {
         /* ignore */
       }

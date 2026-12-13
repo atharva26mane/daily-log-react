@@ -18,11 +18,12 @@ import {
   weekView,
   type WeekCtx,
 } from '../../lib/rewards';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { browserCopy } from './clipboard';
 import './insights.css';
+import { setPref } from '../../app/actions';
 
 /** Sheet name of the weekly summary (old #wk-modal). */
 export const WEEKLY_SHEET = 'weekly';
@@ -120,7 +121,7 @@ export function WeekCard() {
         off={0}
         mode="home"
         onHide={() => {
-          lsSet(hideKey(new Date()), '1');
+          setPref(hideKey(new Date()), '1');
           redraw((n) => n + 1);
           toast(WK_HIDDEN_TOAST);
         }}

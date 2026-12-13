@@ -9,7 +9,8 @@ import { isNative, openBrowser } from '../../lib/native/platform';
 import { widgetBridge } from '../../lib/native/plugins';
 import { APK_CHECK_AFTER_MS, APK_TEXTS, apkChoice, apkLevel, showApkPrompt } from '../../lib/nativeBridge/apkPrompt';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
+import { setPref } from '../../app/actions';
 
 async function nativeLevel(): Promise<number> {
   try {
@@ -44,7 +45,7 @@ export function ApkPrompt() {
         location.href = url;
       });
     }
-    lsSet(KEYS.apkSnooze, c.snooze);
+    setPref(KEYS.apkSnooze, c.snooze);
     setShow(false);
   };
   return (

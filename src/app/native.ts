@@ -66,7 +66,7 @@ import { visitEntry, visitsOf } from '../lib/water/urine';
 import { createWebSchedule, type WebSchedule } from '../lib/reminders/webSchedule';
 import { PUSH_TOASTS, TEST_ALERT, subscribedHere } from '../lib/reminders/push';
 import { KEYS } from '../lib/storage/keys';
-import { lsGet, lsSet } from '../lib/storage/local';
+import { lsGet } from '../lib/storage/local';
 import { store } from '../lib/storage/store';
 import type { Entry } from '../lib/storage/types';
 import { getTodayKey } from '../lib/time/day';
@@ -89,6 +89,8 @@ import { go } from './go';
 import { ui } from './ui';
 
 /** Old `schedSoon`: alerts are rebuilt 4 s after the last change. */
+/** While the app is in front, how often it picks up water and signals logged from a notification or widget button. */
+export const PHONE_TAKE_EVERY_MS = 5000;
 export const SCHED_DEBOUNCE_MS = 4000;
 /** Old: the first schedule 3 s after start. */
 export const SCHED_FIRST_MS = 3000;
@@ -192,8 +194,7 @@ function bottlePaceAlerts(now: Date, horizon: number): ScheduleItem[] {
   const L = bottleLive(store.data, store.settings, store.waterTarget, now);
   if (!L) return [];
   if (L.changed) {
-    store.settings = { ...store.settings, bottleOpen: L.o };
-    store.saveSettings();
+    store.patchSettings({ bottleOpen: L.o });
   }
   return L.b && !L.b.finished ? (bottleStepAlerts(L.b, now.getTime(), horizon) as ScheduleItem[]) : [];
 }
@@ -227,8 +228,7 @@ export function addVisits(list: readonly [number, 0 | 1 | 2 | 3][], rand: () => 
     n++;
   });
   if (n) {
-    store.data = data;
-    store.saveData();
+    store.commit({ data }, 'phone');
   }
   return n;
 }
@@ -308,8 +308,7 @@ export function createNative(d: NativeDeps): NativeApi {
         const list: Entry[] = Array.isArray(data[it.key]) ? data[it.key] : [];
         data[it.key] = [...list, it.entry];
       });
-      store.data = data;
-      store.saveData();
+      store.commit({ data }, 'phone');
       const t = widgetWaterToast(items);
       if (t) d.toast(t);
     } catch {
@@ -383,8 +382,7 @@ export function createNative(d: NativeDeps): NativeApi {
       if (!list.length) return;
       const r = addSignals(store.settings, list as unknown[][], Date.now());
       if (r.n) {
-        store.settings = r.settings;
-        store.saveSettings();
+        store.commit({ settings: r.settings }, 'phone');
       }
     } catch {
       /* ignore */
@@ -402,8 +400,7 @@ export function createNative(d: NativeDeps): NativeApi {
       // once after the update: the reminders you already had become call-like (the rest of each stays)
       const m = migrateAlerts(store.settings);
       if (m) {
-        store.settings = m;
-        store.saveSettings();
+        store.commit({ settings: m });
       }
     }
     await takeSignals();
@@ -424,8 +421,7 @@ export function createNative(d: NativeDeps): NativeApi {
         asked: !!store.settings.fullScreenAsked,
       });
       if (!show) return;
-      store.settings = { ...store.settings, fullScreenAsked: true };
-      store.saveSettings();
+      store.patchSettings({ fullScreenAsked: true });
       d.askFullScreen();
     } catch {
       /* ignore */
@@ -544,7 +540,7 @@ export function createNative(d: NativeDeps): NativeApi {
       } catch {
         /* ignore */
       }
-      lsSet(KEYS.push, '1');
+      store.setLocal(KEYS.push, '1');
       lastSig = '';
       void pushSchedule();
       return true;
@@ -626,6 +622,10 @@ export function createNative(d: NativeDeps): NativeApi {
     if (d.widget) {
       every(soonWidget, WIDGET_PUSH_EVERY_MS);
       later(() => void takeWater().then(pushWidget), WIDGET_FIRST_TAKE_MS);
+      // a notification's Drank it (or a widget tap) while the app is in front: show it here within seconds
+      every(() => {
+        if (document.visibilityState === 'visible') void takeWater();
+      }, PHONE_TAKE_EVERY_MS);
       later(() => void askPerms(), ASK_PERMS_AFTER_MS);
       every(checkSecure, SECURE_CHECK_MS);
     }
@@ -634,6 +634,9 @@ export function createNative(d: NativeDeps): NativeApi {
         void takeSignals();
         soonWp2();
       }, WP2_SIGNALS_EVERY_MS);
+      every(() => {
+        if (document.visibilityState === 'visible') void takeSignals();
+      }, PHONE_TAKE_EVERY_MS);
       later(() => void initWp2(), WP2_INIT_MS);
     }
     if (d.notes) {

@@ -27,8 +27,7 @@ export function addQuickWater(ml: number): void {
   const now = new Date();
   const key = activeKey(now);
   const list = Array.isArray(store.data[key]) ? store.data[key] : [];
-  store.data = { ...store.data, [key]: [...list, quickWaterEntry(ml, now)] };
-  store.saveData();
+  store.commit({ data: { ...store.data, [key]: [...list, quickWaterEntry(ml, now)] } });
   toast(quickWaterToast(ml));
 }
 
@@ -58,8 +57,7 @@ export function deleteById(id: string, key: string = activeKey()): void {
   const r = removeEntry(store.data, key, id);
   if (!r) return;
   undoData = r.undo;
-  store.data = r.data;
-  store.saveData();
+  store.commit({ data: r.data });
   showUndo(true);
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => {
@@ -73,8 +71,7 @@ export function undoDelete(): void {
   undoData = null;
   clearTimeout(undoTimer);
   showUndo(false);
-  store.data = restoreEntry(store.data, d);
-  store.saveData();
+  store.commit({ data: restoreEntry(store.data, d) });
 }
 
 // ---- the to-do sparkle: a capture click listener on every .td-check (old home-hero ~13255-13267) ----

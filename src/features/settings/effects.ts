@@ -21,8 +21,9 @@ import {
   type WxCache,
 } from '../../lib/settings/settings';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsJson, lsSetJson } from '../../lib/storage/local';
+import { lsGet, lsJson } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
+import { setSettings, setPrefJson, redraw } from '../../app/actions';
 
 /** Old `navigator.vibrate` wrapper: does nothing while Vibration is off. Installed once. */
 let origVib: ((p: number | number[]) => boolean) | null | undefined;
@@ -80,7 +81,7 @@ async function fetchWx(lat: number, lon: number): Promise<WxCache | null> {
     const r = await fetch(wxUrl(lat, lon));
     const o = wxFromApi(lat, lon, await r.json(), Date.now());
     if (!o) return null;
-    lsSetJson(KEYS.weather, o);
+    setPrefJson(KEYS.weather, o);
     return o;
   } catch {
     return null;
@@ -89,13 +90,13 @@ async function fetchWx(lat: number, lon: number): Promise<WxCache | null> {
 export async function refreshWx(): Promise<void> {
   if (!wxOn()) {
     applyWx(null);
-    store.emit();
+    redraw(KEYS.weather);
     return;
   }
   let w = readWx();
   if (!w) {
     applyWx(null);
-    store.emit();
+    redraw(KEYS.weather);
     return;
   }
   if (wxStale(w, Date.now())) {
@@ -103,20 +104,18 @@ export async function refreshWx(): Promise<void> {
     if (n) w = n;
   }
   applyWx(wxKind(w.code));
-  store.emit();
+  redraw(KEYS.weather);
 }
 /** The Weather sky row. */
 export function setWx(on: boolean): void {
-  store.settings = { ...store.settings, weather: { on } };
-  store.saveSettings();
+  setSettings({ ...store.settings, weather: { on } });
   if (!on) {
     refreshWx();
     return;
   }
   if (!navigator.geolocation) {
     toast(WX_TOASTS.noGeo);
-    store.settings = { ...store.settings, weather: { on: false } };
-    store.saveSettings();
+    setSettings({ ...store.settings, weather: { on: false } });
     return;
   }
   toast(WX_TOASTS.allow);
@@ -130,8 +129,7 @@ export function setWx(on: boolean): void {
       refreshWx();
     },
     () => {
-      store.settings = { ...store.settings, weather: { on: false } };
-      store.saveSettings();
+      setSettings({ ...store.settings, weather: { on: false } });
       toast(WX_TOASTS.denied);
     },
     WX_GEO_OPTIONS,

@@ -52,8 +52,9 @@ import {
   type KitTab,
   type WeekDay,
 } from '../../components/kit';
-import { lsGet, lsJson, lsSet, lsDel } from '../../lib/storage/local';
+import { lsGet, lsJson } from '../../lib/storage/local';
 import './gallery.css';
+import { setPref } from '../../app/actions';
 
 export type Theme = 'forest' | 'volcano' | 'himalaya';
 export type Mode = 'light' | 'dark' | 'device';
@@ -243,7 +244,8 @@ export default function Gallery({ onClose }: { onClose: () => void }) {
   const [mode, setModeS] = useState<Mode>(MODES.includes(prefs.mode as Mode) ? (prefs.mode as Mode) : 'device');
   const darkPhone = useDarkPhone();
   const isDark = mode === 'dark' || (mode === 'device' && darkPhone);
-  const save = (t: Theme, m: Mode) => lsSet(PREFS_KEY, JSON.stringify({ ...lsJson(PREFS_KEY, {}), theme: t, mode: m }));
+  const save = (t: Theme, m: Mode) =>
+    setPref(PREFS_KEY, JSON.stringify({ ...lsJson(PREFS_KEY, {}), theme: t, mode: m }));
   const setTheme = (t: Theme) => {
     setThemeS(t);
     save(t, mode);
@@ -254,6 +256,7 @@ export default function Gallery({ onClose }: { onClose: () => void }) {
   };
 
   // ----- swatches -----
+  // live-ok: the design gallery's own colour tries
   const [over, setOver] = useState<Overrides>(() => lsJson<Overrides>(COLOURS_KEY, {}));
   const [colours, setColours] = useState<Record<string, string>>({});
   const pre = isDark ? 'd' : 'l';
@@ -287,7 +290,7 @@ export default function Gallery({ onClose }: { onClose: () => void }) {
   const editColour = (k: string, v: string) => {
     const next = { ...over, [theme]: { ...(over[theme] || {}), [k]: v } };
     setOver(next);
-    lsSet(COLOURS_KEY, JSON.stringify(next));
+    setPref(COLOURS_KEY, JSON.stringify(next));
   };
 
   // ----- demos -----
@@ -444,7 +447,7 @@ export default function Gallery({ onClose }: { onClose: () => void }) {
                   variant="ghost"
                   onClick={() => {
                     setOver({});
-                    lsDel(COLOURS_KEY);
+                    setPref(COLOURS_KEY, null);
                     showToast('Colours reset');
                   }}
                 >

@@ -9,7 +9,7 @@ import { useStore } from '../../app/useStore';
 import { showToast } from '../../components/kit';
 import { happyAfterSip } from '../../lib/forest/crab';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { shouldPlop } from '../../lib/water/quick';
 import { bottleLive } from '../../lib/home/inputs';
 import { store } from '../../lib/storage/store';
@@ -28,6 +28,7 @@ import './water.css';
 import { WaterPlanSheet } from './WaterPlanSheet';
 import { Wp2Plan } from './Wp2Plan';
 import { WpTimeline } from './WpViews';
+import { setPref } from '../../app/actions';
 
 export const POUR_TIP = 'New: hold the water card and drag up to pour. Hold a + button to change it.';
 
@@ -73,7 +74,7 @@ function useWatchers() {
     if (!past) {
       const done = w.total >= w.target;
       if (shouldCelebrate(lastDone, done, past, lsGet(KEYS.goalFx) || '', w.key)) {
-        lsSet(KEYS.goalFx, w.key);
+        setPref(KEYS.goalFx, w.key);
         setTimeout(celebrate, 350);
       }
       lastDone = done;
@@ -100,7 +101,7 @@ function useWatchers() {
   useEffect(() => {
     const t = setTimeout(() => {
       if (isPast() || lsGet(KEYS.tipPour)) return;
-      lsSet(KEYS.tipPour, '1');
+      setPref(KEYS.tipPour, '1');
       showToast(POUR_TIP, { icon: 'info', duration: 5000 });
     }, 3500);
     return () => clearTimeout(t);

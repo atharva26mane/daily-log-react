@@ -110,6 +110,7 @@ export function QuickSheet() {
 function QuickBody() {
   const { arg } = useSheet<number>('water-quick');
   const idx = typeof arg === 'number' ? arg : 0;
+  // live-ok: the value being edited in this sheet
   const [val, setVal] = useState(() => quickButtons(store.settings)[idx]);
   const close = () => ui.close('water-quick');
   return (

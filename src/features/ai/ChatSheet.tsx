@@ -30,6 +30,7 @@ import {
 } from './chatStore';
 import { activeDay } from './world';
 import './ai.css';
+import { setSettings } from '../../app/actions';
 
 export interface AiArg {
   send?: string;
@@ -170,8 +171,7 @@ function ToneRow({ id }: { id: string }) {
             data-ai-tone={k}
             onClick={() => {
               if (k !== cur) haptic('tick');
-              store.settings = { ...store.settings, aiTone: k };
-              store.saveSettings();
+              setSettings({ ...store.settings, aiTone: k });
               renderChat();
             }}
           >

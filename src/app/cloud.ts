@@ -26,7 +26,7 @@ export const cloud = new Cloud(async (): Promise<SupabaseClient> => (await loadS
   isNative,
   openBrowser,
   closeBrowser,
-  onApplied: () => store.emit(),
+  onApplied: () => {},
 });
 store.onSaved = cloud.markDirty;
 store.onSaveError = toast;

@@ -5,10 +5,9 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { ADMIN_EMAIL, NATIVE_AUTH_REDIRECT, NATIVE_SCHEME } from '../config';
 import { KEYS, LEGACY_AI_KEYS } from '../storage/keys';
-import { lsDel, lsGet, lsJson, lsSet } from '../storage/local';
-import { mirrorSet } from '../storage/mirror';
+import { lsGet, lsJson } from '../storage/local';
 import { store } from '../storage/store';
-import type { AuthCache } from '../storage/types';
+import type { AllData, AuthCache, Settings } from '../storage/types';
 import { decide, hasData, mergeFrom, replaceWith, type CloudRow } from './merge';
 
 export type GateState = 'loading' | 'signin' | 'pending' | 'blocked' | 'error' | 'open';
@@ -196,7 +195,7 @@ export class Cloud {
       ai: !!prof!.ai_access,
       admin: mail === ADMIN_EMAIL,
     };
-    lsSet(KEYS.auth, JSON.stringify(this.me));
+    store.setLocal(KEYS.auth, JSON.stringify(this.me), { quiet: true });
     if (this.me.status === 'approved') {
       this.stopPoll();
       await this.enter();
@@ -213,7 +212,7 @@ export class Cloud {
     this.setGate('loading');
     this.setupUi();
     await Promise.race([this.syncOnLogin(), timeout(8000, undefined)]);
-    lsSet(KEYS.uid, this.me!.uid);
+    store.setLocal(KEYS.uid, this.me!.uid, { quiet: true });
     this.openApp();
     this.markReady();
   }
@@ -232,10 +231,11 @@ export class Cloud {
   }
 
   // ---------- sync ----------
-  private applyLocal() {
+  /** Cloud data into the store through the same path as every change (no cloud save back): every screen updates. */
+  private applyLocal(m: { data: AllData; settings: Settings }) {
     this.mute = true;
     try {
-      store.writeQuiet();
+      store.commit({ data: m.data, settings: m.settings }, 'sync');
     } catch {
       /* ignore */
     }
@@ -254,7 +254,7 @@ export class Cloud {
         .select('updated_at')
         .single();
       if (r.error) throw r.error;
-      lsSet(KEYS.sync, String(Date.parse((r.data as { updated_at: string }).updated_at)));
+      store.setLocal(KEYS.sync, String(Date.parse((r.data as { updated_at: string }).updated_at)), { quiet: true });
       this.dirty = false;
       this.setSync('Synced');
     } catch {
@@ -282,10 +282,9 @@ export class Cloud {
     if (act === 'push-new') {
       if (!hasData(store.data) && !store.settings.onboarded) {
         // a brand new person: start clean, without the personal categories
-        const h = store.settings.catHidden || [];
+        const h = [...(store.settings.catHidden || [])];
         if (h.indexOf('gudlax') < 0) h.push('gudlax');
-        store.settings.catHidden = h;
-        this.applyLocal();
+        this.applyLocal({ data: store.data, settings: { ...store.settings, catHidden: h } });
       }
       await this.push();
       return;
@@ -297,15 +296,11 @@ export class Cloud {
   private applyRow(act: string, row: CloudRow) {
     if (act === 'merge-push') {
       const m = mergeFrom({ data: store.data, settings: store.settings }, row);
-      store.data = m.data;
-      store.settings = m.settings;
-      this.applyLocal();
+      this.applyLocal(m);
     } else if (act === 'replace') {
       const m = replaceWith(row);
-      store.data = m.data;
-      store.settings = m.settings;
-      this.applyLocal();
-      lsSet(KEYS.sync, String(Date.parse(row.updated_at)));
+      this.applyLocal(m);
+      store.setLocal(KEYS.sync, String(Date.parse(row.updated_at)), { quiet: true });
     }
   }
   /** A newer row from the cloud (another device or the website), applied the same way a pull applies it. */
@@ -367,7 +362,7 @@ export class Cloud {
             return;
           }
           this.me.ai = !!r.data.ai_access;
-          lsSet(KEYS.auth, JSON.stringify(this.me));
+          store.setLocal(KEYS.auth, JSON.stringify(this.me), { quiet: true });
         }
       } catch {
         /* ignore */
@@ -383,14 +378,7 @@ export class Cloud {
 
   // ---------- sign in / out ----------
   wipeLocal() {
-    [KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth].forEach((k) => {
-      lsDel(k);
-      mirrorSet(k, null);
-    });
-    LEGACY_AI_KEYS.forEach((k) => {
-      lsDel(k);
-      mirrorSet(k, null);
-    });
+    store.wipe([KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth, ...LEGACY_AI_KEYS]);
   }
   async signIn() {
     if (!this.sb) return this.boot();
@@ -437,7 +425,7 @@ export class Cloud {
       if (u.protocol !== `${NATIVE_SCHEME}:`) return null;
       if (u.host === 'go') return u.pathname.replace(/^\/+/, '') || null;
       if (lsGet(KEYS.authLink) === url) return null;
-      lsSet(KEYS.authLink, url);
+      store.setLocal(KEYS.authLink, url, { quiet: true });
       try {
         await this.hooks.closeBrowser?.();
       } catch {

@@ -5,9 +5,11 @@ import type { CalMonth, RangeKind } from '../../lib/history';
 export const keep: {
   cal: CalMonth | null;
   sel: string | null;
+  /** The picked day is "today": it moves on to the new day at 4 AM while the app stays open. */
+  selToday: boolean;
   bw: RangeKind;
   q: string;
   cat: string;
   from: string;
   to: string;
-} = { cal: null, sel: null, bw: 'week', q: '', cat: '', from: '', to: '' };
+} = { cal: null, sel: null, selToday: false, bw: 'week', q: '', cat: '', from: '', to: '' };

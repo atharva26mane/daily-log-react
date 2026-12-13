@@ -16,6 +16,7 @@ import {
   WATER_CHANNELS,
   type NativeDeps,
   type Notes,
+  PHONE_TAKE_EVERY_MS,
 } from '../../src/app/native';
 import { widgetBridge, wp2Bridge, type PhoneSetupPlugin } from '../../src/lib/native/plugins';
 import { PUSH_TOASTS } from '../../src/lib/reminders/push';
@@ -205,8 +206,20 @@ describe('water plan v2 on the phone (Wp2Bridge)', () => {
     expect(p.update).toHaveBeenCalledTimes(1);
     expect(p.update.mock.calls[0][0].json).toBe('{}'); // plan off (no wake / sleep times)
     await tick(30000);
-    expect(p.takeSignals).toHaveBeenCalledTimes(2);
+    // the start, the 30 s check and the 5 s checks while the app is in front (live updates)
+    expect(p.takeSignals).toHaveBeenCalledTimes(2 + 6);
     expect(p.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('a signal from the widget while the app is in front shows within 5 seconds', async () => {
+    const p = fakeWp2(4, '[]');
+    const api = createNative(deps({ wp2: p }));
+    stop = api.start();
+    await tick(1200);
+    const at = T0.getTime() + 1000;
+    p.takeSignals.mockResolvedValueOnce({ list: JSON.stringify([[at, 'urine', 2]]) });
+    await tick(PHONE_TAKE_EVERY_MS);
+    expect(store.settings.wp2?.sig).toEqual([{ kind: 'urine', v: 2, at }]);
   });
 });
 

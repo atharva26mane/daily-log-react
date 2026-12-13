@@ -18,6 +18,7 @@ import type { EntryArg } from './EntrySheet';
 import { TILES } from './tiles';
 import { CafRow, FavRow } from '../track/QuickTrack';
 import './add.css';
+import { setData } from '../../app/actions';
 
 export const SUGG = [
   'Drank 500 ml water',
@@ -43,8 +44,7 @@ function addQuickWater(ml: number) {
   const now = new Date();
   const key = activeDay(now);
   const list = Array.isArray(store.data[key]) ? store.data[key] : [];
-  store.data = { ...store.data, [key]: [...list, quickWaterEntry(ml, now)] };
-  store.saveData();
+  setData({ ...store.data, [key]: [...list, quickWaterEntry(ml, now)] });
   toast(quickWaterToast(ml));
 }
 

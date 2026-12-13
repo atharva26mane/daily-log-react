@@ -8,14 +8,14 @@ import { store } from '../../lib/storage/store';
 import { Button, IconButton } from '../../components/kit';
 import { aiUndoNow, useChat } from './chatStore';
 import './ai.css';
+import { setSettings } from '../../app/actions';
 
 function MemoryBody() {
   const s = useStore().settings;
   const [sure, setSure] = useState(false);
   const a = Array.isArray(s.aiNotes) ? s.aiNotes : [];
   const save = (notes: string[]) => {
-    store.settings = { ...store.settings, aiNotes: notes };
-    store.saveSettings();
+    setSettings({ ...store.settings, aiNotes: notes });
   };
   return (
     <>

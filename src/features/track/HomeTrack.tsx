@@ -22,6 +22,7 @@ import {
 import { cafTime } from '../../lib/track/caffeine';
 import { schedSoon } from '../../app/native';
 import './track.css';
+import { setSettings, setDataAndSettings } from '../../app/actions';
 
 /** A small snowflake with the count of freezes, for a streak that a freeze kept going. */
 export function Frozen({ n }: { n: number }) {
@@ -61,8 +62,7 @@ export function HabitsCard() {
                 label={(on ? 'Not done: ' : 'Done: ') + h.name}
                 checked={on}
                 onChange={() => {
-                  store.settings = habitToggle(store.settings, h.id, today);
-                  store.saveSettings();
+                  setSettings(habitToggle(store.settings, h.id, today));
                 }}
               />
               <span className="tk-ic">
@@ -87,10 +87,7 @@ function tickDose(d: Dose) {
   const now = new Date();
   const k = getTodayKey(now);
   const r = toggleDose(store.settings, store.data, k, d.med.id, d.time, now, getCurrentHHMM(now));
-  store.settings = r.settings;
-  store.data = r.data;
-  store.saveSettings();
-  store.saveData();
+  setDataAndSettings(r.data, r.settings);
   schedSoon();
   const m = meds(r.settings).find((x) => x.id === d.med.id);
   if (r.taken && m && isLow(m)) toast(m.name + ' is running low: ' + m.stock + ' left.');
@@ -157,8 +154,7 @@ async function makeReview(now: Date): Promise<void> {
     r = null;
   }
   if (reviewOf(store.settings, monday)) return;
-  store.settings = reviewSave(store.settings, monday, r || fallbackReview(n, target, Date.now()));
-  store.saveSettings();
+  setSettings(reviewSave(store.settings, monday, r || fallbackReview(n, target, Date.now())));
 }
 
 export function ReviewCard() {
