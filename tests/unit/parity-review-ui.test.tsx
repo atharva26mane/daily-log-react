@@ -196,7 +196,7 @@ describe('AI page v3-typing', () => {
   it('a chip sends with v3-typing on', async () => {
     await mount(<AiLayer />);
     await act(async () => ui.open('ai'));
-    const chip = $('#ai-chips .ai-chip:not([data-ai-skip])');
+    const chip = $('#ai-chips [data-ai-chip]:not([data-ai-skip])');
     await click(chip);
     await tick(10);
     expect($('#chat-modal').classList.contains('v3-typing')).toBe(true);

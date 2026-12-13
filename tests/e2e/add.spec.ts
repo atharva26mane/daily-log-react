@@ -42,9 +42,9 @@ test('Again chips fill the line; Enter saves', async ({ page }) => {
   await start(page);
   await plus(page);
   await page.locator('.qa-t[data-qa="entry"]').click();
-  await page.locator('.again-chips .achip', { hasText: 'idli 3 sambar' }).click();
+  await page.locator('#entry-again [data-again]', { hasText: 'idli 3 sambar' }).click();
   await expect(page.locator('#entry-text-input')).toHaveValue('idli 3 sambar');
-  await expect(page.locator('.cchip.on')).toHaveAttribute('data-v', 'food');
+  await expect(page.locator('#entry-modal [data-v][aria-checked="true"]')).toHaveAttribute('data-v', 'food');
   await page.locator('#entry-text-input').press('Enter');
   await expect.poll(async () => (await saved(page)).map((e) => e.text)).toContain('idli 3 sambar');
 });
@@ -85,10 +85,10 @@ test('Ask AI from +: a water line becomes a card and is saved by itself, with Un
   await page.locator('#qa-input').fill('Drank 500 ml water');
   await page.locator('#qa-ask .go').click();
   await expect(page.locator('#chat-modal')).toHaveClass(/\bopen\b/);
-  await expect(page.locator('#chat-log .bubble.user')).toHaveText('Drank 500 ml water');
-  await expect(page.locator('#chat-log .v3-autotext')).toHaveText('Saved 500 ml of water.');
+  await expect(page.locator('#chat-log .r2-msg--user')).toHaveText('Drank 500 ml water');
+  await expect(page.locator('#chat-log .r2-autotext')).toHaveText('Saved 500 ml of water.');
   await expect.poll(async () => (await saved(page)).filter((e) => e.text === 'water 500ml').length).toBe(1);
-  await page.locator('#chat-log .v3-undo').click();
+  await page.locator('#chat-log [data-v3undo]').click();
   await expect(page.locator('#toast')).toHaveText('Undone. Nothing was saved.');
   await expect.poll(async () => (await saved(page)).filter((e) => e.text === 'water 500ml').length).toBe(0);
 });
@@ -102,7 +102,7 @@ test('AI page with AI off (network blocked): the plain off message', async ({ pa
   await expect(page.locator('#ai-hello-h')).toHaveText('Good morning, Test');
   await page.locator('#chat-input').fill('How is my day going?');
   await page.locator('#chat-send-btn').click();
-  await expect(page.locator('#chat-log .bubble.ai').last()).toHaveText(
+  await expect(page.locator('#chat-log .r2-msg--ai').last()).toHaveText(
     'AI is not switched on for your account yet. Ask the admin to turn on AI access for you.',
     { timeout: 12000 },
   );
@@ -116,7 +116,7 @@ test('AI memory sheet lists and forgets notes', async ({ page }) => {
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
   await page.locator('.tab[data-tab="settings"]').click();
   await page.locator('#set-mem-row').click();
-  await expect(page.locator('#mem-modal .pl-step')).toHaveCount(2);
+  await expect(page.locator('#mem-modal .r2-note-row')).toHaveCount(2);
   await page.locator('#mem-clear').click();
   await expect(page.locator('#mem-clear')).toHaveText('Tap again');
   await page.locator('#mem-clear').click();
