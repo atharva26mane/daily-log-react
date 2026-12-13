@@ -78,7 +78,7 @@ const SCREENS: [string, Step, Record<string, unknown>?, Record<string, string>?]
     'lock-set-pin',
     async (p) => {
       await via('#set-lock-row', '#lock-modal')(p);
-      await p.locator('#lk-sw').click({ force: true });
+      await p.locator('#lk-sw').locator('xpath=ancestor::label[1]').click();
       await expect(p.locator('#lk-title')).toHaveText('Choose a 4-digit PIN');
       await pad(p, '12');
     },

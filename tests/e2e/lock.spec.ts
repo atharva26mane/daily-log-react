@@ -25,7 +25,7 @@ test('set a PIN, reload: locked; wrong PIN counts; right PIN opens', async ({ pa
   await expect(page.locator('#lock-screen')).toBeHidden();
   await lockSheet(page);
   await expect(page.locator('#lk-sw')).not.toBeChecked();
-  await page.locator('#lk-sw').click({ force: true });
+  await page.locator('#lk-sw').locator('xpath=ancestor::label[1]').click();
   await expect(page.locator('#lock-screen')).toBeVisible();
   await expect(page.locator('#lk-title')).toHaveText('Choose a 4-digit PIN');
   await expect(page.locator('#lk-cancel')).toBeVisible();
@@ -87,7 +87,7 @@ test('change the PIN (needs the old one), then turn the lock off', async ({ page
   await expect(page.locator('#lk-title')).toHaveText('Type the new PIN again');
   await pad(page, '8642');
   await expect(page.locator('#toast')).toHaveText('PIN changed', { timeout: 10000 });
-  await page.locator('#lk-sw').click({ force: true });
+  await page.locator('#lk-sw').locator('xpath=ancestor::label[1]').click();
   await expect(page.locator('#lk-title')).toHaveText('Enter your PIN to turn the lock off');
   await pad(page, '8642');
   await expect(page.locator('#toast')).toHaveText('Lock is off', { timeout: 10000 });

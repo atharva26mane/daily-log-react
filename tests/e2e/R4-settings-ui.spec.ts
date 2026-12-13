@@ -167,3 +167,11 @@ test('every action on Settings has a haptic: rows and switches vibrate through t
   await page.locator('#theme-modal .r4-theme-opt[data-theme="himalaya"]').click();
   expect(await page.evaluate(() => (window as unknown as { __buzz: number }).__buzz)).toBeGreaterThanOrEqual(2);
 });
+
+test('AI settings has no "Look of the AI page" row; Chat and Check-in cards stay', async ({ page }) => {
+  await start(page, 'forest', 'light');
+  await openRow(page, '#set-ai-row', '#ai-modal');
+  await expect(page.locator('#ai-modal')).not.toContainText('Look of the AI page');
+  await expect(page.locator('#ai-modal [data-ai-look]')).toHaveCount(0);
+  await expect(page.locator('#ai-modal .ds-group-title')).toHaveText(['Chat', 'Check-in cards']);
+});

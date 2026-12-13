@@ -40,7 +40,7 @@ import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
 import { reapplyBody } from './effects';
-import { AttrSeg, Field, SheetHead } from './rows';
+import { Field, SheetHead } from './rows';
 
 const saveSettings = (next: Settings) => {
   store.settings = next;
@@ -284,21 +284,6 @@ export function AiSettingsSheet() {
         </SettingsGroup>
       </div>
       <div id="ai-more" className="r4-block">
-        <h3 className="r4-h3" id="ai-look-h">
-          Look of the AI page
-        </h3>
-        <AttrSeg
-          labelledBy="ai-look-h"
-          value={model.look}
-          options={[
-            { value: 'dark', label: 'Dark', attrs: { 'data-ai-look': 'dark' } },
-            { value: 'light', label: 'Light', attrs: { 'data-ai-look': 'light' } },
-          ]}
-          onChange={(v) => {
-            saveSettings({ ...store.settings, aiLook: v as 'dark' | 'light' });
-            document.body.classList.toggle('ai-light', v === 'light');
-          }}
-        />
         <SettingsGroup title="Chat">
           {model.chat.map((r) => (
             <AiSw key={r.id} row={r} onChange={sw} />
