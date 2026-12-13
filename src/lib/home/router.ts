@@ -17,7 +17,8 @@ export type GoRoute =
   | 'bottle'
   | 'meds'
   | 'habits'
-  | 'weight';
+  | 'weight'
+  | 'home';
 
 export interface GoContext {
   /** `window.__wp` exists (water plan v1 port loaded). */
@@ -45,6 +46,8 @@ export function resolveGo(target: unknown, ctx: GoContext): GoResult | null {
   }
   if (t === 'bottle') return { closeAll: true, open: 'bottle' };
   if (t === 'meds' || t === 'habits' || t === 'weight') return { closeAll: true, open: t };
+  // the Today widget: back to today's Home
+  if (t === 'home') return { closeAll: true, open: 'home' };
   switch (t) {
     case 'todo':
       return { closeAll: true, open: 'todo' };

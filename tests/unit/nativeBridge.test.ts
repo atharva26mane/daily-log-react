@@ -80,7 +80,22 @@ describe('home-screen widget', () => {
       unseenSnippets: 2,
       plan: null,
     });
-    expect(s).toEqual({ day: DAY, waterMl: 1250, goal: 2500, done: 0, total: 0, todos: [], snippets: 2, plan: null });
+    expect(s).toEqual({
+      day: DAY,
+      waterMl: 1250,
+      goal: 2500,
+      done: 0,
+      total: 0,
+      todos: [],
+      snippets: 2,
+      plan: null,
+      sleepMin: 0,
+      sleepGoal: 480,
+    });
+    // the Today widget's sleep ring: last night in minutes, 0 when not logged
+    const base = { todayKey: DAY, waterMl: 0, goal: 2500, todoStat: null, todos: [], unseenSnippets: 0, plan: null };
+    expect(widgetSummary({ ...base, sleepHours: 7.25 }).sleepMin).toBe(435);
+    expect(widgetSummary({ ...base, sleepHours: NaN }).sleepMin).toBe(0);
     const p = widgetPayload(s, '');
     expect(p).toEqual({ json: JSON.stringify(s) });
     expect(widgetPayload(s, p!.json)).toBeNull();

@@ -69,6 +69,7 @@ import { lsGet, lsSet } from '../lib/storage/local';
 import { store } from '../lib/storage/store';
 import type { Entry } from '../lib/storage/types';
 import { getTodayKey } from '../lib/time/day';
+import { sleepHours } from '../lib/insights/trends';
 import { todoStat, type TodoItem } from '../lib/todos';
 import { dayEntries, getWaterTotal } from '../lib/water/amount';
 import { bottleLive } from '../lib/home/inputs';
@@ -254,6 +255,7 @@ export function currentWidgetSummary(unseen: number, now: Date = new Date()): Wi
     todos: store.settings.todos,
     unseenSnippets: unseen,
     plan,
+    sleepHours: sleepHours(store.data, key),
   });
 }
 

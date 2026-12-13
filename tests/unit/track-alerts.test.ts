@@ -54,6 +54,8 @@ describe('medicine alerts', () => {
     expect(l[0].al.go).toBe('meds');
     expect(resolveGo('meds', {} as never)).toEqual({ closeAll: true, open: 'meds' });
     expect(resolveGo('habits', {} as never)).toEqual({ closeAll: true, open: 'habits' });
+    // the Today widget opens Home
+    expect(resolveGo('home', {} as never)).toEqual({ closeAll: true, open: 'home' });
   });
 });
 

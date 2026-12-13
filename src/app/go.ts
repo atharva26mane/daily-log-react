@@ -35,6 +35,11 @@ function run(target: string) {
       return ui.open('water-plan');
     case 'bottle':
       return ui.open('bottle');
+    case 'home':
+      ui.setDay(null);
+      ui.setTab('home');
+      window.scrollTo(0, 0);
+      return;
     case 'meds':
     case 'habits':
     case 'weight':
