@@ -120,7 +120,6 @@ def find(xml, text):
 
 
 def shot(name):
-    adb('exec-out', 'screencap', '-p')  # warm up
     with open('%s/%s.png' % (OUT, name), 'wb') as f:
         f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
@@ -136,6 +135,8 @@ def tap_text(text, tries=6):
         time.sleep(1.5)
     with open('%s/ui-miss-%s.xml' % (OUT, re.sub(r'\W+', '_', text)), 'w') as f:
         f.write(xml)
+    # artifacts may not be readable: print the texts on screen to the log too
+    log('  on screen:', re.findall(r'text="([^"]+)"', xml)[:60])
     return False
 
 
@@ -191,8 +192,31 @@ def main():
         ('reminder', False, 'Take vitamins', 'Your reminder for 10:30', 0, 0, 'reminders', 'Done'),
         ('todo', False, 'To-do', 'Call mum', 0, 0, 'todo', 'Done'),
     ]
-    base_id = 30000000
     for n, (kind, call, title, body, ml, mark, go, main_btn) in enumerate(cases):
+        try:
+            one_case(n, kind, call, title, body, ml, mark, go, main_btn)
+        except Exception as e:  # keep going: the other kinds still tell us something
+            check('%s: ran without an error' % kind, False, repr(e))
+    try:
+        call_case()
+    except Exception as e:
+        check('call: ran without an error', False, repr(e))
+    crash = sh('logcat -d -b crash')
+    if crash.strip():
+        log('CRASHES:\n' + crash[-4000:])
+    log('APP LOG:\n' + sh('logcat -d -s DailyLogNext:V AndroidRuntime:E ActivityManager:W | tail -n 120'))
+    with open(OUT + '/result.txt', 'w') as f:
+        f.write('\n'.join(log_lines) + '\n')
+    print('\n%d failed' % len(fails))
+    sys.exit(1 if fails else 0)
+
+
+BASE_ID = 30000000
+
+
+def one_case(n, kind, call, title, body, ml, mark, go, main_btn):
+    base_id = BASE_ID
+    if True:
         wake_unlock()
         t = now_ms()
         iid = base_id + n * 10
@@ -238,9 +262,12 @@ def main():
             check('%s: closed after %s' % (kind, main_btn), iid not in shown_ids(), shown_ids())
         collapse()
 
+
+
+def call_case():
     # call-like: the full-screen alert over the lock screen, Snooze on it, the volume keys
     t = now_ms()
-    iid = base_id + 100
+    iid = BASE_ID + 100
     write_state({'list': [item(iid, t + 20000, 'reminder', True, 'Take vitamins', 'Your reminder for 10:30', go='reminders')], 'snoozes': [], 'fired': []})
     fire()  # arms the alarm for 20 s from now
     sleep_screen()
@@ -289,11 +316,6 @@ def main():
         time.sleep(2)
     check('after restart: the snoozed alert comes back', ok, our_alarms())
     shot('call-3-after-restart')
-
-    with open(OUT + '/result.txt', 'w') as f:
-        f.write('\n'.join(log_lines) + '\n')
-    print('\n%d failed' % len(fails))
-    sys.exit(1 if fails else 0)
 
 
 if __name__ == '__main__':
