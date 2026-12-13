@@ -14,7 +14,7 @@ export const NATIVE_NEEDED = 4;
 /** What `info()` of a current app reports (WidgetUtil.LEVEL). */
 export const NATIVE_LEVEL = 5;
 
-export const SNOOZE_MIN = 15;
+export const SNOOZE_MIN = 10;
 export const COVER_MIN = 15;
 export const COVER_PCT = 50;
 export const SIGNAL_TTL_MIN = 180;

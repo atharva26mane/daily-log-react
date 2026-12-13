@@ -42,6 +42,8 @@ export interface NativeReminder {
   secs?: number;
   mark?: number;
   go?: string;
+  /** "Quiet for today": until this time (the next 4 AM) it shows as a silent notification, no buzz and no full screen. */
+  quietEnd?: number;
 }
 
 /** How the phone shows an item (src/lib/reminders/alerts.ts `tagAlerts`), only on a level 5+ app. */
@@ -52,6 +54,7 @@ interface Al {
   ml: number;
   mark: number;
   go: string;
+  quietEnd?: number;
 }
 function alOf(x: SchedItem): Al | null {
   const a = x.al as Al | undefined;
@@ -66,7 +69,7 @@ function toPhone(x: SchedItem | null | undefined): x is SchedItem {
   if (!x) return false;
   if (isPlan(x)) return true;
   const a = alOf(x);
-  return !!a && (a.call || a.kind === 'bottle');
+  return !!a && (a.call || !!a.quietEnd || a.kind === 'bottle');
 }
 
 /** How long a non-plan alert stays useful (a restart later than this drops it). */
@@ -95,10 +98,12 @@ export function remindersJson(items: readonly SchedItem[]): string {
           title: x.title,
           body: x.body,
         };
-        return a ? { ...r, kind: 'water', call: a.call, secs: a.secs, mark: 0, go: 'water' } : r;
+        if (!a) return r;
+        const w: NativeReminder = { ...r, kind: 'water', call: a.call, secs: a.secs, mark: 0, go: 'water' };
+        return a.quietEnd ? { ...w, quietEnd: a.quietEnd } : w;
       }
       const al = a as Al;
-      return {
+      const out: NativeReminder = {
         id: alertId(x.at, String(x.tag || '')),
         at: x.at,
         end: x.at + (al.kind === 'bottle' ? BOTTLE_KEEP_MS : ALERT_KEEP_MS),
@@ -111,6 +116,7 @@ export function remindersJson(items: readonly SchedItem[]): string {
         mark: al.mark,
         go: al.go,
       };
+      return al.quietEnd ? { ...out, quietEnd: al.quietEnd } : out;
     }),
   );
 }

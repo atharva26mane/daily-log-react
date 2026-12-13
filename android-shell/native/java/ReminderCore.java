@@ -9,7 +9,7 @@ import java.util.List;
  * Keep the constants equal to the website (index.html, window.__wp2.C); tests/native-constants-test.js checks that.
  */
 final class ReminderCore {
-    static final int SNOOZE_MIN = 15;          // snooze length
+    static final int SNOOZE_MIN = 10;          // snooze length (every kind)
     static final int COVER_MIN = 15;           // water drunk up to 15 min before a slot counts for that slot
     static final int COVER_PCT = 50;           // ...when it is at least 50% of the planned ml
     static final long LATE_SNOOZE_MS = 60 * 60000L; // a snoozed reminder older than 1 hour after its time is dropped
@@ -27,9 +27,10 @@ final class ReminderCore {
         int secs = CALL_SECS_DEFAULT;           // how long a call-like alert vibrates (0 = until tapped)
         int mark;                               // bottle step: the mark to drink to (0 = none)
         String go = "water";                    // the screen a tap opens
+        long quietEnd;                          // "Quiet for today": until this time (the next 4 AM) a silent notification, no buzz, no full screen
         Item copy() {
             Item i = new Item(); i.id = id; i.at = at; i.end = end; i.ml = ml; i.title = title; i.body = body; i.postedAt = postedAt;
-            i.kind = kind; i.call = call; i.secs = secs; i.mark = mark; i.go = go; return i;
+            i.kind = kind; i.call = call; i.secs = secs; i.mark = mark; i.go = go; i.quietEnd = quietEnd; return i;
         }
         /** Water and bottle steps: only the newest one due is shown, and drinking for it makes it not needed. */
         boolean sip() { return "water".equals(kind) || "bottle".equals(kind); }
@@ -162,7 +163,7 @@ final class ReminderCore {
         return best == 0 ? 0 : Math.max(best, now + 1000);
     }
 
-    /** Snooze length: 15 min for a planned sip (as before), 10 min for bottle steps, reminders and to-dos. */
+    /** Snooze length: 10 min for every kind (water sips, bottle steps, reminders and to-dos). */
     static int snoozeMin(String kind) { return "water".equals(kind) || kind == null ? SNOOZE_MIN : BOTTLE_SNOOZE_MIN; }
 
     /** "Drank it" tapped: the step is done, so its snooze (if any) goes. */
@@ -180,6 +181,8 @@ final class ReminderCore {
         if (filter != 1) return SHOW_SILENT;   // Do not disturb: completely silent, a plain notification
         return call ? SHOW_CALL : SHOW_NORMAL;
     }
+    /** As above, and "Quiet for today" makes it a silent plain notification until its end (4 AM); a snooze past 4 AM rings as usual. */
+    static int showAs(Item it, int filter, long now) { return now < it.quietEnd ? SHOW_SILENT : showAs(it.call, filter); }
     /** Allowed call lengths in seconds (0 = until tapped). Anything else becomes the 2-minute default. */
     static int callSecs(int secs) { return secs == 30 || secs == 60 || secs == 120 || secs == 0 ? secs : CALL_SECS_DEFAULT; }
     /** Vibration for a call-like alert: 1 s on, 0.6 s off, filling the length. Until tapped repeats from the start. */

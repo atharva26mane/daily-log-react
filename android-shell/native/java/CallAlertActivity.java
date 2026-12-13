@@ -1,7 +1,6 @@
 package com.atharva.dailylog.next;
 
 import android.app.Activity;
-import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -11,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -37,8 +37,8 @@ public class CallAlertActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (Build.VERSION.SDK_INT >= 27) {
+            // over the lock screen, like an alarm clock: no unlock is asked, so the buttons work at once on a phone with a PIN
             setShowWhenLocked(true); setTurnScreenOn(true);
-            try { ((KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE)).requestDismissKeyguard(this, null); } catch (Exception e) { }
         } else {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         }
@@ -111,6 +111,18 @@ public class CallAlertActivity extends Activity {
     public boolean dispatchTouchEvent(MotionEvent e) {
         if (e.getAction() == MotionEvent.ACTION_DOWN) CallAlert.stop(this);
         return super.dispatchTouchEvent(e);
+    }
+
+    /** Volume up or down, like an incoming call: the vibration stops, the alert stays with its buttons. */
+    @Override
+    public boolean onKeyDown(int code, KeyEvent e) {
+        if (CallAlert.isVolumeKey(code)) { CallAlert.stop(this); return true; }
+        return super.onKeyDown(code, e);
+    }
+    @Override
+    public boolean onKeyUp(int code, KeyEvent e) {
+        if (CallAlert.isVolumeKey(code)) return true;
+        return super.onKeyUp(code, e);
     }
 
     private void send(String act) {
