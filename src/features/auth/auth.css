@@ -1,0 +1,82 @@
+/* Sign-in and waiting-for-approval screens, from the design kit: tokens only. */
+#auth-gate.auth-gate {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  padding: var(--sp-6) var(--sp-4) calc(var(--sp-6) + var(--safe-bottom));
+}
+#auth-gate .auth-inner {
+  max-width: var(--page-max);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+#auth-gate .auth-brand {
+  font-family: inherit;
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-hero);
+  line-height: var(--lh-tight);
+  color: var(--text);
+  margin: 0;
+}
+#auth-gate [data-s] {
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+#auth-gate[data-st='loading'] [data-s='loading'],
+#auth-gate[data-st='signin'] [data-s='signin'],
+#auth-gate[data-st='pending'] [data-s='pending'],
+#auth-gate[data-st='blocked'] [data-s='blocked'],
+#auth-gate[data-st='error'] [data-s='error'] {
+  display: flex;
+}
+#auth-gate .auth-h {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tight);
+  color: var(--text);
+}
+#auth-gate .auth-sub {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+#auth-gate .auth-sub-small {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+#auth-gate .auth-sub b {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#auth-gate #auth-google svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex: none;
+}
+#auth-gate .auth-points {
+  list-style: none;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+#auth-gate .auth-points li {
+  padding: 0 0 0 var(--sp-4);
+  border-left: var(--sp-1) solid var(--accent-soft);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+#auth-gate .auth-spin {
+  width: var(--sp-8);
+  height: var(--sp-8);
+  border-radius: var(--r-pill);
+  border: var(--sp-1) solid var(--accent-soft);
+  border-top-color: var(--accent);
+}

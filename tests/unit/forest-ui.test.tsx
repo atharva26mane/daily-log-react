@@ -63,7 +63,7 @@ describe('forest sheet', () => {
     await act(async () => ui.open('forest'));
     expect(ui.isOpen('todos')).toBe(false);
     expect($('#fr-modal').classList.contains('open')).toBe(true);
-    expect($('#fr-modal .sheet').className).toBe('sheet settings-sheet');
+    expect($('#fr-modal .sheet').className).toBe('sheet settings-sheet r5-sheet');
     expect($('#fr-modal .sheet').getAttribute('aria-label')).toBe('Your forest');
     expect($('#fr-body .sheet-title').textContent).toBe('Your forest');
     expect($$('.fr-stats > div').map((d) => d.textContent)).toEqual(['3trees', '2day streak', '2best streak']);

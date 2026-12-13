@@ -31,6 +31,8 @@ import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Plan } from '../../lib/storage/types';
 import { todoAdd } from '../todos';
+import { Button, Card, EmptyState, Icon, haptic } from '../../components/kit';
+import './plans.css';
 
 const NAME = 'plans';
 
@@ -42,33 +44,6 @@ function buzz(p: number | number[]) {
     /* ignore */
   }
 }
-
-const Tick = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M20 6 9 17l-5-5" />
-  </svg>
-);
-const Plus = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M5 12h14M12 5v14" />
-  </svg>
-);
-const EmptyIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="28"
-    height="28"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <circle cx="6" cy="18" r="2.5" />
-    <circle cx="18" cy="6" r="2.5" />
-    <path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" />
-  </svg>
-);
 
 const plansOf = (): PlanItem[] => (Array.isArray(store.settings.plans) ? (store.settings.plans as PlanItem[]) : []);
 const todosOf = (): PlanTodo[] | undefined => store.settings.todos as PlanTodo[] | undefined;
@@ -85,10 +60,18 @@ function inChat(text: string) {
   ui.open('ai', text ? { plan: true, text } : { plan: true });
 }
 
-function Card({ p, onOpen }: { p: PlanItem; onOpen: () => void }) {
+function PlanCard({ p, onOpen }: { p: PlanItem; onOpen: () => void }) {
   const g = progress(p, todosOf());
   return (
-    <button type="button" className="pl-card" data-plan={p.id} onClick={onOpen}>
+    <button
+      type="button"
+      className="pl-card"
+      data-plan={p.id}
+      onClick={() => {
+        haptic('tap');
+        onOpen();
+      }}
+    >
       <b>{p.title}</b>
       {p.why ? <span>{p.why}</span> : null}
       <div className="pl-bar">
@@ -143,14 +126,14 @@ function PlansBody({ startId }: { startId: string }) {
   };
 
   const head = (
-    <div className="chat-head">
-      <h2 className="sheet-title" id="pl-title">
+    <div className="r5-head">
+      <h2 className="ds-h2 sheet-title" id="pl-title">
         {p ? 'Plan' : 'Plans'}
       </h2>
-      <div className="chat-head-btns">
-        <button
+      <div className="r5-head-btns">
+        <Button
+          variant="ghost"
           id="pl-back"
-          type="button"
           hidden={!p}
           onClick={() => {
             setView('list');
@@ -158,10 +141,10 @@ function PlansBody({ startId }: { startId: string }) {
           }}
         >
           Back
-        </button>
-        <button id="pl-close" type="button" onClick={() => ui.close(NAME)}>
+        </Button>
+        <Button variant="ghost" id="pl-close" onClick={() => ui.close(NAME)}>
           Done
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -172,86 +155,89 @@ function PlansBody({ startId }: { startId: string }) {
       <>
         {head}
         <div id="pl-body" className="lb-body">
-          <div className="lb-card">
-            <h3 style={{ margin: '0 0 4px' }}>{p.title}</h3>
+          <Card className="lb-card">
+            <h3 className="ds-h3">{p.title}</h3>
             {p.why ? <p className="pl-why">{p.why}</p> : null}
             <div className="pl-bar">
               <i style={{ width: g.pct + '%' }}></i>
             </div>
-            <p className="pl-why" style={{ marginTop: '8px' }}>
-              {g.d + ' of ' + g.n + ' steps done' + (p.due ? ' · goal ' + planNice(p.due) : '')}
-            </p>
-          </div>
+            <p className="pl-why">{g.d + ' of ' + g.n + ' steps done' + (p.due ? ' · goal ' + planNice(p.due) : '')}</p>
+          </Card>
           {p.how ? (
             <div className="pl-how">
-              <b>How to achieve it</b>
+              <b className="ds-h3">How to achieve it</b>
               {p.how}
             </div>
           ) : null}
-          <ul className="pl-steps">
-            {p.steps.map((st) => {
-              const done = stepDone(st, todos);
-              const t = todoOf(st, todos);
-              return (
-                <li className={'pl-step' + (done ? ' done' : '')} data-sid={st.id} key={st.id}>
-                  <button
-                    type="button"
-                    className="pl-chk"
-                    data-act="tog"
-                    aria-label={done ? 'Mark not done' : 'Mark done'}
-                    onClick={() =>
-                      change((plan) => {
-                        const r = toggleStep(plan, st.id, todosOf(), new Date());
-                        if (r.toast) {
-                          toast(r.toast);
-                          buzz([20, 40, 20]);
-                        }
-                      })
-                    }
-                  >
-                    <i>
-                      <Tick />
-                    </i>
-                  </button>
-                  <span className="pl-tx">
-                    {st.text}
-                    {st.due ? <small>{planNice(st.due)}</small> : null}
-                  </span>
-                  {done ? null : st.todoId && t ? (
-                    <span className="pl-in">In to-dos</span>
-                  ) : (
+          <Card className="pl-steps-card">
+            <ul className="pl-steps">
+              {p.steps.map((st) => {
+                const done = stepDone(st, todos);
+                const t = todoOf(st, todos);
+                return (
+                  <li className={'pl-step' + (done ? ' done' : '')} data-sid={st.id} key={st.id}>
                     <button
                       type="button"
-                      className="pl-mini"
-                      data-act="todo"
+                      className={'ds-tick pl-chk' + (done ? ' is-on' : '')}
+                      role="checkbox"
+                      aria-checked={done}
+                      data-act="tog"
+                      aria-label={done ? 'Mark not done' : 'Mark done'}
                       onClick={() => {
-                        const plans = copyPlans();
-                        const plan = plans.filter((x) => x.id === id)[0];
-                        const s2 = plan && plan.steps.filter((x) => x.id === st.id)[0];
-                        if (!s2) return;
-                        const r = stepToTodo(s2, new Date(), (a, b, c, d) => todoAdd(a, b, c, d));
-                        if (!r) return;
-                        savePlans(plans);
-                        toast(r.toast);
+                        haptic(done ? 'tap' : 'success');
+                        change((plan) => {
+                          const r = toggleStep(plan, st.id, todosOf(), new Date());
+                          if (r.toast) {
+                            toast(r.toast);
+                            buzz([20, 40, 20]);
+                          }
+                        });
                       }}
                     >
-                      To-do
+                      <Icon name="check" />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="pl-mini"
-                    data-act="del"
-                    aria-label="Remove step"
-                    style={{ width: '40px', padding: 0 }}
-                    onClick={() => change((plan) => deleteStep(plan, st.id))}
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                    <span className="pl-tx">
+                      {st.text}
+                      {st.due ? <small>{planNice(st.due)}</small> : null}
+                    </span>
+                    {done ? null : st.todoId && t ? (
+                      <span className="pl-in">In to-dos</span>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        className="pl-mini"
+                        data-act="todo"
+                        onClick={() => {
+                          const plans = copyPlans();
+                          const plan = plans.filter((x) => x.id === id)[0];
+                          const s2 = plan && plan.steps.filter((x) => x.id === st.id)[0];
+                          if (!s2) return;
+                          const r = stepToTodo(s2, new Date(), (a, b, c, d) => todoAdd(a, b, c, d));
+                          if (!r) return;
+                          savePlans(plans);
+                          toast(r.toast);
+                        }}
+                      >
+                        To-do
+                      </Button>
+                    )}
+                    <button
+                      type="button"
+                      className="ds-icon-btn pl-mini"
+                      data-act="del"
+                      aria-label="Remove step"
+                      onClick={() => {
+                        haptic('tap');
+                        change((plan) => deleteStep(plan, st.id));
+                      }}
+                    >
+                      <Icon name="x" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
           <form
             className="pl-addrow"
             id="pl-addstep"
@@ -272,28 +258,30 @@ function PlansBody({ startId }: { startId: string }) {
             <input
               id="pl-newstep"
               ref={stepRef}
-              className="lb-field"
+              className="ds-input lb-field"
               maxLength={100}
               placeholder="Add a step"
+              aria-label="Add a step"
               enterKeyHint="done"
             />
-            <button type="submit" aria-label="Add step">
-              <Plus />
+            <button
+              type="submit"
+              className="ds-icon-btn ds-icon-btn--accent"
+              aria-label="Add step"
+              onClick={() => haptic('tap')}
+            >
+              <Icon name="plus" />
             </button>
           </form>
           <div className="lb-pair">
-            <button
-              className="lb-btn ghost row"
-              data-act="adjust"
-              type="button"
-              onClick={() => inChat(adjustPrompt(p))}
-            >
+            <Button variant="secondary" block data-act="adjust" onClick={() => inChat(adjustPrompt(p))}>
               Adjust with AI
-            </button>
-            <button
-              className="lb-btn danger row"
+            </Button>
+            <Button
+              variant="danger"
+              block
+              haptic={sure === 'plan' ? 'warn' : 'tap'}
               data-act="delplan"
-              type="button"
               onClick={() => {
                 if (sure !== 'plan') {
                   setSure('plan');
@@ -309,7 +297,7 @@ function PlansBody({ startId }: { startId: string }) {
               }}
             >
               {sure === 'plan' ? 'Tap again' : 'Delete plan'}
-            </button>
+            </Button>
           </div>
         </div>
       </>
@@ -328,48 +316,51 @@ function PlansBody({ startId }: { startId: string }) {
       <div id="pl-body" className="lb-body">
         {!act.length && !done.length && !form ? (
           <div className="pl-empty">
-            <div className="pl-empty-ic" aria-hidden="true">
-              <EmptyIcon />
-            </div>
-            <h3>No plans yet</h3>
-            <p>Pick one big goal, like gaining weight or finishing a course. The AI breaks it into small steps.</p>
-            <button className="lb-btn" data-act="ai" type="button" onClick={() => inChat('')}>
-              Start with AI
-            </button>
-            <button className="pl-link" data-act="mine" type="button" onClick={toggleForm}>
+            <EmptyState
+              art={<Icon name="target" size="lg" />}
+              title="No plans yet"
+              text="Pick one big goal, like gaining weight or finishing a course. The AI breaks it into small steps."
+              action={
+                <Button variant="primary" block data-act="ai" onClick={() => inChat('')}>
+                  Start with AI
+                </Button>
+              }
+            />
+            <Button variant="ghost" block data-act="mine" onClick={toggleForm}>
               or write it myself
-            </button>
+            </Button>
           </div>
         ) : (
           <>
-            <div className="lb-pair" style={{ margin: '0 0 12px' }}>
-              <button className="lb-btn row" data-act="ai" type="button" onClick={() => inChat('')}>
+            <div className="lb-pair">
+              <Button variant={form ? 'secondary' : 'primary'} block data-act="ai" onClick={() => inChat('')}>
                 Plan with AI
-              </button>
-              <button className="lb-btn ghost row" data-act="mine" type="button" onClick={toggleForm}>
+              </Button>
+              <Button variant="outline" block data-act="mine" onClick={toggleForm}>
                 Write my own
-              </button>
+              </Button>
             </div>
             {form ? (
-              <div className="lb-card">
-                <label className="field-label" htmlFor="pl-t">
-                  Goal
+              <Card className="lb-card pl-form">
+                <label className="ds-field" htmlFor="pl-t">
+                  <span className="ds-label">Goal</span>
+                  <input
+                    id="pl-t"
+                    ref={titleRef}
+                    className="ds-input lb-field"
+                    maxLength={60}
+                    placeholder="For example: Gain 3 kg"
+                  />
                 </label>
-                <input
-                  id="pl-t"
-                  ref={titleRef}
-                  className="lb-field"
-                  maxLength={60}
-                  placeholder="For example: Gain 3 kg"
-                />
-                <label className="field-label" htmlFor="pl-d">
-                  Goal date (optional)
+                <label className="ds-field" htmlFor="pl-d">
+                  <span className="ds-label">Goal date (optional)</span>
+                  <input id="pl-d" ref={dateRef} className="ds-input lb-field" type="date" />
                 </label>
-                <input id="pl-d" ref={dateRef} className="lb-field" type="date" />
-                <button
-                  className="lb-btn"
+                <Button
+                  variant="primary"
+                  block
+                  haptic="success"
                   data-act="create"
-                  type="button"
                   onClick={() => {
                     const r = createPlan(
                       plansOf(),
@@ -386,17 +377,17 @@ function PlansBody({ startId }: { startId: string }) {
                   }}
                 >
                   Create plan
-                </button>
-              </div>
+                </Button>
+              </Card>
             ) : null}
             {act.map((x) => (
-              <Card key={x.id} p={x} onOpen={() => openPlan(x.id)} />
+              <PlanCard key={x.id} p={x} onOpen={() => openPlan(x.id)} />
             ))}
             {done.length ? (
               <>
-                <h4 style={{ margin: '14px 2px 8px', fontSize: '13px', color: 'var(--moss)' }}>Done</h4>
+                <h4 className="pl-done-h">Done</h4>
                 {done.map((x) => (
-                  <Card key={x.id} p={x} onOpen={() => openPlan(x.id)} />
+                  <PlanCard key={x.id} p={x} onOpen={() => openPlan(x.id)} />
                 ))}
               </>
             ) : null}
@@ -411,7 +402,7 @@ export function PlansLayer() {
   const { arg } = useSheet<unknown>(NAME);
   const startId = typeof arg === 'string' ? arg : '';
   return (
-    <Overlay name={NAME} id="plan-modal" label="Plans" sheetClass="lb-sheet">
+    <Overlay name={NAME} id="plan-modal" label="Plans" sheetClass="lb-sheet r5-sheet">
       <PlansBody key={startId} startId={startId} />
     </Overlay>
   );

@@ -66,18 +66,18 @@ describe('Send feedback sheet', () => {
     await act(async () => ui.open('feedback'));
     expect($('#fb-modal').classList.contains('open')).toBe(true);
     expect($('#fb-modal .sheet').getAttribute('aria-label')).toBe('Send feedback');
-    expect($('#fb-modal .sheet').className).toBe('sheet settings-sheet');
+    expect($('#fb-modal .sheet').className).toBe('sheet settings-sheet r5-sheet');
     expect($('#fb-modal .sheet-title').textContent).toBe('Send feedback');
     expect($('#fb-close').textContent).toBe('Close');
     expect($('#fb-modal .set-note').textContent).toBe(
       'Tell me what is confusing, missing or broken. I read every message.',
     );
     const ta = $('#fb-text') as HTMLTextAreaElement;
-    expect(ta.className).toBe('fb-text');
+    expect(ta.className).toBe('fb-text r5-textarea');
     expect(ta.maxLength).toBe(1500);
     expect(ta.rows).toBe(6);
     expect(ta.placeholder).toBe('Your message');
-    expect($('#fb-send').className).toBe('btn-primary');
+    expect($('#fb-send').className).toBe('ds-btn ds-btn--primary ds-btn--block');
     expect($('#fb-send').textContent).toBe('Send feedback');
   });
 
