@@ -63,6 +63,7 @@ Words used below:
 | `dl_welcome_test` | morning welcome screen `auto()` (old PR #16, test only) | `"1"` lets the welcome pop up by itself under browser automation (`navigator.webdriver`) | missing | No |
 | `dl_wk_hide_<mondayKey>` (dynamic) | weekly summary card: `hideKey()`, `wkHidden()`, `'hide'` action | `"1"`; e.g. key `dl_wk_hide_2026-12-08`. One flag per week (Monday day key) | missing = shown | No. Old weeks' keys are never cleaned up. |
 | `dl_launch_go` (**sessionStorage**) | `App.getLaunchUrl()` handler (6441) | the launch URL already handled, e.g. `"com.atharva.dailylog://go/todo"` | missing | No |
+| `dl_auth_link` | Android sign-in return (`cloud.handleAppUrl`) | the last sign-in return link handled, e.g. `"com.atharva.dailylog.next://auth?code=…"` (the code is single-use) | missing | No (new in Daily Log Next: the start link comes back after the reload, so each one is used once) |
 
 Not in localStorage at all: AI chat history (`chatHistory`, memory only), widget pending water (Android SharedPreferences, see NATIVE.md).
 

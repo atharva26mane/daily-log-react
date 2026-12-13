@@ -35,6 +35,8 @@ export const KEYS = {
   welcomeTest: 'dl_welcome_test',
   /** sessionStorage, not localStorage */
   launchGo: 'dl_launch_go',
+  /** the last sign-in return link handled in the Android app (each one is used once) */
+  authLink: 'dl_auth_link',
 } as const;
 
 /** Old personal AI keys. The old app deletes them at every start; so do we. Never read. */

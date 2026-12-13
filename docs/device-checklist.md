@@ -25,6 +25,16 @@ Use this list after the APK build finishes. Tick each line. If something fails, 
 8. [ ] You come back to **Daily Log Next** (not the old app, and no "open with" chooser).
 9. [ ] Your data loads from the cloud (Home shows today's water and to-dos).
 
+**Sign-in comes back and stays** (do these once; S = sign-in)
+
+- S1. [ ] Settings > Sign out, then tap **Continue with Google** again. After you pick your account, the browser closes by itself and you are back in **Daily Log Next**, signed in. No "Open with" chooser, and you do not land on the website in the browser.
+- S2. [ ] Swipe the app away from recent apps and open it again: it opens straight to Home, with no sign-in page.
+- S3. [ ] Restart the phone and open the app: still signed in.
+- S4. [ ] Turn on airplane mode, close the app fully, wait at least 1 hour (or leave it overnight), then open it: it opens offline, not on the sign-in page. Turn airplane mode off.
+- S5. [ ] Sign out again. Tap **Continue with Google**, and while the account picker is showing, open 4 or 5 other big apps (camera, games) so Android may close Daily Log Next in the background. Then go back to the browser and pick your account: you still land in the app signed in (it may show "Opening your log" for a moment first).
+- S6. [ ] Sign out, tap **Continue with Google**, then press back in the browser without picking an account: the app shows "Google sign-in was cancelled. Try again." Tap Try again and sign in normally.
+- S7. [ ] If S1 opens the website in the browser instead of the app: in Supabase > Authentication > URL Configuration > Redirect URLs, check that `com.atharva.dailylog.next://auth` is there with no space or slash at the end, then try S1 again.
+
 ## 3. Home-screen widgets
 
 Long-press the home screen > Widgets > find **Daily Log Next**. There are 7 widgets. Add each one.

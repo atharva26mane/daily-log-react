@@ -522,3 +522,114 @@ describe('pull', () => {
     expect(s.upserts.length).toBe(0);
   });
 });
+
+describe('Android sign-in return link', () => {
+  const LINK = 'com.atharva.dailylog.next://auth?code=abc123';
+  function withExchange(over: { error?: boolean; slowClient?: boolean } = {}) {
+    const f = fakeSb();
+    f.s.session = null;
+    const ex: string[] = [];
+    (f.client.auth as unknown as { exchangeCodeForSession: (c: string) => Promise<unknown> }).exchangeCodeForSession =
+      async (c: string) => {
+        ex.push(c);
+        return over.error ? { data: null, error: { message: 'bad code' } } : { data: {}, error: null };
+      };
+    const reload = vi.fn();
+    const closeBrowser = vi.fn(async () => {});
+    let loads = 0;
+    const cloud = new Cloud(
+      async () => {
+        loads++;
+        if (over.slowClient) await new Promise((r) => setTimeout(r, 2000));
+        return f.client;
+      },
+      { reload, closeBrowser, onApplied: vi.fn() },
+    );
+    return { ...f, cloud, reload, closeBrowser, ex, loads: () => loads };
+  }
+
+  it('running app: swaps the code for a session, closes the browser and reloads', async () => {
+    const t = withExchange();
+    await t.cloud.boot();
+    expect(t.cloud.gate).toBe('signin');
+    await t.cloud.handleAppUrl(LINK);
+    expect(t.closeBrowser).toHaveBeenCalled();
+    expect(t.ex).toEqual(['abc123']);
+    expect(t.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('app started by the link (Supabase not loaded yet): loads it first, then swaps the code', async () => {
+    const t = withExchange({ slowClient: true });
+    const p = t.cloud.handleAppUrl(LINK);
+    await flush();
+    expect(t.cloud.gate).toBe('loading');
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    expect(t.ex).toEqual(['abc123']);
+    expect(t.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('boot finding no session while the code is being swapped keeps the loading screen, not sign-in', async () => {
+    const t = withExchange({ slowClient: true });
+    const p = t.cloud.handleAppUrl(LINK);
+    const b = t.cloud.boot();
+    await vi.advanceTimersByTimeAsync(2000);
+    await b;
+    expect(t.cloud.gate).toBe('loading');
+    await p;
+    expect(t.reload).toHaveBeenCalled();
+  });
+
+  it('the same start link after the reload is not used again', async () => {
+    const t = withExchange();
+    await t.cloud.handleAppUrl(LINK);
+    await t.cloud.handleAppUrl(LINK);
+    expect(t.ex).toEqual(['abc123']);
+    expect(localStorage.getItem(KEYS.authLink)).toBe(LINK);
+    await t.cloud.handleAppUrl('com.atharva.dailylog.next://auth?code=next');
+    expect(t.ex).toEqual(['abc123', 'next']);
+  });
+
+  it('a refused code shows "Sign-in did not finish"; a cancelled sign-in says so', async () => {
+    const t = withExchange({ error: true });
+    await t.cloud.handleAppUrl(LINK);
+    expect(t.cloud.gate).toBe('error');
+    expect(t.cloud.gateMsg).toBe('Sign-in did not finish. Try again.');
+    expect(t.reload).not.toHaveBeenCalled();
+    const c = withExchange();
+    await c.cloud.handleAppUrl('com.atharva.dailylog.next://auth#error=access_denied');
+    expect(c.cloud.gateMsg).toBe('Google sign-in was cancelled. Try again.');
+  });
+
+  it('go links still return their target; other schemes (the old app) are ignored', async () => {
+    const t = withExchange();
+    expect(await t.cloud.handleAppUrl('com.atharva.dailylog.next://go/water')).toBe('water');
+    expect(await t.cloud.handleAppUrl('com.atharva.dailylog://auth?code=x')).toBeNull();
+    expect(t.ex).toEqual([]);
+  });
+});
+
+describe('saved session after the app restarts', () => {
+  it('session could not be renewed for lack of internet: opens offline for the same person, no sign-in screen', async () => {
+    cached();
+    savedSession();
+    const t = setup();
+    (t.client.auth as unknown as { getSession: () => Promise<unknown> }).getSession = async () => ({
+      data: { session: null },
+      error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 },
+    });
+    await t.cloud.boot();
+    expect(t.cloud.gate).toBe('open');
+  });
+  it('the server says the session is gone: sign-in screen', async () => {
+    cached();
+    savedSession();
+    const t = setup();
+    (t.client.auth as unknown as { getSession: () => Promise<unknown> }).getSession = async () => ({
+      data: { session: null },
+      error: { name: 'AuthApiError', message: 'Invalid Refresh Token', status: 400 },
+    });
+    await t.cloud.boot();
+    expect(t.cloud.gate).toBe('signin');
+  });
+});
