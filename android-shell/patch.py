@@ -116,6 +116,9 @@ for cls, info in WIDGETS:
     assert os.path.exists(os.path.join(res, 'xml', info + '.xml')), 'missing ' + info + '.xml'
 assert '".WaterAlarmReceiver"' in m and '".WaterBootReceiver"' in m, 'missing alarm receivers'
 assert 'android:scheme="%s" android:host="auth"' % SCHEME in m and 'android:scheme="%s" android:host="go"' % SCHEME in m, 'missing link'
+# the sign-in return link must reach the running app (appUrlOpen), not start a second copy of it
+act = re.search(r'<activity[^>]*android:name="\.?MainActivity"[^>]*>', m, re.S)
+assert act and 'android:launchMode="singleTask"' in act.group(0), 'MainActivity must be launchMode singleTask'
 assert 'android:scheme="%s"' % OLD_ID not in m, 'the old app link must not be claimed'
 
 # 4) version

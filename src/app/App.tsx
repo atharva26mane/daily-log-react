@@ -12,7 +12,7 @@ import { applyBodyClasses, bodyView, readTheme } from './body';
 import { cloud } from './cloud';
 import { LockLayer } from '../features/lock';
 import { startGo } from '../features/friends/start';
-import { GO_AFTER_LOAD_MS, LAUNCH_GO_DELAY_MS, swGoMessage } from '../lib/home/router';
+import { GO_AFTER_LOAD_MS, LAUNCH_GO_DELAY_MS, parseAppUrl, swGoMessage } from '../lib/home/router';
 import { go } from './go';
 import { startNative, startWebAlerts } from './native';
 import { Screens } from './Screens';
@@ -50,9 +50,15 @@ export function App() {
       if (target) go(target);
     }).then((f) => (off = f));
     // Opened from a widget while the app was closed (handled once per URL, like the old dl_launch_go).
+    // Or the sign-in return link, when Android closed the app while Google sign-in was open in the browser.
     getLaunchUrl().then((url) => {
       try {
         if (!url) return;
+        const l = parseAppUrl(url);
+        if (l && (l.kind === 'auth' || l.kind === 'authError')) {
+          void cloud.handleAppUrl(url);
+          return;
+        }
         const u = new URL(url);
         if (u.host !== 'go' || sessionStorage.getItem(KEYS.launchGo) === url) return;
         sessionStorage.setItem(KEYS.launchGo, url);
