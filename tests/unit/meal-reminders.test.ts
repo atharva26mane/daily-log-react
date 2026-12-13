@@ -168,7 +168,15 @@ describe('meal-linked reminders on the phone, the list and Home', () => {
       data: { [KEY]: [food('d', '18:40', ms(19, 30))] },
       ctx: { wake: 390 } as never,
     }).filter((x) => x.tag === 'ci');
-    expect(list.map((x) => x.at)).toEqual([ms(20, 0, 14)]);
+    // nothing today; tomorrow's 20:00 is more than 24 hours away, so the next rebuild (or the phone's daily repeat) sets it
+    expect(list.map((x) => x.at)).toEqual([]);
+    const later = buildSchedule({
+      now: at(20, 30),
+      settings: s2,
+      data: { [KEY]: [food('d', '18:40', ms(19, 30))] },
+      ctx: { wake: 390 } as never,
+    }).filter((x) => x.tag === 'ci');
+    expect(later.map((x) => x.at)).toEqual([ms(20, 0, 14)]);
   });
   it('the list row says the meal and gap', () => {
     expect(rowSub(R, at(10))).toBe('20 min after lunch · Every day · next in 3h 20m');

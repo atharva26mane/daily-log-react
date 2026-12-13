@@ -4,7 +4,7 @@
 // water card that was saved by itself.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { categoryState, findCategory } from '../../lib/categories/categories';
-import { propLabel } from '../../lib/ai/context';
+import { PASSED_ASK, propLabel, timePassed } from '../../lib/ai/context';
 import { notedText, openLabel } from '../../lib/ai/memory';
 import { chips, meal, propListHint, propStateLabel, propTextParts, t12, START } from '../../lib/ai/page';
 import { emptyChatHint } from '../../lib/ai/tone';
@@ -16,7 +16,7 @@ import { useStore } from '../../app/useStore';
 import { Button, Icon } from '../../components/kit';
 import { Clock, Glass, Pill, RingSvg, START_IC } from './assets.svg';
 import { catColor } from '../../design/catColor';
-import { autoUndo, cardAct, editCardMeal, editCardText, useChat } from './chatStore';
+import { autoUndo, cardAct, cardTomorrow, editCardMeal, editCardText, useChat } from './chatStore';
 import { MealPick } from '../reminders/MealPick';
 import { calm } from './fx';
 import './ai.css';
@@ -333,6 +333,14 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
               </li>
             ))}
           </ol>
+        ) : null}
+        {timePassed(p, new Date()) ? (
+          <div className="r2-passed" id={'r2-passed-' + mi + '-' + pi} role="status">
+            <span>{PASSED_ASK}</span>
+            <Button variant="secondary" id={'r2-tmrw-' + mi + '-' + pi} onClick={() => cardTomorrow(mi, pi)}>
+              Set for tomorrow
+            </Button>
+          </div>
         ) : null}
         {p.cat === 'reminder' && p.meal && pending && !p.remove ? (
           <MealPick id={'r2-meal-' + mi + '-' + pi} link={p.meal} onChange={(l) => editCardMeal(mi, pi, l)} />

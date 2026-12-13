@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { toast } from '../../components/toast';
 import { sendChat as libSendChat, type ChatDeps } from '../../lib/ai/chat';
 import { addProposal } from '../../lib/ai/proposals';
+import { toTomorrow } from '../../lib/ai/context';
 import { REMSUG_SKIP_KEY, remSkip, remSuggest, remSuggestMessage, type SkipMap } from '../../lib/ai/reminders';
 import {
   AUTO_UNDO_TOAST,
@@ -374,6 +375,15 @@ export function editCardText(mi: number, pi: number, v: string) {
   if (!pr) return;
   const t = v.trim();
   if (t) pr.text = t;
+  emit();
+}
+
+/** "Set for tomorrow" on a card whose time today has passed. */
+export function cardTomorrow(mi: number, pi: number) {
+  const m = st.history[mi];
+  const pr = m && m.proposals && m.proposals[pi];
+  if (!pr || pr.status !== 'pending') return;
+  m.proposals![pi] = toTomorrow(pr, new Date());
   emit();
 }
 

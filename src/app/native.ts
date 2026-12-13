@@ -50,8 +50,17 @@ import {
   wp2Ready,
   type SchedItem,
 } from '../lib/nativeBridge/wp2';
-import { buildSchedule, goFor, schedContext, scheduleSig, type ScheduleItem } from '../lib/reminders/schedule';
+import {
+  buildSchedule,
+  goFor,
+  liveSources,
+  schedContext,
+  scheduleSig,
+  type ScheduleItem,
+} from '../lib/reminders/schedule';
 import { anyCall, askFullScreenNow, CALLS_LEVEL, migrateAlerts, tagAlerts } from '../lib/reminders/alerts';
+import { alertsFromHere, healthRefresh, healthTestBoot } from '../lib/reminders/health';
+import { ALL_ON_PHONE_LEVEL } from '../lib/nativeBridge/constants';
 import { visitEntry, visitsOf } from '../lib/water/urine';
 import { createWebSchedule, type WebSchedule } from '../lib/reminders/webSchedule';
 import { PUSH_TOASTS, TEST_ALERT, subscribedHere } from '../lib/reminders/push';
@@ -81,6 +90,8 @@ import { ui } from './ui';
 export const SCHED_DEBOUNCE_MS = 4000;
 /** Old: the first schedule 3 s after start. */
 export const SCHED_FIRST_MS = 3000;
+/** While the app is open, the alerts are rebuilt every 3 hours too (the next 24 hours move on). */
+export const SCHED_REFRESH_MS = 3 * 3600000;
 /** Old: the screenshot block follows the snippet viewer (#sn-view) only. */
 export const SECURE_VIEW_IDS = ['sn-view'] as const;
 /** Old `channels()`: quiet alerts for hours you never miss, firm ones for hours you often forget. */
@@ -419,8 +430,14 @@ export function createNative(d: NativeDeps): NativeApi {
   }
   /** Old `__wp2native.take`: plan reminders go to the phone (replacing its list), the rest stays here. */
   function wp2Take(list: ScheduleItem[]): ScheduleItem[] {
-    const s = splitReminders(list as SchedItem[], ready());
-    if (s.toPhone !== null && d.wp2) d.wp2.setReminders({ json: s.toPhone }).catch(() => {});
+    const all = lvl >= ALL_ON_PHONE_LEVEL;
+    const s = splitReminders(list as SchedItem[], ready(), all);
+    if (s.toPhone !== null && d.wp2) {
+      const o: { json: string; live?: string } = { json: s.toPhone };
+      // level 6: say which reminders still exist, so the phone drops snoozes of deleted or changed ones
+      if (all) o.live = JSON.stringify(liveSources(store.settings));
+      d.wp2.setReminders(o).catch(() => {});
+    }
     return s.rest.filter((x): x is SchedItem => !!x) as ScheduleItem[];
   }
   function wp2Clear(): void {
@@ -432,7 +449,8 @@ export function createNative(d: NativeDeps): NativeApi {
   let schedTimer: ReturnType<typeof setTimeout> | undefined;
   let lastSig = '';
   let chOk = false;
-  const alertsHere = () => subscribedHere(lsGet(KEYS.push));
+  // alerts on here, and not handed to another of the owner's apps on this phone ("This app sends my alerts")
+  const alertsHere = () => subscribedHere(lsGet(KEYS.push)) && alertsFromHere(lsGet(KEYS.alertsFrom));
   function soonSched(): void {
     clearTimeout(schedTimer);
     schedTimer = setTimeout(() => void pushSchedule(), SCHED_DEBOUNCE_MS);
@@ -440,6 +458,7 @@ export function createNative(d: NativeDeps): NativeApi {
   function schedSoon(): void {
     lastSig = '';
     soonSched();
+    healthRefresh(); // a reminder was saved: check again that the phone can still ring it
   }
   async function channels(n: Notes): Promise<void> {
     if (chOk) return;
@@ -589,6 +608,7 @@ export function createNative(d: NativeDeps): NativeApi {
         if (shown) void takeSignals().then(soonWp2);
         else pushWp2();
       }
+      if (shown) healthRefresh(); // back in the app: permissions may have been turned off meanwhile
       if (d.notes) {
         if (shown) soonSched();
         else {
@@ -623,6 +643,7 @@ export function createNative(d: NativeDeps): NativeApi {
         void h.then((x) => x.remove()).catch(() => {});
       });
       later(soonSched, SCHED_FIRST_MS);
+      every(schedSoon, SCHED_REFRESH_MS);
     }
     return () => {
       offs.forEach((f) => f());
@@ -670,6 +691,7 @@ async function askGeo(): Promise<void> {
 
 /** Start the phone side (App.tsx, once). Does nothing on the website. Returns a stop function. */
 export function startNative(): () => void {
+  healthTestBoot();
   if (!isNative()) return () => {};
   let stop: (() => void) | null = null;
   let cancelled = false;
@@ -695,6 +717,7 @@ export function startNative(): () => void {
     });
     active = api;
     stop = api.start();
+    healthRefresh(); // app opened: are notifications, alarms, full screen and battery still allowed?
   })();
   return () => {
     cancelled = true;

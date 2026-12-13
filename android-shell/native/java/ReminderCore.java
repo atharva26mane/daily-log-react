@@ -18,6 +18,10 @@ final class ReminderCore {
     static final int CALL_SECS_DEFAULT = 120;  // a call-like alert vibrates 2 minutes unless tapped
     static final long URINE_FRESH_MS = 180 * 60000L, URINE_FREQ_MS = 120 * 60000L; // same as src/lib/water/urine.ts
     static final int URINE_FREQ_VISITS = 3, URINE_SOONER_MIN = 15, URINE_LATER_MIN = 20;
+    static final int MERGE_MIN = 5;            // a snooze within 5 min of the next alert of the same kind merges into it
+    static final long ALERT_KEEP_MS = 3 * 3600000L; // same as src/lib/nativeBridge/wp2.ts ALERT_KEEP_MS
+    static final int DAY_START_MIN = 240;      // the app day starts at 4 AM (src/lib/time/day.ts)
+    static final int KEEP_ONCE = 60;
 
     static final class Item {
         int id; long at; long end; int ml; String title = "", body = "";
@@ -28,10 +32,17 @@ final class ReminderCore {
         int mark;                               // bottle step: the mark to drink to (0 = none)
         String go = "water";                    // the screen a tap opens
         long quietEnd;                          // "Quiet for today": until this time (the next 4 AM) a silent notification, no buzz, no full screen
+        String src = "";                        // where it comes from: "<tag>:<version>" (a reminder's id and a hash of its time, days, text); "" = unknown
+        String once = "";                       // "<tag>@<app day>": shown at most once that day, even if its time moves (meal-linked reminders)
+        int rep;                                // repeats on these days (bit 0 = Sunday ... bit 6 = Saturday, of the 4 AM day); 0 = no repeat
+        int hm = -1;                            // repeats: the local time of day in minutes
         Item copy() {
             Item i = new Item(); i.id = id; i.at = at; i.end = end; i.ml = ml; i.title = title; i.body = body; i.postedAt = postedAt;
-            i.kind = kind; i.call = call; i.secs = secs; i.mark = mark; i.go = go; i.quietEnd = quietEnd; return i;
+            i.kind = kind; i.call = call; i.secs = secs; i.mark = mark; i.go = go; i.quietEnd = quietEnd;
+            i.src = src; i.once = once; i.rep = rep; i.hm = hm; return i;
         }
+        /** The tag part of src ("c123" of "c123:ab12"). */
+        String tag() { int k = src.indexOf(':'); return k < 0 ? src : src.substring(0, k); }
         /** Water and bottle steps: only the newest one due is shown, and drinking for it makes it not needed. */
         boolean sip() { return "water".equals(kind) || "bottle".equals(kind); }
     }
@@ -40,11 +51,13 @@ final class ReminderCore {
         List<Item> list = new ArrayList<Item>();      // plan reminders from the website (replaced on every rebuild)
         List<Item> snoozes = new ArrayList<Item>();   // snoozed reminders (never touched by a rebuild)
         List<long[]> fired = new ArrayList<long[]>(); // {id, at} of reminders already shown
+        List<String> onceFired = new ArrayList<String>(); // once keys already shown
         State copy() {
             State s = new State();
             for (Item i : list) s.list.add(i.copy());
             for (Item i : snoozes) s.snoozes.add(i.copy());
             for (long[] f : fired) s.fired.add(new long[]{f[0], f[1]});
+            s.onceFired.addAll(onceFired);
             return s;
         }
     }
@@ -53,12 +66,26 @@ final class ReminderCore {
     private static boolean has(List<long[]> l, int id) { for (long[] f : l) if (f[0] == id) return true; return false; }
 
     /** The website sent a fresh plan. Snoozed reminders and already-shown ones are left alone. */
-    static State setList(State s, List<Item> fresh, long now) {
+    static State setList(State s, List<Item> fresh, long now) { return setList(s, fresh, now, null); }
+    /**
+     * As above. live: the src of every reminder that still exists as it is now (null = an older app that does not say).
+     * A snooze of a reminder that was deleted or changed since goes, so it never rings again. The same id is added once.
+     */
+    static State setList(State s, List<Item> fresh, long now, List<String> live) {
         State n = s.copy(); n.list = new ArrayList<Item>();
+        List<Integer> ids = new ArrayList<Integer>();
         for (Item i : fresh) {
             if (i.end <= now) continue;               // slot already over
             if (has(n.fired, i.id)) continue;         // already shown
+            if (i.once.length() > 0 && n.onceFired.contains(i.once)) continue; // already shown today, at its old time
+            if (ids.contains(i.id)) continue;         // one reminder, one alarm
+            ids.add(i.id);
             n.list.add(i.copy());
+        }
+        if (live != null) {
+            List<Item> sn = new ArrayList<Item>();
+            for (Item i : n.snoozes) if (i.src.length() == 0 || live.contains(i.src)) sn.add(i);
+            n.snoozes = sn;
         }
         return n;
     }
@@ -100,13 +127,17 @@ final class ReminderCore {
     }
 
     /** Reminders due now. Returns what to show and the new state. */
-    static Fired fire(State s, long now, List<Log> logs, long pushedAt) {
+    static Fired fire(State s, long now, List<Log> logs, long pushedAt) { return fire(s, now, logs, pushedAt, java.util.TimeZone.getDefault()); }
+    static Fired fire(State s, long now, List<Log> logs, long pushedAt, java.util.TimeZone tz) {
         State n = s.copy(); Fired f = new Fired(); f.state = n;
+        List<Item> gone = new ArrayList<Item>();
         Item latest = null, latestB = null;
         List<Item> keep = new ArrayList<Item>();
         for (Item i : n.list) {
             if (i.at > now) { keep.add(i); continue; }
+            gone.add(i);
             if (now >= i.end) continue;                          // stale: that slot has passed
+            if (i.once.length() > 0 && n.onceFired.contains(i.once)) continue; // shown already today
             if (!i.sip()) { f.post.add(i); remember(n, i); continue; } // reminders and to-dos: each one is shown
             if (covered(i, logs, now, pushedAt)) { remember(n, i); continue; } // already drunk
             boolean b = "bottle".equals(i.kind);
@@ -114,6 +145,7 @@ final class ReminderCore {
             if (cur == null || i.at > cur.at) { if (cur != null) remember(n, cur); if (b) latestB = i; else latest = i; } else remember(n, i);
         }
         n.list = keep;
+        roll(n, gone, now, tz);
         if (latest != null) { f.post.add(latest); remember(n, latest); }
         if (latestB != null) { f.post.add(latestB); remember(n, latestB); }
         List<Item> sn = new ArrayList<Item>();
@@ -131,6 +163,77 @@ final class ReminderCore {
     private static void remember(State n, Item i) {
         n.fired.add(new long[]{i.id, i.at});
         while (n.fired.size() > KEEP_FIRED) n.fired.remove(0);
+        if (i.once.length() > 0 && !n.onceFired.contains(i.once)) {
+            n.onceFired.add(i.once);
+            while (n.onceFired.size() > KEEP_ONCE) n.onceFired.remove(0);
+        }
+    }
+
+    // ---------- daily repeats, kept going on the phone even when the app is not opened ----------
+    /** Same as alertId in src/lib/nativeBridge/wp2.ts: whole minutes of at times 7, plus 1..6 from the tag. */
+    static int alertId(long at, String tag) {
+        long h = 0;
+        for (int k = 0; k < tag.length(); k++) h = (h * 31 + tag.charAt(k)) % 6;
+        return (int) (((at / 60000L) * 7 + 1 + h) % 2000000000L);
+    }
+    /** Day of the week (0 = Sunday) of the 4 AM day that a time belongs to: 1:00 AM on Tuesday is still Monday. */
+    static int appDow(long at, java.util.TimeZone tz) {
+        java.util.Calendar c = java.util.Calendar.getInstance(tz);
+        c.setTimeInMillis(at - DAY_START_MIN * 60000L);
+        return c.get(java.util.Calendar.DAY_OF_WEEK) - 1;
+    }
+    /** The first time after `after` at the local time hm on one of the days in rep (4 AM days). 0 = none. */
+    static long nextRepeat(long after, int hm, int rep, java.util.TimeZone tz) {
+        if (rep == 0 || hm < 0) return 0;
+        java.util.Calendar c = java.util.Calendar.getInstance(tz);
+        c.setTimeInMillis(after - 2 * 86400000L);
+        for (int k = 0; k < 12; k++) {
+            c.set(java.util.Calendar.HOUR_OF_DAY, hm / 60); c.set(java.util.Calendar.MINUTE, hm % 60);
+            c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0);
+            long t = c.getTimeInMillis();
+            if (t > after && (rep & (1 << appDow(t, tz))) != 0) return t;
+            c.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        }
+        return 0;
+    }
+    /** The next one of a repeating reminder, or null. Its id is the one the app gives it, so the app's next list replaces it. */
+    static Item nextOf(Item i, long after, java.util.TimeZone tz) {
+        long t = nextRepeat(Math.max(after, i.at), i.hm, i.rep, tz);
+        if (t == 0) return null;
+        Item r = i.copy(); r.at = t; r.end = t + ALERT_KEEP_MS; r.postedAt = 0; r.once = ""; r.quietEnd = 0;
+        r.id = alertId(t, r.tag());
+        return r;
+    }
+    /** Repeating reminders that left the list get their next time, unless that one is there already. */
+    static void roll(State n, List<Item> gone, long now, java.util.TimeZone tz) {
+        for (Item g : gone) {
+            if (g.rep == 0) continue;
+            Item r = nextOf(g, now, tz);
+            if (r == null) continue;
+            boolean dup = false;
+            for (Item i : n.list) if (i.id == r.id || (i.rep != 0 && i.src.equals(r.src) && i.at > now)) { dup = true; break; }
+            if (!dup) n.list.add(r);
+        }
+    }
+    /**
+     * The clock or the time zone changed: repeating reminders move to their local time again (9:00 stays 9:00),
+     * from now on. Other items keep their moment; the app rebuilds them when it opens.
+     */
+    static State retime(State s, long now, java.util.TimeZone tz) {
+        State n = s.copy();
+        List<Item> l = new ArrayList<Item>(), rolled = new ArrayList<Item>();
+        for (Item i : n.list) {
+            if (i.rep == 0) { l.add(i); continue; }
+            long t = nextRepeat(now - 60000L, i.hm, i.rep, tz);
+            if (t == 0) continue;
+            Item r = i.copy(); r.at = t; r.end = t + ALERT_KEEP_MS; r.id = alertId(t, r.tag());
+            boolean dup = false;
+            for (Item x : rolled) if (x.src.equals(r.src)) { dup = true; break; }
+            if (!dup) rolled.add(r);
+        }
+        l.addAll(rolled);
+        n.list = l;
+        return n;
     }
 
     /** The user tapped Snooze on a shown reminder. */
@@ -139,16 +242,28 @@ final class ReminderCore {
         for (int k = n.snoozes.size() - 1; k >= 0; k--) if (n.snoozes.get(k).id == shown.id) n.snoozes.remove(k);
         Item i = shown.copy(); i.at = now + snoozeMin(shown.kind) * 60000L; i.end = Long.MAX_VALUE;
         if (i.postedAt <= 0) i.postedAt = now;
+        if (mergesInto(n, i) != null) return n; // the next alert of the same kind is within 5 min: that one alert is enough
         n.snoozes.add(i);
         return n;
     }
+    /** The planned alert of the same kind (and the same reminder, for reminders and to-dos) within 5 min of a snooze. */
+    static Item mergesInto(State n, Item sn) {
+        for (Item i : n.list) {
+            if (i.id == sn.id || !i.kind.equals(sn.kind)) continue;
+            if (!sn.sip() && !i.tag().equals(sn.tag())) continue; // reminders: only the same reminder's next time
+            if (Math.abs(i.at - sn.at) <= MERGE_MIN * 60000L) return i;
+        }
+        return null;
+    }
 
     /** After a restart: drop what is stale, keep the rest. Due reminders fire on the next alarm. */
-    static State boot(State s, long now) {
+    static State boot(State s, long now) { return boot(s, now, java.util.TimeZone.getDefault()); }
+    static State boot(State s, long now, java.util.TimeZone tz) {
         State n = s.copy();
-        List<Item> l = new ArrayList<Item>();
-        for (Item i : n.list) if (i.end > now) l.add(i);
+        List<Item> l = new ArrayList<Item>(), gone = new ArrayList<Item>();
+        for (Item i : n.list) if (i.end > now) l.add(i); else gone.add(i);
         n.list = l;
+        roll(n, gone, now, tz);
         List<Item> sn = new ArrayList<Item>();
         for (Item i : n.snoozes) if (now - i.at <= LATE_SNOOZE_MS) sn.add(i);
         n.snoozes = sn;

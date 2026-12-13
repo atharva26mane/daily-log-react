@@ -20,7 +20,10 @@ public class Wp2BridgePlugin extends Plugin {
     /** The plan's reminders: JSON array of {id, at, end, ml, title, body}. Replaces the list; snoozes stay. */
     @PluginMethod
     public void setReminders(PluginCall call) {
-        try { WaterReminders.set(getContext(), new JSONArray(call.getString("json", "[]"))); } catch (Exception e) { }
+        try {
+            String live = call.getString("live", null);
+            WaterReminders.set(getContext(), new JSONArray(call.getString("json", "[]")), live == null ? null : new JSONArray(live));
+        } catch (Exception e) { }
         call.resolve();
     }
 

@@ -193,6 +193,93 @@ public class ReminderCoreTest {
         t("17c not covered: as before", ReminderCore.showAs(item(501, T0, 0), 1, T0) == ReminderCore.SHOW_NORMAL);
         t("17d snooze and copy keep the quiet time", ReminderCore.snooze(new ReminderCore.State(), q, T0).snoozes.get(0).quietEnd == T0 + 6 * H);
 
+        // 18. Edited or deleted reminders: their old alarm and their snooze never ring
+        java.util.TimeZone IST = java.util.TimeZone.getTimeZone("Asia/Kolkata");
+        ReminderCore.Item ra = item(600, T0, 0); ra.kind = "reminder"; ra.src = "cabc:v1"; ra.end = T0 + 3 * H;
+        ReminderCore.State e1 = ReminderCore.setList(new ReminderCore.State(), L(ra), T0 - MIN);
+        ReminderCore.Fired ef = ReminderCore.fire(e1, T0 + 1000, logs(), 0);
+        ReminderCore.State e2 = ReminderCore.snooze(ef.state, ef.post.get(0), T0 + MIN);
+        ReminderCore.State e3 = ReminderCore.setList(e2, new ArrayList<ReminderCore.Item>(), T0 + 2 * MIN, java.util.Arrays.asList("cother:v1"));
+        t("18a deleted: its snooze is dropped and nothing rings later", e3.snoozes.isEmpty() && ReminderCore.nextAt(e3, T0 + 2 * MIN) == 0
+            && ReminderCore.fire(e3, T0 + 20 * MIN, logs(), 0).post.isEmpty());
+        ReminderCore.Item rb = ra.copy(); rb.src = "cabc:v2"; rb.at = T0 + 2 * H; rb.end = rb.at + 3 * H; rb.id = 601;
+        ReminderCore.State e4 = ReminderCore.setList(e2, L(rb), T0 + 2 * MIN, java.util.Arrays.asList("cabc:v2"));
+        t("18b edited (new time): the old snooze goes, only the new time is set", e4.snoozes.isEmpty() && e4.list.size() == 1 && ReminderCore.nextAt(e4, T0 + 2 * MIN) == T0 + 2 * H);
+        ReminderCore.State e5 = ReminderCore.setList(e2, L(ra), T0 + 2 * MIN, java.util.Arrays.asList("cabc:v1"));
+        t("18c unchanged: the snooze stays", e5.snoozes.size() == 1);
+        ReminderCore.State e6 = ReminderCore.setList(e2, L(ra), T0 + 2 * MIN, null);
+        t("18d an older app that does not say what exists: the snooze stays", e6.snoozes.size() == 1);
+        ReminderCore.State e7 = ReminderCore.setList(new ReminderCore.State(), L(ra, ra.copy(), ra.copy()), T0 - MIN);
+        t("18e oneOff reminder, oneOff alarm: the same id sent three times is kept once", e7.list.size() == 1);
+        ReminderCore.State e8 = e7;
+        for (int k = 0; k < 5; k++) e8 = ReminderCore.setList(e8, L(ra), T0 - MIN);
+        t("18f pushed five times (app opens): still oneOff", e8.list.size() == 1 && ReminderCore.fire(e8, T0 + 1000, logs(), 0).post.size() == 1);
+
+        // 19. A meal-linked reminder already shown is not shown again when the meal is logged later (its time moves)
+        ReminderCore.Item ml1 = item(700, T0, 0); ml1.kind = "reminder"; ml1.src = "cmeal:v1"; ml1.once = "cmeal@2026-12-13"; ml1.end = T0 + 3 * H;
+        ReminderCore.Fired mf = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(ml1), T0 - MIN), T0 + 1000, logs(), 0);
+        ReminderCore.Item ml2 = ml1.copy(); ml2.id = 701; ml2.at = T0 + 40 * MIN; ml2.end = ml2.at + 3 * H; // lunch logged later: new time, new id
+        ReminderCore.State ms2 = ReminderCore.setList(mf.state, L(ml2), T0 + 5 * MIN);
+        t("19a shown once; the moved oneOff is not set again", mf.post.size() == 1 && ms2.list.isEmpty() && ReminderCore.fire(ms2, T0 + 41 * MIN, logs(), 0).post.isEmpty());
+        ReminderCore.Item ml3 = ml1.copy(); ml3.id = 702; ml3.once = "cmeal@2026-12-14"; ml3.at = T0 + 24 * H; ml3.end = ml3.at + 3 * H;
+        t("19b the next day it is set again", ReminderCore.setList(mf.state, L(ml3), T0 + 5 * MIN).list.size() == 1);
+
+        // 20. A snooze that would land within 5 min of the next alert of the same kind merges into it
+        ReminderCore.Item mw1 = item(800, T0, 200), mw2 = item(801, T0 + 13 * MIN, 200);
+        ReminderCore.Fired wf = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(mw1, mw2), T0 - MIN), T0 + 1000, logs(), 0);
+        ReminderCore.State ws = ReminderCore.snooze(wf.state, wf.post.get(0), T0 + 2 * MIN); // would come back at T0+12, next sip at T0+13
+        t("20a water: no snooze, the next sip 1 min later is the oneOff alert", ws.snoozes.isEmpty() && ReminderCore.nextAt(ws, T0 + 2 * MIN) == T0 + 13 * MIN);
+        ReminderCore.Item mw3 = item(802, T0 + 40 * MIN, 200);
+        ReminderCore.Fired wf2 = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(mw1, mw3), T0 - MIN), T0 + 1000, logs(), 0);
+        t("20b the next sip 28 min later: the snooze stays", ReminderCore.snooze(wf2.state, wf2.post.get(0), T0 + 2 * MIN).snoozes.size() == 1);
+        ReminderCore.Item r1x = item(803, T0, 0); r1x.kind = "reminder"; r1x.src = "ca:v1";
+        ReminderCore.Item r2x = item(804, T0 + 13 * MIN, 0); r2x.kind = "reminder"; r2x.src = "cb:v1";
+        ReminderCore.Fired rf = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(r1x, r2x), T0 - MIN), T0 + 1000, logs(), 0);
+        t("20c a different reminder near it: both stay (never lose oneOff)", ReminderCore.snooze(rf.state, rf.post.get(0), T0 + 2 * MIN).snoozes.size() == 1);
+        ReminderCore.Item bt = item(805, T0 + 13 * MIN, 200); bt.kind = "bottle";
+        ReminderCore.Fired mbf = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(mw1, bt), T0 - MIN), T0 + 1000, logs(), 0);
+        t("20d a bottle step is another kind: the water snooze stays", ReminderCore.snooze(mbf.state, mbf.post.get(0), T0 + 2 * MIN).snoozes.size() == 1);
+
+        // 21. Daily repeats keep going on the phone without the app, on the 4 AM day
+        long mon9 = 1797219000000L; // Mon 2026-12-14 09:00 IST (03:30 UTC)
+        t("21-0 test clock: Monday 9:00 in India", ReminderCore.appDow(mon9, IST) == 1);
+        ReminderCore.Item dly = item(0, mon9, 0); dly.kind = "reminder"; dly.src = "cday:v1"; dly.rep = 127; dly.hm = 540; dly.end = mon9 + 3 * H;
+        dly.id = ReminderCore.alertId(mon9, "cday");
+        ReminderCore.State d0 = ReminderCore.setList(new ReminderCore.State(), L(dly), mon9 - H);
+        ReminderCore.Fired d1 = ReminderCore.fire(d0, mon9 + 1000, logs(), 0, IST);
+        t("21a after it rings, tomorrow 9:00 is set by the phone", d1.post.size() == 1 && ReminderCore.nextAt(d1.state, mon9 + MIN) == mon9 + 24 * H);
+        ReminderCore.State dd = d1.state; long at = mon9 + 24 * H; boolean seven = true;
+        for (int k = 0; k < 7; k++) {
+            ReminderCore.Fired fk = ReminderCore.fire(dd, at + 1000, logs(), 0, IST);
+            if (fk.post.size() != 1) seven = false;
+            dd = fk.state; at += 24 * H;
+        }
+        t("21b a week without opening the app: it rings every day, oneOff alarm each", seven && dd.list.size() == 1);
+        ReminderCore.State dp = ReminderCore.boot(d1.state, mon9 + 3 * 24 * H + 5 * H, IST); // phone off for 3 days
+        t("21c after a long restart: the next 9:00 is set, nothing old rings", ReminderCore.nextAt(dp, mon9 + 3 * 24 * H + 5 * H) == mon9 + 4 * 24 * H
+            && ReminderCore.fire(dp, mon9 + 3 * 24 * H + 5 * H, logs(), 0, IST).post.isEmpty());
+        ReminderCore.Item wd = dly.copy(); wd.rep = 0b0111110; wd.src = "cwd:v1"; // weekdays
+        long fri9 = mon9 + 4 * 24 * H;
+        t("21d weekdays: after Friday comes Monday", ReminderCore.nextRepeat(fri9, 540, wd.rep, IST) == fri9 + 3 * 24 * H);
+        long monNight = mon9 + 15 * H + 30 * MIN; // Tue 00:30, still Monday's app day
+        t("21e 12:30 AM belongs to the day before (4 AM rule)", ReminderCore.appDow(monNight, IST) == 1);
+        t("21f a Monday-only 12:30 AM reminder rings at 12:30 AM on Tuesday's date", ReminderCore.nextRepeat(mon9, 30, 1 << 1, IST) == monNight);
+        t("21g ids match the app's (so the app's next list replaces it)", ReminderCore.alertId(mon9, "cday") == (int) (((mon9 / 60000L) * 7 + 1 + ReminderCore.alertId(0, "cday") - 1) % 2000000000L));
+
+        // 22. Time zone or clock change: repeats move to their local time again
+        java.util.TimeZone LON = java.util.TimeZone.getTimeZone("Europe/London");
+        ReminderCore.State tz1 = ReminderCore.retime(d0, mon9 - H, LON);
+        long lon9 = tz1.list.isEmpty() ? 0 : tz1.list.get(0).at;
+        java.util.Calendar lc = java.util.Calendar.getInstance(LON); lc.setTimeInMillis(lon9);
+        t("22a flew to London: the 9:00 reminder rings at 9:00 London time", tz1.list.size() == 1 && lc.get(java.util.Calendar.HOUR_OF_DAY) == 9 && lc.get(java.util.Calendar.MINUTE) == 0 && lon9 > mon9 - H);
+        ReminderCore.Item oneOff = item(900, mon9 + 2 * H, 0); oneOff.kind = "todo";
+        t("22b a oneOff-off keeps its moment (the app redoes it when opened)", ReminderCore.retime(ReminderCore.setList(new ReminderCore.State(), L(oneOff), mon9), mon9, LON).list.get(0).at == mon9 + 2 * H);
+        java.util.TimeZone NY = java.util.TimeZone.getTimeZone("America/New_York");
+        long mar7 = 1772895600000L - 24 * H; // Fri 2026-03-06 10:00 New York (EST); clocks go forward on Sunday Mar 8
+        long n1 = ReminderCore.nextRepeat(mar7, 540, 127, NY), n2 = ReminderCore.nextRepeat(n1, 540, 127, NY);
+        java.util.Calendar nc = java.util.Calendar.getInstance(NY); nc.setTimeInMillis(n2);
+        t("22c daylight saving: still 9:00 local after the change (23 h apart, not 24)", n2 - n1 == 23 * H && nc.get(java.util.Calendar.HOUR_OF_DAY) == 9);
+
         System.out.println(bad == 0 ? "ALL PASSED" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }

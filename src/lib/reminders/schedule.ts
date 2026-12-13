@@ -1,8 +1,8 @@
-// The alert schedule for the next ~30 hours (pure). Ports `toMin`, `context`, `R`, `atMin`, `buildSchedule`
+// The alert schedule for the next 24 hours (pure). Ports `toMin`, `context`, `R`, `atMin`, `buildSchedule`
 // (window.__buildSchedule) and `goFor` from the reminders block (index.html ~6524-6634, 6644).
 // Water plan / bottle plan alerts belong to other modules: pass them in as functions of the horizon.
 import type { AllData, CustomReminder, Settings } from '../storage/types';
-import { getTodayKey, shiftDateKey, sortEntries } from '../time/day';
+import { getTodayKey, keyToDate, shiftDateKey, sortEntries } from '../time/day';
 import { todoDays } from '../todos/dates';
 import { getWaterTotal, extractWaterMl } from '../history/water';
 import { mealFire, mealOf, mealReason } from './meal';
@@ -65,6 +65,67 @@ export function remSettings(settings: Settings): { water: { on: boolean; mode: s
   return { water: r.water || { on: true, mode: 'smart' }, custom: r.custom || [] };
 }
 
+/** How far ahead alerts are set. The phone keeps daily repeats going by itself after that (ReminderCore.roll). */
+export const SCHED_HORIZON_MS = 24 * 3600000;
+/** Never more alerts than this at once (Android allows about 500 alarms per app; one per reminder is plenty). */
+export const SCHED_MAX = 60;
+/** The app day starts at 4 AM: a 1:00 AM reminder belongs to the day before. */
+export const DAY_START_MIN = 240;
+
+/** Day of the week (0 = Sunday) of the 4 AM day a time belongs to: 1:00 AM on Tuesday counts as Monday. */
+export function appDow(at: number): number {
+  return new Date(at - DAY_START_MIN * 60000).getDay();
+}
+/** A time on a 4 AM day: minutes before 4 AM fall on the next calendar date ("Monday 1:00 AM" is Tuesday's date). */
+export function appAt(key: string, minutes: number): number {
+  const d = keyToDate(key);
+  if (minutes < DAY_START_MIN) d.setDate(d.getDate() + 1);
+  d.setHours(0, minutes, 0, 0);
+  return d.getTime();
+}
+/** The 4 AM day ("YYYY-MM-DD") of a time. */
+export function appDayKey(at: number): string {
+  return getTodayKey(new Date(at));
+}
+/** Days as a bit mask for the phone (bit 0 = Sunday); no days chosen = every day. */
+export function daysMask(days: readonly number[] | undefined): number {
+  if (!days || !days.length) return 127;
+  return days.reduce((m, d) => (d >= 0 && d <= 6 ? m | (1 << d) : m), 0) || 127;
+}
+/** Short, stable fingerprint of what makes a reminder ring when it does. A change gives a new one. */
+export function ver(parts: readonly unknown[]): string {
+  const t = JSON.stringify(parts);
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+export function customSrc(x: CustomReminder): string {
+  return 'c' + x.id + ':' + ver([x.time, x.label, x.days || [], x.meal || null, x.on !== false, x.alert || '']);
+}
+export function todoSrc(t: { id: string; text: string; due?: string; time?: string }): string {
+  return 't' + t.id + ':' + ver([t.text, t.due || '', t.time || '']);
+}
+export function dailySrc(d: { id: string; text: string; time: string }): string {
+  return 'td' + d.id + ':' + ver([d.text, d.time]);
+}
+/**
+ * Every reminder that exists right now, as the phone knows it ("<tag>:<version>"). A snooze whose reminder is not
+ * in here (deleted, turned off or changed) is dropped on the phone, so it never rings again.
+ */
+export function liveSources(settings: Settings): string[] {
+  const out: string[] = [];
+  remSettings(settings).custom.forEach((x) => {
+    if (x && x.on !== false) out.push(customSrc(x));
+  });
+  (settings.todos || []).forEach((t) => {
+    if (t && !t.done && t.due && t.time) out.push(todoSrc(t));
+  });
+  (settings.todoDaily || []).forEach((d) => {
+    if (d && d.time) out.push(dailySrc(d));
+  });
+  return out;
+}
+
 /** Old `atMin`: local midnight of today (calendar day of `nowMs`) + dayOffset days + minutes. */
 export function atMin(nowMs: number, dayOffset: number, minutes: number): number {
   const d = new Date(nowMs);
@@ -91,7 +152,7 @@ export interface ScheduleInput {
 const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const tasks = (n: number) => n + (n === 1 ? ' task is' : ' tasks are');
 
-/** Custom reminders, to-dos, to-do nudges, bottle, water plan or the older smart water alerts. Max 14 (200 with a water plan). */
+/** Custom reminders, to-dos, to-do nudges, bottle, water plan or the older smart water alerts. Max 14 (60 with a water plan). */
 /** The phone's notification channel of your own reminders and meal reminders: high, with vibration. */
 export const REMINDER_CHANNEL = 'reminders';
 
@@ -100,7 +161,7 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
   let out: ScheduleItem[] = [];
   const nowMs = i.now.getTime();
   const c = i.ctx;
-  const horizon = nowMs + 30 * 3600000;
+  const horizon = nowMs + SCHED_HORIZON_MS;
   const A = (d: number, m: number) => atMin(nowMs, d, m);
   // custom reminders
   r.custom.forEach((x) => {
@@ -111,28 +172,38 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
       for (let d = 0; d <= 1; d++) {
         const f = mealFire(ml, i.data || {}, i.settings, i.now, d);
         if (f.at == null || f.at <= nowMs + 60000 || f.at > horizon) continue;
-        if (x.days && x.days.length && x.days.indexOf(new Date(f.at).getDay()) < 0) continue;
+        if (x.days && x.days.length && x.days.indexOf(appDow(f.at)) < 0) continue;
         out.push({
           at: f.at,
           title: x.label || 'Reminder',
           body: cap1(mealReason(ml, f)),
           tag: 'c' + x.id,
           channel: REMINDER_CHANNEL,
+          src: customSrc(x),
+          // the phone repeats it at the usual time when the app is not opened for a day
+          rep: daysMask(x.days),
+          hm: Math.round(((f.planned - atMin(f.planned, 0, 0)) / 60000) % 1440),
+          // shown once a day: logging the meal later moves its time, but it does not ring a second time
+          once: 'c' + x.id + '@' + appDayKey(f.at),
         });
       }
       return;
     }
+    const hm = remToMin(x.time);
     for (let d = 0; d <= 1; d++) {
-      const at = A(d, remToMin(x.time));
-      const dow = new Date(at).getDay();
+      const at = A(d, hm);
       if (at <= nowMs + 60000 || at > horizon) continue;
-      if (x.days && x.days.length && x.days.indexOf(dow) < 0) continue;
+      // the 4 AM day decides the weekday: "Monday 1:00 AM" rings in the night after Monday
+      if (x.days && x.days.length && x.days.indexOf(appDow(at)) < 0) continue;
       out.push({
         at,
         title: x.label || 'Reminder',
         body: 'Your reminder for ' + x.time,
         tag: 'c' + x.id,
         channel: REMINDER_CHANNEL,
+        src: customSrc(x),
+        rep: daysMask(x.days),
+        hm,
       });
     }
   });
@@ -144,14 +215,17 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
       if (!t.time) return;
       const off = todoDays(tk, t.due);
       if (off < 0 || off > 1) return;
-      const at = A(off, remToMin(t.time));
-      if (at > nowMs + 60000 && at <= horizon) out.push({ at, title: 'To-do', body: t.text, tag: 't' + t.id });
+      const at = appAt(t.due, remToMin(t.time)); // on its 4 AM day: a 1:00 AM to-do is in the night after its day
+      if (at > nowMs + 60000 && at <= horizon)
+        out.push({ at, title: 'To-do', body: t.text, tag: 't' + t.id, src: todoSrc(t) });
     });
     // every-day to-dos: tomorrow's copy does not exist yet, so its alert is set from the saved pattern
     (i.settings.todoDaily || []).forEach((d) => {
       if (!d || !d.time) return;
-      const at = A(1, remToMin(d.time));
-      if (at > nowMs + 60000 && at <= horizon) out.push({ at, title: 'To-do', body: d.text, tag: 'td' + d.id });
+      const hm = remToMin(d.time);
+      const at = appAt(shiftDateKey(tk, 1), hm);
+      if (at > nowMs + 60000 && at <= horizon)
+        out.push({ at, title: 'To-do', body: d.text, tag: 'td' + d.id, src: dailySrc(d), rep: 127, hm });
     });
     const nT = todos.filter((t) => t.due <= tk).length;
     const nM = todos.filter((t) => t.due === shiftDateKey(tk, 1)).length;
@@ -237,7 +311,7 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
   return out
     .filter((x) => x.at > nowMs)
     .sort((a, b) => a.at - b.at)
-    .slice(0, wpOn ? 200 : 14);
+    .slice(0, wpOn ? SCHED_MAX : 14);
 }
 
 /**

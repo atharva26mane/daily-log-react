@@ -6,6 +6,7 @@ import { getTodayKey, shiftDateKey, DAYS } from '../time/day';
 import { friendlyDue } from '../nlp/when';
 import { mealGapText, mealOf } from '../reminders/meal';
 import { memCtx } from './memory';
+import { t12 } from './page';
 import { planCtx, propLabelPlan } from './plans';
 import { todoLabel } from './todoAdd';
 import type { Proposal } from './types';
@@ -83,7 +84,7 @@ export function propLabel(p: Proposal, now: Date): string {
         : (p.when === 'today' || p.when === 'daily') && EVERY_DAY_RE.test(p.text || '')
           ? 'Every day'
           : todoLabel(p.when || '')) +
-      (p.time ? ' · ' + p.time : '')
+      (p.time ? ' · ' + (t12(p.time) || p.time) : '')
     );
   if (p.remove) return 'Remove reminder · "' + (p.replaces || p.text) + '"';
   const rep =
@@ -91,9 +92,43 @@ export function propLabel(p: Proposal, now: Date): string {
   const meal = mealOf(p);
   return (
     'Reminder · ' +
-    (meal ? mealGapText(meal) : p.time) +
+    (meal ? mealGapText(meal) : t12(p.time) || p.time) +
     ' · ' +
     (p.due ? friendlyDue(p.due, now) : rep) +
     (p.replaces ? ' · changes "' + p.replaces + '"' : '')
   );
+}
+
+/** Ask E: the question on a card whose time today has already passed. */
+export const PASSED_ASK = 'Today has passed: set for tomorrow?';
+/**
+ * A waiting reminder or to-do card for today only, whose time is already past: it would never ring today, so the
+ * card asks to move it to tomorrow (a daily or weekly reminder simply starts at its next time).
+ */
+export function timePassed(p: Proposal, now: Date): boolean {
+  if (p.status !== 'pending' || p.remove || p.meal || !/^\d{2}:\d{2}$/.test(p.time || '')) return false;
+  const today = getTodayKey(now);
+  const forToday =
+    p.cat === 'reminder'
+      ? p.due
+        ? p.due === today
+        : p.repeat === 'today'
+      : p.cat === 'todo'
+        ? p.due
+          ? p.due === today
+          : p.when === 'today' && !EVERY_DAY_RE.test(p.text || '')
+        : false;
+  if (!forToday) return false;
+  const [h, m] = (p.time || '').split(':').map(Number);
+  const at = new Date(now);
+  at.setHours(h, m, 0, 0);
+  // a time between midnight and 4 AM belongs to this app day's night, still ahead
+  if (h < 4 && now.getHours() >= 4) at.setDate(at.getDate() + 1);
+  return at.getTime() <= now.getTime();
+}
+/** "Set for tomorrow" on that card. */
+export function toTomorrow<T extends Proposal>(p: T, now: Date): T {
+  const due = shiftDateKey(getTodayKey(now), 1);
+  if (p.cat === 'reminder') return { ...p, repeat: 'tomorrow', due: p.due ? due : p.due };
+  return { ...p, when: 'tomorrow', due };
 }

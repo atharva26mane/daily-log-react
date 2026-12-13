@@ -44,6 +44,13 @@ export interface NativeReminder {
   go?: string;
   /** "Quiet for today": until this time (the next 4 AM) it shows as a silent notification, no buzz and no full screen. */
   quietEnd?: number;
+  /** Level 6+: "<tag>:<version>" of the reminder it comes from (a change or a delete drops its snooze on the phone). */
+  src?: string;
+  /** Level 6+: "<tag>@<4 AM day>": shown at most once that day even if its time moves (meal-linked reminders). */
+  once?: string;
+  /** Level 6+: repeats on these days (bit 0 = Sunday) at local minute `hm`; the phone sets the next one by itself. */
+  rep?: number;
+  hm?: number;
 }
 
 /** How the phone shows an item (src/lib/reminders/alerts.ts `tagAlerts`), only on a level 5+ app. */
@@ -64,12 +71,26 @@ function alOf(x: SchedItem): Al | null {
 function isPlan(x: SchedItem | null | undefined): x is SchedItem & { w2: { end: number; ml: number } } {
   return !!(x && x.wp2 && x.w2);
 }
-/** Goes to the phone: plan reminders, and on a level 5+ app also bottle steps and every call-like alert. */
-function toPhone(x: SchedItem | null | undefined): x is SchedItem {
+/**
+ * Goes to the phone: plan reminders, and on a level 5+ app also bottle steps and every call-like alert.
+ * On a level 6+ app (`all`) every tagged alert goes, so each one has Snooze and Done and one alarm.
+ */
+function toPhone(x: SchedItem | null | undefined, all = false): x is SchedItem {
   if (!x) return false;
   if (isPlan(x)) return true;
   const a = alOf(x);
-  return !!a && (a.call || !!a.quietEnd || a.kind === 'bottle');
+  return !!a && (all || a.call || !!a.quietEnd || a.kind === 'bottle');
+}
+/** The level 6 fields an item carries (only the ones it has). */
+function extra(x: SchedItem): Partial<NativeReminder> {
+  const o: Partial<NativeReminder> = {};
+  if (typeof x.src === 'string' && x.src) o.src = x.src;
+  if (typeof x.once === 'string' && x.once) o.once = x.once;
+  if (typeof x.rep === 'number' && x.rep > 0 && typeof x.hm === 'number' && x.hm >= 0 && x.hm < 1440) {
+    o.rep = x.rep;
+    o.hm = x.hm;
+  }
+  return o;
 }
 
 /** How long a non-plan alert stays useful (a restart later than this drops it). */
@@ -85,40 +106,39 @@ export function alertId(at: number, tag: string): number {
 }
 
 /** `setReminders({json})` payload for what the phone shows by itself. */
-export function remindersJson(items: readonly SchedItem[]): string {
-  return JSON.stringify(
-    items.filter(toPhone).map((x): NativeReminder => {
-      const a = alOf(x);
-      if (isPlan(x)) {
-        const r: NativeReminder = {
-          id: wp2ReminderId(x.at),
-          at: x.at,
-          end: x.w2.end,
-          ml: x.w2.ml,
-          title: x.title,
-          body: x.body,
-        };
-        if (!a) return r;
-        const w: NativeReminder = { ...r, kind: 'water', call: a.call, secs: a.secs, mark: 0, go: 'water' };
-        return a.quietEnd ? { ...w, quietEnd: a.quietEnd } : w;
-      }
-      const al = a as Al;
-      const out: NativeReminder = {
-        id: alertId(x.at, String(x.tag || '')),
+export function remindersJson(items: readonly SchedItem[], all = false): string {
+  return JSON.stringify(items.filter((x) => toPhone(x, all)).map((x) => (all ? { ...one(x), ...extra(x) } : one(x))));
+  function one(x: SchedItem): NativeReminder {
+    const a = alOf(x);
+    if (isPlan(x)) {
+      const r: NativeReminder = {
+        id: wp2ReminderId(x.at),
         at: x.at,
-        end: x.at + (al.kind === 'bottle' ? BOTTLE_KEEP_MS : ALERT_KEEP_MS),
-        ml: al.ml,
+        end: x.w2.end,
+        ml: x.w2.ml,
         title: x.title,
         body: x.body,
-        kind: al.kind,
-        call: al.call,
-        secs: al.secs,
-        mark: al.mark,
-        go: al.go,
       };
-      return al.quietEnd ? { ...out, quietEnd: al.quietEnd } : out;
-    }),
-  );
+      if (!a) return r;
+      const w: NativeReminder = { ...r, kind: 'water', call: a.call, secs: a.secs, mark: 0, go: 'water' };
+      return a.quietEnd ? { ...w, quietEnd: a.quietEnd } : w;
+    }
+    const al = a as Al;
+    const out: NativeReminder = {
+      id: alertId(x.at, String(x.tag || '')),
+      at: x.at,
+      end: x.at + (al.kind === 'bottle' ? BOTTLE_KEEP_MS : ALERT_KEEP_MS),
+      ml: al.ml,
+      title: x.title,
+      body: x.body,
+      kind: al.kind,
+      call: al.call,
+      secs: al.secs,
+      mark: al.mark,
+      go: al.go,
+    };
+    return al.quietEnd ? { ...out, quietEnd: al.quietEnd } : out;
+  }
 }
 
 /**
@@ -128,11 +148,12 @@ export function remindersJson(items: readonly SchedItem[]): string {
 export function splitReminders(
   list: readonly (SchedItem | null)[],
   ready: boolean,
+  all = false,
 ): { rest: (SchedItem | null)[]; toPhone: string | null } {
   if (!ready) return { rest: list.slice(), toPhone: null };
-  const mine = list.filter(toPhone);
-  const rest = list.filter((x) => !toPhone(x));
-  return { rest, toPhone: remindersJson(mine) };
+  const mine = list.filter((x): x is SchedItem => toPhone(x, all));
+  const rest = list.filter((x) => !toPhone(x, all));
+  return { rest, toPhone: remindersJson(mine, all) };
 }
 
 /** `clear()`: empty list when ready, else nothing. */

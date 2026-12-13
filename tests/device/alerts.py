@@ -124,9 +124,26 @@ def shot(name):
         f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
 
+def clear_anr(xml=None):
+    """Close a system "isn't responding" box if one covers the screen. True if one was there."""
+    xml = xml if xml is not None else ui_dump()
+    if "isn't responding" not in xml and 'isn&apos;t responding' not in xml:
+        return False
+    p = find(xml, 'Wait')
+    if p:
+        sh('input tap %d %d' % p)
+    else:
+        sh('input keyevent KEYCODE_BACK')
+    log('  closed a system "not responding" box')
+    time.sleep(2)
+    return True
+
+
 def tap_text(text, tries=6):
     for _ in range(tries):
         xml = ui_dump()
+        if clear_anr(xml):
+            xml = ui_dump()
         p = find(xml, text)
         if p:
             sh('input tap %d %d' % p)
@@ -178,11 +195,19 @@ def main():
     adb('root')
     time.sleep(3)
     adb('wait-for-device')
+    # a fresh emulator can still be starting its services: wait until it says it has booted, then settle
+    for _ in range(60):
+        if sh('getprop sys.boot_completed').strip() == '1':
+            break
+        time.sleep(2)
+    time.sleep(10)
     sh('pm grant %s android.permission.POST_NOTIFICATIONS' % PKG)
     sh('appops set %s SCHEDULE_EXACT_ALARM allow' % PKG)
     sh('appops set %s USE_FULL_SCREEN_INTENT allow' % PKG)
     sh('dumpsys deviceidle whitelist +' + PKG)
     sh('settings put global heads_up_notifications_enabled 1')
+    # the slow emulator sometimes says "Pixel Launcher isn't responding": hide those system boxes, they cover the alert
+    sh('settings put global hide_error_dialogs 1')
     wake_unlock()
     log('device', sh('getprop ro.build.version.release').strip(), 'sdk', sh('getprop ro.build.version.sdk').strip())
 
@@ -202,6 +227,10 @@ def main():
         call_case()
     except Exception as e:
         check('call: ran without an error', False, repr(e))
+    try:
+        repeat_case()
+    except Exception as e:
+        check('repeat: ran without an error', False, repr(e))
     crash = sh('logcat -d -b crash')
     if crash.strip():
         log('CRASHES:\n' + crash[-4000:])
@@ -224,7 +253,7 @@ def one_case(n, kind, call, title, body, ml, mark, go, main_btn):
         snooze_min = 10
         write_state({'list': [item(iid, t - 2000, kind, call, title, body, ml, mark, go)], 'snoozes': [], 'fired': []})
         fire()
-        check('%s: the alert shows' % kind, iid in shown_ids(), shown_ids())
+        check('%s: the alert shows' % kind, wait_ids(iid), shown_ids())
         expand_shade()
         shot('%s-1-shown' % kind)
         label = 'Snooze %d min' % snooze_min
@@ -282,6 +311,7 @@ def ring_call(iid, title='Take vitamins', lock=True, quiet_end=0):
     time.sleep(30)
     sh('input keyevent KEYCODE_WAKEUP')
     time.sleep(3)
+    clear_anr()
 
 
 def wait_ids(iid, want=True, n=20):
@@ -412,6 +442,73 @@ def call_case():
     time.sleep(3)
     check('after restart: it comes back full screen', 'CallAlertActivity' in top_activity(), top_activity())
     shot('call-3-after-restart')
+
+
+
+def tz_offset_min():
+    z = sh('date +%z').strip()  # +0530
+    m = re.match(r'([+-])(\d\d)(\d\d)', z)
+    if not m:
+        return 0
+    v = int(m.group(2)) * 60 + int(m.group(3))
+    return -v if m.group(1) == '-' else v
+
+
+def local_min(ms, off):
+    return (ms // 60000 + off) % 1440
+
+
+def repeat_case():
+    # Ask E: a daily reminder rolls to the next day by itself (no app), a meal reminder shows once a day, and a time
+    # zone change moves daily reminders back to their local time.
+    wake_unlock()
+    iid = BASE_ID + 200
+    t = now_ms()
+    off = tz_offset_min()
+    at = t - 2000
+    hm = local_min(at, off)
+    it = item(iid, at, 'reminder', False, 'Daily pill', 'Your reminder', 0, 0, 'reminders')
+    it.update({'src': 'cr1:v1', 'rep': 127, 'hm': hm})
+    write_state({'list': [it], 'snoozes': [], 'fired': [], 'once': []})
+    fire()
+    check('repeat: the daily reminder shows', iid in shown_ids(), shown_ids())
+    st = read_state()
+    nxt = [x for x in st.get('list', []) if x.get('src') == 'cr1:v1' and x.get('at', 0) > t]
+    check('repeat: tomorrow\'s one is set without the app', len(nxt) == 1 and abs(nxt[0]['at'] - (at // 60000 * 60000 + 86400000)) < 120000,
+          [(x.get('at'), x.get('src')) for x in st.get('list', [])])
+    al = next_alarm_ms()
+    check('repeat: the phone alarm is set for it', al is not None and nxt and abs(al - nxt[0]['at']) < 120000, (al, nxt[:1]))
+    sh('cmd notification cancel_all 2>/dev/null; service call notification 1 >/dev/null 2>&1')
+
+    # meal reminder already shown today: the same once key never shows again that day
+    iid2 = BASE_ID + 210
+    m = item(iid2, now_ms() - 2000, 'reminder', False, 'After lunch pill', 'Your reminder', 0, 0, 'reminders')
+    m.update({'src': 'cm1:v1', 'once': 'cm1@today'})
+    write_state({'list': [m], 'snoozes': [], 'fired': [], 'once': ['cm1@today']})
+    fire()
+    check('meal once: a meal reminder already shown today does not show again', iid2 not in shown_ids(), shown_ids())
+
+    # time zone change: the daily one goes back to its local time. write_state force-stops the app, and Android
+    # sends no broadcasts to a force-stopped app, so one explicit FIRE (nothing due: it only sets the alarm) wakes it
+    # first, as a phone in normal use would be.
+    write_state({'list': [dict(nxt[0])] if nxt else [], 'snoozes': [], 'fired': [], 'once': []})
+    fire()
+    old_tz = sh('getprop persist.sys.timezone').strip() or 'UTC'
+    new_tz = 'Asia/Kolkata' if off != 330 else 'Europe/London'
+    r = sh('cmd alarm set-timezone ' + new_tz)
+    time.sleep(6)
+    off2 = tz_offset_min()
+    if off2 == off:
+        log('repeat: time zone could not be changed here (%s), skipped' % r.strip()[:120])
+    else:
+        st2 = read_state()
+        l2 = [x for x in st2.get('list', []) if x.get('src') == 'cr1:v1']
+        check('time zone: the daily reminder keeps its local time', len(l2) == 1 and local_min(l2[0]['at'], off2) == hm,
+              [(x.get('at'), local_min(x.get('at', 0), off2), hm) for x in l2])
+        al2 = next_alarm_ms()
+        check('time zone: the phone alarm moved with it', al2 is not None and l2 and abs(al2 - l2[0]['at']) < 120000, (al2, l2[:1]))
+    sh('cmd alarm set-timezone ' + old_tz)
+    time.sleep(3)
 
 
 if __name__ == '__main__':

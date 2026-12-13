@@ -380,17 +380,17 @@ describe('plans made by the AI', () => {
 describe('card labels and AI context', () => {
   it('propLabel', () => {
     expect(propLabel(P({ cat: 'todo', text: 'walk', when: 'tomorrow', time: '07:00' }), NOW)).toBe(
-      'To-do · Tomorrow · 07:00',
+      'To-do · Tomorrow · 7:00 am',
     );
     expect(propLabel(P({ cat: 'todo', text: 'walk every day', when: 'today' }), NOW)).toBe('To-do · Every day');
     expect(propLabel(P({ cat: 'todo', text: 'x', when: 'today', due: shiftDateKey(K, 1) }), NOW)).toBe(
       'To-do · tomorrow',
     );
     expect(propLabel(P({ cat: 'reminder', text: 'Vit', time: '08:30', repeat: 'weekdays' }), NOW)).toBe(
-      'Reminder · 08:30 · weekdays',
+      'Reminder · 8:30 am · weekdays',
     );
     expect(propLabel(P({ cat: 'reminder', text: 'Vit', time: '08:30', repeat: 'today', replaces: 'Old' }), NOW)).toBe(
-      'Reminder · 08:30 · today only · changes "Old"',
+      'Reminder · 8:30 am · today only · changes "Old"',
     );
     expect(propLabel(P({ cat: 'reminder', text: 'Vit', remove: true }), NOW)).toBe('Remove reminder · "Vit"');
   });
