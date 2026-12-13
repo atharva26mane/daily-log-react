@@ -139,7 +139,7 @@ describe('to-do sheet', () => {
     const id = list[0].id;
     await act(async () => ($(`#td-list [data-id="${id}"] .td-text`) as HTMLElement).click());
     expect($(`#td-list [data-id="${id}"]`).classList.contains('open')).toBe(true);
-    expect($(`#td-list [data-id="${id}"] [data-move="week"]`).className).toBe('on');
+    expect($(`#td-list [data-id="${id}"] [data-move="week"]`).className).toBe('ds-chip on');
     await act(async () => ($(`#td-list [data-id="${id}"] .td-del`) as HTMLElement).click());
     expect((store.settings.todos as Todo[]).map((t) => t.id)).toEqual(['b']);
     await act(async () => $('#td-close').click());
