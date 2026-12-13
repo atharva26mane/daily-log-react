@@ -41,7 +41,12 @@ function ForestBody() {
   const K = selKey ? dayKind(selKey, first, today, waterOf, goal) : null;
   return (
     <div id="fr-body" className="r5-stack">
-      <SheetHead title={FOREST_TITLE} closeLabel="Done" closeAttrs={{ 'data-fr': 'close' }} onClose={() => ui.close(NAME)} />
+      <SheetHead
+        title={FOREST_TITLE}
+        closeLabel="Done"
+        closeAttrs={{ 'data-fr': 'close' }}
+        onClose={() => ui.close(NAME)}
+      />
       <div className="fr-stats">
         {forestStatLabels(st).map(([n, l]) => (
           <div key={l}>
