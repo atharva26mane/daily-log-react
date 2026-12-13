@@ -102,7 +102,7 @@ describe('Lock screen', () => {
     const el = $('#lock-screen');
     expect(el.parentElement).toBe(document.body);
     expect(el.hidden).toBe(false);
-    expect(el.className).toBe('lk');
+    expect(el.className).toContain('lk');
     expect(el.getAttribute('aria-label')).toBe('App lock');
     expect($('#lk-title').textContent).toBe('Enter your PIN');
     expect($('#lk-msg').textContent).toBe('');
@@ -263,7 +263,7 @@ describe('Settings > Lock', () => {
     await mount();
     await act(async () => ui.open('lock'));
     expect($('#lock-modal .sheet').getAttribute('aria-label')).toBe('App lock');
-    expect($('#lock-body .sheet-title').textContent).toBe('Lock');
+    expect($('#lock-body .ds-title').textContent).toBe('Lock');
     const sw = () => $('#lk-sw') as HTMLInputElement;
     expect(sw().checked).toBe(false);
     expect(sw().disabled).toBe(false);
@@ -347,7 +347,7 @@ describe('Android update banner', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200);
     });
-    expect($('#apk-up').className).toBe('apk-up');
+    expect($('#apk-up').className).toContain('apk-up');
     expect($('#apk-up').getAttribute('aria-label')).toBe('App update');
     expect($('#apk-up b').textContent).toBe('App update ready');
     await act(async () => $('#apk-up [data-k="go"]').click());

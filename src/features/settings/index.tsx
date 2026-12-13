@@ -4,10 +4,21 @@ import { adminBadge } from '../../lib/admin/badge';
 // settings block (~5893-5918), account (~6386-6455), weather row (~7346-7352), Update app (~7362-7372),
 // polish block (vibration, copy, text size, invite, share picture ~7472-7550), water sound (~9917),
 // tilt test (~10131), wp2 box (~11481-11499) and the openers of other sheets.
-import { useEffect, useReducer, useRef, useSyncExternalStore, type MouseEvent as RMouseEvent } from 'react';
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore, type MouseEvent as RMouseEvent } from 'react';
 import { cloud } from '../../app/cloud';
 import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
+import {
+  haptic,
+  PageHeader,
+  SearchField,
+  SettingsGroup,
+  SettingsRow,
+  Switch,
+  Tile,
+  TileGrid,
+  type IconName,
+} from '../../components/kit';
 import { toast } from '../../components/toast';
 import { copyText } from '../../lib/copy/clipboard';
 import {
@@ -38,8 +49,8 @@ import {
   nextTextSize,
   onOff,
   SIGNOUT,
-  soundOn,
   stepWater,
+  soundOn,
   textSizeLabel,
   toggleHaptics,
   UPDATING,
@@ -59,7 +70,7 @@ import { bottleSize } from '../../lib/water/bottle';
 import { C as WP2C } from '../../lib/waterPlan/v2/engine';
 import { wakeBedOk, wp2On } from '../../lib/waterPlan/v2/ui';
 import { buzz, drawCopyClass, readWx, reapplyBody, setWx, wxOn } from './effects';
-import { AiIcon, BackupIcon, BellIcon, FriendsIcon, InsightsIcon, ThemeIcon } from './icons';
+import { FormRow, GoalStepper, Note } from './rows';
 import { makeCard } from './shareCanvas';
 import { playPlop } from './sound';
 
@@ -108,15 +119,6 @@ const save = (next: Settings) => {
   store.saveSettings();
 };
 
-function TimeRow({ id, label, val }: { id: string; label: string; val: string }) {
-  return (
-    <label className="set-row">
-      <span className="set-name">{label}</span>
-      <input type="time" id={id} defaultValue={val} key={id + val} aria-label={label} />
-    </label>
-  );
-}
-
 interface TiltState {
   nOri: number;
   nMot: number;
@@ -135,6 +137,7 @@ export function SettingsPage() {
   const sync = useSyncExternalStore(cloud.subscribe, () => cloud.syncText);
   const me = cloud.me;
   const [, bump] = useReducer((x: number) => x + 1, 0);
+  const [query, setQuery] = useState('');
   const sheetRef = useRef<HTMLDivElement>(null);
   const soTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [so, setSo] = useReducer((_: string, v: string) => v, SIGNOUT.idle);
@@ -221,6 +224,7 @@ export function SettingsPage() {
   useEffect(() => () => clearTimeout(verTaps.current.t), []);
   const tapVersion = (e: RMouseEvent) => {
     e.stopPropagation();
+    haptic('tap');
     const v = verTaps.current;
     clearTimeout(v.t);
     v.n++;
@@ -309,366 +313,509 @@ export function SettingsPage() {
   const nCustom = (settings.catCustom || []).length;
   const mem = Array.isArray(settings.aiNotes) ? settings.aiNotes.length : 0;
 
+  // The search box filters rows by their words; a group with no row left hides, and so do the tiles.
+  const q = query.trim().toLowerCase();
+  const has = (...words: string[]) => !q || words.join(' ').toLowerCase().includes(q);
+  const isAdmin = !!(me && me.admin);
+  const wxText = wxLabel(wxOn(), readWx());
+  const sizeText = textSizeLabel(lsGet(KEYS.textSize));
+  const hapText = hapticsLabel(lsGet(KEYS.haptics));
+  const sndOn = soundOn(lsGet(KEYS.sound));
+  const timeRow = (id: string, icon: IconName, label: string, val: string) => (
+    <FormRow key={id} icon={icon} label={label} tap>
+      <input type="time" id={id} className="ds-input r4-time" defaultValue={val} key={id + val} aria-label={label} />
+    </FormRow>
+  );
+
+  const showAccount =
+    has('account email sync') ||
+    has('update app version build') ||
+    (isAdmin && has('admin')) ||
+    has('sign out log out');
+  const showWater =
+    has('daily water goal ml') ||
+    has('dynamic water plan wake sleep breakfast lunch dinner meals') ||
+    has('my water bottle size') ||
+    has('water sizes glass cup katori');
+  const showProfile = has('your name profile');
+  const appRows = [
+    has('my plan redo questions'),
+    has('what the ai remembers memory'),
+    has('categories hide rename'),
+    has('theme forest volcano himalaya colour'),
+    has('lock pin'),
+    has('weather sky'),
+    has('reminders alerts water'),
+    has('ai helper'),
+    has('send feedback'),
+  ];
+  const phoneRows = [has('text size'), has('vibration haptics'), has('tilt test'), has('water sound plop')];
+  const dataRows = [has('backup and restore export import'), has('show copy buttons home')];
+  const shareRows = [
+    has('leaderboard friends compete'),
+    has('share today as a picture streak'),
+    has('invite a friend app link'),
+  ];
+  const tiles = has('insights friends updates theme ai backup');
+  const any =
+    showAccount ||
+    showWater ||
+    showProfile ||
+    [...appRows, ...phoneRows, ...dataRows, ...shareRows].some(Boolean) ||
+    tiles;
+
   return (
-    <div id="settings-modal" className="overlay as-page open">
-      <div className="sheet settings-sheet" role="dialog" aria-modal="true" aria-label="Settings" ref={sheetRef}>
-        <div className="chat-head">
-          <h2 className="sheet-title">Settings</h2>
-          <div className="chat-head-btns">
-            <button id="settings-close-btn" onClick={() => ui.setTab('home')}>
-              Done
-            </button>
+    <div id="settings-modal" className="overlay as-page open r4-page ds-body">
+      <main className="r4-scroll" aria-label="Settings" ref={sheetRef}>
+        <PageHeader title="Settings" className="r4-title" />
+        <SearchField
+          label="Search settings"
+          placeholder="Search settings"
+          value={query}
+          onChange={setQuery}
+          className="r4-search"
+        />
+
+        {!q && (
+          <div id="set-quick">
+            <TileGrid cols={3} className="r4-tiles">
+              <Tile
+                className="sq-tile"
+                icon="chart"
+                color="var(--cat-mood)"
+                label="Insights"
+                data-go="open-insights-btn"
+                onClick={openSheet('insights')}
+              />
+              <Tile
+                className="sq-tile"
+                icon="user"
+                color="var(--cat-move)"
+                label="Friends"
+                data-go="open-lb-btn"
+                onClick={openSheet('friends')}
+              />
+              <Tile
+                className="sq-tile"
+                icon="bell"
+                color="var(--cat-meds)"
+                label="Updates"
+                data-go="open-bell-btn"
+                onClick={openSheet('snippets', 'updates')}
+              />
+              <Tile
+                className="sq-tile"
+                icon="palette"
+                color="var(--cat-sleep)"
+                label="Theme"
+                data-go="open-theme-btn"
+                onClick={openSheet('theme')}
+              />
+              <Tile
+                className="sq-tile"
+                icon="ai"
+                color="var(--accent)"
+                label="AI"
+                data-go="open-ai-btn"
+                onClick={openSheet('ai-settings')}
+              />
+              <Tile
+                className="sq-tile"
+                icon="download"
+                color="var(--cat-body)"
+                label="Backup"
+                data-go="open-backup-btn"
+                onClick={openSheet('backup')}
+              />
+            </TileGrid>
           </div>
-        </div>
+        )}
 
-        <div className="set-quick" id="set-quick">
-          <button type="button" className="sq-tile" data-go="open-insights-btn" onClick={openSheet('insights')}>
-            <span className="sq-ic">
-              <InsightsIcon />
-            </span>
-            <span className="sq-lb">Insights</span>
-          </button>
-          <button type="button" className="sq-tile" data-go="open-lb-btn" onClick={openSheet('friends')}>
-            <span className="sq-ic">
-              <FriendsIcon />
-            </span>
-            <span className="sq-lb">Friends</span>
-          </button>
-          <button type="button" className="sq-tile" data-go="open-bell-btn" onClick={openSheet('snippets', 'updates')}>
-            <span className="sq-ic">
-              <BellIcon />
-            </span>
-            <span className="sq-lb">Updates</span>
-          </button>
-          <button type="button" className="sq-tile" data-go="open-theme-btn" onClick={openSheet('theme')}>
-            <span className="sq-ic">
-              <ThemeIcon />
-            </span>
-            <span className="sq-lb">Theme</span>
-          </button>
-          <button type="button" className="sq-tile" data-go="open-ai-btn" onClick={openSheet('ai-settings')}>
-            <span className="sq-ic">
-              <AiIcon />
-            </span>
-            <span className="sq-lb">AI</span>
-          </button>
-          <button type="button" className="sq-tile" data-go="open-backup-btn" onClick={openSheet('backup')}>
-            <span className="sq-ic">
-              <BackupIcon />
-            </span>
-            <span className="sq-lb">Backup</span>
-          </button>
-        </div>
-
-        <div className="set-group" id="set-account">
-          <div className="set-label">Account</div>
-          <div className="set-row">
-            <span className="set-name" id="acc-email">
-              {accountName(me && me.email)}
-            </span>
-            <span className="set-val" id="acc-sync">
-              {sync}
-            </span>
-          </div>
-          <button className="set-row set-link" id="set-update-row" type="button" onClick={update}>
-            <span className="set-name">Update app</span>
-            <span className="set-val" id="app-build" onClick={tapVersion}>
-              {build}
-            </span>
-          </button>
-          <button
-            className="set-row set-link"
-            id="set-admin-row"
-            hidden={!(me && me.admin)}
-            onClick={closeThenOpen('set-admin-row', 'admin')}
-          >
-            <span className="set-name">Admin</span>
-            <span className="set-val" id="adm-badge">
-              {admBadge}
-            </span>
-          </button>
-          <button className="set-row set-link" id="set-signout-row" onClick={signOut}>
-            <span className="set-name">Sign out</span>
-            <span className="set-val" id="so-val" data-arm={so === SIGNOUT.arm ? '1' : ''}>
-              {so}
-            </span>
-          </button>
-        </div>
-
-        <div className="set-group">
-          <div className="set-label">Profile</div>
-          <label className="set-row">
-            <span className="set-name">Your name</span>
-            <input
-              id="set-name"
-              className="set-input"
-              type="text"
-              maxLength={24}
-              autoComplete="off"
-              placeholder="Optional"
-              defaultValue={settings.name || ''}
-              onInput={(e) => save({ ...store.settings, name: cleanName(e.currentTarget.value) })}
-            />
-          </label>
-          <div className="set-row">
-            <span className="set-name">Daily water goal</span>
-            <span className="stepper">
-              <button
-                type="button"
-                id="set-water-minus"
-                aria-label="Less water"
-                onClick={() => save({ ...store.settings, waterTarget: stepWater(store.waterTarget, -1) })}
+        {showAccount && (
+          <SettingsGroup title="Account" className="r4-group">
+            {has('account email sync') && (
+              <FormRow
+                icon="user"
+                color="var(--cat-mood)"
+                label={<span id="acc-email">{accountName(me && me.email)}</span>}
               >
-                -
-              </button>
-              <output id="set-water-val">{s.waterTarget}</output>
-              <button
-                type="button"
-                id="set-water-plus"
-                aria-label="More water"
-                onClick={() => save({ ...store.settings, waterTarget: stepWater(store.waterTarget, 1) })}
-              >
-                +
-              </button>
-            </span>
-          </div>
-          <p className="set-note">Goal in ml. Changes by 250 each tap.</p>
-          <div
-            id="wp2-set"
-            className="wp2-set"
-            onChange={(e) => {
-              const t = e.target as HTMLInputElement;
-              if (t.id === 'wp2-sw') {
-                save({ ...store.settings, wp2: { ...(store.settings.wp2 || {}), on: t.checked } });
-                return;
-              }
-              if (t.type !== 'time') return;
-              save(applyWp2Time(store.settings, t.id, t.value));
-            }}
-          >
-            <div className="set-row">
-              <span className="set-name">Dynamic water plan</span>
-              <label className="switch">
-                <input
-                  type="checkbox"
-                  id="wp2-sw"
-                  aria-label="Dynamic water plan"
-                  checked={wp2On(settings)}
-                  disabled={!wpOk}
-                  onChange={() => {}}
-                />
-                <span></span>
-              </label>
-            </div>
-            <p className="set-note">{wp2SetNote(wpOk, WP2C.MAX_PER_HOUR, WP2C.STOP_BEFORE_BED)}</p>
-            <TimeRow id="wp2-wake" label="Wake time" val={pr.wake || ''} />
-            <TimeRow id="wp2-bed" label="Sleep time" val={pr.bed || ''} />
-            <TimeRow id="wp2-breakfast" label="Breakfast" val={mt.breakfast || '08:30'} />
-            <TimeRow id="wp2-lunch" label="Lunch" val={mt.lunch || '13:00'} />
-            <TimeRow id="wp2-dinner" label="Dinner" val={mt.dinner || '20:30'} />
-          </div>
-          <button
-            className="set-row set-link"
-            id="set-bottle-row"
-            type="button"
-            onClick={closeThenOpen('set-bottle-row', 'bottle', 'size')}
-          >
-            <span className="set-name">My water bottle</span>
-            <span className="set-val" id="set-bottle-val">
-              {bottleRowText(bottleSize(settings))}
-            </span>
-          </button>
-          <p className="set-note">
-            Tell the app your bottle size. Drink the whole bottle, tap Finished, and the water is spread across the time
-            you took.
-          </p>
-          <button
-            className="set-row set-link"
-            id="set-wsz-row"
-            type="button"
-            onClick={closeThenOpen('set-wsz-row', 'water-sizes')}
-          >
-            <span className="set-name">Water sizes</span>
-            <span className="set-val" id="set-wsz-val">
-              {waterSizesLabel(settings)}
-            </span>
-          </button>
-          <p className="set-note">
-            Used when you type or tell the AI &quot;1 glass&quot;, &quot;2 cups&quot; or &quot;1 katori&quot;. The entry
-            is saved in ml, so old totals never change. &quot;Bottle&quot; uses My water bottle.
-          </p>
-        </div>
+                <span className="r4-val" id="acc-sync">
+                  {sync}
+                </span>
+              </FormRow>
+            )}
+            {has('update app version build') && (
+              <SettingsRow
+                id="set-update-row"
+                icon="download"
+                color="var(--cat-body)"
+                label="Update app"
+                value={
+                  <span id="app-build" onClick={tapVersion}>
+                    {build}
+                  </span>
+                }
+                onClick={update}
+              />
+            )}
+            {isAdmin && has('admin') && (
+              <SettingsRow
+                id="set-admin-row"
+                icon="star"
+                color="var(--cat-meds)"
+                label="Admin"
+                value={<span id="adm-badge">{admBadge}</span>}
+                onClick={closeThenOpen('set-admin-row', 'admin')}
+              />
+            )}
+            {has('sign out log out') && (
+              <SettingsRow
+                id="set-signout-row"
+                icon="user"
+                label="Sign out"
+                danger={so !== SIGNOUT.idle}
+                chevron={false}
+                value={
+                  <span id="so-val" data-arm={so === SIGNOUT.arm ? '1' : ''}>
+                    {so}
+                  </span>
+                }
+                onClick={signOut}
+              />
+            )}
+          </SettingsGroup>
+        )}
 
-        <div className="set-group">
-          <div className="set-label">App</div>
-          <button
-            className="set-row set-link"
-            id="set-plan-row"
-            onClick={closeThenOpen('set-plan-row', 'onboarding', 'redo')}
-          >
-            <span className="set-name">My plan</span>
-            <span className="set-val">Redo questions</span>
-          </button>
-          <button
-            className="set-row set-link"
-            id="set-mem-row"
-            type="button"
-            onClick={closeThenOpen('set-mem-row', 'memory')}
-          >
-            <span className="set-name">What the AI remembers</span>
-            <span className="set-val" id="set-mem-val">
-              {memRowText(mem)}
-            </span>
-          </button>
-          <button className="set-row set-link" id="set-cats-row" onClick={closeThenOpen('set-cats-row', 'categories')}>
-            <span className="set-name">Categories</span>
-            <span className="set-val" id="set-cats-val">
-              {catsRowText(nCustom)}
-            </span>
-          </button>
-          <button className="set-row set-link" id="set-theme-row" onClick={openSheet('theme')}>
-            <span className="set-name">Theme</span>
-            <span className="set-val" id="set-theme-val">
-              {themeLabel(storedTheme(lsGet(KEYS.theme)))}
-            </span>
-          </button>
-          <button
-            className="set-row set-link"
-            id="set-lock-row"
-            type="button"
-            onClick={closeThenOpen('set-lock-row', 'lock')}
-          >
-            <span className="set-name">Lock</span>
-            <span className="set-val" id="set-lock-val">
-              {onOff(!!lockCfg(lsGet(KEYS.lock)))}
-            </span>
-          </button>
-          <button className="set-row set-link" id="set-wx-row" onClick={() => setWx(!wxOn())}>
-            <span className="set-name">Weather sky</span>
-            <span className="set-val">{wxLabel(wxOn(), readWx())}</span>
-          </button>
-          <button className="set-row set-link" id="set-rem-row" onClick={closeThenOpen('set-rem-row', 'reminders')}>
-            <span className="set-name">Reminders</span>
-            <span className="set-val">Water and your own</span>
-          </button>
-          <button
-            className="set-row set-link"
-            id="set-ai-row"
-            onClick={() => {
-              ui.open('ai-settings');
-              cloud.refreshAccess(true);
-            }}
-          >
-            <span className="set-name">AI helper</span>
-            <span className="set-val" id="set-ai-val">
-              {onOff(cloud.aiOn())}
-            </span>
-          </button>
-          <button className="set-row set-link" id="set-fb-row" onClick={closeThenOpen('set-fb-row', 'feedback')}>
-            <span className="set-name">Send feedback</span>
-            <span className="set-val">Tell me what to fix</span>
-          </button>
-          <button
-            className="set-row set-link"
-            id="set-ts-row"
-            type="button"
-            onClick={() => {
-              lsSet(KEYS.textSize, nextTextSize(lsGet(KEYS.textSize)));
-              reapplyBody();
-              bump();
-            }}
-          >
-            <span className="set-name">Text size</span>
-            <span className="set-val" id="set-ts-val">
-              {textSizeLabel(lsGet(KEYS.textSize))}
-            </span>
-          </button>
-          <button
-            className="set-row set-link"
-            id="set-hap-row"
-            type="button"
-            onClick={() => {
-              const v = toggleHaptics(lsGet(KEYS.haptics));
-              lsSet(KEYS.haptics, v);
-              bump();
-              if (v !== 'off') buzz(HAPTICS_ON_BUZZ);
-            }}
-          >
-            <span className="set-name">Vibration</span>
-            <span className="set-val" id="set-hap-val">
-              {hapticsLabel(lsGet(KEYS.haptics))}
-            </span>
-          </button>
-          <button className="set-row set-link" id="set-tilt-row" type="button" onClick={tiltTap}>
-            <span className="set-name">Tilt test</span>
-            <span className="set-val" id="set-tilt-val">
-              {tilt}
-            </span>
-          </button>
-          <button
-            className="set-row set-link"
-            id="set-snd-row"
-            type="button"
-            onClick={() => {
-              lsSet(KEYS.sound, soundOn(lsGet(KEYS.sound)) ? 'off' : 'on');
-              bump();
-              playPlop();
-            }}
-          >
-            <span className="set-name">Water sound</span>
-            <span className="set-val" id="set-snd-val">
-              {onOff(soundOn(lsGet(KEYS.sound)))}
-            </span>
-          </button>
-        </div>
-
-        {/* Data (Home restyle, old PR #15): backup moved here from App, and the copy buttons' switch (off by default) */}
-        <div className="set-group">
-          <div className="set-label">Data</div>
-          <button className="set-row set-link" id="set-backup-row" onClick={openSheet('backup')}>
-            <span className="set-name">Backup and restore</span>
-            <span className="set-val">Export / import</span>
-          </button>
-          <div className="set-row">
-            <span className="set-name">Show copy buttons</span>
-            <label className="switch">
+        {showProfile && (
+          <SettingsGroup title="Profile" className="r4-group">
+            <FormRow icon="user" color="var(--cat-mood)" label="Your name" tap>
               <input
-                type="checkbox"
-                id="set-copy-sw"
-                checked={copyButtonOn(lsGet(KEYS.copyBtn))}
+                id="set-name"
+                className="ds-input r4-input"
+                type="text"
+                maxLength={24}
+                autoComplete="off"
+                placeholder="Optional"
+                aria-label="Your name"
+                defaultValue={settings.name || ''}
+                onInput={(e) => save({ ...store.settings, name: cleanName(e.currentTarget.value) })}
+              />
+            </FormRow>
+          </SettingsGroup>
+        )}
+
+        {showWater && (
+          <SettingsGroup title="Water" className="r4-group">
+            {has('daily water goal ml') && (
+              <>
+                <FormRow icon="drop" color="var(--cat-water)" label="Daily water goal">
+                  <GoalStepper
+                    value={s.waterTarget}
+                    unit="ml"
+                    lessLabel="Less water"
+                    moreLabel="More water"
+                    ids={{ minus: 'set-water-minus', plus: 'set-water-plus', value: 'set-water-val' }}
+                    onStep={(dir) => save({ ...store.settings, waterTarget: stepWater(store.waterTarget, dir) })}
+                  />
+                </FormRow>
+                <Note>Goal in ml. Changes by 250 each tap.</Note>
+              </>
+            )}
+            {has('dynamic water plan wake sleep breakfast lunch dinner meals') && (
+              <div
+                id="wp2-set"
                 onChange={(e) => {
-                  lsSet(KEYS.copyBtn, e.currentTarget.checked ? 'on' : 'off');
-                  drawCopyClass();
+                  const t = e.target as HTMLInputElement;
+                  if (t.type !== 'time') return;
+                  save(applyWp2Time(store.settings, t.id, t.value));
+                }}
+              >
+                <FormRow icon="lightning" color="var(--cat-water)" label="Dynamic water plan" tap>
+                  <Switch
+                    as="span"
+                    id="wp2-sw"
+                    label="Dynamic water plan"
+                    checked={wp2On(settings)}
+                    disabled={!wpOk}
+                    onChange={(on) => save({ ...store.settings, wp2: { ...(store.settings.wp2 || {}), on } })}
+                  />
+                </FormRow>
+                <Note>{wp2SetNote(wpOk, WP2C.MAX_PER_HOUR, WP2C.STOP_BEFORE_BED)}</Note>
+                {timeRow('wp2-wake', 'sun', 'Wake time', pr.wake || '')}
+                {timeRow('wp2-bed', 'moon', 'Sleep time', pr.bed || '')}
+                {timeRow('wp2-breakfast', 'coffee', 'Breakfast', mt.breakfast || '08:30')}
+                {timeRow('wp2-lunch', 'food', 'Lunch', mt.lunch || '13:00')}
+                {timeRow('wp2-dinner', 'bowl', 'Dinner', mt.dinner || '20:30')}
+              </div>
+            )}
+            {has('my water bottle size') && (
+              <>
+                <SettingsRow
+                  id="set-bottle-row"
+                  icon="drop"
+                  color="var(--cat-water)"
+                  label="My water bottle"
+                  value={<span id="set-bottle-val">{bottleRowText(bottleSize(settings))}</span>}
+                  onClick={closeThenOpen('set-bottle-row', 'bottle', 'size')}
+                />
+                <Note>
+                  Tell the app your bottle size. Drink the whole bottle, tap Finished, and the water is spread across
+                  the time you took.
+                </Note>
+              </>
+            )}
+            {has('water sizes glass cup katori') && (
+              <>
+                <SettingsRow
+                  id="set-wsz-row"
+                  icon="bowl"
+                  color="var(--cat-water)"
+                  label="Water sizes"
+                  value={<span id="set-wsz-val">{waterSizesLabel(settings)}</span>}
+                  onClick={closeThenOpen('set-wsz-row', 'water-sizes')}
+                />
+                <Note>
+                  Used when you type or tell the AI &quot;1 glass&quot;, &quot;2 cups&quot; or &quot;1 katori&quot;. The
+                  entry is saved in ml, so old totals never change. &quot;Bottle&quot; uses My water bottle.
+                </Note>
+              </>
+            )}
+          </SettingsGroup>
+        )}
+
+        {appRows.some(Boolean) && (
+          <SettingsGroup title="App" className="r4-group">
+            {appRows[0] && (
+              <SettingsRow
+                id="set-plan-row"
+                icon="target"
+                color="var(--cat-move)"
+                label="My plan"
+                value="Redo questions"
+                onClick={closeThenOpen('set-plan-row', 'onboarding', 'redo')}
+              />
+            )}
+            {appRows[1] && (
+              <SettingsRow
+                id="set-mem-row"
+                icon="sparkle"
+                color="var(--accent)"
+                label="What the AI remembers"
+                value={<span id="set-mem-val">{memRowText(mem)}</span>}
+                onClick={closeThenOpen('set-mem-row', 'memory')}
+              />
+            )}
+            {appRows[2] && (
+              <SettingsRow
+                id="set-cats-row"
+                icon="list"
+                color="var(--cat-food)"
+                label="Categories"
+                value={<span id="set-cats-val">{catsRowText(nCustom)}</span>}
+                onClick={closeThenOpen('set-cats-row', 'categories')}
+              />
+            )}
+            {appRows[3] && (
+              <SettingsRow
+                id="set-theme-row"
+                icon="palette"
+                color="var(--cat-sleep)"
+                label="Theme"
+                value={<span id="set-theme-val">{themeLabel(storedTheme(lsGet(KEYS.theme)))}</span>}
+                onClick={openSheet('theme')}
+              />
+            )}
+            {appRows[4] && (
+              <SettingsRow
+                id="set-lock-row"
+                icon="lock"
+                color="var(--cat-body)"
+                label="Lock"
+                value={<span id="set-lock-val">{onOff(!!lockCfg(lsGet(KEYS.lock)))}</span>}
+                onClick={closeThenOpen('set-lock-row', 'lock')}
+              />
+            )}
+            {appRows[5] && (
+              <SettingsRow
+                id="set-wx-row"
+                icon="cloud"
+                color="var(--cat-water)"
+                label="Weather sky"
+                value={wxText}
+                chevron={false}
+                onClick={() => setWx(!wxOn())}
+              />
+            )}
+            {appRows[6] && (
+              <SettingsRow
+                id="set-rem-row"
+                icon="bell"
+                color="var(--cat-meds)"
+                label="Reminders"
+                value="Water and your own"
+                onClick={closeThenOpen('set-rem-row', 'reminders')}
+              />
+            )}
+            {appRows[7] && (
+              <SettingsRow
+                id="set-ai-row"
+                icon="ai"
+                label="AI helper"
+                value={<span id="set-ai-val">{onOff(cloud.aiOn())}</span>}
+                onClick={() => {
+                  ui.open('ai-settings');
+                  cloud.refreshAccess(true);
+                }}
+              />
+            )}
+            {appRows[8] && (
+              <SettingsRow
+                id="set-fb-row"
+                icon="note"
+                color="var(--cat-mood)"
+                label="Send feedback"
+                value="Tell me what to fix"
+                onClick={closeThenOpen('set-fb-row', 'feedback')}
+              />
+            )}
+          </SettingsGroup>
+        )}
+
+        {phoneRows.some(Boolean) && (
+          <SettingsGroup title="This phone" className="r4-group">
+            {phoneRows[0] && (
+              <SettingsRow
+                id="set-ts-row"
+                icon="edit"
+                color="var(--cat-body)"
+                label="Text size"
+                value={<span id="set-ts-val">{sizeText}</span>}
+                chevron={false}
+                onClick={() => {
+                  lsSet(KEYS.textSize, nextTextSize(lsGet(KEYS.textSize)));
+                  reapplyBody();
                   bump();
                 }}
               />
-              <span></span>
-            </label>
-          </div>
-          <p className="set-note">Adds Copy today and Last 3 days to Home.</p>
-        </div>
+            )}
+            {phoneRows[1] && (
+              <SettingsRow
+                id="set-hap-row"
+                icon="vibrate"
+                color="var(--cat-move)"
+                label="Vibration"
+                value={<span id="set-hap-val">{hapText}</span>}
+                chevron={false}
+                onClick={() => {
+                  const v = toggleHaptics(lsGet(KEYS.haptics));
+                  lsSet(KEYS.haptics, v);
+                  bump();
+                  if (v !== 'off') buzz(HAPTICS_ON_BUZZ);
+                }}
+              />
+            )}
+            {phoneRows[2] && (
+              <SettingsRow
+                id="set-tilt-row"
+                icon="timer"
+                color="var(--cat-sleep)"
+                label="Tilt test"
+                sub={<span id="set-tilt-val">{tilt}</span>}
+                chevron={false}
+                onClick={tiltTap}
+              />
+            )}
+            {phoneRows[3] && (
+              <SettingsRow
+                id="set-snd-row"
+                icon="speaker"
+                color="var(--cat-water)"
+                label="Water sound"
+                value={<span id="set-snd-val">{onOff(sndOn)}</span>}
+                chevron={false}
+                onClick={() => {
+                  lsSet(KEYS.sound, sndOn ? 'off' : 'on');
+                  bump();
+                  playPlop();
+                }}
+              />
+            )}
+          </SettingsGroup>
+        )}
 
-        <div className="set-group">
-          <div className="set-label">Share</div>
-          <button
-            className="set-row set-link"
-            id="set-lb-row"
-            type="button"
-            onClick={closeThenOpen('set-lb-row', 'friends')}
-          >
-            <span className="set-name">Leaderboard</span>
-            <span className="set-val">Compete with friends</span>
-          </button>
-          <button className="set-row set-link" id="set-share-row" type="button" onClick={sharePicture}>
-            <span className="set-name">Share today as a picture</span>
-            <span className="set-val">Your day and streak</span>
-          </button>
-          <button className="set-row set-link" id="set-invite-row" type="button" onClick={invite}>
-            <span className="set-name">Invite a friend</span>
-            <span className="set-val">Send the app link</span>
-          </button>
-        </div>
-      </div>
+        {/* Data (Home restyle, old PR #15): backup moved here from App, and the copy buttons' switch (off by default) */}
+        {dataRows.some(Boolean) && (
+          <SettingsGroup title="Data" className="r4-group">
+            {dataRows[0] && (
+              <SettingsRow
+                id="set-backup-row"
+                icon="download"
+                color="var(--cat-body)"
+                label="Backup and restore"
+                value="Export / import"
+                onClick={openSheet('backup')}
+              />
+            )}
+            {dataRows[1] && (
+              <>
+                <FormRow icon="copy" color="var(--cat-food)" label="Show copy buttons" tap>
+                  <Switch
+                    as="span"
+                    id="set-copy-sw"
+                    label="Show copy buttons"
+                    checked={copyButtonOn(lsGet(KEYS.copyBtn))}
+                    onChange={(on) => {
+                      lsSet(KEYS.copyBtn, on ? 'on' : 'off');
+                      drawCopyClass();
+                      bump();
+                    }}
+                  />
+                </FormRow>
+                <Note>Adds Copy today and Last 3 days to Home.</Note>
+              </>
+            )}
+          </SettingsGroup>
+        )}
+
+        {shareRows.some(Boolean) && (
+          <SettingsGroup title="Share" className="r4-group">
+            {shareRows[0] && (
+              <SettingsRow
+                id="set-lb-row"
+                icon="star"
+                color="var(--cat-meds)"
+                label="Leaderboard"
+                value="Compete with friends"
+                onClick={closeThenOpen('set-lb-row', 'friends')}
+              />
+            )}
+            {shareRows[1] && (
+              <SettingsRow
+                id="set-share-row"
+                icon="share"
+                color="var(--cat-move)"
+                label="Share today as a picture"
+                sub="Your day and streak"
+                chevron={false}
+                onClick={sharePicture}
+              />
+            )}
+            {shareRows[2] && (
+              <SettingsRow
+                id="set-invite-row"
+                icon="heart"
+                color="var(--cat-mood)"
+                label="Invite a friend"
+                sub="Send the app link"
+                chevron={false}
+                onClick={invite}
+              />
+            )}
+          </SettingsGroup>
+        )}
+
+        {!any && <p className="r4-empty">Nothing matches &quot;{query.trim()}&quot;.</p>}
+      </main>
     </div>
   );
 }

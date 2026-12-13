@@ -1,0 +1,651 @@
+/* Settings, Reminders and Lock built from the design kit (src/design/RULES.md). Tokens only, so every screen here
+   follows the theme (Forest / Volcano / Himalaya) and light / dark / device. The old rules in src/design/legacy
+   still load; the screens use new r4- class names and ds- kit classes, so almost none of them match any more. */
+
+/* ---------- Settings as a tab (a page above the tab bar, no sheet handle) ---------- */
+#settings-modal.r4-page {
+  bottom: calc(var(--tabbar-h) + var(--sp-4) + var(--safe-bottom));
+  align-items: stretch;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+.r4-scroll {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page-max);
+  height: 100%;
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--sp-2) + var(--safe-top)) var(--sp-4) var(--sp-8);
+}
+#settings-modal.r4-page.open .r4-scroll {
+  animation: r4-in var(--dur-med) var(--ease-out);
+}
+@keyframes r4-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-2));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.r4-title {
+  padding-top: var(--sp-2);
+}
+.r4-search {
+  margin-bottom: var(--sp-4);
+}
+.r4-tiles {
+  margin-bottom: var(--sp-6);
+}
+.r4-group {
+  margin-bottom: var(--sp-6);
+}
+.r4-empty {
+  margin: var(--sp-8) var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+
+/* ---------- Rows with a control at the end ---------- */
+.r4-row {
+  cursor: default;
+}
+label.r4-row {
+  cursor: pointer;
+}
+.r4-row:active {
+  background: transparent;
+}
+.r4-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  max-width: 55%;
+}
+.r4-val {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.r4-input {
+  width: 160px;
+  text-align: right;
+}
+.r4-time {
+  width: auto;
+  min-width: 120px;
+}
+.r4-note {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-body);
+  color: var(--text-3);
+}
+.ds-set-label,
+.ds-set-val {
+  overflow-wrap: anywhere;
+}
+.ds-set-val {
+  max-width: 55%;
+  text-align: right;
+}
+.r4-row .ds-set-label small,
+.ds-set-label small {
+  white-space: normal;
+}
+
+/* ---------- Sheets (theme, backup, AI, categories, reminders, lock) ---------- */
+.overlay .sheet.r4-sheet {
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  padding: var(--sp-6) var(--sp-4) calc(var(--sp-4) + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.overlay .sheet.r4-sheet::before {
+  top: var(--sp-2);
+  height: 5px;
+  background: var(--line);
+}
+.overlay .sheet.r4-sheet [hidden] {
+  display: none;
+}
+.r4-sheet .r4-head {
+  padding: 0;
+}
+.r4-sheet .ds-group {
+  margin-bottom: 0;
+}
+.r4-text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+.r4-h3 {
+  margin: 0 var(--sp-4);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+.r4-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.r4-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* Theme sheet: one row per theme with a colour dot of that theme */
+.r4-theme-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+}
+.r4-theme-opt.on {
+  box-shadow: inset 0 0 0 var(--focus-w) var(--accent);
+}
+.r4-theme-opt .r4-dot {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-pill);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+}
+/* The dot carries its own theme: --l-accent / --d-accent are set by [data-theme]; the mode picks which one. */
+.r4-theme-opt .r4-dot {
+  background: var(--l-accent);
+}
+[data-mode='dark'] .r4-theme-opt .r4-dot {
+  background: var(--d-accent);
+}
+@media (prefers-color-scheme: dark) {
+  [data-mode='device'] .r4-theme-opt .r4-dot {
+    background: var(--d-accent);
+  }
+}
+.r4-theme-opt b {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+}
+.r4-theme-opt small {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.r4-theme-opt .r4-pick {
+  margin-left: auto;
+  color: var(--accent);
+  opacity: 0;
+}
+.r4-theme-opt.on .r4-pick {
+  opacity: 1;
+}
+
+/* AI settings: personality choices as rows, then switches */
+.r4-tone {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.r4-tone + .r4-tone {
+  box-shadow: inset 0 var(--line-w) 0 var(--line);
+}
+.r4-tone span {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--fw-semibold);
+}
+.r4-tone small {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+.r4-tone .ds-icon {
+  color: var(--accent);
+  opacity: 0;
+}
+.r4-tone[aria-checked='true'] .ds-icon {
+  opacity: 1;
+}
+.r4-diag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.r4-diag .r4-dg.ok {
+  color: var(--good);
+}
+.r4-diag .r4-dg.bad {
+  color: var(--bad);
+}
+
+/* Categories */
+.r4-cat {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-4);
+}
+.r4-cat + .r4-cat {
+  box-shadow: inset 0 var(--line-w) 0 var(--line);
+}
+.r4-cat.off .r4-cat-name {
+  opacity: 0.55;
+}
+.r4-cat .r4-cat-dot {
+  flex: none;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  border-radius: var(--r-pill);
+}
+.r4-cat .r4-cat-name {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+  background: transparent;
+}
+.r4-tag {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.r4-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.r4-swatches button {
+  position: relative;
+  padding: 0;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+}
+.r4-swatches button.on {
+  box-shadow:
+    0 0 0 var(--sp-1) var(--bg),
+    0 0 0 calc(var(--sp-1) + var(--focus-w)) var(--text);
+}
+
+/* Reminders */
+.r4-rem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--sp-2) var(--sp-4);
+  cursor: pointer;
+  position: relative;
+}
+.r4-rem + .r4-rem,
+.r4-rem + .r4-edit,
+.r4-edit + .r4-rem {
+  box-shadow: inset 0 var(--line-w) 0 var(--line);
+}
+.r4-rem.off b,
+.r4-rem.off .r4-rem-main {
+  opacity: 0.55;
+}
+.r4-rem b {
+  flex: none;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  min-width: 56px;
+}
+.r4-rem-main {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+.r4-rem-main small {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+.r4-ai-tag {
+  margin-left: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+  font-weight: var(--fw-bold);
+}
+.r4-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-3);
+}
+.r4-edit-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.r4-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-3);
+}
+.r4-add-row {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+.r4-add-row .ds-input {
+  flex: 1;
+  min-width: 0;
+}
+/* seven day chips in one row: 44 px each (the tap size) with 4 px between */
+.r4-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(var(--tap), 1fr));
+  gap: var(--sp-1);
+}
+.r4-days .ds-chip {
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  justify-content: center;
+}
+
+/* ---------- PIN lock ---------- */
+#lock-screen.lk.r4-lock {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-sheet) + 100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  padding: calc(var(--sp-6) + var(--safe-top)) var(--sp-4) calc(var(--sp-6) + var(--safe-bottom));
+  overflow-y: auto;
+}
+#lock-screen.lk.r4-lock[hidden] {
+  display: none;
+}
+.r4-lock .lk-box {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  text-align: center;
+}
+.r4-lock .lk-box[hidden],
+.r4-lock .lk-confirm[hidden] {
+  display: none;
+}
+.r4-lock .lk-box.bad {
+  animation: r4-shake var(--dur-slow) var(--ease-out);
+}
+@keyframes r4-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: translateX(calc(var(--sp-2) * -1));
+  }
+  40%,
+  80% {
+    transform: translateX(var(--sp-2));
+  }
+}
+.r4-lock .lk-title {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-tight);
+}
+.r4-lock .lk-msg {
+  margin: 0;
+  opacity: 1;
+  font-weight: var(--fw-medium);
+  min-height: var(--sp-6);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.r4-lock .lk-dots {
+  margin: 0;
+  display: flex;
+  gap: var(--sp-4);
+  height: var(--sp-4);
+}
+.r4-lock .lk-dots i {
+  border: 0;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 var(--focus-w) var(--text-3);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
+}
+.r4-lock .lk-dots i.on {
+  background: var(--accent);
+  box-shadow: none;
+  transform: scale(1.1);
+}
+.r4-lock .lk-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+  width: 100%;
+}
+.r4-lock .lk-pad.lk-wait {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.r4-lock .lk-pad button {
+  width: auto;
+  min-height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+  cursor: pointer;
+}
+.r4-lock .lk-pad button:active,
+.r4-lock .lk-pad button.is-pressed {
+  background: var(--surface-press);
+  transform: scale(var(--press-scale));
+}
+.r4-lock .lk-confirm {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 360px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.r4-lock .lk-confirm h3 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+}
+.r4-lock .lk-confirm p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+.r4-lock .lk-confirm .lk-err {
+  min-height: var(--sp-5);
+  font-weight: var(--fw-bold);
+  color: var(--bad);
+}
+
+/* ---------- Android update banner ---------- */
+.apk-up.r4-apk {
+  position: fixed;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  bottom: calc(var(--tabbar-h) + var(--sp-6) + var(--safe-bottom));
+  z-index: var(--z-toast);
+  max-width: calc(var(--page-max) - var(--sp-8));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    var(--sh-2, var(--sh-1)),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+  font-family: var(--font);
+}
+.apk-up.r4-apk b {
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+.apk-up.r4-apk span {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.apk-up.r4-apk .apk-btns {
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #settings-modal.r4-page.open .r4-scroll {
+    animation: r4-fade var(--dur-med) linear;
+  }
+  .r4-lock .lk-box.bad {
+    animation: none;
+  }
+  .r4-lock .lk-dots i,
+  .r4-lock .lk-pad button:active {
+    transition: none;
+    transform: none;
+  }
+}
+@keyframes r4-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* kit buttons set their own display, so [hidden] needs to win again inside these screens */
+.r4-lock [hidden],
+.r4-sheet [hidden],
+.r4-scroll [hidden] {
+  display: none !important;
+}
+
+/* the goal stepper is wide: let the label wrap and keep the stepper at its own size */
+.r4-row .ds-stepper {
+  flex: none;
+}
+.r4-end:has(.ds-stepper) {
+  max-width: none;
+}
+
+/* segmented choices in the sheets reach the 44 px tap size (the kit's own is 40 px inside a taller track) */
+.r4-sheet .ds-seg button {
+  min-height: var(--tap);
+}
+/* the account name wraps; it is never cut with "..." */
+#acc-email {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The quick tiles keep the old class name sq-tile (other specs find them by it); the kit look wins over the old rules */
+.r4-tiles .ds-tile.sq-tile {
+  gap: var(--sp-2);
+  min-height: 88px;
+  padding: var(--sp-3) var(--sp-1);
+  border: 0;
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  color: var(--text);
+}
+.r4-tiles .ds-tile.sq-tile:active,
+.r4-tiles .ds-tile.sq-tile.is-pressed {
+  background: var(--surface-2);
+}

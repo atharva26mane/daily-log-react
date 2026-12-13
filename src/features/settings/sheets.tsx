@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
+import { Button, haptic, Icon, SettingsGroup, Switch } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
 import { AiClient } from '../../lib/ai/client';
@@ -39,6 +40,7 @@ import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
 import { reapplyBody } from './effects';
+import { Field, SheetHead } from './rows';
 
 const saveSettings = (next: Settings) => {
   store.settings = next;
@@ -51,15 +53,18 @@ export function ThemeSheet() {
   useSheet('theme');
   const cur = storedTheme(lsGet(KEYS.theme));
   return (
-    <Overlay name="theme" id="theme-modal" label="Choose theme">
-      <h2 className="sheet-title">Theme</h2>
-      <div className="theme-opts">
+    <Overlay name="theme" id="theme-modal" label="Choose theme" sheetClass="r4-sheet">
+      <SheetHead title="Theme" doneId="theme-close-btn" doneLabel="Close" onDone={() => ui.close('theme')} />
+      <div className="r4-stack">
         {THEME_OPTIONS.map((t) => (
           <button
             key={t.id}
-            className={'theme-opt' + (cur === t.id ? ' on' : '')}
+            type="button"
+            className={'r4-theme-opt' + (cur === t.id ? ' on' : '')}
             data-theme={t.id}
+            aria-pressed={cur === t.id}
             onClick={() => {
+              haptic('success');
               lsSet(KEYS.theme, t.id);
               reapplyBody();
               ui.close('theme');
@@ -68,18 +73,16 @@ export function ThemeSheet() {
               store.emit();
             }}
           >
-            <span className={'sw ' + t.id.charAt(0)}></span>
+            <span className="r4-dot" data-theme={t.id}></span>
             <span>
               <b>{t.name}</b>
               <small>{t.sub}</small>
             </span>
+            <span className="r4-pick">
+              <Icon name="check-circle" fill />
+            </span>
           </button>
         ))}
-      </div>
-      <div className="backup-stack">
-        <button className="btn-cancel" id="theme-close-btn" onClick={() => ui.close('theme')}>
-          Close
-        </button>
       </div>
     </Overlay>
   );
@@ -138,21 +141,26 @@ export function BackupSheet() {
     };
   }, [open]);
   return (
-    <Overlay name="backup" id="backup-modal" label="Backup and restore">
-      <h2 className="sheet-title">Backup and restore</h2>
-      <p className="backup-note">
-        Your logs live only on this phone. Export a file now and then so you never lose them.
-      </p>
-      <p className="backup-note" id="storage-status">
+    <Overlay name="backup" id="backup-modal" label="Backup and restore" sheetClass="r4-sheet">
+      <SheetHead
+        title="Backup and restore"
+        doneId="close-backup-btn"
+        doneLabel="Close"
+        onDone={() => ui.close('backup')}
+      />
+      <p className="r4-text">Your logs live only on this phone. Export a file now and then so you never lose them.</p>
+      <p className="r4-text" id="storage-status">
         {status}
       </p>
-      <div className="backup-stack">
-        <button className="btn-primary" id="export-btn" onClick={exportBackup}>
+      <div className="r4-stack">
+        <Button variant="primary" block id="export-btn" icon="download" haptic="success" onClick={exportBackup}>
           Export backup file
-        </button>
-        <button
-          className="btn-secondary"
+        </Button>
+        <Button
+          variant="outline"
+          block
           id="import-trigger-btn"
+          icon="undo"
           onClick={() => {
             const i = fileRef.current;
             if (!i) return;
@@ -161,7 +169,7 @@ export function BackupSheet() {
           }}
         >
           Import backup file
-        </button>
+        </Button>
         <input
           type="file"
           id="import-file-input"
@@ -176,9 +184,6 @@ export function BackupSheet() {
             r.readAsText(f);
           }}
         />
-        <button className="btn-cancel" id="close-backup-btn" onClick={() => ui.close('backup')}>
-          Close
-        </button>
       </div>
     </Overlay>
   );
@@ -188,12 +193,12 @@ export function BackupSheet() {
 
 function AiSw({ row, onChange }: { row: AiSwitchRow; onChange: (id: AiSwitchId, on: boolean) => void }) {
   return (
-    <label className="ai-sw">
-      <span>
+    <label className="ds-set-row r4-row">
+      <span className="ds-set-label">
         {row.label}
         {row.sub ? <small>{row.sub}</small> : null}
       </span>
-      <input type="checkbox" id={row.id} checked={row.on} onChange={(e) => onChange(row.id, e.currentTarget.checked)} />
+      <Switch as="span" id={row.id} label={row.label} checked={row.on} onChange={(on) => onChange(row.id, on)} />
     </label>
   );
 }
@@ -216,7 +221,7 @@ export function AiSettingsSheet() {
   };
   const runDiag = async () => {
     setChecking(true);
-    setDiag({ lines: [], busy: 'Checking…' });
+    setDiag({ lines: [], busy: 'Checking...' });
     const me = cloud.me;
     if (!cloud.client() || !me) {
       setDiag({ lines: diagLines(null, false), busy: '' });
@@ -226,7 +231,7 @@ export function AiSettingsSheet() {
     await cloud.refreshAccess(false);
     const lines = diagLines(me, cloud.aiOn());
     if (cloud.aiOn()) {
-      setDiag({ lines, busy: 'Testing a real AI call…' });
+      setDiag({ lines, busy: 'Testing a real AI call...' });
       diagClient = diagClient || new AiClient({ isOn: () => cloud.aiOn(), server: (b, ms) => cloud.aiServer(b, ms) });
       const t0 = Date.now();
       let raw: string | null = null;
@@ -241,89 +246,67 @@ export function AiSettingsSheet() {
     setChecking(false);
   };
   return (
-    <Overlay name="ai-settings" id="ai-modal" label="AI settings">
-      <h2 className="sheet-title">AI settings</h2>
-      <p className="backup-note">
+    <Overlay name="ai-settings" id="ai-modal" label="AI settings" sheetClass="r4-sheet">
+      <SheetHead title="AI settings" doneId="ai-close-btn" doneLabel="Close" onDone={() => ui.close('ai-settings')} />
+      <p className="r4-text">
         AI sorts what you type and powers the chat. It runs on the server, so there is nothing to paste here. If AI is
         busy or off, normal keyword sorting is used.
       </p>
-      <p className="backup-note" id="ai-status" style={{ marginTop: 10 }}>
+      <p className="r4-text" id="ai-status">
         {aiStatusText(cloud.aiOn())}
       </p>
-      <h3 className="ai-tone-h">Personality</h3>
-      <p className="backup-note">Changes only how the AI talks. It never changes what it is allowed to do.</p>
-      <div className="ai-tone-row" data-ai-tones="" role="radiogroup" aria-label="Personality">
-        {(Object.keys(AI_TONES) as ToneId[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="radio"
-            aria-checked={k === tone}
-            data-ai-tone={k}
-            onClick={() => saveSettings({ ...store.settings, aiTone: k })}
-          >
-            {AI_TONES[k].name}
-            <small>{AI_TONES[k].desc}</small>
-          </button>
-        ))}
+      <div className="r4-block">
+        <h3 className="r4-h3">Personality</h3>
+        <p className="r4-text">Changes only how the AI talks. It never changes what it is allowed to do.</p>
+        <SettingsGroup>
+          <div data-ai-tones="" role="radiogroup" aria-label="Personality">
+            {(Object.keys(AI_TONES) as ToneId[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                className="r4-tone"
+                aria-checked={k === tone}
+                data-ai-tone={k}
+                onClick={() => {
+                  haptic('tick');
+                  saveSettings({ ...store.settings, aiTone: k });
+                }}
+              >
+                <span>
+                  {AI_TONES[k].name}
+                  <small>{AI_TONES[k].desc}</small>
+                </span>
+                <Icon name="check-circle" fill />
+              </button>
+            ))}
+          </div>
+        </SettingsGroup>
       </div>
-      <div id="ai-more">
-        <h3 className="ai-set-h">Look of the AI page</h3>
-        <div className="ai-seg" role="radiogroup" aria-label="Look of the AI page">
-          {(
-            [
-              ['dark', 'Dark'],
-              ['light', 'Light'],
-            ] as const
-          ).map((o) => (
-            <button
-              key={o[0]}
-              type="button"
-              role="radio"
-              data-ai-look={o[0]}
-              aria-checked={model.look === o[0]}
-              onClick={() => {
-                saveSettings({ ...store.settings, aiLook: o[0] });
-                document.body.classList.toggle('ai-light', o[0] === 'light');
-              }}
-            >
-              {o[1]}
-            </button>
+      <div id="ai-more" className="r4-block">
+        <SettingsGroup title="Chat">
+          {model.chat.map((r) => (
+            <AiSw key={r.id} row={r} onChange={sw} />
           ))}
-        </div>
-        <h3 className="ai-set-h">Chat</h3>
-        {model.chat.map((r) => (
-          <AiSw key={r.id} row={r} onChange={sw} />
-        ))}
-        <h3 className="ai-set-h">Check-in cards</h3>
-        {model.checkins.map((r) => (
-          <AiSw key={r.id} row={r} onChange={sw} />
-        ))}
+        </SettingsGroup>
+        <SettingsGroup title="Check-in cards">
+          {model.checkins.map((r) => (
+            <AiSw key={r.id} row={r} onChange={sw} />
+          ))}
+        </SettingsGroup>
       </div>
-      <div id="ai-diag" className="ai-diag" hidden={!diag}>
+      <div id="ai-diag" className="r4-diag" hidden={!diag}>
         {diag &&
           diag.lines.map((l, i) => (
-            <div key={i} className={'dg' + (l.ok === true ? ' ok' : l.ok === false ? ' bad' : '')}>
-              {(l.ok ? '✓ ' : '✗ ') + l.text}
+            <div key={i} className={'r4-dg' + (l.ok === true ? ' ok' : l.ok === false ? ' bad' : '')}>
+              {(l.ok ? 'OK: ' : 'Problem: ') + l.text}
             </div>
           ))}
         {diag && diag.busy ? diag.lines.length ? <div className="dg">{diag.busy}</div> : diag.busy : null}
       </div>
-      <button
-        className="btn-secondary"
-        id="ai-diag-btn"
-        type="button"
-        style={{ marginBottom: 10 }}
-        disabled={checking}
-        onClick={runDiag}
-      >
+      <Button variant="outline" block id="ai-diag-btn" icon="info" disabled={checking} onClick={runDiag}>
         Check my AI access
-      </button>
-      <div className="backup-stack">
-        <button className="btn-cancel" id="ai-close-btn" onClick={() => ui.close('ai-settings')}>
-          Close
-        </button>
-      </div>
+      </Button>
     </Overlay>
   );
 }
@@ -338,96 +321,96 @@ export function CategoriesSheet() {
   const kwRef = useRef<HTMLInputElement>(null);
   const st = categoryState(s.settings);
   return (
-    <Overlay name="categories" id="cats-modal" label="Categories" sheetClass="settings-sheet">
-      <div className="chat-head">
-        <h2 className="sheet-title">Categories</h2>
-        <div className="chat-head-btns">
-          <button id="cats-close-btn" onClick={() => ui.close('categories')}>
-            Done
-          </button>
-        </div>
-      </div>
-      <p className="set-note" style={{ marginTop: 0 }}>
+    <Overlay name="categories" id="cats-modal" label="Categories" sheetClass="r4-sheet">
+      <SheetHead title="Categories" doneId="cats-close-btn" onDone={() => ui.close('categories')} />
+      <p className="r4-text">
         Rename any category, or hide the ones you don&apos;t use. Hidden ones keep their old entries.
       </p>
-      <div id="cats-list">
-        {st.categories.map((c) => (
-          <div key={c.id} className={'cat-row' + (c.hidden ? ' off' : '')} data-id={c.id}>
-            <i className="cat-dot" style={{ background: st.colors[c.id] || FALLBACK_CAT_COLOR }}></i>
-            <input
-              className="cat-name"
-              defaultValue={c.name}
-              maxLength={24}
-              aria-label="Category name"
-              onInput={(e) => saveSettings(renameCat(store.settings, c.id, e.currentTarget.value))}
-            />
-            {c.custom ? (
-              <button
-                className="cat-del"
-                aria-label={'Delete ' + c.name}
-                onClick={() => {
-                  if (!confirm(deleteConfirmText(c.name))) return;
-                  const r = deleteCat(store.data, store.settings, c.id);
-                  store.data = r.data;
-                  store.saveData();
-                  saveSettings(r.settings);
-                }}
-              >
-                ✕
-              </button>
-            ) : null}
-            {c.id === 'water' ? (
-              <span className="cat-tag">always on</span>
-            ) : (
-              <label className="switch" aria-label={'Show ' + c.name}>
-                <input
-                  type="checkbox"
+      <SettingsGroup>
+        <div id="cats-list">
+          {st.categories.map((c) => (
+            <div key={c.id} className={'r4-cat' + (c.hidden ? ' off' : '')} data-id={c.id}>
+              <i className="r4-cat-dot" style={{ background: st.colors[c.id] || FALLBACK_CAT_COLOR }}></i>
+              <input
+                className="r4-cat-name ds-input"
+                defaultValue={c.name}
+                maxLength={24}
+                aria-label="Category name"
+                onInput={(e) => saveSettings(renameCat(store.settings, c.id, e.currentTarget.value))}
+              />
+              {c.custom ? (
+                <button
+                  type="button"
+                  className="ds-icon-btn"
+                  aria-label={'Delete ' + c.name}
+                  onClick={() => {
+                    haptic('warn');
+                    if (!confirm(deleteConfirmText(c.name))) return;
+                    const r = deleteCat(store.data, store.settings, c.id);
+                    store.data = r.data;
+                    store.saveData();
+                    saveSettings(r.settings);
+                  }}
+                >
+                  <Icon name="trash" />
+                </button>
+              ) : null}
+              {c.id === 'water' ? (
+                <span className="r4-tag">Always on</span>
+              ) : (
+                <Switch
+                  as="span"
+                  label={'Show ' + c.name}
                   checked={!c.hidden}
-                  onChange={(e) => saveSettings(setCatHidden(store.settings, c.id, e.currentTarget.checked))}
+                  onChange={(on) => saveSettings(setCatHidden(store.settings, c.id, on))}
                 />
-                <span></span>
-              </label>
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="set-label" style={{ marginTop: 14 }}>
-        Add your own
-      </div>
-      <div className="cat-add">
-        <input
+              )}
+            </div>
+          ))}
+        </div>
+      </SettingsGroup>
+      <div className="r4-block">
+        <h3 className="r4-h3">Add your own</h3>
+        <Field
           id="cat-new-name"
-          className="text-input"
+          label="Name"
           type="text"
           maxLength={24}
           autoComplete="off"
-          placeholder="Name, e.g. Coffee"
-          ref={nameRef}
+          placeholder="For example: Coffee"
+          inputRef={nameRef}
         />
-        <input
+        <Field
           id="cat-new-kw"
-          className="text-input"
+          label="Keywords"
           type="text"
           autoComplete="off"
-          placeholder="Keywords, e.g. coffee, tea, chai"
-          ref={kwRef}
+          placeholder="For example: coffee, tea, chai"
+          inputRef={kwRef}
         />
-        <div className="cat-swatches" id="cat-swatches">
+        <div className="r4-swatches" id="cat-swatches" role="radiogroup" aria-label="Colour">
           {CUSTOM_COLORS.map((c) => (
             <button
               key={c}
               type="button"
               data-c={c}
+              role="radio"
+              aria-checked={c === pick}
               className={c === pick ? 'on' : ''}
               style={{ background: c }}
               aria-label="Colour"
-              onClick={() => setPick(c)}
+              onClick={() => {
+                haptic('tick');
+                setPick(c);
+              }}
             ></button>
           ))}
         </div>
-        <button
-          className="btn-primary"
+        <Button
+          variant="primary"
+          block
           id="cat-add-btn"
+          icon="plus"
           onClick={() => {
             const n = nameRef.current;
             const k = kwRef.current;
@@ -444,7 +427,7 @@ export function CategoriesSheet() {
           }}
         >
           Add category
-        </button>
+        </Button>
       </div>
     </Overlay>
   );
