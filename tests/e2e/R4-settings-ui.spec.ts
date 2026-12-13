@@ -90,7 +90,7 @@ for (const [theme, mode] of COMBOS) {
       await expect(page.locator('#settings-modal h1')).toHaveText('Settings');
       await expect(page.locator('#settings-modal .ds-tile')).toHaveCount(6);
       const titles = await page.locator('#settings-modal .ds-group-title').allTextContents();
-      expect(titles).toEqual(['Account', 'Profile', 'Water', 'App', 'This phone', 'Data', 'Share']);
+      expect(titles).toEqual(['Account', 'Profile', 'Water', 'Tracking', 'App', 'This phone', 'Data', 'Share']);
       await checkRules(page, '#settings-modal');
       // the last row is not hidden behind the tab bar once scrolled down
       await page.locator('#set-invite-row').scrollIntoViewIfNeeded();

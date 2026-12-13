@@ -56,11 +56,10 @@ test('caffeine and favourite meals log with one tap and show in History', async 
   await expect(page.locator('#qa-favs .qa-fav').first()).toHaveText('Dal rice');
   await page.locator('.tk-caf-btn[data-caf="coffee"]').click();
   await expect(page.locator('.ds-toast, #toast').first()).toContainText('after 4 pm');
+  // History opens on today already picked
   await page.locator('#tabbar .tab[data-tab="history"]').click();
-  await page.locator('.hist-d[data-k="2026-12-13"]').click();
   await expect(page.locator('#p5-caf')).toHaveText('2 cups of caffeine, last at 7:30 pm');
   await page.reload();
   await page.locator('#tabbar .tab[data-tab="history"]').click();
-  await page.locator('.hist-d[data-k="2026-12-13"]').click();
   await expect(page.locator('#p5-caf')).toHaveText('2 cups of caffeine, last at 7:30 pm');
 });
