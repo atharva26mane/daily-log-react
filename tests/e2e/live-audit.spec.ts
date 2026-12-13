@@ -462,6 +462,12 @@ export const ROWS: Row[] = [
     seed: { ls: { daily_log_morning_v1: '' } },
     act: async (p) => {
       await dl(p, 'open', 'welcome', 3);
+      // step through to "Your night" when the sheet opens on its first step
+      for (const step of ['2', '3']) {
+        if (await p.locator('#mw-bed').isVisible()) break;
+        await p.locator(`[data-mw-go="${step}"]`).first().dispatchEvent('click');
+        await p.waitForTimeout(500);
+      }
       await p.locator('#mw-bed').waitFor();
       await p.locator('#mw-bed').fill('23:30', { force: true });
       await p.locator('#mw-wake').fill('07:40', { force: true });
