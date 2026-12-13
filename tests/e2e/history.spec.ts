@@ -62,7 +62,9 @@ test('best and worst day and the weekly summary sheet', async ({ page }) => {
 test('the All days list opens a day', async ({ page }) => {
   await history(page);
   await expect(page.locator('#history-list .hist-day-row').first()).toHaveAttribute('data-date', '2026-12-12');
-  await expect(page.locator('#history-list .hist-day-row').first().locator('.h-day')).toHaveText('Saturday (today)');
+  await expect(page.locator('#history-list .hist-day-row').first().locator('.hist-day-main b')).toHaveText(
+    'Saturday (today)',
+  );
   await page.locator('#history-list .hist-day-row[data-date="2026-12-11"]').click();
   await expect(page.locator('.tab[data-tab="home"]')).toHaveClass(/\bon\b/);
 });
@@ -78,4 +80,13 @@ test('today is picked on first open and its entries are listed', async ({ page }
   await expect(page.locator('#p5-cal [data-k="2026-12-12"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#p5-day .ds-h3')).toHaveText('Saturday 12 Dec 2026');
   await expect(page.locator('#p5-day .hist-list button')).toHaveCount(2);
+});
+
+test('All days shows 30 days, Show more adds 30 more and then goes away', async ({ page }) => {
+  await history(page);
+  await expect(page.locator('#history-list .hist-day-row')).toHaveCount(26); // 30 days, minus the 4 quiet days of the seed
+  await expect(page.locator('#history-list .hist-day-row').last()).toHaveAttribute('data-date', '2026-11-13');
+  await page.locator('#p5-more').click();
+  await expect(page.locator('#history-list .hist-day-row')).toHaveCount(42);
+  await expect(page.locator('#p5-more')).toHaveCount(0);
 });

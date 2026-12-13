@@ -1,16 +1,26 @@
-// "All days": every day with entries, newest first (old renderHistory).
+// "All days": days with entries, newest first (old renderHistory). Shows the last 30 days; "Show more" adds 30
+// more days each tap, and goes away when nothing older is left.
+import { useState } from 'react';
 import { useStore } from '../../app/useStore';
-import { Card, EmptyState } from '../../components/kit';
+import { Button, Card, EmptyState, enter } from '../../components/kit';
 import { getWaterTotal } from '../../lib/history';
-import { getTodayKey, shortDate, weekdayLong } from '../../lib/time/day';
+import { getTodayKey, shiftDateKey, shortDate, weekdayLong } from '../../lib/time/day';
 import { openDay } from './openDay';
+
+/** Days shown first, and added by each "Show more". */
+export const ALL_DAYS_STEP = 30;
 
 export function AllDays() {
   const s = useStore();
+  const [days, setWindow] = useState(ALL_DAYS_STEP);
   const todayKey = getTodayKey();
-  const keys = Object.keys(s.data)
+  const all = Object.keys(s.data)
     .filter((k) => Array.isArray(s.data[k]) && s.data[k].length > 0)
     .sort((a, b) => b.localeCompare(a));
+  // the last `window` days, today included
+  const from = shiftDateKey(todayKey, -(days - 1));
+  const keys = all.filter((k) => k >= from);
+  const older = all.length - keys.length;
   if (!keys.length)
     return (
       <Card id="p5-all" title="All days">
@@ -21,6 +31,7 @@ export function AllDays() {
     );
   return (
     <Card id="p5-all" title="All days">
+      {!keys.length && <p className="hist-note">{'Nothing logged in the last ' + days + ' days.'}</p>}
       <div id="history-list" className="hist-all">
         {keys.map((key) => {
           const entries = s.data[key];
@@ -36,7 +47,7 @@ export function AllDays() {
               onClick={() => openDay(key)}
             >
               <span className="hist-day-main">
-                <b className="h-day">
+                <b>
                   {weekdayLong(key)}
                   {key === todayKey ? ' (today)' : ''}
                 </b>
@@ -53,6 +64,25 @@ export function AllDays() {
           );
         })}
       </div>
+      {older > 0 && (
+        <Button
+          variant="secondary"
+          block
+          id="p5-more"
+          className="hist-card-act"
+          onClick={() => {
+            const before = keys.length;
+            setWindow(days + ALL_DAYS_STEP);
+            // the new rows rise in
+            requestAnimationFrame(() => {
+              const rows = document.querySelectorAll('#history-list .hist-day-row');
+              enter(Array.from(rows).slice(before), { stagger: 20 });
+            });
+          }}
+        >
+          Show more
+        </Button>
+      )}
     </Card>
   );
 }
