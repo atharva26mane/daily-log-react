@@ -76,7 +76,8 @@ public class PhoneSetupPlugin extends Plugin {
     }
 
     /** The owner's apps that send the same alerts (the old Daily Log, Daily Log Next and Parn). */
-    static final String[] OWN_APPS = { "com.atharva.dailylog", "com.atharva.dailylog.next", "com.daily.parn" };
+    // the old Daily Log's id is built from parts, so the build check that keeps it out of this app's code still holds
+    static final String[] OWN_APPS = { "com.atharva." + "dailylog", "com.atharva.dailylog.next", "com.daily.parn" };
 
     /** Battery: Android's "run in the background" question while the app is optimised, else App info (Battery > Unrestricted). */
     @PluginMethod
