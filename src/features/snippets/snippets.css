@@ -75,7 +75,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-6) var(--sp-2) 0;
+  padding: var(--sp-6) 0 0;
 }
 #sn-modal .sn-empty h3,
 #sn-up .sn-empty h3 {

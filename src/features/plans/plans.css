@@ -172,3 +172,32 @@
   padding: var(--sp-4) 0 0;
   text-align: center;
 }
+#plan-modal .lb-card .ds-h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+#plan-modal .pl-step .ds-btn.pl-mini,
+#plan-modal .pl-step .ds-icon-btn.pl-mini {
+  border: 0;
+  background: transparent;
+  padding: 0 var(--sp-3);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+#plan-modal .pl-step .ds-icon-btn.pl-mini {
+  color: var(--text-2);
+}
+#plan-modal .pl-addrow .ds-icon-btn--accent {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+}
+#plan-modal .pl-addrow .ds-icon-btn--accent svg,
+#todo-modal .td-addbtn svg {
+  fill: currentColor;
+  stroke: none;
+}

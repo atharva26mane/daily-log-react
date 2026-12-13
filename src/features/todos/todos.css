@@ -227,3 +227,15 @@
   color: var(--text-2);
   font-size: var(--fs-md);
 }
+#todo-modal .td-addbtn {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+}
+#todo-modal .td-when {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+#todo-modal .td-timeclear {
+  color: var(--text-2);
+}
