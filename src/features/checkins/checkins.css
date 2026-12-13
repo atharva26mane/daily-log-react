@@ -1,0 +1,783 @@
+/* Check-in cards (the swipe stack over Home), built from the design kit tokens (src/design/RULES.md): no raw colours,
+   44 px taps, one surface level. Replaces the old legacy/09-checkin-cards-css.css. The faces, drops and battery keep
+   their own paint (illustrations). Sparkles (.glim) are shared with the to-dos. */
+#ck {
+  position: fixed;
+  inset: 0;
+  z-index: 66;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: var(--font);
+}
+#ck[hidden] {
+  display: none;
+}
+#ck .ck-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: ckFade var(--dur-med) ease both;
+}
+#ck.out .ck-scrim {
+  animation: ckFadeOut var(--dur-med) ease both;
+}
+#ck .ck-deck {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  padding: 0 var(--sp-3) calc(var(--sp-4) + var(--safe-bottom, 0px));
+  animation: ckUp var(--dur-slow) var(--ease-spring) both;
+}
+#ck.out .ck-deck {
+  animation: ckDown var(--dur-med) ease-in both;
+}
+@keyframes ckFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ckFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ckUp {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes ckDown {
+  to {
+    transform: translateY(115%);
+  }
+}
+#ck .ck-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 var(--sp-1) var(--sp-3);
+  color: var(--on-accent);
+}
+#ck .ck-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+#ck .ck-pill i {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-pill);
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#ck .ck-pill svg,
+#ck .ck-chip svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ck .ck-count {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+#ck .ck-later {
+  margin-left: auto;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+#ck .ck-stack {
+  position: relative;
+  display: grid;
+}
+#ck .ck-card {
+  grid-area: 1 / 1;
+  position: relative;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--r-sheet);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  box-shadow: var(--sh-2);
+  overflow: hidden;
+}
+#ck .ck-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--sp-1);
+  background: var(--accent);
+}
+#ck .ck-card.back {
+  pointer-events: none;
+}
+#ck .ck-card.back > * {
+  visibility: hidden;
+}
+#ck .ck-card.b1 {
+  transform: translateY(-12px) scale(0.955);
+  opacity: 0.9;
+}
+#ck .ck-card.b2 {
+  transform: translateY(-23px) scale(0.91);
+  opacity: 0.7;
+}
+#ck .ck-card.live {
+  z-index: 2;
+  animation: ckIn var(--dur-slow) var(--ease-out) both;
+}
+#ck .ck-card.fly-l {
+  transition:
+    transform 300ms ease-in,
+    opacity 300ms ease-in;
+  transform: translateX(-130%) rotate(-14deg) !important;
+  opacity: 0;
+}
+#ck .ck-card.fly-r {
+  transition:
+    transform 300ms ease-in,
+    opacity 300ms ease-in;
+  transform: translateX(130%) rotate(14deg) !important;
+  opacity: 0;
+}
+#ck .ck-card.snap {
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+@keyframes ckIn {
+  from {
+    transform: translateY(-12px) scale(0.955);
+  }
+}
+#ck .ck-stamp {
+  position: absolute;
+  top: var(--sp-5);
+  padding: var(--sp-1) var(--sp-3);
+  border: 2px solid currentColor;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-heavy);
+  opacity: 0;
+  pointer-events: none;
+}
+#ck .ck-stamp.l {
+  right: var(--sp-4);
+  color: var(--text-3);
+  transform: rotate(10deg);
+}
+#ck .ck-stamp.r {
+  left: var(--sp-4);
+  color: var(--good);
+  transform: rotate(-10deg);
+}
+#ck .ck-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+#ck .ck-ic,
+#ck .ck-opt i,
+#ck .ck-meal > i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#ck .ck-opt i,
+#ck .ck-meal > i {
+  width: 36px;
+  height: 36px;
+}
+#ck .ck-ic svg,
+#ck .ck-opt i svg,
+#ck .ck-meal > i svg,
+#ck .ck-done .ck-big svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ck .ck-eb {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-3);
+}
+#ck .ck-q {
+  margin: var(--sp-3) 0 var(--sp-1);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-tight);
+  color: var(--text);
+}
+#ck .ck-sub {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+#ck .ck-body {
+  min-height: 120px;
+}
+#ck .ck-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+#ck .ck-foot button {
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+#ck .ck-skip {
+  background: transparent;
+  color: var(--text-2);
+  padding-left: var(--sp-1);
+}
+#ck .ck-next {
+  margin-left: auto;
+  min-width: 96px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#ck .ck-next:disabled {
+  background: var(--surface-2);
+  color: var(--text-3);
+  cursor: default;
+}
+#ck .ck-dots {
+  display: flex;
+  gap: var(--sp-1);
+  margin: 0 auto;
+}
+#ck .ck-dots b {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  transition:
+    width var(--dur-med),
+    background var(--dur-med);
+}
+#ck .ck-dots b.on {
+  width: 18px;
+  background: var(--accent);
+}
+#ck .ck-dots b.done {
+  background: var(--text-3);
+}
+#ck .ck-hint {
+  margin-top: var(--sp-2);
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--on-accent);
+}
+#ck button:active {
+  transform: scale(var(--press-scale, 0.96));
+}
+
+/* faces */
+#ck .ck-faces {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}
+#ck .ck-face {
+  flex: 1;
+  min-height: var(--tap);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0 var(--sp-1);
+  border: 0;
+  background: none;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  transition:
+    transform var(--dur-med) var(--ease-spring),
+    background var(--dur-med);
+}
+#ck .ck-face svg {
+  width: 48px;
+  height: 48px;
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+#ck .ck-face.on {
+  background: var(--surface-2);
+}
+#ck .ck-face.on svg {
+  transform: scale(1.16);
+}
+#ck .ck-face span {
+  color: var(--text-2);
+}
+#ck .ck-face.on span {
+  color: var(--text);
+}
+
+/* battery */
+#ck .ck-batt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+#ck .ck-batt-body {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
+  border: 2.5px solid var(--text);
+}
+#ck .ck-batt-body::after {
+  content: '';
+  position: absolute;
+  right: -10px;
+  top: 50%;
+  width: 6px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 0 var(--sp-1) var(--sp-1) 0;
+  background: var(--text);
+}
+#ck .ck-cell {
+  height: 56px;
+  min-width: var(--tap);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition:
+    background var(--dur-med),
+    transform var(--dur-fast);
+}
+#ck .ck-cell.on {
+  background: var(--cc, var(--good));
+}
+#ck .ck-batt-l {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+#ck .ck-batt-l b {
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+/* stepper, chips */
+#ck .ck-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-5);
+  margin: var(--sp-1) 0 var(--sp-4);
+}
+#ck .ck-step button {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-pill);
+  border: var(--line-w) solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+#ck .ck-step output {
+  min-width: 72px;
+  text-align: center;
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-heavy);
+  line-height: 1;
+  letter-spacing: var(--ls-hero);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+#ck .ck-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+#ck .ck-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+#ck .ck-chip.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+/* urine drops */
+#ck .ck-sw {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--sp-1);
+}
+#ck .ck-drop {
+  position: relative;
+  min-height: var(--tap);
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+#ck .ck-drop svg {
+  stroke: none;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+#ck .ck-drop.on svg {
+  transform: translateY(-6px) scale(1.12);
+}
+#ck .ck-drop.on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: var(--r-pill);
+  background: var(--text);
+}
+#ck .ck-sw-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+#ck .ck-note {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  min-height: 20px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+#ck .ck-note b {
+  font-weight: var(--fw-bold);
+}
+
+/* choices */
+#ck .ck-opts {
+  display: grid;
+  gap: var(--sp-2);
+}
+#ck .ck-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  padding: var(--sp-3);
+  text-align: left;
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+#ck .ck-opt small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+#ck .ck-opt.on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* meal times, inputs, segmented, reminders */
+#ck .ck-meals {
+  display: grid;
+  gap: var(--sp-2);
+}
+#ck .ck-meal {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text);
+}
+#ck .ck-meal b {
+  flex: 1;
+  font-size: var(--fs-md);
+}
+#ck .ck-meal input,
+#ck .ck-add input {
+  min-height: var(--tap);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+}
+#ck .ck-meal input {
+  width: 112px;
+  font-weight: var(--fw-bold);
+  text-align: center;
+}
+#ck .ck-meal button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+#ck .ck-add {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+#ck .ck-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--sp-3);
+}
+#ck .ck-add input[type='time'] {
+  flex: none;
+  width: 112px;
+}
+#ck .ck-add button {
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+#ck .ck-seg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  margin-top: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+#ck .ck-seg button {
+  min-height: var(--tap);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  cursor: pointer;
+}
+#ck .ck-seg button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--sh-1);
+}
+#ck .ck-lab {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-3);
+}
+#ck .ck-rems {
+  display: grid;
+  gap: var(--sp-2);
+}
+#ck .ck-rem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+#ck .ck-rem b {
+  min-width: 46px;
+  font-variant-numeric: tabular-nums;
+}
+#ck .ck-rem span {
+  flex: 1;
+}
+#ck .ck-rem small {
+  color: var(--text-3);
+}
+
+/* summary */
+#ck .ck-done {
+  padding: var(--sp-2) 0 2px;
+  text-align: center;
+}
+#ck .ck-done .ck-big {
+  width: 72px;
+  height: 72px;
+  margin: var(--sp-2) auto var(--sp-3);
+  border-radius: var(--r-pill);
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: ckPop 520ms var(--ease-spring) both;
+}
+#ck .ck-done .ck-big svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 2.6;
+}
+@keyframes ckPop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+#ck .ck-done ul {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+  text-align: left;
+}
+#ck .ck-done li {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+/* little celebration sparkles (used by check-ins and to-dos) */
+.glim {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  animation: glim 900ms cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+.glim.s {
+  border-radius: 50%;
+}
+.glim.t {
+  width: 10px;
+  height: 10px;
+  background: none !important;
+}
+.glim.t::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gc);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+@keyframes glim {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ck .ck-scrim,
+  #ck .ck-deck,
+  #ck .ck-card.live,
+  #ck .ck-done .ck-big {
+    animation: none !important;
+  }
+  #ck .ck-card.fly-l,
+  #ck .ck-card.fly-r {
+    transition: opacity 120ms;
+    transform: none !important;
+  }
+  .glim {
+    display: none;
+  }
+}

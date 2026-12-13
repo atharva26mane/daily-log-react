@@ -45,8 +45,8 @@ test('leaderboard: a member sees the cached board offline', async ({ page }) => 
   await expect(page.locator('#lb-gl-off')).toHaveText('Tap again');
   await page.locator('#lb-seg [data-tab="groups"]').click();
   await expect(page.locator('#lb-seg')).toHaveAttribute('data-active', 'groups');
-  await expect(page.locator('#lb-body .lb-card h3')).toHaveText('Your own league');
-  await page.locator('#lb-body .lb-card [data-form="join"]').click();
+  await expect(page.locator('#lb-body .r5-card h3')).toHaveText('Your own league');
+  await page.locator('#lb-body .r5-card [data-form="join"]').click();
   await page.locator('#lb-gcode').fill('AB');
   await page.locator('#lb-gjoin').click();
   await expect(toast(page)).toHaveText('The code has 6 letters');

@@ -10,7 +10,7 @@
   gap: var(--sp-2);
   margin: 0;
 }
-#plan-modal .lb-card.ds-card {
+#plan-modal .r5-card.ds-card {
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -154,7 +154,7 @@
   margin: 0;
   align-items: center;
 }
-#plan-modal .pl-addrow .lb-field {
+#plan-modal .pl-addrow .ds-input {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -172,7 +172,7 @@
   padding: var(--sp-4) 0 0;
   text-align: center;
 }
-#plan-modal .lb-card .ds-h3 {
+#plan-modal .r5-card .ds-h3 {
   margin: 0;
   font-family: inherit;
   font-size: var(--fs-lg);

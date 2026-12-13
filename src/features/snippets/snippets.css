@@ -9,7 +9,7 @@
 #sn-body .sn-cam + .lb-btn {
   margin: -4px 0 14px;
 }
-#sn-body .lb-card:has(#sn-gname) {
+#sn-body .r5-card:has(#sn-gname) {
   margin-top: 6px;
 }
 #sn-body > .sn-note:first-child {
@@ -123,7 +123,7 @@
 #sn-modal .sn-gcard small {
   color: var(--text-2);
 }
-#sn-modal .lb-card {
+#sn-modal .r5-card {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
@@ -134,12 +134,12 @@
   border: var(--line-w) solid var(--line);
   box-shadow: var(--sh-1);
 }
-#sn-modal .lb-card .field-label {
+#sn-modal .r5-card .field-label {
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
   color: var(--text-2);
 }
-#sn-modal .lb-field {
+#sn-modal .ds-input {
   margin: 0;
   height: var(--ctl-h);
   border-radius: var(--r-input);

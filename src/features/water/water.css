@@ -760,12 +760,6 @@ body.hx-water #shore {
   padding: var(--sp-3) var(--sp-4) 0;
   background: none !important;
 }
-body.hx-water #shore::before,
-body.hx-water #shore .sea,
-body.hx-water #shore .wet,
-body.hx-water #shore .glints {
-  display: none !important;
-}
 body.hx-water #shore .shore-inner {
   /* the kit Card gives the surface, radius, padding and title; this only switches off the old per-theme scene card */
   max-width: none;
@@ -788,8 +782,12 @@ body.hx-water #shore .shore-sub {
   margin: 0 0 var(--sp-4);
   max-width: none;
 }
+body.hx-water #shore .shells {
+  gap: 0;
+}
 body.hx-water #shore .shell {
   min-height: var(--tap);
+  min-width: var(--tap);
   color: var(--text-2);
 }
 body.hx-water #shore .shell .s-day {

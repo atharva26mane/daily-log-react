@@ -166,7 +166,7 @@ describe('Admin panel', () => {
     expect(sw.checked).toBe(true);
     expect(Array.from(cards[3].querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Approve']);
     expect(adminBadge.get()).toBe('1 waiting');
-    expect($$('#admin-modal .set-note').map((n) => n.textContent)).toContain(
+    expect($$('#admin-modal .r5-note').map((n) => n.textContent)).toContain(
       "You see name, email and last active. Never anyone's logs.",
     );
   });

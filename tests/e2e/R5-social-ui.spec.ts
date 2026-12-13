@@ -128,7 +128,7 @@ const SCREENS: Screen[] = [
       await open('#open-lb-btn')(p);
       await expect(p.locator('#lb-modal.open .lb-hero')).toBeVisible();
       await p.locator('#lb-seg [data-tab="groups"]').click();
-      await expect(p.locator('#lb-body .lb-card h3')).toHaveText('Your own league');
+      await expect(p.locator('#lb-body .r5-card h3')).toHaveText('Your own league');
     },
     true,
   ],

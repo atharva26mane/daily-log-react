@@ -8,9 +8,9 @@ export function AdminFeedback({ list, onDelete }: { list: FbList; onDelete: (id:
   return (
     <div id="adm-fb">
       {list === 'loading' ? (
-        <p className="r5-note set-note">Loading</p>
+        <p className="r5-note">Loading</p>
       ) : list === 'error' ? (
-        <p className="r5-note set-note">{FB_LOAD_FAILED}</p>
+        <p className="r5-note">{FB_LOAD_FAILED}</p>
       ) : list.length ? (
         list.map((f) => (
           <div className="adm-fb" key={f.id}>
@@ -22,7 +22,7 @@ export function AdminFeedback({ list, onDelete }: { list: FbList; onDelete: (id:
           </div>
         ))
       ) : (
-        <p className="r5-note set-note">{FB_EMPTY}</p>
+        <p className="r5-note">{FB_EMPTY}</p>
       )}
     </div>
   );

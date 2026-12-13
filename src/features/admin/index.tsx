@@ -164,16 +164,16 @@ export function AdminLayer() {
       <div className="adm-section" hidden={section !== 'people'}>
         <div id="adm-list">
           {people === 'loading' ? (
-            <p className="r5-note set-note">Loading</p>
+            <p className="r5-note">Loading</p>
           ) : people === 'error' ? (
-            <p className="r5-note set-note">{PEOPLE_LOAD_FAILED}</p>
+            <p className="r5-note">{PEOPLE_LOAD_FAILED}</p>
           ) : people.length ? (
             people.map((p) => <PersonCardView key={gen + ':' + p.id} p={p} myId={myId} onAction={onAction} />)
           ) : (
-            <p className="r5-note set-note">{PEOPLE_EMPTY}</p>
+            <p className="r5-note">{PEOPLE_EMPTY}</p>
           )}
         </div>
-        <p className="r5-note set-note">You see name, email and last active. Never anyone&apos;s logs.</p>
+        <p className="r5-note">You see name, email and last active. Never anyone&apos;s logs.</p>
       </div>
       <div className="adm-section" hidden={section !== 'feedback'}>
         <AdminFeedback list={fb.list} onDelete={fb.remove} />

@@ -239,3 +239,20 @@
 #todo-modal .td-timeclear {
   color: var(--text-2);
 }
+
+/* the "To-do deleted" undo bar: same kit look as the AI undo bar */
+#td-undo {
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--sh-2);
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4);
+}
+#td-undo .ds-btn {
+  min-height: var(--tap);
+  background: var(--bg);
+  color: var(--text);
+}

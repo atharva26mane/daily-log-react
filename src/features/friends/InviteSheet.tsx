@@ -185,7 +185,7 @@ function AskCard({ sheet }: { sheet: Extract<Sheet, { kind: 'ask' }> }) {
           </label>
           <input
             id="inv-nick"
-            className="ds-input lb-field"
+            className="ds-input"
             maxLength={20}
             autoComplete="off"
             placeholder="2 to 20 letters"

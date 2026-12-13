@@ -208,7 +208,7 @@ function Board({ empty }: { empty: string }) {
     return (
       <>
         {err}
-        <div className="lb-card">
+        <div className="ds-card r5-card">
           <p>{empty}</p>
         </div>
       </>
@@ -369,7 +369,7 @@ function JoinForm({ editing }: { editing: boolean }) {
   const globRef = useRef<HTMLInputElement>(null);
   return (
     <>
-      <div className="lb-card">
+      <div className="ds-card r5-card">
         {editing ? null : (
           <>
             <div className="lb-ic">
@@ -387,7 +387,7 @@ function JoinForm({ editing }: { editing: boolean }) {
         </label>
         <input
           id="lb-nick"
-          className="ds-input lb-field"
+          className="ds-input"
           maxLength={20}
           autoComplete="off"
           placeholder="2 to 20 letters"
@@ -549,10 +549,10 @@ function GroupsView() {
     return (
       <>
         {chips}
-        <div className="lb-card">
+        <div className="ds-card r5-card">
           <h3>New group</h3>
           <p>Make a group for your friends. You get a code to share.</p>
-          <input id="lb-gname" className="ds-input lb-field" maxLength={24} placeholder="Group name" ref={nameRef} />
+          <input id="lb-gname" className="ds-input" maxLength={24} placeholder="Group name" ref={nameRef} />
           <Button
             variant="primary"
             block
@@ -570,12 +570,12 @@ function GroupsView() {
     return (
       <>
         {chips}
-        <div className="lb-card">
+        <div className="ds-card r5-card">
           <h3>Join a group</h3>
           <p>Type the 6 letter code your friend shared.</p>
           <input
             id="lb-gcode"
-            className="ds-input lb-field"
+            className="ds-input"
             maxLength={6}
             autoCapitalize="characters"
             autoComplete="off"
@@ -600,7 +600,7 @@ function GroupsView() {
     return (
       <>
         {chips}
-        <div className="lb-card">
+        <div className="ds-card r5-card">
           <div className="lb-ic">
             <Trophy />
           </div>
@@ -673,7 +673,7 @@ function Body() {
   let html: React.ReactNode;
   if (!ready())
     html = (
-      <div className="lb-card">
+      <div className="ds-card r5-card">
         <div className="lb-ic">
           <Trophy />
         </div>
@@ -689,7 +689,7 @@ function Body() {
         {S.me.in_global ? (
           <Board empty={EMPTY_GLOBAL} />
         ) : (
-          <div className="lb-card">
+          <div className="ds-card r5-card">
             <p>
               You are not on the global board. Your groups are not affected. Tap Join global board below to appear here.
             </p>

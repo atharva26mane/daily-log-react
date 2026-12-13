@@ -151,7 +151,7 @@
   background: var(--surface-2);
 }
 /* cards: one surface, no card in a card */
-#lb-modal .lb-card,
+#lb-modal .r5-card,
 #inv-modal .inv-card {
   display: flex;
   flex-direction: column;
@@ -167,7 +167,7 @@
   align-items: stretch;
   text-align: center;
 }
-#lb-modal .lb-card h3,
+#lb-modal .r5-card h3,
 #inv-modal .inv-card h3 {
   margin: 0;
   font-family: inherit;
@@ -175,7 +175,7 @@
   font-weight: var(--fw-bold);
   color: var(--text);
 }
-#lb-modal .lb-card p,
+#lb-modal .r5-card p,
 #inv-modal .inv-card p {
   margin: 0;
   font-size: var(--fs-md);
@@ -200,15 +200,15 @@
   color: var(--text-2);
   border-radius: var(--r-pill);
 }
-#lb-modal .lb-card .field-label,
+#lb-modal .r5-card .field-label,
 #inv-modal .inv-card .field-label {
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
   color: var(--text-2);
   text-align: left;
 }
-#lb-modal .lb-field,
-#inv-modal .lb-field {
+#lb-modal .ds-input,
+#inv-modal .ds-input {
   margin: 0;
   height: var(--ctl-h);
   border-radius: var(--r-input);

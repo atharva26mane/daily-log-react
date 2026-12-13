@@ -35,7 +35,7 @@ function FeedbackBody() {
   return (
     <>
       <SheetHead title="Send feedback" closeId="fb-close" onClose={() => ui.close('feedback')} />
-      <p className="r5-note set-note">Tell me what is confusing, missing or broken. I read every message.</p>
+      <p className="r5-note">Tell me what is confusing, missing or broken. I read every message.</p>
       <textarea
         id="fb-text"
         className="fb-text r5-textarea"

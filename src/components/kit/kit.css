@@ -336,6 +336,8 @@
 }
 .ds-seg button[aria-checked="true"] { color: var(--text); }
 .ds-seg button:active, .ds-seg button.is-pressed { transform: none; }
+/* the 40 px buttons plus the control padding give a 48 px tap target: the invisible extension covers the padding */
+.ds-seg button::before { content: ""; position: absolute; inset: calc(var(--sp-1) * -1) 0; }
 
 /* =====================================================================
    6. Tile grid (+ sheet, Settings)
