@@ -83,6 +83,29 @@ public class ReminderCoreTest {
         ReminderCore.State past = ReminderCore.setList(new ReminderCore.State(), L(item(1, T0 - 120 * MIN, 170), item(2, T0 + 60 * MIN, 170)), T0);
         t("10 slots already over are not stored", past.list.size() == 1 && past.list.get(0).id == 2);
 
+        // 11. Next sip widget follows the open bottle
+        long[][] st = { { T0 + 30 * MIN, 250, 1 }, { T0 + 60 * MIN, 500, 2 }, { T0 + 90 * MIN, 750, 3 } };
+        long[] b1 = ReminderCore.bottleNext(st, 750, 0, logs(), T0, T0, T0 + 5 * MIN);
+        t("11a bottle just opened: next is mark 1, 250 ml", b1 != null && b1[0] == T0 + 30 * MIN && b1[1] == 250 && b1[2] == 1);
+        long[] b2 = ReminderCore.bottleNext(st, 750, 250, logs(T0 + 40 * MIN, 100), T0 + 35 * MIN, T0, T0 + 45 * MIN);
+        t("11b a widget tap after the push counts: 350 drunk, next is mark 2 with 150 ml", b2 != null && b2[1] == 150 && b2[2] == 2);
+        long[] b3 = ReminderCore.bottleNext(st, 750, 250, logs(T0 + 20 * MIN, 100), T0 + 35 * MIN, T0, T0 + 45 * MIN);
+        t("11c water logged before the push is already in the drunk total", b3 != null && b3[1] == 250);
+        long[] b4 = ReminderCore.bottleNext(st, 750, 500, logs(T0 + 70 * MIN, 250), T0 + 65 * MIN, T0, T0 + 75 * MIN);
+        t("11d bottle drunk to the end: no step, the plan comes back", b4 == null);
+        long[] b5 = ReminderCore.bottleNext(st, 750, 0, logs(T0 - 10 * MIN, 300), T0 - 20 * MIN, T0, T0 + 5 * MIN);
+        t("11e water from before the bottle was opened does not count", b5 != null && b5[1] == 250);
+
+        // 12. reminders still buzz on silent
+        long[] keep = ReminderCore.buzzKeep(new long[] { T0 + 30 * MIN, T0 - 5 * MIN, T0 + 10 * MIN, T0 + 10 * MIN, T0 - 30 * 1000L }, T0);
+        t("12a buzz times: past ones dropped (30 s grace), sorted, no repeats", keep.length == 3 && keep[0] == T0 - 30 * 1000L && keep[1] == T0 + 10 * MIN && keep[2] == T0 + 30 * MIN);
+        t("12b next buzz is the first time after now", ReminderCore.nextBuzz(keep, T0) == T0 + 10 * MIN && ReminderCore.nextBuzz(keep, T0 + 10 * MIN) == T0 + 30 * MIN);
+        t("12c nothing left: no alarm", ReminderCore.nextBuzz(keep, T0 + 31 * MIN) == 0 && ReminderCore.nextBuzz(new long[0], T0) == 0);
+        t("12d buzz only on silent, not in vibrate or normal mode", ReminderCore.buzzInMode(0) && !ReminderCore.buzzInMode(1) && !ReminderCore.buzzInMode(2));
+        long[] many = new long[100];
+        for (int k = 0; k < 100; k++) many[k] = T0 + (k + 1) * MIN;
+        t("12e at most 64 times are kept", ReminderCore.buzzKeep(many, T0).length == 64);
+
         System.out.println(bad == 0 ? "ALL PASSED" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }

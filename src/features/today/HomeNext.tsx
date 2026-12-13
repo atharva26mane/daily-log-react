@@ -16,9 +16,9 @@ import {
   Tick,
   WeekStrip,
 } from '../../components/kit';
-import { toast } from '../../components/toast';
 import { heroDate, heroPart, heroScene } from '../../lib/home/hero';
-import { bottleStepDone, crabPlan, homeItemsInput, todayWater } from '../../lib/home/inputs';
+import { crabPlan, homeItemsInput, todayWater } from '../../lib/home/inputs';
+import { bottleStepDrank } from '../water/actions';
 import { homeItems } from '../../lib/home/next';
 import {
   ALL_SET_P2,
@@ -50,7 +50,7 @@ import { showHistoryDay } from '../history/showDay';
 import { WeekCard } from '../insights';
 import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos';
 import { addQuickWater, tickFromHome } from './actions';
-import { buzz, useNow } from './homeBus';
+import { useNow } from './homeBus';
 import './home.css';
 
 /** Theme the hero paints, read from the body like the old `theme()`. */
@@ -129,13 +129,7 @@ function NextUp() {
       if (b.ml && b.ml > 0) addQuickWater(b.ml);
     } else if (b.act === 'bstep') {
       hxPop(el);
-      const r = bottleStepDone(store.data, store.settings, store.waterTarget, new Date());
-      if (r) {
-        store.settings = r.settings;
-        store.saveSettings();
-        buzz(12);
-        if (r.toast) toast(r.toast);
-      }
+      bottleStepDrank();
     } else if (b.act === 'water') ui.setTab('water');
     else if (b.act === 'todos') openTodos();
     else if (b.act === 'rems') ui.open('reminders');

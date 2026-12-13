@@ -15,6 +15,7 @@ import { planClean } from './plans';
 import { OPEN_TARGETS, REPEAT_ENUM, TODO_WHEN_ENUM, chatRequest, type ChatPromptCtx } from './prompt';
 import { addAllPending, addedToast, replacePending, type ProposalEnv } from './proposals';
 import type { AiWorld, ChatMsg, Proposal } from './types';
+import { aiMealLink, mealPlannedHHMM, stripMeal } from '../reminders/meal';
 
 export const YES_RE = /^(yes|yeah|yep|ok|okay|add it|add|confirm|haan|ha)[.! ]*$/i;
 export const NO_AI_MSG = 'AI is not switched on for your account yet. Ask the admin to switch it on.';
@@ -158,9 +159,11 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     o.action === 'add_pending'
       ? { cards: [], timeCards: [], refused: [] }
       : checkActions(o.actions, req.site.idMap, res.world, d);
-  let remProps: Proposal[] = (Array.isArray(o.reminders) ? o.reminders : [])
-    .filter((e) => e && typeof e.label === 'string' && e.label.trim())
-    .map((e) => ({
+  const remList = (Array.isArray(o.reminders) ? o.reminders : []).filter(
+    (e) => e && typeof e.label === 'string' && e.label.trim(),
+  );
+  let remProps: Proposal[] = remList.map((e) => {
+    const p: Proposal = {
       cat: 'reminder',
       text: e.label.trim().slice(0, 40),
       time: fixHHMM(e.time),
@@ -169,7 +172,17 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
       remove: e.remove === true,
       day: 'today',
       status: 'pending',
-    }));
+    };
+    // linked to a meal: from the AI's fields, or from the words ("after lunch", "khane ke baad")
+    const link = p.remove ? null : aiMealLink(e, text, remList.length, res.world.settings, d.now);
+    if (link) {
+      p.meal = link;
+      p.text = (stripMeal(p.text) || p.text).slice(0, 40);
+      p.time = mealPlannedHHMM(link, res.world.settings);
+      if (p.repeat === 'today' || p.repeat === 'tomorrow') p.repeat = 'daily';
+    }
+    return p;
+  });
   let todoProps: Proposal[] = (Array.isArray(o.todos) ? o.todos : [])
     .filter((e) => e && typeof e.text === 'string' && e.text.trim())
     .map((e) => ({
@@ -181,13 +194,15 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
       status: 'pending',
     }));
   todoProps = todoProps.map((p) => nlpFix(p, text, todoProps.length, d.now));
-  remProps = remProps.map((p) => nlpFix(p, text, remProps.length, d.now));
+  remProps = remProps.map((p) => (p.meal ? p : nlpFix(p, text, remProps.length, d.now)));
   // The cards must show the time the user said. If a card has no time, or its time does not match the
   // time in the AI's own sentence, ask the user instead of guessing.
   if (o.action !== 'add_pending') {
-    const noTime = remProps.some((p) => !p.time && !p.remove);
+    // a meal-linked reminder has no clock time of its own: it follows the meal
+    const clockRems = remProps.filter((p) => !p.meal);
+    const noTime = clockRems.some((p) => !p.time && !p.remove);
     const cards: { time?: string; cat?: string }[] = entries.map((e) => ({ time: fixHHMM(e.time) }));
-    const all = cards.concat(todoProps, remProps, act.timeCards);
+    const all = cards.concat(todoProps, clockRems, act.timeCards);
     if (noTime || !cardTimesOk(o, text, all, d.now)) {
       history.push({
         role: 'model',

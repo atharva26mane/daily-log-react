@@ -11,6 +11,9 @@ import { happyAfterSip } from '../../lib/forest/crab';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet, lsSet } from '../../lib/storage/local';
 import { shouldPlop } from '../../lib/water/quick';
+import { bottleLive } from '../../lib/home/inputs';
+import { store } from '../../lib/storage/store';
+import { bottleDrives } from '../../lib/water/bottleSteps';
 import { shouldCelebrate } from '../../lib/water/tank';
 import { isPast } from './actions';
 import { DayPull } from './DayPull';
@@ -39,16 +42,19 @@ export function WaterView() {
   useTick(30000);
   const w = waterNow(new Date());
   const P = w.past ? null : v2Plan(w.now);
+  // an open bottle drives the next step: the plan's own "next" and the timeline wait meanwhile
+  const L = w.past ? null : bottleLive(store.data, store.settings, store.waterTarget, w.now);
+  const bottle = bottleDrives(L && L.b);
   // one column of cards, top to bottom: the hero, the plan (card, or a row to set it up), the bottle, the walk, the timeline
   return (
     <div className="wr hx-water-only" id="wr">
       <Tank w={w} />
-      <Wp2Plan P={P} />
+      <Wp2Plan P={P} bottle={bottle} />
       <WpCard w={w} />
       <BottleStrip w={w} />
       <BottlePace w={w} />
       <WalkCard w={w} P={P} />
-      <WpTimeline w={w} />
+      {!bottle && <WpTimeline w={w} />}
     </div>
   );
 }

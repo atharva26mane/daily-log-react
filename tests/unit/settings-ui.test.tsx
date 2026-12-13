@@ -214,6 +214,50 @@ describe('Reminders sheet', () => {
     expect(store.settings.reminders?.custom).toEqual([]);
   });
 
+  it('"after lunch" in the words links it to the meal: pick the gap, no clock time', async () => {
+    await mount(<RemindersLayer />);
+    await act(async () => ui.open('reminders'));
+    const all = (q: string) => Array.from(document.querySelectorAll(q)).map((b) => b.textContent);
+    const typeIn = async (el: Element, v: string) => {
+      await act(async () => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+        set.call(el, v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    };
+    expect(document.querySelector('#rem-meal')).toBeNull();
+    await typeIn($('#rem-label'), 'Vitamin D after lunch');
+    expect($('#rem-meal')).toBeTruthy();
+    expect(document.querySelector('#rem-time')).toBeNull();
+    expect($('#rem-meal [data-meal="lunch"]').className).toContain('on');
+    expect($('#rem-meal [data-gap="20"]').className).toContain('on');
+    expect(all('#rem-meal [data-gap]')).toEqual(['15 min', '20 min', '30 min']);
+    await click($('#rem-meal [data-gap="30"]'));
+    await click($('#rem-add'));
+    const x = store.settings.reminders?.custom?.[0];
+    expect(x).toMatchObject({ label: 'Vitamin D', time: '13:30', meal: { meal: 'lunch', rel: 'after', gap: 30 } });
+    expect($('.r4-rem b').textContent).toBe('13:30');
+    expect($('.r4-rem small').textContent).toMatch(/^30 min after lunch · Every day/);
+    // edit: before dinner, 45 min; the gap choices change with the side
+    await click($('.r4-rem b'));
+    await click($('#re-meal [data-meal="dinner"]'));
+    await click($('#re-meal [data-rel="before"]'));
+    expect(all('#re-meal [data-gap]')).toEqual(['15 min', '30 min', '45 min']);
+    await click($('#re-meal [data-gap="45"]'));
+    await click($('[data-save]'));
+    expect(store.settings.reminders?.custom?.[0]).toMatchObject({
+      time: '19:45',
+      meal: { meal: 'dinner', rel: 'before', gap: 45 },
+    });
+    // back to a clock time
+    await click($('.r4-rem b'));
+    await click($('[data-meal-off]'));
+    ($('#re-time') as HTMLInputElement).value = '07:00';
+    await click($('[data-save]'));
+    expect(store.settings.reminders?.custom?.[0].meal).toBeUndefined();
+    expect(store.settings.reminders?.custom?.[0].time).toBe('07:00');
+  });
+
   it('water mode and old water switch', async () => {
     await mount(<RemindersLayer />);
     await act(async () => ui.open('reminders'));

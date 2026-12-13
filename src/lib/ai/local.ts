@@ -8,6 +8,7 @@ import type { Settings } from '../storage/types';
 import { findTimes } from '../nlp/times';
 import { nlpFix } from '../nlp/when';
 import { parseWaterAmount, waterAsk } from './water';
+import { findMeal, mealGapText, mealLinkOf, mealPlannedHHMM, stripMeal } from '../reminders/meal';
 import type { Proposal } from './types';
 
 export { REL_RE };
@@ -91,6 +92,39 @@ export function localParse(raw: unknown, ctx: LocalParseCtx): LocalParse {
   if (!text) return no('empty');
   if (text.length > 120 || text.split(' ').length > 10) return no('long line');
   if (QUEST_RE.test(text)) return no('question');
+  // "remind me to take vitamin D after lunch": a meal-linked reminder needs no clock time
+  const lead = REM_LEAD.exec(text);
+  if (lead && findMeal(text)) {
+    if (COMPOUND_RE.test(text)) return no('more than one thing');
+    const link = mealLinkOf(text, ctx.settings, ctx.now);
+    const label = stripWhenBits(stripMeal(text.slice(lead[0].length)))
+      .replace(/^to\s+/i, '')
+      .trim();
+    if (!link || !label) return no('reminder without a name');
+    const days = /\bweekdays?\b/i.test(text) ? 'weekdays' : /\bweekends?\b/i.test(text) ? 'weekends' : 'daily';
+    const p: Proposal = {
+      cat: 'reminder',
+      text: label.slice(0, REM_LABEL_MAX),
+      time: mealPlannedHHMM(link, ctx.settings),
+      repeat: days,
+      replaces: '',
+      remove: false,
+      day: 'today',
+      status: 'pending',
+      meal: link,
+    };
+    return {
+      sure: true,
+      items: [p],
+      reply:
+        'I will remind you to ' +
+        p.text +
+        ' ' +
+        mealGapText(link) +
+        (days === 'daily' ? ' every day' : ' on ' + days) +
+        '. Okay?',
+    };
+  }
   if (REL_RE.test(text)) return no('feeling or cause in the sentence');
   if (CMD_RE.test(text)) return no('a request to change something');
   if (DAYW_RE.test(text)) return no('other day');

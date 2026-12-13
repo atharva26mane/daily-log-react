@@ -5,6 +5,7 @@ import type { AllData, CustomReminder, Settings } from '../storage/types';
 import { getTodayKey, shiftDateKey, sortEntries } from '../time/day';
 import { todoDays } from '../todos/dates';
 import { getWaterTotal, extractWaterMl } from '../history/water';
+import { mealFire, mealOf, mealReason } from './meal';
 import { modeGap, type GapCtx } from './waterGap';
 
 export interface ScheduleItem {
@@ -83,11 +84,17 @@ export interface ScheduleInput {
   planReminders?: (horizon: number) => ScheduleItem[];
   /** `__bottlePace.alerts(horizon)` */
   bottleAlerts?: (horizon: number) => ScheduleItem[];
+  /** Today's logs, so meal-linked reminders follow when a meal was really eaten. */
+  data?: AllData;
 }
 
+const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const tasks = (n: number) => n + (n === 1 ? ' task is' : ' tasks are');
 
 /** Custom reminders, to-dos, to-do nudges, bottle, water plan or the older smart water alerts. Max 14 (200 with a water plan). */
+/** The phone's notification channel of your own reminders and meal reminders: high, with vibration. */
+export const REMINDER_CHANNEL = 'reminders';
+
 export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
   const r = remSettings(i.settings);
   let out: ScheduleItem[] = [];
@@ -98,12 +105,35 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
   // custom reminders
   r.custom.forEach((x) => {
     if (x.on === false) return;
+    const ml = mealOf(x);
+    if (ml) {
+      // linked to a meal: today's real meal time moves it (cancelled and set again on each rebuild)
+      for (let d = 0; d <= 1; d++) {
+        const f = mealFire(ml, i.data || {}, i.settings, i.now, d);
+        if (f.at == null || f.at <= nowMs + 60000 || f.at > horizon) continue;
+        if (x.days && x.days.length && x.days.indexOf(new Date(f.at).getDay()) < 0) continue;
+        out.push({
+          at: f.at,
+          title: x.label || 'Reminder',
+          body: cap1(mealReason(ml, f)),
+          tag: 'c' + x.id,
+          channel: REMINDER_CHANNEL,
+        });
+      }
+      return;
+    }
     for (let d = 0; d <= 1; d++) {
       const at = A(d, remToMin(x.time));
       const dow = new Date(at).getDay();
       if (at <= nowMs + 60000 || at > horizon) continue;
       if (x.days && x.days.length && x.days.indexOf(dow) < 0) continue;
-      out.push({ at, title: x.label || 'Reminder', body: 'Your reminder for ' + x.time, tag: 'c' + x.id });
+      out.push({
+        at,
+        title: x.label || 'Reminder',
+        body: 'Your reminder for ' + x.time,
+        tag: 'c' + x.id,
+        channel: REMINDER_CHANNEL,
+      });
     }
   });
   // to-dos: alerts at their time, plus a morning and an evening nudge for open tasks

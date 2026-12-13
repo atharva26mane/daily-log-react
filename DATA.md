@@ -116,7 +116,7 @@ Entry edit (`saveEntry`): `{...old, text, cat, time}` – other fields kept. Del
 | `bottleOpen` | `{start:ms, size:number}` or `null` | `null` | A bottle being drunk now (reminders paused up to 6 h). |
 | `bottleLast` | `{key:dayKey, ids:[entryId], ml:number, n:number, at:ms}` or `null` | `null` | For "undo bottle". |
 | `quickMl` | `[n,n,n,n]` (4 numbers 10–2000) | `[100,200,250,500]` | Quick-add buttons under the tank (long-press to change). |
-| `reminders` | `{water:{on:boolean, mode:"smart"\|"<minutes>"}, custom:[{id, label, time:"HH:MM", days:[0-6], on:boolean, src?:"ai"}]}` | `water:{on:true, mode:"smart"}`, `custom:[]` (`R()` fills them) | Custom reminders and the older "smart water" reminders. `days` empty = every day (0 = Sunday). |
+| `reminders` | `{water:{on:boolean, mode:"smart"\|"<minutes>"}, custom:[{id, label, time:"HH:MM", days:[0-6], on:boolean, src?:"ai", meal?:{meal:"breakfast"\|"lunch"\|"dinner", rel:"before"\|"after", gap:number}}]}` | `water:{on:true, mode:"smart"}`, `custom:[]` (`R()` fills them) | Custom reminders and the older "smart water" reminders. `days` empty = every day (0 = Sunday). New in Daily Log Next, optional: `meal` links a reminder to a meal (gap 15/20/30 after, 15/30/45 before); then `time` is the usual-based time and the real one follows the meal that day. Old apps ignore `meal` and use `time`. |
 | `todos` | `[{id, text(≤140), when:"today"\|"tomorrow"\|"week"\|"2weeks"\|"month"\|"daily", due:dayKey, time:"HH:MM"\|"", done:boolean, created:ms, doneAt?:ms, daily?:"<todoDaily id>"}]` | `[]` | To-do list. Done items older than 14 days are pruned on save. |
 | `todoDaily` | `[{id:"d…", text, time:"HH:MM"\|""}]` | `[]` | Every-day to-do patterns; `ensureDaily()` makes one `todos` item per day, removes yesterday's undone copy. |
 | `doneLog` | `{ "<dayKey>": [todoId, ...] }` | `{}` | Which to-dos were done on which day (History). Kept 400 days. |
@@ -350,7 +350,7 @@ Validation: `checkChatOut()` (types, ≤10 items per list, categories, times), a
 |---|---|---|
 | category id | `text, time, day:"today"\|"yesterday"` | new entry in `allData` |
 | `todo` | `text, when, time, due?` | `__todoAdd` |
-| `reminder` | `text, time, repeat, replaces, remove` | `__remAdd` → `SETTINGS.reminders.custom` |
+| `reminder` | `text, time, repeat, replaces, remove`, optional `meal` | `__remAdd` → `SETTINGS.reminders.custom` |
 | `plan` | `plan:{...}` | `__planAdd` |
 | `action` | `action, args, title` | `aiRunAction` |
 

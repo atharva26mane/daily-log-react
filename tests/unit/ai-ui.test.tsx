@@ -152,6 +152,30 @@ describe('chat', () => {
     expect($('#chat-log .r2-card .r2-state').getAttribute('data-v3')).toBe('Saved');
   });
 
+  it('a meal reminder card shows the meal and gap, both editable, and saves the link', async () => {
+    await openAi();
+    await type('remind me to take vitamin D after lunch');
+    await click($('#chat-send-btn'));
+    await flush(10);
+    const card = $('#chat-log .r2-card');
+    expect(card.querySelector('.r2-card-cat')!.textContent).toBe('Reminder · 20 min after lunch · every day');
+    expect(card.querySelector('.r2-card-text')!.textContent).toBe('take vitamin D');
+    expect(card.querySelector('[data-meal="lunch"]')!.classList.contains('on')).toBe(true);
+    await click(card.querySelector('[data-gap="30"]') as HTMLElement);
+    expect($('#chat-log .r2-card .r2-card-cat').textContent).toBe('Reminder · 30 min after lunch · every day');
+    await click($('#chat-log .r2-card [data-meal="dinner"]'));
+    await click($('#chat-log .r2-card [data-rel="before"]'));
+    expect($('#chat-log .r2-card .r2-card-cat').textContent).toBe('Reminder · 30 min before dinner · every day');
+    await click($('#chat-log .r2-card [data-act="add"]'));
+    const c = store.settings.reminders!.custom![0];
+    expect(c.label).toBe('take vitamin D');
+    expect(c.meal).toEqual({ meal: 'dinner', rel: 'before', gap: 30 });
+    expect(c.time).toBe('20:00');
+    expect(c.days).toEqual([]);
+    expect(toasts.join('|')).toContain('30 min before dinner');
+    expect($('#chat-log .r2-card [data-gap]')).toBeNull();
+  });
+
   it('save water right away: the card is added by itself, with Undo for 5 s', async () => {
     await openAi();
     await type('Drank 500 ml water');

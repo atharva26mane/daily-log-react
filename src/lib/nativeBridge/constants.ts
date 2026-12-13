@@ -6,6 +6,8 @@ import { NATIVE_SCHEME } from '../config';
 /** Plugin names (kept from the old app, see NATIVE.md 7.2). */
 export const WIDGET_PLUGIN = 'WidgetBridge';
 export const WP2_PLUGIN = 'Wp2Bridge';
+/** New in Daily Log Next (no old app has it). */
+export const SETUP_PLUGIN = 'PhoneSetup';
 
 /** Native level of the app this page needs (old NATIVE_NEEDED). */
 export const NATIVE_NEEDED = 4;

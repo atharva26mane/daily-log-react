@@ -4,6 +4,7 @@ import { getDayEntries } from '../entries/entries';
 import type { AllData, Settings } from '../storage/types';
 import { getTodayKey, shiftDateKey, DAYS } from '../time/day';
 import { friendlyDue } from '../nlp/when';
+import { mealGapText, mealOf } from '../reminders/meal';
 import { memCtx } from './memory';
 import { planCtx, propLabelPlan } from './plans';
 import { todoLabel } from './todoAdd';
@@ -87,9 +88,10 @@ export function propLabel(p: Proposal, now: Date): string {
   if (p.remove) return 'Remove reminder · "' + (p.replaces || p.text) + '"';
   const rep =
     p.repeat && Object.prototype.hasOwnProperty.call(REPEAT_LABEL, p.repeat) ? REPEAT_LABEL[p.repeat] : 'every day';
+  const meal = mealOf(p);
   return (
     'Reminder · ' +
-    p.time +
+    (meal ? mealGapText(meal) : p.time) +
     ' · ' +
     (p.due ? friendlyDue(p.due, now) : rep) +
     (p.replaces ? ' · changes "' + p.replaces + '"' : '')

@@ -62,7 +62,7 @@ describe('native voice', () => {
     const h = hooks();
     await createNativeVoice(async () => f.plugin, h).toggle();
     expect(f.p.requestPermissions).toHaveBeenCalledTimes(1);
-    expect(h.toasts).toEqual([VOICE_TOASTS.micBlocked]);
+    expect(h.toasts).toEqual([VOICE_TOASTS.why, VOICE_TOASTS.micBlocked]); // the reason first, then Android asks
     expect(f.p.start).not.toHaveBeenCalled();
   });
 

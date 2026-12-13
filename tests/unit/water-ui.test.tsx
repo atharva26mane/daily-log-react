@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BOTTLE_PAUSE } from '../../src/features/water/Wp2Plan';
 import { ui } from '../../src/app/ui';
 import { onToast } from '../../src/components/toast';
 import { WaterLayer, WaterView } from '../../src/features/water';
@@ -144,6 +145,32 @@ describe('water view', () => {
     expect($('#wp2-plan').hidden).toBe(true);
     expect($('#wt-card').hidden).toBe(true);
     expect($('#tank-ml').textContent).toBe('2600');
+  });
+});
+
+describe('an open bottle drives the Water tab', () => {
+  const start = NOW.getTime() - 30 * 60000;
+  it('the bottle step is the only next: no nudge, no timeline, the plan hero waits', async () => {
+    await mount({ profile: { wake: '06:30', bed: '22:30' }, bottleOpen: { start, size: 750 } } as Partial<Settings>);
+    expect($('#nudge')).toBeNull();
+    expect($('#wp-tl')).toBeNull();
+    expect($('#wp2-plan').textContent).toContain(BOTTLE_PAUSE);
+    expect($('#wp2-plan').textContent).not.toMatch(/Coming up/);
+    expect($('#bt-pace .wr-pace-now').textContent).toMatch(/^Drink (to mark \d+ by|\d+ ml (now|by))/);
+    expect($('#bt-pace [data-bp="tick"]').textContent).toBe('Drank it');
+  });
+  it('Drank it logs the step water: it counts for the bottle and the day', async () => {
+    await mount({ bottleOpen: { start, size: 750 } } as Partial<Settings>);
+    const before = water().length;
+    await click($('#bt-pace [data-bp="tick"]'));
+    expect(water().length).toBe(before + 1);
+    expect(water().at(-1)?.bottle).toBe(true);
+    expect(toasts.at(-1)).toMatch(/^Logged \d+ ml from your bottle$/);
+  });
+  it('with no bottle the plan, nudge and timeline are as before', async () => {
+    await mount({ profile: { wake: '06:30', bed: '22:30' } } as Partial<Settings>);
+    expect($('#wp2-plan').textContent).not.toContain(BOTTLE_PAUSE);
+    expect($('#wp-tl')).toBeTruthy();
   });
 });
 

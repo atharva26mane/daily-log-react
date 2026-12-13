@@ -21,6 +21,12 @@ import {
   deleteReminder,
   DN3,
   EMPTY_LIST,
+  mealFire,
+  mealGapText,
+  mealLinkOf,
+  mealOf,
+  mealPlannedHHMM,
+  mealReason,
   modeGap,
   nextFire,
   pickedDays,
@@ -32,10 +38,12 @@ import {
   setReminderOn,
   smartNote,
   sortedReminders,
+  stripMeal,
   subscribedHere,
   TEST_ALERT,
   VAPID_PUB,
   wpRowText,
+  type MealLink,
 } from '../../lib/reminders';
 import { KEYS } from '../../lib/storage/keys';
 import { lsDel, lsGet, lsSet } from '../../lib/storage/local';
@@ -44,6 +52,9 @@ import type { CustomReminder } from '../../lib/storage/types';
 import { wpIsOn } from '../../lib/waterPlan/v1/diary';
 import { buzz, useSettingsEffects } from '../settings/effects';
 import { AttrSeg, DoneHead as SheetHead, Field, FormRow, Note } from '../../components/kit';
+import { MealPick } from './MealPick';
+import { PhoneSetup } from './PhoneSetup';
+export { MealPick };
 import { SettingsSheets } from '../settings/sheets';
 
 function notifPermission(): string | null {
@@ -212,6 +223,7 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
   });
   const labelRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
+  const [link, setLink] = useState<MealLink | null>(() => mealOf(x));
   useEffect(() => {
     labelRef.current?.focus();
   }, []);
@@ -221,8 +233,9 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
       r.custom,
       x.id,
       labelRef.current?.value || '',
-      timeRef.current?.value || '',
+      link ? mealPlannedHHMM(link, store.settings) : timeRef.current?.value || '',
       pickedDays(days),
+      link,
     );
     if (!res.ok) {
       toast(res.toast);
@@ -251,7 +264,16 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
         autoComplete="off"
         inputRef={labelRef}
       />
-      <Field id="re-time" label="Time" type="time" defaultValue={x.time} inputRef={timeRef} />
+      {link ? (
+        <>
+          <MealPick id="re-meal" link={link} onChange={setLink} />
+          <Button variant="ghost" data-meal-off="1" onClick={() => setLink(null)}>
+            Use a clock time instead
+          </Button>
+        </>
+      ) : (
+        <Field id="re-time" label="Time" type="time" defaultValue={x.time} inputRef={timeRef} />
+      )}
       <DayButtons id="re-days" edit picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
       <Note>Pick the days, or leave all off for every day.</Note>
       <div className="r4-edit-btns">
@@ -269,7 +291,12 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
 
 function ReminderRow({ x, now, onEdit }: { x: CustomReminder; now: Date; onEdit: () => void }) {
   const on = x.on !== false;
-  const nx = on ? nextFire(x, now) : '';
+  const ml = mealOf(x);
+  const time = ml ? mealPlannedHHMM(ml, store.settings) : x.time;
+  const nx = on ? nextFire({ ...x, time }, now) : '';
+  // a meal-linked one: today's line moves with the meal ("After lunch · moved to 13:52")
+  const f = ml && on ? mealFire(ml, store.data, store.settings, now, 0) : null;
+  const why = ml ? (f ? mealReason(ml, f) : mealGapText(ml)) : '';
   return (
     <div
       className={'r4-rem' + (on ? '' : ' off')}
@@ -289,11 +316,16 @@ function ReminderRow({ x, now, onEdit }: { x: CustomReminder; now: Date; onEdit:
         }
       }}
     >
-      <b>{x.time}</b>
+      <b>{time}</b>
       <span className="r4-rem-main">
         {x.label}
         {x.src === 'ai' ? <i className="r4-ai-tag">AI</i> : null}
         <small>
+          {why ? (
+            <span className="r4-meal-why" data-meal-why={f ? f.state : 'off'}>
+              {why.charAt(0).toUpperCase() + why.slice(1) + ' · '}
+            </span>
+          ) : null}
           {daysText(x)}
           {nx ? ' · next ' + nx : ' · off'}
         </small>
@@ -328,6 +360,9 @@ function RemindersBody() {
   );
   const labelRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
+  // "vitamin D after lunch": linked to a meal, picked below instead of a clock time
+  const [link, setLink] = useState<MealLink | null>(null);
+  const [linkFrom, setLinkFrom] = useState('');
 
   const settings = s.settings;
   const r = remSettings(settings);
@@ -339,7 +374,17 @@ function RemindersBody() {
 
   const add = () => {
     const cur = remSettings(store.settings);
-    const res = addReminder(cur.custom, labelRef.current?.value || '', timeRef.current?.value || '', pickedDays(days));
+    const raw = labelRef.current?.value || '';
+    const res = link
+      ? addReminder(
+          cur.custom,
+          stripMeal(raw) || raw,
+          mealPlannedHHMM(link, store.settings),
+          pickedDays(days),
+          Date.now(),
+          link,
+        )
+      : addReminder(cur.custom, raw, timeRef.current?.value || '', pickedDays(days));
     if (!res.ok) {
       toast(res.toast);
       return;
@@ -347,7 +392,9 @@ function RemindersBody() {
     saveRem(cur.water, res.list);
     if (labelRef.current) labelRef.current.value = '';
     setDays({});
-    toast(res.toast);
+    setLink(null);
+    setLinkFrom('');
+    toast(link ? 'Reminder added, ' + mealGapText(link) : res.toast);
   };
 
   return (
@@ -378,6 +425,7 @@ function RemindersBody() {
           onClick={() => void testAlert()}
         />
       </SettingsGroup>
+      {isNative() && <PhoneSetup />}
       <SettingsGroup title="Water">
         <SettingsRow
           id="rem-wp-row"
@@ -444,16 +492,28 @@ function RemindersBody() {
             placeholder="For example: take vitamins"
             autoComplete="off"
             inputRef={labelRef}
+            onChange={(e) => {
+              // meal words ("after lunch") pick the meal; other words later do not undo a pick made by hand
+              const l = mealLinkOf(e.currentTarget.value, store.settings, new Date());
+              const key = l ? l.meal + l.rel + l.gap : '';
+              if (key !== linkFrom) {
+                setLink(l);
+                setLinkFrom(key);
+              }
+            }}
           />
+          {link ? <MealPick id="rem-meal" link={link} onChange={setLink} /> : null}
           <div className="r4-add-row">
-            <input
-              id="rem-time"
-              className="ds-input"
-              type="time"
-              defaultValue="09:00"
-              aria-label="Time"
-              ref={timeRef}
-            />
+            {link ? null : (
+              <input
+                id="rem-time"
+                className="ds-input"
+                type="time"
+                defaultValue="09:00"
+                aria-label="Time"
+                ref={timeRef}
+              />
+            )}
             <Button variant="primary" id="rem-add" icon="plus" haptic="success" onClick={add}>
               Add
             </Button>

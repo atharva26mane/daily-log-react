@@ -41,6 +41,8 @@ export interface CustomReminder {
   days: number[];
   on: boolean;
   src?: 'ai';
+  /** Linked to a meal: fires `gap` min after or before it each day (src/lib/reminders/meal.ts). */
+  meal?: { meal: 'breakfast' | 'lunch' | 'dinner'; rel: 'before' | 'after'; gap: number };
 }
 
 export interface PlanStep {

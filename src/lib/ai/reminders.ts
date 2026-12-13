@@ -4,6 +4,7 @@
 import { getDayEntries } from '../entries/entries';
 import type { AllData, CustomReminder, Settings } from '../storage/types';
 import { getTodayKey, pad2, shiftDateKey } from '../time/day';
+import { mealGapText, mealOf } from '../reminders/meal';
 import { todoAdd, type TodoEnv } from './todoAdd';
 import type { ChatMsg, Proposal } from './types';
 
@@ -32,7 +33,7 @@ export interface RemAddEnv extends TodoEnv {
 /** Old __remAdd(p). */
 export function remAdd(
   settings: Settings,
-  p: Pick<Proposal, 'text' | 'time' | 'repeat' | 'replaces' | 'remove' | 'once' | 'due'>,
+  p: Pick<Proposal, 'text' | 'time' | 'repeat' | 'replaces' | 'remove' | 'once' | 'due' | 'meal'>,
   env: RemAddEnv,
 ): { settings: Settings; toast: string } {
   if (p.remove) {
@@ -45,7 +46,9 @@ export function remAdd(
       toast: custom.length < n0 ? 'Reminder removed' : 'No reminder with that name',
     };
   }
-  const once = p.repeat === 'today' || p.repeat === 'tomorrow' || p.due || p.once;
+  // a meal-linked reminder follows each day's meal, so it is always a repeating one
+  const meal = mealOf(p);
+  const once = !meal && (p.repeat === 'today' || p.repeat === 'tomorrow' || p.due || p.once);
   if (once) {
     const today = getTodayKey(env.now);
     const due = p.due || (p.repeat === 'tomorrow' ? shiftDateKey(today, 1) : today);
@@ -63,8 +66,10 @@ export function remAdd(
   const i = r.custom.findIndex((x) => sameLabel(x.label, key));
   let custom: CustomReminder[];
   if (i >= 0) {
-    const ex = { ...r.custom[i], time: p.time, days, on: true };
+    const ex: CustomReminder = { ...r.custom[i], time: p.time, days, on: true };
     if (p.replaces) ex.label = p.text;
+    if (meal) ex.meal = meal;
+    else delete ex.meal;
     custom = r.custom.slice();
     custom[i] = ex;
   } else {
@@ -76,6 +81,7 @@ export function remAdd(
         days,
         on: true,
         src: 'ai',
+        ...(meal ? { meal } : {}),
       },
     ]);
   }
@@ -85,8 +91,10 @@ export function remAdd(
       i >= 0
         ? 'Reminder updated'
         : env.alertsOn
-          ? 'Reminder added'
-          : 'Added. Turn on alerts in Settings > Reminders to get notified',
+          ? 'Reminder added' + (meal ? ', ' + mealGapText(meal) : '')
+          : 'Added' +
+            (meal ? ', ' + mealGapText(meal) : '') +
+            '. Turn on alerts in Settings > Reminders to get notified',
   };
 }
 

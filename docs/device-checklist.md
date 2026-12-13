@@ -1,4 +1,4 @@
-# Daily Log Next: phone test list (Samsung S23)
+# Daily Log Next: phone test list (Samsung S23, Android 16 or 17)
 
 Use this list after the APK build finishes. Tick each line. If something fails, write down the step number and what you saw (a screenshot helps).
 
@@ -89,7 +89,7 @@ Long-press the home screen > Widgets > find **Daily Log Next**. There are 7 widg
 42. [ ] Set a custom reminder 10 minutes ahead, then restart the phone (do not open the app).
 43. [ ] The custom reminder still rings, and the next water plan reminder still rings.
 
-44. [ ] Android Settings > Apps > Daily Log Next > Notifications shows "Water plan", "Water (quiet)" and "Water (firm)" (the last two appear after the first water alert).
+44. [ ] Android Settings > Apps > Daily Log Next > Notifications shows "Water plan", "Water (quiet)", "Water (firm)" and "Reminders" (some appear only after the first alert of that kind).
 
 ## 6. Body signals widget
 
@@ -134,6 +134,52 @@ Long-press the home screen > Widgets > find **Daily Log Next**. There are 7 widg
 63. [ ] Buttons give a short vibration. Settings > Vibration off: no vibration.
 64. [ ] Settings > **Invite a friend**: the Android share sheet opens.
 65. [ ] Take a snippet photo: the camera opens.
+
+## 13. Phone setup (Settings > Reminders > Phone setup)
+
+Each line has a short reason under it. A tap opens Android's own screen for just that one. When you come back, the line says **On**.
+
+66. [ ] **Notifications** says On (you allowed it in step 6). If it says Allow, tap it: Android asks, or opens this app's notification settings.
+67. [ ] **Alarms and reminders**: On. If it says Allow, tap it, turn on the switch for Daily Log Next, press back.
+68. [ ] **Run in the background**: tap Allow. Android asks "Let app always run in background?": tap Allow. Back in the app it says On.
+69. [ ] Samsung only: Settings > Battery > Background usage limits. Daily Log Next is **not** in "Sleeping apps" or "Deep sleeping apps". (Add it to "Never sleeping apps" if you like.)
+70. [ ] **Microphone**: tap Allow, Android asks, tap "While using the app". It says On. (The mic is only for talking to the AI.)
+71. [ ] The note under the list says "All set for reminders."
+
+## 14. Reminders with the app closed, on silent, and after a restart
+
+72. [ ] Add a reminder 3 minutes ahead. Swipe the app away from recent apps. It rings on its minute.
+73. [ ] Put the phone on **silent** (not vibrate). Phone setup > **Test the silent buzz**: the phone buzzes once, and a message explains it.
+74. [ ] Still on silent: add a reminder 3 minutes ahead and close the app. The notification comes **and the phone buzzes**.
+75. [ ] On **vibrate**: the same reminder buzzes once (not twice).
+76. [ ] Add a reminder 10 minutes ahead, restart the phone, do not open the app. It still rings (and buzzes on silent).
+77. [ ] Do Not Disturb on: write down whether the reminder shows and buzzes. Android decides this from your Do Not Disturb exceptions, so either answer is fine, I only need to know.
+
+## 15. Bottle plan
+
+78. [ ] Water tab > open a bottle (for example 750 ml, finish by 2 hours from now). Home's **Next up** now shows only the bottle's next step, like "Drink to mark 2 by 11:30", with one main button **Drank it**.
+79. [ ] Tap **Drank it**: the step's water is logged, Home moves to the next mark. The day total goes up by the same amount.
+80. [ ] The Water tab shows the same steps on the bottle card, and the plan card says "Your bottle plan is on". No other "next" is shown.
+81. [ ] Wait past a step without drinking: the step turns into a catch-up, with the water left spread evenly up to the bottle's end time (or bedtime, if sooner), never more than 500 ml in one step.
+82. [ ] Close the app. The **Next sip** widget shows the same step ("Mark N by HH:MM" or "Catching up") and its button logs that step. Open the app: it is counted.
+83. [ ] Log water with the **Quick** widget while the bottle is open: Next sip, Water and Timeline widgets all update within a few seconds.
+84. [ ] Finish or stop the bottle: Home and the widget go back to the normal water plan.
+
+## 16. Meal reminders
+
+85. [ ] Settings > Reminders > Add: type "take vitamin D after lunch". The time field changes to Lunch / After / 20 min chips. Add it. The list says "20 min after lunch".
+86. [ ] Talk to AI: "remind me to take my pill 30 min before dinner". The card says "Reminder · 30 min before dinner · every day", with the meal and gap chips. Change the gap on the card, then Add.
+87. [ ] Also try "post breakfast" and "khane ke baad" (with the AI on).
+88. [ ] Log lunch 30 minutes later than usual (food entry or the lunch check-in card). The lunch reminder moves: Settings > Reminders and Home Next up say "After lunch · moved to HH:MM", and the phone alert comes at the new time.
+89. [ ] Log dinner early, 15 minutes before the "before dinner" reminder: it comes within about 2 minutes, saying "dinner was early".
+90. [ ] Log dinner more than 30 minutes before its usual time: today's "before dinner" reminder is skipped and says so; tomorrow it is back at its usual time.
+91. [ ] Usual meal times are in Settings (lunch 13:00 unless you changed it). Change lunch to 14:00: the "after lunch" reminder moves to 14:20 on days you do not log lunch.
+
+## 17. Widgets without opening the app
+
+92. [ ] With the app closed for a few hours, every widget (Water, Quick, Next sip, Signals, Timeline, To-do) still shows today's day, not yesterday's.
+93. [ ] A tap on any water widget updates all the water widgets at once (Water, Quick, Next sip, Timeline).
+94. [ ] After a phone restart, the widgets show the right numbers before you open the app.
 
 ---
 

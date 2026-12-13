@@ -97,6 +97,8 @@ export function fallbackSip(I: Pick<HomeItems, 'timed' | 'open'>, inp: FallbackI
 
 /** p2 `draw`: the first item, or the fallback glass when nothing is due yet and the glass comes first. */
 export function pickNext(I: Pick<HomeItems, 'timed' | 'open'>, fb: FallbackSip | null): NextItem | null {
+  // an open bottle drives Next up: no extra glass next to its steps
+  if (I.timed.some((x) => x.kind === 'bottle')) fb = null;
   let first: NextItem | null = I.timed[0] || I.open[0] || null;
   const due = first && 'due' in first ? !!first.due : false;
   if (!first || !due) {
@@ -109,7 +111,7 @@ export function pickNext(I: Pick<HomeItems, 'timed' | 'open'>, fb: FallbackSip |
 /** Text of a Next up item (p2 `what`). */
 export function nextWhat(x: NextItem, bottleLabel?: (ml: number) => string): string {
   if (x.kind === 'water') return 'Drink ' + x.ml + ' ml';
-  if (x.kind === 'bottle') return cap(bottleLabel ? bottleLabel(x.ml) : x.ml + ' ml');
+  if (x.kind === 'bottle') return x.what || cap(bottleLabel ? bottleLabel(x.ml) : x.ml + ' ml');
   return x.text;
 }
 
@@ -156,8 +158,8 @@ export function nextCardP2(
     ghost: { act: 'water', label: 'Water plan' },
   };
   if (x.kind === 'bottle') {
-    card.sub = 'From your ' + x.size + ' ml bottle. Finish by ' + x.by;
-    card.primary = { act: 'bstep', label: 'Done', icon: 'check' };
+    card.sub = x.sub || 'From your ' + x.size + ' ml bottle. Finish by ' + x.by;
+    card.primary = { act: 'bstep', label: 'Drank it', icon: 'drop', ml: x.ml };
     card.ghost = { act: 'water', label: 'Bottle plan' };
   } else if (x.kind === 'water') {
     let c = '';
@@ -181,7 +183,7 @@ export function nextCardP2(
     card.primary = { act: 'done', label: 'Mark done', icon: 'check', id: x.id };
     card.ghost = { act: 'todos', label: 'To-do list' };
   } else {
-    card.sub = 'Reminder';
+    card.sub = (x.kind === 'rem' && x.why) || 'Reminder';
     card.ghost = { act: 'rems', label: 'Reminders' };
   }
   return card;

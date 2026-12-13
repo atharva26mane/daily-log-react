@@ -1,9 +1,19 @@
 // Gathers what Home reads from the other areas, the way the old page read window.__wp2ui.plan(),
 // window.__bottlePace.homeItems(), window.__wp (v1 plan) and window.__todoStat(). Pure: data + settings + now in.
-import type { AllData, Settings } from '../storage/types';
+import type { AllData, CustomReminder, Entry, Settings } from '../storage/types';
+import { mealFire, mealOf, mealReason, mealShowTime } from '../reminders/meal';
 import { getTodayKey } from '../time/day';
 import { dayEntries, getWaterTotal } from '../water/amount';
-import { ensureBy, paceHomeItems, paceOpen, paceState, paceTick, planRate } from '../water/bottlePace';
+import type { BottleOpen } from '../water/bottle';
+import { clock12, ensureBy, paceOpen, planRate } from '../water/bottlePace';
+import {
+  bottleDrives,
+  bottleNowFor,
+  bottleStepEntry,
+  bottleStepSub,
+  bottleStepText,
+  type BottleNow,
+} from '../water/bottleSteps';
 import { wpIsOn } from '../waterPlan/v1/diary';
 import { today as wpToday } from '../waterPlan/v1/today';
 import { planToday } from '../waterPlan/v2/ui';
@@ -19,47 +29,135 @@ export function wp2Plan(data: AllData, settings: Settings, now: Date) {
   }
 }
 
-function ensuredBottle(data: AllData, settings: Settings, target: number, now: Date) {
-  const nowMs = now.getTime();
-  const o = paceOpen(settings.bottleOpen, nowMs);
-  if (!o) return null;
+/** The finish-by rate of the water plan now (ml per minute), for a bottle with no finish-by time yet. */
+export function bottleRate(data: AllData, settings: Settings, target: number, now: Date): number {
   const P = wp2Plan(data, settings, now);
-  const rate = planRate({
+  return planRate({
     wp2: P ? { goal: P.goal, drunk: P.drunk, stop: P.stop, now: P.now } : null,
     target,
     todayEntries: dayEntries(data, getTodayKey(now)),
     now,
   });
-  return ensureBy(o, rate).o;
 }
 
-/** `__bottlePace.homeItems()`: the open bottle's steps still to come, or null. */
-export function bottleHomeItems(data: AllData, settings: Settings, target: number, now: Date): HomeBottleItem[] | null {
+export interface BottleLive {
+  /** The open bottle with its finish-by time. */
+  o: BottleOpen;
+  /** The finish-by time was just set: save `o` in settings.bottleOpen. */
+  changed: boolean;
+  b: BottleNow | null;
+}
+
+/** The open bottle (started less than 8 h ago) and where it stands, or null. */
+export function bottleLive(data: AllData, settings: Settings, target: number, now: Date): BottleLive | null {
   try {
-    const o = ensuredBottle(data, settings, target, now);
-    return o ? paceHomeItems(paceState(o, now.getTime()), now.getTime()) : null;
+    const nowMs = now.getTime();
+    const o = paceOpen(settings.bottleOpen, nowMs);
+    if (!o) return null;
+    const e = ensureBy(o, o.by && o.by > o.start ? 0 : bottleRate(data, settings, target, now));
+    return { o: e.o, changed: e.changed, b: bottleNowFor(data, settings, e.o, nowMs) };
   } catch {
     return null;
   }
 }
 
-/** `__bottlePace.tick()` as the Home "Done" pill calls it: the new settings and the toast, or null when nothing to do. */
+/** Day minutes (00:00-03:59 count as 1440+), Home's scale. */
+function homeMin(ms: number): number {
+  const d = new Date(ms);
+  const m = d.getHours() * 60 + d.getMinutes();
+  return m < 240 ? m + 1440 : m;
+}
+
+/** The open bottle's steps still to come, for Next up and Later today; null when no bottle drives Home. */
+export function bottleHomeItems(data: AllData, settings: Settings, target: number, now: Date): HomeBottleItem[] | null {
+  const L = bottleLive(data, settings, target, now);
+  const b = L && L.b;
+  if (!bottleDrives(b)) return null;
+  const nowMs = now.getTime();
+  return b.steps.map((s, k) => {
+    const due = k === 0 && b.due;
+    return {
+      kind: 'bottle' as const,
+      at: due ? homeMin(nowMs) : homeMin(s.at),
+      ml: s.ml,
+      due,
+      by: clock12(b.end),
+      size: b.size,
+      what: bottleStepText(s, nowMs),
+      sub: bottleStepSub(b, s),
+    };
+  });
+}
+
+export interface BottleStepResult {
+  /** Day the water goes into. */
+  key: string;
+  entry: Entry;
+  /** New settings (finish-by saved; the bottle closed when this step finished it). */
+  settings: Settings;
+  finished: boolean;
+  toast: string;
+}
+
+/** "Drank it" on the bottle's next step: the water entry to log now, and the bottle closed when it is empty. */
 export function bottleStepDone(
   data: AllData,
   settings: Settings,
   target: number,
   now: Date,
-): { settings: Settings; toast: string | null } | null {
-  try {
-    const o = ensuredBottle(data, settings, target, now);
-    if (!o) return null;
-    const r = paceTick(o, now.getTime());
-    if (!r) return null;
-    return { settings: { ...settings, bottleOpen: r.o }, toast: r.toast };
-  } catch {
-    return null;
-  }
+  rand: () => number = Math.random,
+): BottleStepResult | null {
+  const L = bottleLive(data, settings, target, now);
+  const b = L && L.b;
+  if (!L || !bottleDrives(b) || !b.next) return null;
+  const nowMs = now.getTime();
+  const ml = b.next.ml;
+  const entry = bottleStepEntry(ml, nowMs, rand);
+  const key = getTodayKey(now);
+  const finished = b.drunk + ml >= b.size;
+  if (!finished)
+    return {
+      key,
+      entry,
+      settings: L.changed ? { ...settings, bottleOpen: L.o } : settings,
+      finished,
+      toast: 'Logged ' + ml + ' ml from your bottle',
+    };
+  // the last step: the bottle is done; its step water can be undone together from the bottle strip
+  const ids: string[] = [];
+  (Array.isArray(data[key]) ? data[key] : []).forEach((e) => {
+    if (e.bottle && (Number(e.createdAt) || 0) >= L.o.start) ids.push(e.id);
+  });
+  ids.push(entry.id);
+  return {
+    key,
+    entry,
+    settings: { ...settings, bottleOpen: null, bottleLast: { key, ids, ml: b.drunk + ml, n: ids.length, at: nowMs } },
+    finished,
+    toast: 'Bottle finished: ' + (b.drunk + ml) + ' ml logged',
+  };
 }
+
+/**
+ * Reminders for Next up: a meal-linked one shows at today's time (it moves with the meal) with its reason line,
+ * and a "before" one skipped today because the meal was early is left out.
+ */
+export function homeReminders(
+  data: AllData,
+  settings: Settings,
+  now: Date,
+): (CustomReminder & { why?: string })[] | undefined {
+  const list = settings.reminders && settings.reminders.custom;
+  if (!list) return list;
+  return list.map((r) => {
+    const ml = mealOf(r);
+    if (!ml) return r;
+    const f = mealFire(ml, data, settings, now, 0);
+    if (f.at == null) return { ...r, on: false };
+    return { ...r, time: mealShowTime(f), why: cap(mealReason(ml, f)) };
+  });
+}
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Everything `homeItems` needs. */
 export function homeItemsInput(data: AllData, settings: Settings, target: number, now: Date): HomeItemsInput {
@@ -67,7 +165,7 @@ export function homeItemsInput(data: AllData, settings: Settings, target: number
     now,
     todayKey: getTodayKey(now),
     todos: settings.todos,
-    reminders: settings.reminders && settings.reminders.custom,
+    reminders: homeReminders(data, settings, now),
     plan: wp2Plan(data, settings, now) as HomeWp2Plan | null,
     bottle: bottleHomeItems(data, settings, target, now),
   };
