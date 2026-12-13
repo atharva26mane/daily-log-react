@@ -160,12 +160,15 @@ export function AttrSeg({
   onChange,
   labelledBy,
   id,
+  attrs,
 }: {
   options: { value: string; label: ReactNode; attrs?: Record<string, string> }[];
   value: string;
   onChange: (v: string) => void;
   labelledBy?: string;
   id?: string;
+  /** Extra attributes on the container (the old `data-seg` hooks). */
+  attrs?: Record<string, string>;
 }) {
   const uid = useId();
   const i = Math.max(
@@ -180,6 +183,7 @@ export function AttrSeg({
       aria-labelledby={labelledBy}
       data-uid={uid}
       style={{ '--n': options.length, '--i': i } as CSSProperties}
+      {...attrs}
     >
       <span className="ds-seg-thumb" aria-hidden="true"></span>
       {options.map((o, j) => (

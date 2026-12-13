@@ -1,18 +1,18 @@
 // Greetings. Ports `greet` from the home-next block (old index.html ~2839) and
 // `GREETINGS`, `greetingFor`, the name part of `tickClock` (~5320-5345).
 
-/** New Home greeting line (lower case, with a full stop). */
+/** New Home greeting line (sentence case, no full stop). */
 export function homeGreeting(now: Date): string {
   const h = now.getHours();
   return h < 4
-    ? 'good night.'
+    ? 'Good night'
     : h < 12
-      ? 'good morning.'
+      ? 'Good morning'
       : h < 17
-        ? 'good afternoon.'
+        ? 'Good afternoon'
         : h < 21
-          ? 'good evening.'
-          : 'good night.';
+          ? 'Good evening'
+          : 'Good night';
 }
 
 /** [fromHour, toHour (exclusive), choices] */

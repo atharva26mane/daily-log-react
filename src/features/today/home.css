@@ -311,3 +311,8 @@ body.hx-home #today-bottom-bar .bottom-inner {
 #ck .ck-hint {
   color: var(--on-accent);
 }
+
+/* the check-in sheet's Later / Close button also needs the 44 px tap target */
+.ck-later {
+  min-height: var(--tap);
+}

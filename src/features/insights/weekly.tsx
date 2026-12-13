@@ -74,13 +74,13 @@ function WeekBody({ off, mode, onHide }: { off: number; mode: 'home' | 'sheet'; 
         <b>Badges this week:</b> {v.badges}
       </p>
       <div className="wk-btns">
-        <button type="button" className="wk-btn" data-wk="copy" onClick={() => copyWeek(off)}>
+        <Button variant="secondary" data-wk="copy" onClick={() => copyWeek(off)}>
           Copy summary
-        </button>
+        </Button>
         {mode === 'home' && (
-          <button type="button" className="wk-btn ghost" data-wk="hide" onClick={onHide}>
+          <Button variant="ghost" data-wk="hide" onClick={onHide}>
             Hide this week
-          </button>
+          </Button>
         )}
       </div>
     </>

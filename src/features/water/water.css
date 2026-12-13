@@ -761,6 +761,7 @@ body.hx-water #shore .glints {
   display: none !important;
 }
 body.hx-water #shore .shore-inner {
+  /* the kit Card gives the surface, radius, padding and title; this only switches off the old per-theme scene card */
   max-width: none;
   margin: 0;
   padding: var(--sp-4);
@@ -774,19 +775,12 @@ body.hx-water #shore .shore-inner {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-body.hx-water #shore .shore-title {
-  margin: 0 0 var(--sp-1);
-  font-family: var(--font);
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0;
-  color: var(--text);
+body.hx-water #shore .shore-inner .ds-card-head {
+  margin-bottom: var(--sp-1);
 }
 body.hx-water #shore .shore-sub {
   margin: 0 0 var(--sp-4);
   max-width: none;
-  font-size: var(--fs-sm);
-  color: var(--text-2);
 }
 body.hx-water #shore .shell {
   min-height: var(--tap);

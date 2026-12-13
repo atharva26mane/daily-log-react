@@ -183,4 +183,4 @@ export function rowTime(x: HomeItem): string {
   return x.at === null ? 'any time' : homeClock(x.at);
 }
 
-export const NEXT_EMPTY = { what: 'all set.', sub: 'Nothing else is planned for today.' } as const;
+export const NEXT_EMPTY = { what: 'All set', sub: 'Nothing else is planned for today.' } as const;

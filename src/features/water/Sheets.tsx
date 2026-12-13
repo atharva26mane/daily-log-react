@@ -3,6 +3,7 @@
 // bottle sheet (8177-8240) and their static modals (3036-3041, 2121-2127).
 import { useRef, useState } from 'react';
 import { ui, useSheet } from '../../app/ui';
+import { Button, Chip, Chips, Field, FormRow, Icon, SettingsGroup, SheetHead, haptic } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
@@ -33,12 +34,13 @@ import {
 } from '../../lib/water/quick';
 import { bottleFinish, bottleStart, patchSettings } from './actions';
 import { WaterOverlay } from './WaterOverlay';
+import './sheets.css';
 
 // ---------- Settings > Water sizes ----------
 
 export function WaterSizesSheet() {
   return (
-    <WaterOverlay name="water-sizes" id="ws-modal" label="Water sizes" sheetClass="settings-sheet">
+    <WaterOverlay name="water-sizes" id="ws-modal" label="Water sizes" sheetClass="r5-sheet">
       <WaterSizesBody />
     </WaterOverlay>
   );
@@ -62,36 +64,36 @@ function WaterSizesBody() {
     toast(r.toast);
   };
   return (
-    <div id="ws-body" ref={body}>
-      <div className="chat-head">
-        <h2 className="sheet-title">Water sizes</h2>
-        <div className="chat-head-btns">
-          <button type="button" data-ws="close" onClick={close}>
-            Cancel
-          </button>
-        </div>
-      </div>
-      <p className="set-note">
+    <div id="ws-body" ref={body} className="r5-stack">
+      <SheetHead title="Water sizes" closeLabel="Cancel" onClose={close} closeAttrs={{ 'data-ws': 'close' }} />
+      <p className="r5-note">
         One glass, cup or katori, in ml. Used for new entries only. The bottle is set in My water bottle.
       </p>
-      {(['glass', 'cup', 'katori'] as const).map((k) => (
-        <label key={k} className="set-row">
-          <span className="set-name">{k[0].toUpperCase() + k.slice(1)}</span>
-          <input
-            className="set-input"
-            type="number"
-            inputMode="numeric"
-            min="10"
-            max="2000"
-            step="10"
-            data-k={k}
-            defaultValue={u[k]}
-          />
-        </label>
-      ))}
-      <button type="button" className="lb-btn" data-ws="save" onClick={save}>
+      <SettingsGroup>
+        {(
+          [
+            ['glass', 'drop'],
+            ['cup', 'coffee'],
+            ['katori', 'bowl'],
+          ] as const
+        ).map(([k, ic]) => (
+          <FormRow key={k} icon={ic} color="var(--water)" label={k[0].toUpperCase() + k.slice(1)} tap>
+            <input
+              className="ds-input r4-input"
+              type="number"
+              inputMode="numeric"
+              min="10"
+              max="2000"
+              step="10"
+              data-k={k}
+              defaultValue={u[k]}
+            />
+          </FormRow>
+        ))}
+      </SettingsGroup>
+      <Button variant="primary" block data-ws="save" onClick={save}>
         Save
-      </button>
+      </Button>
     </div>
   );
 }
@@ -100,7 +102,7 @@ function WaterSizesBody() {
 
 export function QuickSheet() {
   return (
-    <WaterOverlay name="water-quick" id="qk-modal" label="Change quick button" sheetClass="settings-sheet">
+    <WaterOverlay name="water-quick" id="qk-modal" label="Change quick button" sheetClass="r5-sheet">
       <QuickBody />
     </WaterOverlay>
   );
@@ -111,38 +113,38 @@ function QuickBody() {
   const [val, setVal] = useState(() => quickButtons(store.settings)[idx]);
   const close = () => ui.close('water-quick');
   return (
-    <div id="qk-body">
-      <div className="chat-head">
-        <h2 className="sheet-title">Change this button</h2>
-        <div className="chat-head-btns">
-          <button type="button" data-qk="close" onClick={close}>
-            Cancel
-          </button>
-        </div>
-      </div>
-      <p className="set-note">Set it to your own glass, cup or bottle, so one tap logs the right amount.</p>
-      <div className="qk-val">
+    <div id="qk-body" className="r5-stack">
+      <SheetHead title="Change this button" closeLabel="Cancel" onClose={close} closeAttrs={{ 'data-qk': 'close' }} />
+      <p className="r5-note">Set it to your own glass, cup or bottle, so one tap logs the right amount.</p>
+      <div className="ds-stepper ws-stepper">
         <button type="button" data-qk="-" aria-label="Less" onClick={() => setVal(stepQuick(val, '-'))}>
-          -
+          <Icon name="minus" />
         </button>
         <output>
           {val}
           <small> ml</small>
         </output>
         <button type="button" data-qk="+" aria-label="More" onClick={() => setVal(stepQuick(val, '+'))}>
-          +
+          <Icon name="plus" />
         </button>
       </div>
-      <div className="qk-pre">
+      <Chips>
         {QK_PRESETS.map((v) => (
-          <button key={v} type="button" data-v={v} className={v === val ? 'on' : ''} onClick={() => setVal(v)}>
+          <Chip
+            key={v}
+            variant="amount"
+            data-v={v}
+            className={v === val ? 'on' : ''}
+            selected={v === val}
+            onClick={() => setVal(v)}
+          >
             {v}
-          </button>
+          </Chip>
         ))}
-      </div>
-      <button
-        type="button"
-        className="lb-btn"
+      </Chips>
+      <Button
+        variant="primary"
+        block
         data-qk="save"
         onClick={() => {
           const r = setQuickButton(store.settings, idx, val);
@@ -152,10 +154,10 @@ function QuickBody() {
         }}
       >
         Save
-      </button>
-      <button
-        type="button"
-        className="pl-link qk-reset"
+      </Button>
+      <Button
+        variant="ghost"
+        block
         data-qk="reset"
         onClick={() => {
           patchSettings({ quickMl: DEF_Q.slice() });
@@ -164,7 +166,7 @@ function QuickBody() {
         }}
       >
         Reset all four to 100, 200, 250, 500
-      </button>
+      </Button>
     </div>
   );
 }
@@ -193,18 +195,14 @@ export function BottleSheet() {
   }
   const close = () => ui.close('bottle');
   return (
-    <WaterOverlay name="bottle" id="bt-modal" label="Water bottle" sheetClass="lb-sheet">
-      <div className="chat-head">
-        <h2 className="sheet-title" id="bt-title">
-          {cur.m === 'size' ? 'My water bottle' : 'Finish bottle'}
-        </h2>
-        <div className="chat-head-btns">
-          <button id="bt-close" type="button" onClick={close}>
-            Close
-          </button>
-        </div>
-      </div>
-      <div id="bt-body" className="lb-body">
+    <WaterOverlay name="bottle" id="bt-modal" label="Water bottle" sheetClass="r5-sheet">
+      <div id="bt-body" className="r5-stack">
+        <SheetHead
+          title={cur.m === 'size' ? 'My water bottle' : 'Finish bottle'}
+          titleId="bt-title"
+          closeId="bt-close"
+          onClose={close}
+        />
         {cur.m === 'size' ? (
           <BottleSize after={cur.after} />
         ) : (
@@ -220,30 +218,28 @@ function BottleSize({ after }: { after: boolean }) {
   const [v, setV] = useState(s ? String(s) : '');
   const [on, setOn] = useState(s);
   return (
-    <div className="lb-card">
-      <p>How much does your bottle hold? Use the size printed on it.</p>
-      <div className="lb-chips">
+    <>
+      <p className="r5-note">How much does your bottle hold? Use the size printed on it.</p>
+      <Chips>
         {BOTTLE_SIZES.map((n) => (
-          <button
+          <Chip
             key={n}
-            type="button"
+            variant="amount"
             data-sz={n}
             className={n === on ? 'on' : ''}
+            selected={n === on}
             onClick={() => {
               setV(String(n));
               setOn(n);
             }}
           >
             {n} ml
-          </button>
+          </Chip>
         ))}
-      </div>
-      <label className="field-label" htmlFor="bt-ml">
-        Or type it
-      </label>
-      <input
+      </Chips>
+      <Field
+        label="Or type it"
         id="bt-ml"
-        className="lb-field"
         type="number"
         inputMode="numeric"
         min="100"
@@ -252,10 +248,10 @@ function BottleSize({ after }: { after: boolean }) {
         value={v}
         onChange={(e) => setV(e.target.value)}
       />
-      <button
-        className="lb-btn"
+      <Button
+        variant="primary"
+        block
         id="bt-save"
-        type="button"
         onClick={() => {
           const r = validateBottleSize(v);
           if (!r.ok) {
@@ -270,8 +266,8 @@ function BottleSize({ after }: { after: boolean }) {
         }}
       >
         {after ? 'Save and start the bottle' : 'Save'}
-      </button>
-    </div>
+      </Button>
+    </>
   );
 }
 
@@ -292,38 +288,33 @@ function BottleFinish({ toSize }: { toSize: () => void }) {
   else if (pv.disabled) shown = { text: btn.text, disabled: true };
   if (shown.text !== btn.text || shown.disabled !== btn.disabled) setBtn(shown);
   return (
-    <div className="lb-card">
-      <div className="bt-times">
-        <label>
-          <span>Started</span>
-          <input id="bt-from" type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label>
-          <span>Finished</span>
-          <input id="bt-to" type="time" value={to} onChange={(e) => setTo(e.target.value)} />
-        </label>
+    <>
+      <div className="ws-two">
+        <Field label="Started" id="bt-from" type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <Field label="Finished" id="bt-to" type="time" value={to} onChange={(e) => setTo(e.target.value)} />
       </div>
-      <div className="bt-sec">How much did you drink?</div>
-      <div className="lb-chips bt-amt" id="bt-amt">
+      <h3 className="ds-group-title ws-sec">How much did you drink?</h3>
+      <Chips id="bt-amt">
         {BOTTLE_FRACS.map((c) => (
-          <button
+          <Chip
             key={c[0]}
-            type="button"
+            variant="amount"
             data-frac={c[0]}
             className={c[0] === drank ? 'on' : ''}
+            selected={c[0] === drank}
             onClick={() => setDrank(c[0])}
           >
             {c[1]}
-          </button>
+          </Chip>
         ))}
-      </div>
-      <p className="bt-prev" id="bt-prev">
+      </Chips>
+      <p className="r5-note" id="bt-prev">
         {pv.text}
       </p>
-      <button
-        className="lb-btn"
+      <Button
+        variant="primary"
+        block
         id="bt-drank"
-        type="button"
         disabled={shown.disabled}
         onClick={() => {
           const n2 = new Date();
@@ -335,18 +326,19 @@ function BottleFinish({ toSize }: { toSize: () => void }) {
         }}
       >
         {shown.text}
-      </button>
-      <div className="bt-links">
-        <button type="button" data-bt2="size" onClick={toSize}>
+      </Button>
+      <div className="r5-row ws-links">
+        <Button variant="ghost" data-bt2="size" onClick={toSize}>
           Change bottle size
-        </button>
+        </Button>
         {o ? (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             data-bt2="drop"
             data-sure={sure ? '1' : undefined}
             onClick={() => {
               if (!sure) {
+                haptic('warn');
                 setSure(true);
                 return;
               }
@@ -356,9 +348,9 @@ function BottleFinish({ toSize }: { toSize: () => void }) {
             }}
           >
             {sure ? BOTTLE_DROP_CONFIRM : 'Drop this bottle'}
-          </button>
+          </Button>
         ) : null}
       </div>
-    </div>
+    </>
   );
 }

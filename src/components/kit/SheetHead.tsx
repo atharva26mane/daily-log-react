@@ -9,6 +9,7 @@ export function SheetHead({
   onClose,
   closeLabel = 'Close',
   closeId,
+  titleId,
   extra,
   closeAttrs,
 }: {
@@ -16,12 +17,13 @@ export function SheetHead({
   onClose: () => void;
   closeLabel?: string;
   closeId?: string;
+  titleId?: string;
   extra?: ReactNode;
   closeAttrs?: Record<string, string>;
 }) {
   return (
     <div className="r5-head">
-      <h2 className="ds-h2 sheet-title">{title}</h2>
+      <h2 className="ds-h2 sheet-title" id={titleId}>{title}</h2>
       <div className="r5-head-btns">
         {extra}
         <Button variant="ghost" id={closeId} onClick={onClose} {...closeAttrs}>
