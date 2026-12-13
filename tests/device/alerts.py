@@ -418,9 +418,6 @@ def call_case():
     shot('call-3-after-restart')
 
 
-if __name__ == '__main__':
-    main()
-
 
 def tz_offset_min():
     z = sh('date +%z').strip()  # +0530
@@ -483,3 +480,7 @@ def repeat_case():
         check('time zone: the phone alarm moved with it', al2 is not None and l2 and abs(al2 - l2[0]['at']) < 120000, (al2, l2[:1]))
     sh('cmd alarm set-timezone ' + old_tz)
     time.sleep(3)
+
+
+if __name__ == '__main__':
+    main()
