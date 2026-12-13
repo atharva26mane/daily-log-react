@@ -13,9 +13,12 @@ import { extractWaterMl } from '../../lib/ai/water';
 import { store } from '../../lib/storage/store';
 import { getDayEntries } from '../../lib/entries/entries';
 import { useStore } from '../../app/useStore';
-import { COL, Clock, Glass, IC, Pill, RingSvg, START_IC } from './assets.svg';
+import { Button, Icon } from '../../components/kit';
+import { Clock, Glass, Pill, RingSvg, START_IC } from './assets.svg';
+import { catColor } from './catColor';
 import { autoUndo, cardAct, editCardText, useChat } from './chatStore';
 import { calm } from './fx';
+import './ai.css';
 import { activeDay } from './world';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-IN');
@@ -95,9 +98,9 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
     return {
       sr: true,
       before: (
-        <div className="v3-art">
+        <div className="r2-art">
           <Glass y={y} shownY={start ? 78 : y} />
-          <div className="v3-big">
+          <div className="r2-big">
             <b>
               +<Counter from={anim ? 0 : ml} to={ml} play={played} /> ml
             </b>
@@ -105,7 +108,7 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
               {fmt(after)} of {fmt(target)} ml today
             </small>
           </div>
-          <div className="v3-ring">
+          <div className="r2-ring">
             <RingSvg C={C} to={f(after)} offset={start ? f(before) : f(after)} />
             <Counter from={anim ? before : after} to={after} play={played} />
           </div>
@@ -118,14 +121,16 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
       sr: true,
       after: (
         <>
-          <div className="v3-art">
-            <span className="v3-ic">{IC.bowl}</span>
-            <div className="v3-big">
+          <div className="r2-art">
+            <span className="r2-art-ic">
+              <Icon name="bowl" />
+            </span>
+            <div className="r2-big">
               <b>{meal(p.time, new Date())}</b>
               <small>{(t12(p.time) || 'now') + yday}</small>
             </div>
           </div>
-          <div className="v3-chips">
+          <div className="r2-meal-chips">
             {chips(p.text).map((x, i) => (
               <span key={i} style={{ animationDelay: 0.12 + i * 0.08 + 's' }}>
                 {x}
@@ -139,11 +144,11 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
     return {
       sr: true,
       before: (
-        <div className="v3-art">
-          <span className="v3-pill">
+        <div className="r2-art">
+          <span className="r2-pill">
             <Pill />
           </span>
-          <div className="v3-big">
+          <div className="r2-big">
             <b style={{ whiteSpace: 'normal', fontSize: '22px' }}>{p.text}</b>
             <small>{(t12(p.time) || 'now') + yday}</small>
           </div>
@@ -154,12 +159,12 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
     return {
       sr: true,
       after: (
-        <div className="v3-art v3-todo">
-          <span className="v3-cb"></span>
+        <div className="r2-art is-todo">
+          <span className="r2-cb"></span>
           <b>{p.text}</b>
           {p.time ? (
             <em>
-              {IC.bell}
+              <Icon name="bell" size="sm" />
               {t12(p.time) || p.time}
             </em>
           ) : null}
@@ -170,11 +175,14 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
     return {
       sr: true,
       before: (
-        <div className="v3-art">
+        <div className="r2-art">
           <Clock t={p.time} turned={!anim || played} />
-          <div className="v3-big">
+          <div className="r2-big">
             <b>
-              {t12(p.time) || p.time || ''} <span className="v3-bell">🔔</span>
+              {t12(p.time) || p.time || ''}{' '}
+              <span className="r2-bell">
+                <Icon name="bell" size="sm" fill />
+              </span>
             </b>
             <small>{p.text}</small>
           </div>
@@ -189,9 +197,9 @@ function PropText({ p }: { p: Proposal }) {
   if (parts)
     return (
       <>
-        <span className="prop-old">{parts[0]}</span>
-        <span className="prop-arrow"> → </span>
-        <span className="prop-new">{parts[1]}</span>
+        <span className="r2-old">{parts[0]}</span>
+        <span className="r2-arrow"> → </span>
+        <span className="r2-new">{parts[1]}</span>
       </>
     );
   return <>{p.text}</>;
@@ -229,18 +237,27 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
   if (pending) {
     right = (
       <>
-        <button className="prop-btn add" data-m={mi} data-p={pi} data-act="add" onClick={() => cardAct(mi, 'add', pi)}>
-          {p.cat === 'action' ? 'Apply' : 'Add'}
-        </button>
-        <button
-          className="prop-btn skip"
+        <Button
+          variant="ghost"
+          className="r2-skip"
           data-m={mi}
           data-p={pi}
           data-act="skip"
           onClick={() => cardAct(mi, 'skip', pi)}
         >
           Skip
-        </button>
+        </Button>
+        <Button
+          variant="secondary"
+          className="r2-add"
+          haptic="success"
+          data-m={mi}
+          data-p={pi}
+          data-act="add"
+          onClick={() => cardAct(mi, 'add', pi)}
+        >
+          {p.cat === 'action' ? 'Apply' : 'Add'}
+        </Button>
       </>
     );
   } else {
@@ -252,38 +269,39 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
         : undefined;
     right = (
       <>
-        <span className="prop-state" data-v3={v3}>
+        <span className="r2-state" data-v3={v3}>
+          {p.status === 'added' ? <Icon name="check" size="sm" fill /> : null}
           {lab}
         </span>
         {autoLive && auto ? (
           <>
-            <button type="button" className="v3-undo" data-v3undo={mi + ':' + pi} onClick={() => autoUndo(mi, pi)}>
+            <Button variant="ghost" data-v3undo={mi + ':' + pi} onClick={() => autoUndo(mi, pi)}>
               Undo
-            </button>
-            <span className="v3-undo-line" style={{ animationDuration: auto.until - Date.now() + 'ms' }}></span>
+            </Button>
+            <span className="r2-undo-line" style={{ animationDuration: auto.until - Date.now() + 'ms' }}></span>
           </>
         ) : null}
       </>
     );
   }
   const cls =
-    'prop' +
+    'r2-card' +
     (p.cat === 'plan' ? ' is-plan' : '') +
-    (pending && p.cat !== 'action' ? ' editable' : '') +
+    (pending && p.cat !== 'action' ? ' is-editable' : '') +
     (p.status === 'added' ? ' is-done' : !pending ? ' is-off' : '') +
-    (anim && !multi ? ' v3-anim' : '');
+    (anim && !multi ? ' is-anim' : '');
   const finishEdit = (v: string) => {
     setEditing(false);
     editCardText(mi, pi, v);
   };
   return (
-    <div className={cls} style={{ ['--c' as string]: COL[p.cat] || COL.notes }}>
-      <div className="prop-main">
-        <div className="prop-cat">{label}</div>
+    <div className={cls} style={{ ['--c' as string]: catColor(p.cat) }}>
+      <div className="r2-card-main">
+        <div className="r2-card-cat">{label}</div>
         {a.before}
         {editing ? (
           <input
-            className="prop-edit"
+            className="ds-input r2-edit"
             defaultValue={p.text}
             maxLength={140}
             autoFocus
@@ -298,7 +316,7 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
           />
         ) : (
           <div
-            className={'prop-text' + (a.sr ? ' v3-sr' : '')}
+            className={'r2-card-text' + (a.sr ? ' ds-sr' : '')}
             onClick={() => {
               if (pending && p.cat !== 'action') setEditing(true);
             }}
@@ -307,7 +325,7 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
           </div>
         )}
         {p.cat === 'plan' && p.plan ? (
-          <ol className="prop-steps">
+          <ol className="r2-steps">
             {p.plan.steps.slice(0, 9).map((x, i) => (
               <li key={i} style={{ animationDelay: 0.2 + i * 0.14 + 's' }}>
                 {x.text}
@@ -317,7 +335,7 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
         ) : null}
         {a.after}
       </div>
-      <div className="prop-actions">{right}</div>
+      <div className="r2-card-actions">{right}</div>
     </div>
   );
 }
@@ -329,16 +347,23 @@ function PropList({ m, mi }: { m: ChatMsg; mi: number }) {
   const pending = P.filter((p) => p.status === 'pending').length;
   const hint = propListHint(P);
   return (
-    <div className={'prop-list' + (multi ? ' v3-multi' : '') + (listAnim ? ' v3-anim' : '')}>
-      {multi ? <p className="v3-multi-h">{P.length} things to save</p> : null}
+    <div className={'r2-cards' + (multi ? ' is-multi' : '') + (listAnim ? ' is-anim' : '')}>
+      {multi ? <p className="r2-multi-h">{P.length} things to save</p> : null}
       {P.map((p, pi) => (
         <PropCard key={pi} p={p} mi={mi} pi={pi} multi={multi} />
       ))}
-      {hint ? <div className="prop-hint">{hint}</div> : null}
+      {hint ? <div className="r2-hint">{hint}</div> : null}
       {pending > 1 ? (
-        <button className="prop-all" data-m={mi} data-act="all" onClick={() => cardAct(mi, 'all')}>
+        <Button
+          variant="secondary"
+          className="r2-all"
+          haptic="success"
+          data-m={mi}
+          data-act="all"
+          onClick={() => cardAct(mi, 'all')}
+        >
           Add all ({pending})
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -358,7 +383,7 @@ function Words({ text, fade }: { text: string; fade: boolean }) {
                 !w ? null : /^\s+$/.test(w) ? (
                   w
                 ) : (
-                  <span key={wi} className="v3-w" style={{ animationDelay: Math.min(i++ * 26, 900) + 'ms' }}>
+                  <span key={wi} className="r2-w" style={{ animationDelay: Math.min(i++ * 26, 900) + 'ms' }}>
                     {w}
                   </span>
                 ),
@@ -388,7 +413,7 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
   if (auto) mlAuto = extractWaterMl(((m.proposals || [])[0] || { text: '' }).text) || 0;
   return (
     <div
-      className={'bubble ai' + (pop ? ' pop' : '')}
+      className={'r2-msg r2-msg--ai' + (pop ? ' is-pop' : '')}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('button')) return;
         const t = Date.now();
@@ -401,22 +426,22 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
       }}
     >
       {auto ? (
-        <span className="v3-autotext">{'Saved ' + fmt(mlAuto) + ' ml of water.'}</span>
+        <span className="r2-autotext">{'Saved ' + fmt(mlAuto) + ' ml of water.'}</span>
       ) : (
         <Words text={m.text} fade={fade} />
       )}
       {m.debug ? (
-        <div className="ai-dbg" hidden={!dbg}>
+        <div className="r2-dbg" hidden={!dbg}>
           {m.debug}
         </div>
       ) : null}
       {m.proposals && m.proposals.length ? <PropList m={m} mi={mi} /> : null}
       {m.open ? (
-        <button className="open-btn" type="button" data-open={m.open} onClick={() => onGo(m.open || '')}>
+        <Button variant="outline" className="r2-open" data-open={m.open} onClick={() => onGo(m.open || '')}>
           {openLabel(m.open)}
-        </button>
+        </Button>
       ) : null}
-      {m.noted && m.noted.length ? <span className="ai-mem">{notedText(m.noted)}</span> : null}
+      {m.noted && m.noted.length ? <span className="r2-note">{notedText(m.noted)}</span> : null}
     </div>
   );
 }
@@ -440,15 +465,15 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
   });
   let body: ReactNode;
   if (H.length === 0 && !chat.busy && chat.planMode) {
-    body = <div className="chat-hint">{emptyChatHint(s.settings, true)}</div>;
+    body = <div className="r2-hint-empty">{emptyChatHint(s.settings, true)}</div>;
   } else if (H.length === 0 && !chat.busy) {
     body = (
       <>
-        <div className="chat-hint">{emptyChatHint(s.settings, false)}</div>
+        <div className="r2-hint-empty">{emptyChatHint(s.settings, false)}</div>
         {s.settings.aiStarters !== false && !chat.planMode ? (
           <>
-            <div className="ai-start-h">Try</div>
-            <div className="ai-start">
+            <div className="r2-start-h">Try</div>
+            <div className="r2-start">
               {START.map((x, i) => (
                 <button type="button" key={i} data-start={i} onClick={() => onStart(i)}>
                   <i>{START_IC[x[0]]}</i>
@@ -474,7 +499,7 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
           }
           const pop = now() - t < 600;
           return m.role === 'user' ? (
-            <div key={mi} className={'bubble user' + (pop ? ' pop' : '')}>
+            <div key={mi} className={'r2-msg r2-msg--user' + (pop ? ' is-pop' : '')}>
               {m.text}
             </div>
           ) : (
@@ -482,7 +507,7 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
           );
         })}
         {chat.busy ? (
-          <div className="bubble ai thinking pop" aria-label="Thinking">
+          <div className="r2-msg r2-msg--ai r2-thinking is-pop" aria-label="Thinking">
             <i></i>
             <i></i>
             <i></i>
@@ -492,7 +517,7 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
     );
   }
   return (
-    <div id="chat-log" className="chat-log" aria-live="polite" ref={ref}>
+    <div id="chat-log" className="r2-log" aria-live="polite" ref={ref}>
       {body}
     </div>
   );

@@ -26,9 +26,11 @@ import {
   VIEW_ONLY_MSG,
 } from '../../lib/entries/entries';
 import { store } from '../../lib/storage/store';
+import { Button, Chip, Chips } from '../../components/kit';
 import { buzz } from '../ai/fx';
 import { activeDay, aiClient, aiOn } from '../ai/world';
 import { deleteById } from '../today/actions';
+import './add.css';
 
 export interface EntryArg {
   day?: string;
@@ -165,129 +167,130 @@ function EntryBody({ a }: { a: EntryArg }) {
 
   return (
     <>
-      <h2 className="sheet-title" id="modal-title">
+      <h2 className="ds-h2 r2-title" id="modal-title">
         {adding ? 'Add entry' : 'Edit entry'}
       </h2>
 
-      <label className="field-label" htmlFor="entry-text-input">
-        What happened?
-      </label>
-      <input
-        id="entry-text-input"
-        className="text-input"
-        type="text"
-        autoComplete="off"
-        placeholder={first.placeholder}
-        ref={inp}
-        value={text}
-        onChange={(e) => {
-          const v = e.target.value;
-          setText(v);
-          if (!locked) {
-            setCat(detectCategory(v, st));
-            setTag('(auto)');
-          }
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            void save();
-          }
-        }}
-      />
-      <div className="field-label again-label" hidden={!again.length}>
-        Again
+      <div className="ds-field">
+        <label className="ds-label" htmlFor="entry-text-input">
+          What happened?
+        </label>
+        <input
+          id="entry-text-input"
+          className="ds-input"
+          type="text"
+          autoComplete="off"
+          placeholder={first.placeholder}
+          ref={inp}
+          value={text}
+          onChange={(e) => {
+            const v = e.target.value;
+            setText(v);
+            if (!locked) {
+              setCat(detectCategory(v, st));
+              setTag('(auto)');
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void save();
+            }
+          }}
+        />
       </div>
-      <div className="again-chips" hidden={!again.length}>
-        {again.map((it, i) => (
-          <button
-            type="button"
-            key={i}
-            className="achip"
-            data-cat={it.cat}
+      {again.length ? (
+        <div className="ds-field" id="entry-again">
+          <span className="ds-label">Again</span>
+          <Chips>
+            {again.map((it, i) => (
+              <Chip
+                key={i}
+                data-again=""
+                data-cat={it.cat}
+                onClick={() => {
+                  setText(it.text);
+                  pickCat(it.cat);
+                  buzz(8);
+                  inp.current?.focus();
+                }}
+              >
+                {it.text}
+              </Chip>
+            ))}
+          </Chips>
+        </div>
+      ) : null}
+
+      <div className="ds-field">
+        <label className="ds-label" htmlFor="entry-cat-select">
+          Category{' '}
+          <span id="auto-tag" className="r2-auto">
+            {tag}
+          </span>
+        </label>
+        <select id="entry-cat-select" hidden value={cat} onChange={(e) => pickCat(e.target.value)}>
+          {cats.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <div className="ds-chips" role="radiogroup" aria-label="Category">
+          {cats.map((c) => {
+            const on = locked && c.id === cat;
+            return (
+              <Chip
+                key={c.id}
+                role="radio"
+                aria-checked={on}
+                data-v={c.id}
+                onClick={() => {
+                  pickCat(c.id);
+                  buzz(8);
+                }}
+              >
+                {c.name}
+              </Chip>
+            );
+          })}
+        </div>
+      </div>
+      <div className="ds-field">
+        <label className="ds-label" htmlFor="entry-time-input">
+          Time
+        </label>
+        <input
+          id="entry-time-input"
+          className="ds-input"
+          type="time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+        />
+      </div>
+
+      <div className="r2-actions">
+        {adding ? null : (
+          <Button
+            id="delete-entry-btn"
+            variant="danger"
+            haptic="warn"
             onClick={() => {
-              setText(it.text);
-              pickCat(it.cat);
-              buzz(8);
-              inp.current?.focus();
+              const id = first.editId;
+              if (!id) return;
+              ui.close('entry');
+              deleteById(id, first.day);
             }}
           >
-            {it.text}
-          </button>
-        ))}
-      </div>
-
-      <div className="row-2">
-        <div>
-          <label className="field-label" htmlFor="entry-cat-select">
-            Category{' '}
-            <span id="auto-tag" className="auto-tag">
-              {tag}
-            </span>
-          </label>
-          <select id="entry-cat-select" className="select-input" value={cat} onChange={(e) => pickCat(e.target.value)}>
-            {cats.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <div className="cat-chips" role="radiogroup">
-            {cats.map((c) => {
-              const on = locked && c.id === cat;
-              return (
-                <button
-                  type="button"
-                  key={c.id}
-                  className={'cchip' + (on ? ' on' : '')}
-                  role="radio"
-                  aria-checked={on}
-                  data-v={c.id}
-                  onClick={() => {
-                    pickCat(c.id);
-                    buzz(8);
-                  }}
-                >
-                  {c.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div>
-          <label className="field-label" htmlFor="entry-time-input">
-            Time
-          </label>
-          <input
-            id="entry-time-input"
-            className="time-input"
-            type="time"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="sheet-actions">
-        <button
-          className="btn-delete"
-          id="delete-entry-btn"
-          style={{ display: adding ? 'none' : 'block' }}
-          onClick={() => {
-            const id = first.editId;
-            if (!id) return;
-            ui.close('entry');
-            deleteById(id, first.day);
-          }}
-        >
-          Delete
-        </button>
-        <button className="btn-cancel" id="cancel-entry-btn" onClick={() => ui.close('entry')}>
+            Delete
+          </Button>
+        )}
+        <Button id="cancel-entry-btn" variant="outline" onClick={() => ui.close('entry')}>
           Cancel
-        </button>
-        <button className="btn-save" id="save-entry-btn" disabled={sorting} onClick={() => void save()}>
-          {sorting ? 'Sorting…' : 'Save'}
-        </button>
+        </Button>
+        <Button id="save-entry-btn" variant="primary" haptic="success" disabled={sorting} onClick={() => void save()}>
+          {sorting ? 'Sorting' : 'Save'}
+        </Button>
       </div>
     </>
   );
@@ -297,7 +300,7 @@ export function EntrySheet() {
   const { arg } = useSheet<EntryArg | true>('entry');
   const a: EntryArg = arg && arg !== true ? arg : {};
   return (
-    <Overlay name="entry" id="entry-modal" labelledBy="modal-title">
+    <Overlay name="entry" id="entry-modal" labelledBy="modal-title" sheetClass="r2-sheet r2-entry">
       <EntryBody key={[a.day, a.id, a.cat, a.pick].join('|')} a={a} />
     </Overlay>
   );

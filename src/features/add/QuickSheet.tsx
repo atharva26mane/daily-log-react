@@ -10,11 +10,13 @@ import { categoryColor, categoryState, visibleCategories } from '../../lib/categ
 import { store } from '../../lib/storage/store';
 import { quickWaterEntry, quickWaterToast } from '../../lib/water/quick';
 import { nextList } from '../../lib/waterPlan/v1/today';
+import { Chip, Chips, Icon, ListRowCard, Tile, TileGrid, haptic } from '../../components/kit';
 import { AiMark } from '../ai/assets.svg';
 import { buzz } from '../ai/fx';
 import { activeDay } from '../ai/world';
-import { Ic, TILES } from './icons.svg';
 import type { EntryArg } from './EntrySheet';
+import { TILES } from './tiles';
+import './add.css';
 
 export const SUGG = [
   'Drank 500 ml water',
@@ -83,7 +85,7 @@ function act(a: string) {
 function QuickBody() {
   const s = useStore();
   const [text, setText] = useState('');
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const sh = ref.current && (ref.current.closest('.sheet') as HTMLElement | null);
     if (sh) sh.scrollTop = 0;
@@ -98,17 +100,19 @@ function QuickBody() {
   const sip = nextSip();
   return (
     <>
-      <div className="qa-grab" aria-hidden="true" ref={ref}></div>
-      <section className="qa-ai" aria-label="Ask AI">
-        <div className="qa-ai-top">
+      <span ref={ref} hidden></span>
+      <section className="r2-ask" aria-label="Ask AI">
+        <div className="r2-ask-top">
           <AiMark />
           <div>
-            <h3>Ask AI</h3>
-            <p>Say it the way you would to a friend. It logs, plans, adds to-dos and sets reminders.</p>
+            <h3 className="ds-h3">Ask AI</h3>
+            <p className="ds-text-2">
+              Say it the way you would to a friend. It logs, plans, adds to-dos and sets reminders.
+            </p>
           </div>
         </div>
         <form
-          className="qa-ask"
+          className="ds-ai-bar"
           id="qa-ask"
           autoComplete="off"
           onSubmit={(e) => {
@@ -130,74 +134,77 @@ function QuickBody() {
           <button
             type="button"
             id="qa-mic"
+            className="ds-icon-btn ds-ai-mic"
             aria-label="Speak"
-            onClick={() => after(() => ui.open('ai', { mic: true }))}
+            onClick={() => {
+              haptic('tap');
+              after(() => ui.open('ai', { mic: true }));
+            }}
           >
-            <Ic n="mic" />
+            <Icon name="mic" />
           </button>
-          <button type="submit" className="go" aria-label="Send to AI">
-            <Ic n="send" />
+          <button
+            type="submit"
+            className="go ds-icon-btn ds-ai-send"
+            aria-label="Send to AI"
+            onClick={() => haptic('success')}
+          >
+            <Icon name="send" fill />
           </button>
         </form>
-        <div className="qa-sugg" id="qa-sugg">
+        <Chips scroll id="qa-sugg">
           {SUGG.map((t) => (
-            <button type="button" key={t} onClick={() => ask(t)}>
+            <Chip variant="suggest" key={t} onClick={() => ask(t)}>
               {t}
-            </button>
+            </Chip>
           ))}
-        </div>
+        </Chips>
       </section>
-      <button type="button" className="qa-sig" id="qa-sig" onClick={() => after(() => ui.open('signal'))}>
-        <i>
-          <Ic n="pulse" />
-        </i>
-        <span>
-          <b>Track signal</b>
-          <small>Urine, headache, tiredness, mood, cravings. Get tips right away.</small>
-        </span>
-        <em aria-hidden="true">›</em>
-      </button>
-      <div className="qa-h">Quick</div>
-      <div className="qa-grid">
-        {TILES.map(([go, label, icon, c, i]) => (
-          <button
-            type="button"
+      <ListRowCard
+        id="qa-sig"
+        className="r2-sig"
+        icon="thermometer"
+        color="var(--cat-body)"
+        title="Track signal"
+        sub="Urine, headache, tiredness, mood, cravings. Get tips right away."
+        onClick={() => after(() => ui.open('signal'))}
+      />
+      <h4 className="r2-h">Quick</h4>
+      <TileGrid>
+        {TILES.map(([go, label, icon, c]) => (
+          <Tile
             key={go}
             className="qa-t"
             data-qa={go}
-            style={{ ['--qa-c' as string]: c, ['--qa-i' as string]: i }}
+            icon={icon}
+            label={label}
+            color={c}
+            sub={go === 'water' ? <span id="qa-sub-water">{sip + ' ml'}</span> : undefined}
             onClick={() => act(go)}
-          >
-            <i>
-              <Ic n={icon} />
-            </i>
-            {label}
-            {go === 'water' ? <small id="qa-sub-water">{sip + ' ml'}</small> : null}
-          </button>
+          />
         ))}
-      </div>
-      <div className="qa-h">Log by category</div>
-      <div className="qa-cats" id="qa-cats">
+      </TileGrid>
+      <h4 className="r2-h">Log by category</h4>
+      <Chips id="qa-cats">
         {cats.map((c) => (
-          <button
-            type="button"
+          <Chip
             key={c.id}
             className="qa-cat"
             data-cat={c.id}
+            dot={categoryColor(st, c.id)}
             onClick={() => after(() => openEntry({ pick: c.id }))}
           >
-            <b style={{ ['--dot' as string]: categoryColor(st, c.id) }}></b>
             {c.name}
-          </button>
+          </Chip>
         ))}
-      </div>
+      </Chips>
     </>
   );
 }
 
 export function QuickSheet() {
   return (
-    <Overlay name="add" id="qa-modal" label="Quick add" sheetClass="qa-sheet">
+    <Overlay name="add" id="qa-modal" label="Quick add" sheetClass="qa-sheet r2-sheet">
       <QuickBody />
     </Overlay>
   );

@@ -36,7 +36,9 @@ const states: [string, (p: Page) => Promise<void>][] = [
     async (p) => {
       await plus(p);
       await p.locator('#qa-cats .qa-cat[data-cat="sleep"]').click();
-      await expect(p.locator('#entry-modal.open .cchip.on')).toBeVisible();
+      await expect(
+        p.locator('#entry-modal.open .cchip.on, #entry-modal.open [data-v][aria-checked="true"]'),
+      ).toBeVisible();
     },
   ],
 ];

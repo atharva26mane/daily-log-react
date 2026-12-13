@@ -1,0 +1,169 @@
+/* The + sheet and Add / Edit entry, built from the design kit (src/design/RULES.md).
+   Colours, spacing, radius and type come from tokens only. The old rules for these screens
+   (src/design/legacy 05, 13) still load, so the few old hook classes that other tests use
+   (.qa-t, .qa-cat, .go) are set again here with a higher specificity. */
+
+/* ---------- Sheet frame (both sheets) ---------- */
+#qa-modal .sheet.r2-sheet,
+#entry-modal .sheet.r2-sheet {
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  padding: var(--sp-6) var(--sp-4) calc(var(--sp-4) + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+#qa-modal .sheet.r2-sheet::before,
+#entry-modal .sheet.r2-sheet::before {
+  top: var(--sp-2);
+  height: 5px;
+  background: var(--line);
+}
+#qa-modal .sheet.r2-sheet *,
+#entry-modal .sheet.r2-sheet * {
+  box-sizing: border-box;
+}
+#qa-modal .sheet.r2-sheet [hidden],
+#entry-modal .sheet.r2-sheet [hidden] {
+  display: none;
+}
+#qa-modal .sheet.r2-sheet button,
+#qa-modal .sheet.r2-sheet input,
+#entry-modal .sheet.r2-sheet button,
+#entry-modal .sheet.r2-sheet input {
+  font-family: inherit;
+}
+
+/* ---------- + sheet ---------- */
+.r2-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.r2-ask-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.r2-ask-top > div {
+  min-width: 0;
+}
+.r2-ask-top .ds-text-2 {
+  margin-top: var(--sp-1);
+}
+.r2-h {
+  margin: var(--sp-2) 0 calc(var(--sp-2) * -1 + var(--sp-1));
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+#qa-modal .r2-sig {
+  min-height: calc(var(--tap) + var(--sp-6));
+}
+
+/* Quick tiles and category chips: the old .qa-t / .qa-cat rules are set again, kit values */
+#qa-modal .ds-tile.qa-t {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-2);
+  min-height: 88px;
+  padding: var(--sp-3) var(--sp-1);
+  border: 0;
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+#qa-modal .ds-tile.qa-t:active {
+  transform: scale(var(--press-scale));
+  background: var(--surface-2);
+}
+#qa-modal .ds-tile.qa-t svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  fill: currentColor;
+  stroke: none;
+}
+#qa-modal .ds-tile.qa-t small {
+  margin-top: calc(var(--sp-1) * -1);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+#qa-modal .ds-chip.qa-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--ctl-h-sm);
+  padding: var(--sp-2) var(--sp-4);
+  border: var(--line-w) solid transparent;
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+}
+#qa-modal .ds-chip.qa-cat:active {
+  transform: scale(var(--press-scale));
+  background: var(--surface-press);
+}
+/* the Ask AI box: the old .qa-ask / .go rules are not used any more */
+#qa-ask.ds-ai-bar {
+  margin: 0;
+}
+#qa-ask .go {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#qa-ask .go svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ---------- Add / Edit entry ---------- */
+#entry-modal .r2-title {
+  padding-right: var(--sp-8);
+}
+#entry-modal .r2-auto {
+  color: var(--accent);
+  font-weight: var(--fw-bold);
+}
+#entry-modal .ds-chip[role='radio'],
+#entry-modal .ds-chip[data-again] {
+  white-space: normal;
+  text-align: left;
+}
+#entry-modal .r2-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+#entry-modal .r2-actions .ds-btn {
+  flex: 1;
+  min-width: 0;
+}
+#entry-modal .r2-actions #save-entry-btn {
+  flex: 1.4;
+}
+#entry-modal .ds-btn:disabled {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #qa-modal .ds-tile.qa-t:active,
+  #qa-modal .ds-chip.qa-cat:active {
+    transform: none;
+  }
+}
