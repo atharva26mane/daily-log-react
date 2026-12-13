@@ -117,6 +117,8 @@ interface Seed {
 
 async function start(page: Page, seed: Seed, pushes: string[]) {
   await page.clock.install({ time: seed.at || NOW });
+  // the clock stands still while the views are read, so before, after and the reload see the same minute
+  await page.clock.setFixedTime(seed.at || NOW);
   await page.route('**/*.supabase.co/**', (r) => r.abort());
   await page.route(/cdn\.jsdelivr\.net|unpkg\.com|googletagmanager/, (r) => r.abort());
   // the website's alarms: what the app writes to the reminders table (registered last, so it wins)
@@ -223,8 +225,13 @@ function readSel(page: Page, sel: string) {
   }, sel);
 }
 
+/** The walk card's mood words and its short "+190 ml" sip burst: a moment's animation, not saved data. */
+const WALK_MOODS =
+  /\+\d+ ml |Drinking water|Jogging ahead|Walking steady|Slowing down, getting thirsty|Out of breath, needs water|Goal reached, strolling home|Having [a-z]+/g;
+
 /** Relative times ("in 42 min") move on between two reads; absolute times stay. */
-export function norm(s: string): string {
+export function norm(s: string, id = ''): string {
+  if (id === 'water.walk') s = s.replace(WALK_MOODS, '');
   return s
     .replace(/\s+/g, ' ')
     .replace(/\b\d+\s?(min|mins|minutes|minute|h|hr|hrs|hours|hour|sec|secs|seconds|s)\b/g, '#$1')
@@ -232,7 +239,7 @@ export function norm(s: string): string {
 }
 
 async function readTab(page: Page, t: Tab, out: Record<string, string>) {
-  for (const v of VIEWS.filter((x) => x.tab === t)) out[v.id] = norm(await readSel(page, v.sel!));
+  for (const v of VIEWS.filter((x) => x.tab === t)) out[v.id] = norm(await readSel(page, v.sel!), v.id);
 }
 
 async function readSheets(page: Page, out: Record<string, string>) {
@@ -518,15 +525,31 @@ export const ROWS: Row[] = [
     act: async (p) => {
       await p.locator('#tabbar [data-tab="add"]').click();
       await p.locator('#qa-modal .qa-t[data-qa="checkin"]').click();
-      for (let i = 0; i < 6; i++) {
-        const pick = p.locator('#ck .ck-face, #ck .ck-cell, #ck .ck-drop').first();
-        if (!(await pick.isVisible().catch(() => false))) break;
-        await pick.click();
-        await p.waitForTimeout(350);
-        const next = p.locator('#ck .ck-next');
-        if (await next.isVisible().catch(() => false)) await next.click();
-        await p.waitForTimeout(350);
+      await p.locator('#ck').waitFor();
+      // answer each card with its first choice (or skip it), then close the done card
+      for (let i = 0; i < 16; i++) {
+        const done = p.locator('#ck [data-ck="close"]');
+        if (await done.isVisible().catch(() => false)) {
+          await done.click();
+          break;
+        }
+        const live = p.locator('#ck .ck-card.live[data-card]');
+        const pick = live
+          .locator('.ck-face, .ck-cell, .ck-drop, .ck-opts [role="radio"], .ck-seg [role="radio"], .ck-chips button')
+          .first();
+        if (await pick.isVisible().catch(() => false)) {
+          await pick.click();
+          await p.waitForTimeout(300);
+        }
+        const next = live.locator('.ck-next');
+        if (await next.isEnabled().catch(() => false)) await next.click();
+        else await live.locator('.ck-skip').click();
+        await p.waitForTimeout(450);
       }
+      await p
+        .locator('#ck')
+        .waitFor({ state: 'detached', timeout: 4000 })
+        .catch(() => p.keyboard.press('Escape'));
       await closeSheets(p);
     },
   },
@@ -579,9 +602,9 @@ export const ROWS: Row[] = [
     screen: 'home',
     seed: { at: new Date('2026-12-13T03:58:30') },
     act: async (p) => {
-      await p.clock.fastForward('03:00');
-      await p.waitForTimeout(300);
-      await p.clock.fastForward('01:05');
+      // the phone's clock passes 4 AM while the app stays open; give the app a minute of its own timers
+      await p.clock.setFixedTime(new Date('2026-12-13T04:00:30'));
+      await p.clock.runFor(61_000);
       await p.waitForTimeout(500);
     },
   },

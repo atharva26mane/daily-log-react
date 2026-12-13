@@ -1,7 +1,7 @@
 name: Live updates audit
 
 # Runs only the live-updates audit (tests/e2e/live-audit.spec.ts) in record mode and saves its table to the
-# live-audit-results branch. Started by hand, or by a push to a live-updates branch.
+# live-audit-results-before branch. Started by hand, or by a push to a live-updates branch.
 on:
   workflow_dispatch:
   push:
@@ -31,6 +31,6 @@ jobs:
         run: |
           mkdir -p /tmp/audit
           cp test-results/parity/live-audit-*.json /tmp/audit/ 2>/dev/null || true
-          cd /tmp/audit && git init -q -b live-audit-results && git add . && \
+          cd /tmp/audit && git init -q -b live-audit-results-before && git add . && \
             git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m "audit for ${GITHUB_SHA}" && \
-            git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" live-audit-results
+            git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" live-audit-results-before
