@@ -34,7 +34,7 @@ import {
   logWater,
   patchSettings,
 } from './actions';
-import { bottleStepSub, bottleStepText } from '../../lib/water/bottleSteps';
+import { bottleStepLabel, bottleStepSub, bottleStepText } from '../../lib/water/bottleSteps';
 import { bottleLive, bottleRate } from '../../lib/home/inputs';
 import { buzz, calm, countUp, glimmer, pour, splashTap } from './fx';
 import { BottleIcon, PaceBottle, PalCrab, TankWaves } from './icons';
@@ -367,7 +367,7 @@ export function BottlePace({ w }: { w: WaterNow }) {
           </div>
           {!n ? (
             <div className="wr-pace-main">
-              <p className="wr-pace-lab">bottle plan</p>
+              <p className="wr-pace-lab">Bottle plan</p>
               <p className="wr-pace-now">All sips done</p>
               <p className="wr-pace-sub">
                 Tap <b>Finish</b> above to close the bottle.
@@ -376,10 +376,10 @@ export function BottlePace({ w }: { w: WaterNow }) {
           ) : (
             <>
               <div className="wr-pace-main">
-                <p className="wr-pace-lab">{b.catchUp ? 'catch up' : b.due ? 'now' : 'next'}</p>
+                <p className="wr-pace-lab">{bottleStepLabel(b)}</p>
                 <p className="wr-pace-now">{bottleStepText(n, nowMs)}</p>
                 <p className="wr-pace-sub">
-                  {b.catchUp ? (
+                  {b.catchUp || b.short ? (
                     bottleStepSub(b, n)
                   ) : (
                     <>
@@ -387,6 +387,7 @@ export function BottlePace({ w }: { w: WaterNow }) {
                     </>
                   )}
                 </p>
+                {b.catchUp && L.why ? <p className="wr-pace-why">{L.why}</p> : null}
               </div>
               <Button
                 variant="secondary"

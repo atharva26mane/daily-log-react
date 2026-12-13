@@ -2,18 +2,27 @@
 // open. Built on the bottle pace (bottlePace.ts): the same steps from the start to the finish-by time, read as
 // marks on the bottle ("Drink to mark 2 by 11:30 am"). Each step's "Drank it" logs that water at once, so it counts
 // toward the day total, and any water logged since the bottle was started counts toward the bottle.
-// When you are more than one step behind, the water still left is spread evenly over the time left (up to the
-// finish-by time, or bedtime when that is sooner), never more than 500 ml in one step.
+// When you are more than one step behind, the steps are catch-up steps: never more than 250 ml in one step, 15 or
+// 20 min apart (from the urine data, urine.ts). When they do not fit before the finish-by time, the finish moves
+// later ("New finish 5:10 pm"); never bigger gulps. No steps in the last 2 hours before bedtime: when the bottle
+// cannot be finished before then, the steps stop there and the card says so.
 import type { AllData, Entry, Settings } from '../storage/types';
 import { getTodayKey, shiftDateKey, type DayKey } from '../time/day';
 import { extractWaterMl } from './amount';
 import { hmOfMs, type BottleOpen, type ScheduleItem } from './bottle';
 import { clock12, paceSteps } from './bottlePace';
+import { urineNow } from './urine';
 
 /** Never ask for more than this in one step. */
-export const BOTTLE_STEP_MAX_ML = 500;
-/** Catch-up steps when the time is already up: this far apart. */
+export const BOTTLE_STEP_MAX_ML = 250;
+/** Catch-up steps: never closer than this (the urine rules pick 15 or 20). */
 export const CATCHUP_GAP_MIN = 15;
+/** Default gap between catch-up steps when there is no urine data today. */
+export const CATCHUP_GAP_DEFAULT = 20;
+/** No bottle steps in this last stretch before bedtime. */
+export const NO_STEPS_BEFORE_BED_MS = 2 * 60 * 60000;
+/** Catch-up steps are spread out, but each is at least this much. */
+const MIN_STEP_ML = 50;
 
 export interface BottleStepX {
   /** When this step should be done by (ms). */
@@ -33,8 +42,16 @@ export interface BottleNow {
   left: number;
   /** Finish-by time of the bottle (ms). */
   by: number;
-  /** When the remaining water is spread to: finish-by, or bedtime when that is sooner (ms). */
+  /** When the last step is (ms): the finish-by time, a later new finish, or the stop before bedtime. */
   end: number;
+  /** A finish later than the finish-by time, when catching up needs more time (ms), else null. */
+  newBy: number | null;
+  /** Minutes between catch-up steps (15 or 20). */
+  gapMin: number;
+  /** No step may be after this: 2 hours before bedtime (ms). */
+  cutoff: number;
+  /** The bottle cannot be finished before the cutoff: this much is left out of the steps (ml), else 0. */
+  short: number;
   /** More than one step behind: the steps are the spread-out catch-up ones. */
   catchUp: boolean;
   /** Steps still to do, the next first. */
@@ -91,7 +108,13 @@ function split(total: number, n: number): number[] {
  * Where the bottle stands now. `o` must have a finish-by time (bottlePace ensureBy).
  * On plan: the next step is the first mark above what you drank. More than one step behind: catch-up steps.
  */
-export function bottleNow(o: BottleOpen, drunk: number, nowMs: number, bedMs: number): BottleNow {
+export function bottleNow(
+  o: BottleOpen,
+  drunk: number,
+  nowMs: number,
+  bedMs: number,
+  gapMin: number = CATCHUP_GAP_DEFAULT,
+): BottleNow {
   const size = o.size || 500;
   const by = o.by as number;
   const base = paceSteps({ ...o, done: 0 });
@@ -101,13 +124,18 @@ export function bottleNow(o: BottleOpen, drunk: number, nowMs: number, bedMs: nu
     return { level: lv, at: s.at, reached: drunk >= lv };
   });
   const left = Math.max(0, size - drunk);
-  const end = Math.min(by, bedMs);
+  const cutoff = bedMs - NO_STEPS_BEFORE_BED_MS;
+  const G = Math.max(CATCHUP_GAP_MIN, gapMin || CATCHUP_GAP_DEFAULT) * 60000;
   const out: BottleNow = {
     size,
     drunk,
     left,
     by,
-    end,
+    end: Math.min(by, cutoff),
+    newBy: null,
+    gapMin: G / 60000,
+    cutoff,
+    short: 0,
     catchUp: false,
     steps: [],
     next: null,
@@ -129,29 +157,25 @@ export function bottleNow(o: BottleOpen, drunk: number, nowMs: number, bedMs: nu
     });
   } else {
     out.catchUp = true;
-    const span = end - nowMs;
-    let n: number;
+    const minN = Math.max(1, Math.ceil(left / BOTTLE_STEP_MAX_ML));
+    const span = by - nowMs;
+    let n = minN;
     let times: number[];
-    if (span < CATCHUP_GAP_MIN * 60000) {
-      n = Math.max(1, Math.ceil(left / BOTTLE_STEP_MAX_ML));
-      times = Array.from({ length: n }, (_, i) => nowMs + i * CATCHUP_GAP_MIN * 60000);
+    if (minN > 1 && (minN - 1) * G > span) {
+      // not enough time before the finish-by: keep the steps small and move the finish later
+      times = Array.from({ length: n }, (_, i) => nowMs + i * G);
+    } else if (span < G) {
+      times = [nowMs];
     } else {
-      n = Math.max(
-        2,
-        Math.round(span / Math.max(gap, CATCHUP_GAP_MIN * 60000)) + 1,
-        Math.ceil(left / BOTTLE_STEP_MAX_ML),
-      );
-      times = Array.from({ length: n }, (_, i) => nowMs + (i * span) / (n - 1));
+      // enough time: spread it out to the finish-by, steps at least G apart and at least 50 ml
+      n = Math.max(minN, Math.min(Math.floor(span / G) + 1, Math.max(minN, Math.floor(left / MIN_STEP_ML))));
+      times = n > 1 ? Array.from({ length: n }, (_, i) => nowMs + (i * span) / (n - 1)) : [nowMs];
     }
     let amounts = split(left, n);
-    // never more than 500 ml in one step: when rounding still leaves a bigger one, use one more step
     while (amounts.some((ml) => ml > BOTTLE_STEP_MAX_ML)) {
       n++;
       amounts = split(left, n);
-      times =
-        span < CATCHUP_GAP_MIN * 60000
-          ? Array.from({ length: n }, (_, i) => nowMs + i * CATCHUP_GAP_MIN * 60000)
-          : Array.from({ length: n }, (_, i) => nowMs + (i * span) / (n - 1));
+      times = Array.from({ length: n }, (_, i) => nowMs + i * G);
     }
     let level = drunk;
     amounts.forEach((ml, i) => {
@@ -159,6 +183,16 @@ export function bottleNow(o: BottleOpen, drunk: number, nowMs: number, bedMs: nu
       out.steps.push({ at: Math.round(times[i] / 60000) * 60000, level, ml, mark: null });
     });
   }
+  // no steps in the last 2 hours before bedtime: stop there, say what is left out
+  const kept = out.steps.filter((s) => s.at <= cutoff);
+  if (kept.length < out.steps.length) {
+    const lastLevel = kept.length ? kept[kept.length - 1].level : drunk;
+    out.short = size - lastLevel;
+    out.steps = kept;
+  }
+  const last = out.steps[out.steps.length - 1];
+  out.end = last ? Math.max(last.at, Math.min(by, cutoff)) : Math.min(by, cutoff);
+  if (out.catchUp && last && last.at > by + 60000) out.newBy = last.at;
   out.next = out.steps[0] || null;
   out.due = !!out.next && out.next.at <= nowMs + 60000;
   return out;
@@ -172,8 +206,26 @@ export function bottleStepText(s: BottleStepX, nowMs: number): string {
 
 /** The line under it. */
 export function bottleStepSub(b: BottleNow, s: BottleStepX): string {
-  if (b.catchUp) return 'Catching up: ' + b.left + ' ml left, spread to ' + clock12(b.end);
-  return s.ml + ' ml from your ' + b.size + ' ml bottle';
+  const tail = b.short
+    ? ' No sips in the last 2 hours before bed, so the last one is at ' +
+      clock12(b.end) +
+      ' and ' +
+      b.short +
+      ' ml can stay in the bottle.'
+    : '';
+  if (b.catchUp) {
+    const head =
+      'Catching up: ' + b.left + ' ml left, at most ' + BOTTLE_STEP_MAX_ML + ' ml every ' + b.gapMin + ' min.';
+    if (b.short) return head + tail;
+    if (b.newBy) return head + ' New finish ' + clock12(b.newBy) + '.';
+    return head + (tail || ' Done by ' + clock12(b.end) + '.');
+  }
+  return s.ml + ' ml from your ' + b.size + ' ml bottle' + (tail ? '.' + tail : '');
+}
+
+/** The small eyebrow over the step: sentence case. */
+export function bottleStepLabel(b: BottleNow): string {
+  return b.catchUp ? 'Catch up' : b.due ? 'Now' : 'Next';
 }
 
 /** Everything a screen needs from settings and data: null when no bottle is open (or it is older than 8 h). */
@@ -184,7 +236,13 @@ export function bottleNowFor(
   nowMs: number,
 ): BottleNow | null {
   if (!ensured || !ensured.by) return null;
-  return bottleNow(ensured, bottleDrunk(data, ensured, nowMs), nowMs, bedMsOf(settings, nowMs));
+  return bottleNow(
+    ensured,
+    bottleDrunk(data, ensured, nowMs),
+    nowMs,
+    bedMsOf(settings, nowMs),
+    urineNow(data, nowMs).gapMin,
+  );
 }
 
 /** The bottle "drives" Home and the widget while it is open and not finished. */
@@ -211,13 +269,14 @@ export function bottleStepAlerts(b: BottleNow, nowMs: number, horizon: number): 
     .map((s, i) => ({
       at: s.at,
       title: 'Your water bottle',
-      body:
-        (s.mark !== null ? 'Drink to mark ' + s.mark + ' now (' + s.ml + ' ml).' : 'Drink ' + s.ml + ' ml now.') +
-        ' Finish by ' +
-        clock12(b.end) +
-        '.',
+      body: bottleAlertText(s),
       tag: 'bp' + i,
     }));
+}
+
+/** The notification line: "Drink to mark 3 (250 ml)" or "Drink 150 ml". */
+export function bottleAlertText(s: BottleStepX): string {
+  return s.mark !== null ? 'Drink to mark ' + s.mark + ' (' + s.ml + ' ml)' : 'Drink ' + s.ml + ' ml';
 }
 
 /** What the phone's Next sip widget shows while a bottle drives it: [doneByMs, levelMl, mark or 0] per step. */

@@ -6,6 +6,7 @@ import { getTodayKey } from '../time/day';
 import { dayEntries, getWaterTotal } from '../water/amount';
 import type { BottleOpen } from '../water/bottle';
 import { clock12, ensureBy, paceOpen, planRate } from '../water/bottlePace';
+import { urineNow } from '../water/urine';
 import {
   bottleDrives,
   bottleNowFor,
@@ -46,6 +47,8 @@ export interface BottleLive {
   /** The finish-by time was just set: save `o` in settings.bottleOpen. */
   changed: boolean;
   b: BottleNow | null;
+  /** Why the catch-up steps are 15 or 20 min apart (from the urine data), '' for the default. */
+  why: string;
 }
 
 /** The open bottle (started less than 8 h ago) and where it stands, or null. */
@@ -55,7 +58,12 @@ export function bottleLive(data: AllData, settings: Settings, target: number, no
     const o = paceOpen(settings.bottleOpen, nowMs);
     if (!o) return null;
     const e = ensureBy(o, o.by && o.by > o.start ? 0 : bottleRate(data, settings, target, now));
-    return { o: e.o, changed: e.changed, b: bottleNowFor(data, settings, e.o, nowMs) };
+    return {
+      o: e.o,
+      changed: e.changed,
+      b: bottleNowFor(data, settings, e.o, nowMs),
+      why: urineNow(data, nowMs).gapWhy,
+    };
   } catch {
     return null;
   }

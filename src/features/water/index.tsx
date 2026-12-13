@@ -49,7 +49,7 @@ export function WaterView() {
   return (
     <div className="wr hx-water-only" id="wr">
       <Tank w={w} />
-      <Wp2Plan P={P} bottle={bottle} />
+      <Wp2Plan P={P} bottle={bottle && L && L.b ? L.b : null} />
       <WpCard w={w} />
       <BottleStrip w={w} />
       <BottlePace w={w} />

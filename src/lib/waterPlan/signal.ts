@@ -239,6 +239,9 @@ export function saveSignals(
     createdAt: ms,
     signal: true,
   };
+  // a urine colour makes it a bathroom visit too (4 levels, urine.ts), so the bottle and plan rules see it
+  const u = lv(A, 'urine');
+  if (u != null) entry.urine = URINE_TO_PLAN[u];
   return { settings: s, key: getTodayKey(now), entry, words: words(A) };
 }
 /** The chat message "Ask AI" sends. */

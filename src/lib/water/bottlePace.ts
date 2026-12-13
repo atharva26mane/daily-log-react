@@ -91,11 +91,18 @@ export interface PaceStep {
 }
 
 /** First step at the start, last at finish-by, about every 15 min (20 when longer than 100 min), 2-16 steps. */
+/** No mark on the bottle is more than this above the one before. */
+export const PACE_STEP_MAX_ML = 250;
+
 export function paceSteps(o: BottleOpen): PaceStep[] {
   const size = o.size || 500;
   const by = o.by as number;
   const span = by - o.start;
-  const n = Math.max(2, Math.min(16, Math.round(span / 60000 / (span > 100 * 60000 ? 20 : 15)) + 1));
+  const n = Math.max(
+    2,
+    Math.ceil(size / PACE_STEP_MAX_ML),
+    Math.min(16, Math.round(span / 60000 / (span > 100 * 60000 ? 20 : 15)) + 1),
+  );
   const base = Math.floor(size / n / 5) * 5;
   let used = 0;
   const out: PaceStep[] = [];

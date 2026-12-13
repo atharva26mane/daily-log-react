@@ -1,6 +1,8 @@
 // Dynamic water plan (wp2) engine. Pure: no DOM, no storage. Times are "day minutes" (01:30 = 1530).
 // Port of the old block `wp2-engine` (index.html ~10973-11148): C, CHECKIN, SIGNAL, SWEAT_NEXT2, NAMES,
 // f10, r10, hm, toMin, dayMin, dayKeyOf, fill, checkinPct, freshSignals, plan.
+// New in Daily Log Next: bathroom visits (urine.ts) move the next sip and nudge the goal.
+import { DARK_GOAL_PCT, LATER_MIN, SOONER_MIN } from '../../water/urine';
 
 export const C = {
   MAX_PER_HOUR: 500,
@@ -66,6 +68,13 @@ function pad(n: number): string {
 export function hm(m: number): string {
   m = Math.round(m) % 1440;
   return pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+}
+
+/** Day minutes -> "2:10 pm". */
+function clock(m: number): string {
+  const x = ((Math.round(m) % 1440) + 1440) % 1440;
+  const h = Math.floor(x / 60);
+  return (h % 12 || 12) + ':' + pad(x % 60) + ' ' + (h < 12 ? 'am' : 'pm');
 }
 
 /** "HH:MM" -> minutes; null for an hour outside 0-23. */
@@ -180,6 +189,8 @@ export interface PlanInput {
   logs?: readonly ({ at: number; ml: number } | null | undefined)[];
   checkin?: Checkin | null;
   signals?: readonly Signal[] | null;
+  /** Bathroom visits (urine.ts): newest colour is dark, or very light with 3+ visits in 2 h; `at` in day minutes. */
+  urine?: { dark: boolean; lightFrequent: boolean; at: number; recent: number } | null;
 }
 
 export type SlotState = 'past' | 'current' | 'future';
@@ -223,6 +234,8 @@ export interface Wp2PlanOn {
   inStop: boolean;
   message: string;
   reason: string;
+  /** "Moved sooner: darker urine at 2:10 pm" (urine.ts rules), '' when urine moved nothing. */
+  urineWhy: string;
 }
 export type Wp2Plan = Wp2PlanOn | { on: false; why: 'missing' | 'same' | 'short' };
 
@@ -243,7 +256,8 @@ export function plan(oIn: PlanInput | null | undefined): Wp2Plan {
   const logs = (o.logs || []).filter((l): l is { at: number; ml: number } => !!l && l.ml > 0 && isFinite(l.at));
   const drunk = logs.reduce((a, l) => a + l.ml, 0);
   const baseGoal = Math.max(500, +(o.goal as number) || 2500);
-  const pct = checkinPct(o.checkin);
+  const ur = o.urine || null;
+  const pct = checkinPct(o.checkin) + (ur && ur.dark ? DARK_GOAL_PCT : 0);
   const goal = pct ? r10(baseGoal * (1 + pct / 100)) : baseGoal;
 
   const meals = (o.meals || []).filter((m): m is number => typeof m === 'number');
@@ -381,11 +395,11 @@ export function plan(oIn: PlanInput | null | undefined): Wp2Plan {
           (limited ? ' (hourly limit reached)' : '') +
           '.');
   }
-  const ciLine = pct ? 'Morning check-in: goal ' + (pct > 0 ? '+' : '') + pct + '% (' + goal + ' ml).' : '';
-  const reason = signalLine || ciLine;
+  const ciPct = pct - (ur && ur.dark ? DARK_GOAL_PCT : 0);
+  const ciLine = ciPct ? 'Morning check-in: goal ' + (ciPct > 0 ? '+' : '') + ciPct + '% (' + goal + ' ml).' : '';
 
   const nxt = open.filter((s) => s.planned > 0)[0] || null;
-  const next: Wp2Next | null = nxt
+  let next: Wp2Next | null = nxt
     ? {
         i: nxt.i,
         at: nxt.state === 'current' ? Math.max(nxt.start, Math.min(now, nxt.end)) : nxt.start,
@@ -393,6 +407,22 @@ export function plan(oIn: PlanInput | null | undefined): Wp2Plan {
         now: nxt.state === 'current',
       }
     : null;
+  // urine: dark -> the next sip a little sooner; very light and frequent -> a little later (inside its own hour)
+  let urineWhy = '';
+  if (ur && next && !slow) {
+    if (ur.dark) {
+      const to = Math.max(now, next.at - SOONER_MIN);
+      urineWhy = to < next.at ? 'Moved sooner: darker urine at ' + clock(ur.at) : 'Goal up a little: darker urine';
+      next = { ...next, at: to, now: to <= now };
+    } else if (ur.lightFrequent) {
+      const to = Math.min(next.at + LATER_MIN, slots[next.i].end - 5, stop);
+      if (to > next.at) {
+        urineWhy = 'Spaced out: very light urine, ' + ur.recent + ' visits in 2 hours';
+        next = { ...next, at: to, now: false };
+      }
+    }
+  } else if (ur && ur.dark) urineWhy = 'Goal up a little: darker urine';
+  const reason = urineWhy || signalLine || ciLine;
   const total = open.reduce((a, s) => a + s.planned, 0);
   const noCatchUp = goal - drunk - total > C.CATCHUP_TOLERANCE && drunk < goal;
   const status: Wp2Status =
@@ -439,5 +469,6 @@ export function plan(oIn: PlanInput | null | undefined): Wp2Plan {
     inStop: now >= stop,
     message,
     reason,
+    urineWhy,
   };
 }
