@@ -35,6 +35,8 @@
 
 /* sheets */
 .tk-form { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.tk-form .r4-h3 { margin: 0; }
+#qa-favs { flex: none; }
 .tk-form-row { display: flex; gap: var(--sp-3); }
 .tk-form-row > * { flex: 1; min-width: 0; }
 .tk-err { margin: 0; font-size: var(--fs-sm); color: var(--bad); }

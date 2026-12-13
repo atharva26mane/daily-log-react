@@ -44,11 +44,16 @@ export function TrackInsights({ tab }: { tab: string }) {
       ) : (
         <ul className="tk-ins-list" id="tk-ins-lines">
           {si.lines.map((l) => (
-            <li key={l}>{l}</li>
+            <li key={l}>{keepTogether(l)}</li>
           ))}
         </ul>
       )}
       <p className="tk-note">{SLEEP_NOTE}</p>
     </div>
   );
+}
+
+/** "1 h 40 min" stays on one line: a no-break space after each number and between the parts. */
+function keepTogether(t: string): string {
+  return t.replace(/(\d+) (h|min)\b/g, '$1\u00a0$2').replace(/(\u00a0h) (\d)/g, '$1\u00a0$2');
 }
