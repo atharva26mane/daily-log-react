@@ -50,3 +50,54 @@
   font-size: var(--fs-xs);
   color: var(--text-2);
 }
+
+/* badges: kit surface, tokens only (the old .bd rules in legacy/01-main.css are overridden here) */
+#fr-modal .bd-row {
+  margin: 0;
+}
+#fr-modal .bd-h {
+  margin: 0 var(--sp-4) var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
+}
+#fr-modal .bd-list {
+  gap: var(--sp-2);
+}
+#fr-modal .bd {
+  min-height: var(--tap);
+  padding: var(--sp-3) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+}
+#fr-modal .bd svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--text-3);
+  opacity: 1;
+}
+#fr-modal .bd b {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+#fr-modal .bd small {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+#fr-modal .bd.on svg {
+  color: var(--accent);
+}
+#fr-modal .bd:not(.on) b,
+#fr-modal .bd:not(.on) small {
+  opacity: 0.7;
+}

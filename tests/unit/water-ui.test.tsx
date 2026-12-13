@@ -158,7 +158,7 @@ describe('water sheets', () => {
     expect($('#qk-body output').textContent).toBe('250 ml');
     await click($('#qk-body [data-v="75"], #qk-body [data-v="750"]'));
     expect($('#qk-body output').textContent).toBe('750 ml');
-    expect($('#qk-body [data-v="750"]').className).toBe('on');
+    expect($('#qk-body [data-v="750"]').classList.contains('on')).toBe(true);
     await click($('#qk-body [data-qk="save"]'));
     expect(store.settings.quickMl).toEqual([100, 750, 250, 500]);
     expect(toasts).toContain('Button set to +750 ml');
@@ -248,15 +248,15 @@ describe('water sheets', () => {
     expect($('#wp-body [data-wp="save"]').textContent).toBe('Make my plan');
     expect($('#wp-each').textContent).toMatch(/^About \d+ ml each time/);
     await click($('#wp-body [data-seg="gap"] [data-v="30"]'));
-    expect($('#wp-body [data-seg="gap"] [data-v="30"]').className).toBe('on');
+    expect($('#wp-body [data-seg="gap"] [data-v="30"]').classList.contains('on')).toBe(true);
     await click($('#wp-body [data-wp="gp"]'));
-    expect($('#wp-body .stepper output').textContent).toBe('2,750');
+    expect($('#wp-body .ds-stepper output').textContent).toBe('2,750');
     await click($('#wp-body [data-wp="save"]'));
     expect((store.settings.waterPlan as { on?: boolean; gap?: number }).on).toBe(true);
     expect((store.settings.waterPlan as { gap?: number }).gap).toBe(30);
     expect(store.settings.waterTarget).toBe(2750);
     expect($('#wp-body .sheet-title').textContent).toBe('Water plan');
-    expect($('#wp-body .wp-sum-n').textContent).toBe('500 of 2,750 ml');
+    expect($('#wp-body .wq-sum-n').textContent).toBe('500 of 2,750 ml');
     await click($('#wp-body [data-u="pale"]'));
     expect(toasts).toContain('Noted. That is the aim');
     await click($('#wp-body [data-wp="edit"]'));

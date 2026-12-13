@@ -92,7 +92,7 @@ export function BadgeRow() {
   const s = useStore();
   return (
     <div className="bd-row">
-      <h3 className="bd-h">Badges</h3>
+      <h3 className="bd-h ds-group-title">Badges</h3>
       <ul className="bd-list">
         {badgeList(s.settings.badges).map((b) => (
           <li key={b.id} className={'bd' + (b.earned ? ' on' : '')} aria-label={b.label}>

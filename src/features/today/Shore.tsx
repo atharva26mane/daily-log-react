@@ -5,6 +5,7 @@ import { useMemo, useRef, type CSSProperties } from 'react';
 import { readTheme } from '../../app/body';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
+import { Card } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { shoreTexts } from '../../lib/settings/theme';
 import { store } from '../../lib/storage/store';
@@ -105,9 +106,8 @@ export function Shore({ dayKey }: { dayKey: string }) {
       <button className="crab" id="crab" aria-label="Crab. Tap to check your water" ref={crab} onClick={onCrab}>
         <ShoreCrabSvg />
       </button>
-      <div className="shore-inner">
-        <h2 className="shore-title">{tx.title}</h2>
-        <p className="shore-sub">{tx.sub}</p>
+      <Card className="shore-inner" title={tx.title}>
+        <p className="shore-sub ds-caption">{tx.sub}</p>
         <div className="shells" id="shells">
           {list.map((s) => (
             <button
@@ -130,7 +130,7 @@ export function Shore({ dayKey }: { dayKey: string }) {
             </button>
           ))}
         </div>
-      </div>
+      </Card>
       <div className="wet" aria-hidden="true"></div>
       <div className="hitfoam" aria-hidden="true"></div>
       {DRIPS.map(([l, b, d], i) => (

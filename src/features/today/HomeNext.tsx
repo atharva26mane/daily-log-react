@@ -395,8 +395,8 @@ export function HomeNext({ view }: { view: 'home' | 'water' }) {
         )}
       </div>
       <div id="hx-wtitle">
-        <p className="hx-lab">water</p>
-        <h2 className="hx-hi">today’s water.</h2>
+        <p className="hx-lab">Water</p>
+        <h2 className="hx-hi">Today’s water</h2>
       </div>
     </>
   );

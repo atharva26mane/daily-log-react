@@ -214,7 +214,7 @@ export function laterRow(x: HomeItem, bottleLabel?: (ml: number) => string): Lat
   };
 }
 
-export const ALL_SET = { what: 'all set.', sub: 'Nothing else is planned for today.' } as const;
+export const ALL_SET = { what: 'All set', sub: 'Nothing else is planned for today.' } as const;
 
 export interface HomeView {
   late: LateTodo[];
