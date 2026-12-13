@@ -138,13 +138,28 @@ describe('Next up never says All set while a sip or a to-do is due', () => {
     expect(c.sub).toBe('Reminder');
     expect(c.icon).toBe('bell');
   });
-  it('a bottle step: Done and Bottle plan', () => {
+  it('a bottle step: Drank it and Bottle plan', () => {
     const x: HomeItem = { kind: 'bottle', at: 618, ml: 250, due: true, by: '11:00 am', size: 750 };
     const c = nextCardP2(x, at(10, 18), { bottleLabel: (ml) => 'drink ' + ml + ' ml from the bottle' });
     expect(c.what).toBe('Drink 250 ml from the bottle');
     expect(c.sub).toBe('From your 750 ml bottle. Finish by 11:00 am');
-    expect(c.primary).toMatchObject({ act: 'bstep', label: 'Done' });
+    expect(c.primary).toMatchObject({ act: 'bstep', label: 'Drank it', ml: 250 });
     expect(c.ghost).toEqual({ act: 'water', label: 'Bottle plan' });
+  });
+  it('a bottle step with its own text: the mark and the bottle line', () => {
+    const x: HomeItem = {
+      kind: 'bottle',
+      at: 690,
+      ml: 110,
+      due: false,
+      by: '12:00 pm',
+      size: 750,
+      what: 'Drink to mark 2 by 11:30 am',
+      sub: '110 ml from your 750 ml bottle',
+    };
+    const c = nextCardP2(x, at(11, 0));
+    expect(c.what).toBe('Drink to mark 2 by 11:30 am');
+    expect(c.sub).toBe('110 ml from your 750 ml bottle');
   });
 });
 

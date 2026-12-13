@@ -51,10 +51,17 @@ import type { Entry } from '../lib/storage/types';
 import { getTodayKey } from '../lib/time/day';
 import { todoStat, type TodoItem } from '../lib/todos';
 import { dayEntries, getWaterTotal } from '../lib/water/amount';
-import { ensureBy, paceAlerts, paceOpen, paceState, planRate } from '../lib/water/bottlePace';
+import { bottleLive } from '../lib/home/inputs';
+import { bottleDrives, bottleStepAlerts, bottleWidget } from '../lib/water/bottleSteps';
 import { wpIsOn } from '../lib/waterPlan/v1/diary';
 import { reminders as wp1Reminders, widgetPlan } from '../lib/waterPlan/v1/today';
-import { addSignals, nativeSummary, planToday, reminders as wp2Reminders, wp2On } from '../lib/waterPlan/v2/ui';
+import {
+  addSignals,
+  nativeSummary,
+  reminders as wp2Reminders,
+  wp2On,
+  type NativeSummary,
+} from '../lib/waterPlan/v2/ui';
 import { cloud } from './cloud';
 import { go } from './go';
 
@@ -116,10 +123,13 @@ export interface NativeDeps {
 
 /** Old `buildSchedule()` with this app's plan modules: custom reminders, to-dos, bottle, water plan v1/v2 or smart water. */
 export function currentSchedule(now: Date = new Date()): ScheduleItem[] {
-  const settings = store.settings;
+  let settings = store.settings;
   const data = store.data;
   const ctx = { data, settings, now };
   const v2 = wp2On(settings);
+  // a bottle drunk to the end no longer pauses the water reminders, even before it is closed
+  const L = bottleLive(data, settings, store.waterTarget, now);
+  if (L && L.b && L.b.finished) settings = { ...settings, bottleOpen: null };
   return buildSchedule({
     now,
     settings,
@@ -131,26 +141,29 @@ export function currentSchedule(now: Date = new Date()): ScheduleItem[] {
   });
 }
 
-/** Old `__bottlePace.alerts(horizon)`. Like the old `ensure()`, an open bottle with no finish-by time gets one saved. */
+/**
+ * The open bottle's step alerts ("Drink to mark 2 now"), from the same steps Home and the widget show.
+ * Like the old `ensure()`, an open bottle with no finish-by time gets one saved.
+ */
 function bottlePaceAlerts(now: Date, horizon: number): ScheduleItem[] {
-  const nowMs = now.getTime();
-  const o = paceOpen(store.settings.bottleOpen, nowMs);
-  if (!o) return [];
-  const rate = () => {
-    const P = planToday({ data: store.data, settings: store.settings, now });
-    return planRate({
-      wp2: P ? { goal: P.goal, drunk: P.drunk, stop: P.stop, now: P.now } : null,
-      target: store.waterTarget,
-      todayEntries: dayEntries(store.data, getTodayKey(now)),
-      now,
-    });
-  };
-  const e = ensureBy(o, o.by && o.by > o.start ? 0 : rate());
-  if (e.changed) {
-    store.settings = { ...store.settings, bottleOpen: e.o };
+  const L = bottleLive(store.data, store.settings, store.waterTarget, now);
+  if (!L) return [];
+  if (L.changed) {
+    store.settings = { ...store.settings, bottleOpen: L.o };
     store.saveSettings();
   }
-  return paceAlerts(paceState(e.o, nowMs), nowMs, horizon) as ScheduleItem[];
+  return L.b && !L.b.finished ? (bottleStepAlerts(L.b, now.getTime(), horizon) as ScheduleItem[]) : [];
+}
+
+/**
+ * What the phone gets for the plan widgets and plan reminders: the water plan summary, plus the open bottle's
+ * steps (`bottle`) so the Next sip widget shows the same next step as Home. A bottle alone (plan off) is sent too.
+ */
+export function phoneSummary(now: Date): NativeSummary | Record<string, unknown> {
+  const s = nativeSummary({ data: store.data, settings: store.settings, now });
+  const L = bottleLive(store.data, store.settings, store.waterTarget, now);
+  if (!L || !bottleDrives(L.b)) return s;
+  return { ...s, pushedAt: now.getTime(), bottle: bottleWidget(L.b, L.o) };
 }
 
 /** Old widget `summary()`. */
@@ -274,7 +287,7 @@ export function createNative(d: NativeDeps): NativeApi {
     if (!d.wp2) return;
     let p: { json: string } | null = null;
     try {
-      p = wp2Payload(nativeSummary({ data: store.data, settings: store.settings, now: new Date() }), lastP, ready());
+      p = wp2Payload(phoneSummary(new Date()), lastP, ready());
     } catch {
       p = null;
     }

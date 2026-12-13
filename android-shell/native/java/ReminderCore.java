@@ -48,6 +48,19 @@ final class ReminderCore {
         return n;
     }
 
+    /**
+     * The open bottle's next step for the Next sip widget, the same steps Home shows.
+     * steps: {at, level, mark} from the app's last push; water logged after that push (widget taps) counts too.
+     * Returns {at, ml, mark} (mark 0 = no mark, a catch-up step), or null when the bottle is finished.
+     */
+    static long[] bottleNext(long[][] steps, int size, int drunk, List<Log> logs, long pushedAt, long start, long now) {
+        long d = drunk;
+        for (Log l : logs) if (l.at > pushedAt && l.at >= start && l.at <= now + 60000L) d += l.ml;
+        if (d >= size) return null;
+        for (long[] s : steps) if (s[1] > d) return new long[] { s[0], s[1] - d, s[2] };
+        return new long[] { now, size - d, 0 };
+    }
+
     /** Water logged for this slot means the reminder is not needed. */
     static boolean covered(Item it, List<Log> logs, long now, long pushedAt) {
         long lo = it.at - COVER_MIN * 60000L;

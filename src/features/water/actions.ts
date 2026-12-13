@@ -16,6 +16,8 @@ import {
   undoBottle,
   type BottleLast,
 } from '../../lib/water/bottle';
+import { bottleDrunk } from '../../lib/water/bottleSteps';
+import { bottleStepDone } from '../../lib/home/inputs';
 import { buzz, pour } from './fx';
 
 /** The day the today page shows (old activeDateKey). */
@@ -87,10 +89,37 @@ export function bottleLogDrink(total: number, startMs: number, endMs?: number | 
 
 /** Old `finish(ml, startMs, endMs)`. */
 export function bottleFinish(ml?: number | null, startMs?: number | null, endMs?: number | null): void {
-  const f = finishBottle(store.settings, Date.now(), ml, startMs);
+  const nowMs = Date.now();
+  const f = finishBottle(store.settings, nowMs, ml, startMs);
   if (!f) return;
-  const n = bottleLogDrink(f.total, f.from, endMs);
-  toast(finishToast(f.total, n));
+  // water already logged since the bottle was started (its steps, or any other water) counts toward it
+  const open = store.settings.bottleOpen;
+  const had = open && open.start ? bottleDrunk(store.data, open, nowMs) : 0;
+  const rest = f.total - had;
+  if (rest < 5) {
+    saveSettingsWith({ ...store.settings, bottleOpen: null });
+    schedSoon();
+    toast(BOTTLE_ALREADY_TOAST);
+    return;
+  }
+  const n = bottleLogDrink(rest, f.from, endMs);
+  toast(finishToast(rest, n));
+}
+export const BOTTLE_ALREADY_TOAST = 'Bottle finished. Its water is already logged';
+
+/** "Drank it" on the open bottle's next step (Home's Next up and the Water tab): log it now. */
+export function bottleStepDrank(): boolean {
+  const r = bottleStepDone(store.data, store.settings, store.waterTarget, new Date());
+  if (!r) return false;
+  const list = Array.isArray(store.data[r.key]) ? store.data[r.key] : [];
+  store.data = { ...store.data, [r.key]: [...list, r.entry] };
+  store.settings = r.settings;
+  store.saveData();
+  store.saveSettings();
+  buzz(12);
+  schedSoon();
+  toast(r.toast);
+  return true;
 }
 
 /** Old `undo`. */

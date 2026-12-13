@@ -50,6 +50,10 @@ export interface HomeBottleItem {
   due: boolean;
   by: string;
   size: number;
+  /** "Drink to mark 2 by 11:30 am" (bottle steps). */
+  what?: string;
+  /** The line under it. */
+  sub?: string;
 }
 
 export type HomeItem =
@@ -127,7 +131,7 @@ export function homeItems(inp: HomeItemsInput): HomeItems {
 /** Text of an item (home-next `what`). `bottleLabel` is `__bottlePace.label`. */
 export function itemText(x: HomeItem, bottleLabel?: (ml: number) => string): string {
   if (x.kind === 'water') return 'drink ' + x.ml + ' ml';
-  if (x.kind === 'bottle') return bottleLabel ? bottleLabel(x.ml) : x.ml + ' ml';
+  if (x.kind === 'bottle') return x.what || (bottleLabel ? bottleLabel(x.ml) : x.ml + ' ml');
   return x.text;
 }
 

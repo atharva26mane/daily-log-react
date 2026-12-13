@@ -34,6 +34,8 @@ public class Wp2Widgets {
         JSONObject d = WaterReminders.plan2(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_nextsip);
         v.setOnClickPendingIntent(R.id.ns_root, WidgetUtil.open(c, 30, "water"));
+        // an open bottle gives the next step, the same one Home shows, until it is finished
+        if (bottleSip(c, v, d, now)) { m.updateAppWidget(id, v); return; }
         ReminderCore.Item nx = null;
         try {
             JSONArray sl = d.optJSONArray("slots");
@@ -64,6 +66,29 @@ public class Wp2Widgets {
             v.setViewVisibility(R.id.ns_btn, View.GONE);
         }
         m.updateAppWidget(id, v);
+    }
+
+    /** The open bottle's next step on the Next sip widget. False when no bottle is open or it is finished. */
+    static boolean bottleSip(Context c, RemoteViews v, JSONObject d, long now) {
+        try {
+            JSONObject b = d.optJSONObject("bottle");
+            if (b == null) return false;
+            JSONArray sa = b.optJSONArray("steps");
+            if (sa == null) return false;
+            long[][] st = new long[sa.length()][];
+            for (int k = 0; k < sa.length(); k++) { JSONArray s = sa.getJSONArray(k); st[k] = new long[] { s.getLong(0), s.getLong(1), s.getLong(2) }; }
+            long[] nx = ReminderCore.bottleNext(st, b.optInt("size", 0), b.optInt("drunk", 0), WaterReminders.logs(c, d), d.optLong("pushedAt", 0), b.optLong("start", 0), now);
+            if (nx == null) return false;
+            int ml = (int) nx[1];
+            boolean due = nx[0] <= now;
+            v.setTextViewText(R.id.ns_title, nx[2] > 0 ? "Mark " + nx[2] + (due ? " now" : " by " + WidgetUtil.hm(nx[0])) : (due ? "Now" : WidgetUtil.hm(nx[0])) + "  ·  " + ml + " ml");
+            String sub = (b.optBoolean("catchUp", false) ? "Catching up, " : "Your bottle, ") + ml + " ml" + (due ? ", due now" : ", " + WidgetUtil.inText((nx[0] - now) / 60000.0));
+            v.setTextViewText(R.id.ns_sub, sub);
+            v.setTextViewText(R.id.ns_btn, "Drank " + ml + " ml");
+            v.setViewVisibility(R.id.ns_btn, View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.ns_btn, WidgetUtil.addIntent(c, NextSipWidget.class, 31, ml));
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     // ---------- Widget B: body signals ----------
