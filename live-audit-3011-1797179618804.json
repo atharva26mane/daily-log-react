@@ -1,0 +1,302 @@
+[
+ {
+  "row": "checkin",
+  "label": "Check-in answered",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "n/a"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "n/a"
+   },
+   "history.day": {
+    "v": "n/a"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "n/a"
+   },
+   "badges": {
+    "v": "n/a"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "sync",
+  "label": "Sync from another device",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "live"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "live"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "resume",
+  "label": "Back from the background (data changed meanwhile)",
+  "cells": {
+   "home.next": {
+    "v": "stale",
+    "same": true,
+    "before": "Next up Due now Drink 190 ml A small glass Drank it Water plan",
+    "live": "Next up Due now Drink 190 ml A small glass Drank it Water plan",
+    "truth": "Next up 10:30 am, in #min Drink 180 ml A small glass Drank it Water plan"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "stale",
+    "same": false,
+    "before": "500 || 2000 ml to go of 2500",
+    "live": "500 || 2000 ml to go of 2500",
+    "truth": "800 || 1700 ml to go of 2500"
+   },
+   "water.plan": {
+    "v": "stale",
+    "same": false,
+    "before": "Water plan 500 / 2,500 ml Due now 190 ml A small glass Log 190 ml Your day Breakfast 08:30 Lunch 13:00 Dinner 20:30 Wake 06:30 Sleep 23:00 Drunk Next Planned Now 10:18 190 ml a small glass Now 10:30 190 ml a small glass 11:30 190 ml a small glass A little every hour, only sips around meals, and no planned drinks in the last #hours before sleep.",
+    "live": "Water plan 500 / 2,500 ml Due now 190 ml A small glass Log 190 ml Your day Breakfast 08:30 Lunch 13:00 Dinner 20:30 Wake 06:30 Sleep 23:00 Drunk Next Planned Now 10:18 190 ml a small glass Now 10:30 190 ml a small glass 11:30 190 ml a small glass A little every hour, only sips around meals, and no planned drinks in the last #hours before sleep.",
+    "truth": "Water plan 800 / 2,500 ml Next sip at 10:30 180 ml A small glass Log 180 ml Your day Breakfast 08:30 Lunch 13:00 Dinner 20:30 Wake 06:30 Sleep 23:00 Drunk Next Planned Now 10:30 180 ml a small glass Next 11:30 180 ml a small glass 12:30 150 ml a small glass · around lunch A little every hour, only sips around meals, and no planned drinks in the last #hours before sleep."
+   },
+   "water.walk": {
+    "v": "stale",
+    "same": false,
+    "before": "Today’s water walk Full day Lunch 13:00 06:30 23:00 180 ml behind · 500 of 2,500 ml · next sip 10:18",
+    "live": "Today’s water walk Full day Lunch 13:00 06:30 23:00 180 ml behind · 500 of 2,500 ml · next sip 10:18",
+    "truth": "Today’s water walk Full day Lunch 13:00 06:30 23:00 120 ml ahead · 800 of 2,500 ml · next sip 10:30"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "stale",
+    "same": false,
+    "before": "Your week on the shore A filled shell means you reached your water target that day. Tap a shell to open the day. Sun 1800 Mon 2500 Tue 1800 Wed 2500 Thu 1800 Fri 2500 Sat 500",
+    "live": "Your week on the shore A filled shell means you reached your water target that day. Tap a shell to open the day. Sun 1800 Mon 2500 Tue 1800 Wed 2500 Thu 1800 Fri 2500 Sat 500",
+    "truth": "Your week on the shore A filled shell means you reached your water target that day. Tap a shell to open the day. Sun 1800 Mon 2500 Tue 1800 Wed 2500 Thu 1800 Fri 2500 Sat 800"
+   },
+   "history.day": {
+    "v": "stale",
+    "same": false,
+    "before": "Saturday 12 Dec 2026 500 ml · 3 entries 06:30 Sleep slept 11:00pm woke 6:30am 07:50 Water water 500ml 09:00 Food poha Open day",
+    "live": "Saturday 12 Dec 2026 500 ml · 3 entries 06:30 Sleep slept 11:00pm woke 6:30am 07:50 Water water 500ml 09:00 Food poha Open day",
+    "truth": "Saturday 12 Dec 2026 800 ml · 4 entries 06:30 Sleep slept 11:00pm woke 6:30am 07:50 Water water 500ml 09:00 Food poha 10:15 Water water 300ml Open day"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "stale",
+    "same": false,
+    "before": "2 Day streak 1 freeze used 2 Best streak 1914 Avg ml (logged days) 7/7 Days logged this week ||",
+    "live": "2 Day streak 1 freeze used 2 Best streak 1914 Avg ml (logged days) 7/7 Days logged this week ||",
+    "truth": "2 Day streak 1 freeze used 2 Best streak 1957 Avg ml (logged days) 7/7 Days logged this week ||"
+   },
+   "badges": {
+    "v": "stale",
+    "same": false,
+    "before": "Your forest Done 5 trees 1 day streak 1 best streak Badges First Log Earned Thu 3 Dec 7-Day Streak 7 goal days in a row Comeback Log after 3 quiet days Sat 12 Dec: 500 ml. Today. Your tree grows as you drink. Goal reached Close (60%+) Dry day Every day you reach your water goal, a tree grows here. Back rows are older weeks, the front row is this week.",
+    "live": "Your forest Done 5 trees 1 day streak 1 best streak Badges First Log Earned Thu 3 Dec 7-Day Streak 7 goal days in a row Comeback Log after 3 quiet days Sat 12 Dec: 500 ml. Today. Your tree grows as you drink. Goal reached Close (60%+) Dry day Every day you reach your water goal, a tree grows here. Back rows are older weeks, the front row is this week.",
+    "truth": "Your forest Done 5 trees 1 day streak 1 best streak Badges First Log Earned Thu 3 Dec 7-Day Streak 7 goal days in a row Comeback Log after 3 quiet days Sat 12 Dec: 800 ml. Today. Your tree grows as you drink. Goal reached Close (60%+) Dry day Every day you reach your water goal, a tree grows here. Back rows are older weeks, the front row is this week."
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "stale",
+    "same": false,
+    "before": "{\"w\":{\"day\":\"2026-12-12\",\"waterMl\":500,\"goal\":2500,\"done\":0,\"total\":2,\"todos\":[\"17:00 Call the bank\",\"Buy socks\"],\"snippets\":0,\"plan\":null,\"sleepMin\":450,\"sleepGoal\":480},\"p\":{\"pushedAt\":1797070680000,\"key\":\"2026-12-12\",\"goal\":2500,\"drunk\":500,\"status\":\"ok\",\"message\":\"\",\"reason\":\"\",\"slots\":[[1797067800000,1797071400000,190,0],[1797071400000,1797075000000,190,0],[1797075000000,1797078600000,190,0],[1797078600000,1797082200000,150,1],[1797082200000,1797085800000,190,0],[1797085800000,1797089400000,190,0],[1797089400000,1797093000000,180,0],[1797093000000,1797096600000,180,0],[1797096600000,1797100200000,180,0],[1797100200000,1797103800000,180,0],[1797103800000,1797107400000,180,0],[1797143400000,1797147000000,190,0],[1797147000000,1797150600000,190,0],[1797150600000,1797154200000,150,1],[1797154200000,1797157800000,190,0],[1797157800000,1797161400000,190,0],[1797161400000,1797165000000,180,0],[1797165000000,1797168600000,150,1],[1797168600000,1797172200000,180,0],[1797172200000,1797175800000,180,0],[1797175800000,1797179400000,180,0],[1797179400000,1797183000000,180,0],[1797183000000,1797186600000,180,0],[1797186600000,1797190200000,180,0],[1797190200000,1797193800000,180,0]],\"logs\":[[1797061800000,500]],\"sig\":{}}}",
+    "live": "{\"w\":{\"day\":\"2026-12-12\",\"waterMl\":500,\"goal\":2500,\"done\":0,\"total\":2,\"todos\":[\"17:00 Call the bank\",\"Buy socks\"],\"snippets\":0,\"plan\":null,\"sleepMin\":450,\"sleepGoal\":480},\"p\":{\"pushedAt\":1797070680000,\"key\":\"2026-12-12\",\"goal\":2500,\"drunk\":500,\"status\":\"ok\",\"message\":\"\",\"reason\":\"\",\"slots\":[[1797067800000,1797071400000,190,0],[1797071400000,1797075000000,190,0],[1797075000000,1797078600000,190,0],[1797078600000,1797082200000,150,1],[1797082200000,1797085800000,190,0],[1797085800000,1797089400000,190,0],[1797089400000,1797093000000,180,0],[1797093000000,1797096600000,180,0],[1797096600000,1797100200000,180,0],[1797100200000,1797103800000,180,0],[1797103800000,1797107400000,180,0],[1797143400000,1797147000000,190,0],[1797147000000,1797150600000,190,0],[1797150600000,1797154200000,150,1],[1797154200000,1797157800000,190,0],[1797157800000,1797161400000,190,0],[1797161400000,1797165000000,180,0],[1797165000000,1797168600000,150,1],[1797168600000,1797172200000,180,0],[1797172200000,1797175800000,180,0],[1797175800000,1797179400000,180,0],[1797179400000,1797183000000,180,0],[1797183000000,1797186600000,180,0],[1797186600000,1797190200000,180,0],[1797190200000,1797193800000,180,0]],\"logs\":[[1797061800000,500]],\"sig\":{}}}",
+    "truth": "{\"w\":{\"day\":\"2026-12-12\",\"waterMl\":800,\"goal\":2500,\"done\":0,\"total\":2,\"todos\":[\"17:00 Call the bank\",\"Buy socks\"],\"snippets\":0,\"plan\":null,\"sleepMin\":450,\"sleepGoal\":480},\"p\":{\"pushedAt\":1797070680000,\"key\":\"2026-12-12\",\"goal\":2500,\"drunk\":800,\"status\":\"ok\",\"message\":\"\",\"reason\":\"\",\"slots\":[[1797071400000,1797075000000,180,0],[1797075000000,1797078600000,180,0],[1797078600000,1797082200000,150,1],[1797082200000,1797085800000,170,0],[1797085800000,1797089400000,170,0],[1797089400000,1797093000000,170,0],[1797093000000,1797096600000,170,0],[1797096600000,1797100200000,170,0],[1797100200000,1797103800000,170,0],[1797103800000,1797107400000,170,0],[1797143400000,1797147000000,190,0],[1797147000000,1797150600000,190,0],[1797150600000,1797154200000,150,1],[1797154200000,1797157800000,190,0],[1797157800000,1797161400000,190,0],[1797161400000,1797165000000,180,0],[1797165000000,1797168600000,150,1],[1797168600000,1797172200000,180,0],[1797172200000,1797175800000,180,0],[1797175800000,1797179400000,180,0],[1797179400000,1797183000000,180,0],[1797183000000,1797186600000,180,0],[1797186600000,1797190200000,180,0],[1797190200000,1797193800000,180,0]],\"logs\":[[1797061800000,500],[1797070500000,300]],\"sig\":{}}}"
+   },
+   "alarms": {
+    "v": "stale",
+    "same": false,
+    "before": "[[null,\"Water: 190 ml\",\"A small glass.\"],[null,\"Water: 190 ml\",\"A small glass.\"],[null,\"Water: 150 ml\",\"A small glass. Meal hour: sips only.\"],[null,\"Water: 190 ml\",\"A small glass.\"],[null,\"Water: 190 ml\",\"A small glass.\"],[null,\"Water: 180 ml\",\"A small glass.\"],[null,\"Water: 180 ml\",\"A small glass.\"],[null,\"To-do\",\"Call the bank\"],[null,\"Water: 180 ml\",\"A small glass.\"],[null,\"Still to do today\",\"2 tasks are still open.\"],[null,\"Water: 180 ml\",\"A small glass.\"],[null,\"Water: 180 ml\",\"A small glass.\"],[null,\"Take vitamins\",\"Your reminder for 21:00\"],[null,\"Water: 190 ml\",\"A small glass.\"],[null,\"Water: 190 ml\",\"A small glass.\"],[null,\"Water: 150 ml\",\"A small glass. Meal hour: sips only.\"],[null,\"Water: 190 ml\",\"A small glass.\"]]",
+    "live": "[no new alarm list]",
+    "truth": "[[null,\"Water: 180 ml\",\"A small glass.\"],[null,\"Water: 150 ml\",\"A small glass. Meal hour: sips only.\"],[null,\"Water: 170 ml\",\"A small glass.\"],[null,\"Water: 170 ml\",\"A small glass.\"],[null,\"Water: 170 ml\",\"A small glass.\"],[null,\"Water: 170 ml\",\"A small glass.\"],[null,\"To-do\",\"Call the bank\"],[null,\"Water: 170 ml\",\"A small glass.\"],[null,\"Still to do today\",\"2 tasks are still open.\"],[null,\"Water: 170 ml\",\"A small glass.\"],[null,\"Water: 170 ml\",\"A small glass.\"],[null,\"Take vitamins\",\"Your reminder for 21:00\"],[null,\"Water: 190 ml\",\"A small glass.\"],[null,\"Water: 190 ml\",\"A small glass.\"],[null,\"Water: 150 ml\",\"A small glass. Meal hour: sips only.\"],[null,\"Water: 190 ml\",\"A small glass.\"]]"
+   }
+  }
+ },
+ {
+  "row": "day-change",
+  "label": "The 4 AM day change with the app open",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "live"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "stale",
+    "same": false,
+    "before": "Saturday 12 Dec 2026 500 ml · 3 entries 06:30 Sleep slept 11:00pm woke 6:30am 07:50 Water water 500ml 09:00 Food poha Open day",
+    "live": "Saturday 12 Dec 2026 500 ml · 3 entries 06:30 Sleep slept 11:00pm woke 6:30am 07:50 Water water 500ml 09:00 Food poha Open day",
+    "truth": "Sunday 13 Dec 2026 0 ml · 0 entries Nothing was logged on this day. Open day"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "live"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "stale",
+    "same": false,
+    "before": "{\"w\":{\"day\":\"2026-12-12\",\"waterMl\":500,\"goal\":2500,\"done\":0,\"total\":2,\"todos\":[\"17:00 Call the bank\",\"Buy socks\"],\"snippets\":0,\"plan\":null,\"sleepMin\":450,\"sleepGoal\":480},\"p\":{\"pushedAt\":1797134310000,\"key\":\"2026-12-12\",\"goal\":2500,\"drunk\":500,\"status\":\"closed\",\"message\":\"No more planned sips today. No need to catch up.\",\"reason\":\"\",\"slots\":[[1797143400000,1797147000000,190,0],[1797147000000,1797150600000,190,0],[1797150600000,1797154200000,150,1],[1797154200000,1797157800000,190,0],[1797157800000,1797161400000,190,0],[1797161400000,1797165000000,180,0],[1797165000000,1797168600000,150,1],[1797168600000,1797172200000,180,0],[1797172200000,1797175800000,180,0],[1797175800000,1797179400000,180,0],[1797179400000,1797183000000,180,0],[1797183000000,1797186600000,180,0],[1797186600000,1797190200000,180,0],[1797190200000,1797193800000,180,0]],\"logs\":[[1797061800000,500]],\"sig\":{}}}",
+    "live": "{\"w\":{\"day\":\"2026-12-12\",\"waterMl\":500,\"goal\":2500,\"done\":0,\"total\":2,\"todos\":[\"17:00 Call the bank\",\"Buy socks\"],\"snippets\":0,\"plan\":null,\"sleepMin\":450,\"sleepGoal\":480},\"p\":{\"pushedAt\":1797134310000,\"key\":\"2026-12-12\",\"goal\":2500,\"drunk\":500,\"status\":\"closed\",\"message\":\"No more planned sips today. No need to catch up.\",\"reason\":\"\",\"slots\":[[1797143400000,1797147000000,190,0],[1797147000000,1797150600000,190,0],[1797150600000,1797154200000,150,1],[1797154200000,1797157800000,190,0],[1797157800000,1797161400000,190,0],[1797161400000,1797165000000,180,0],[1797165000000,1797168600000,150,1],[1797168600000,1797172200000,180,0],[1797172200000,1797175800000,180,0],[1797175800000,1797179400000,180,0],[1797179400000,1797183000000,180,0],[1797183000000,1797186600000,180,0],[1797186600000,1797190200000,180,0],[1797190200000,1797193800000,180,0]],\"logs\":[[1797061800000,500]],\"sig\":{}}}",
+    "truth": "{\"w\":{\"day\":\"2026-12-13\",\"waterMl\":0,\"goal\":2500,\"done\":0,\"total\":2,\"todos\":[\"17:00 Call the bank\",\"Buy socks\"],\"snippets\":0,\"plan\":null,\"sleepMin\":0,\"sleepGoal\":480},\"p\":{\"pushedAt\":1797134430000,\"key\":\"2026-12-13\",\"goal\":2500,\"drunk\":0,\"status\":\"before\",\"message\":\"First sip at 06:30.\",\"reason\":\"\",\"slots\":[[1797143400000,1797147000000,190,0],[1797147000000,1797150600000,190,0],[1797150600000,1797154200000,150,1],[1797154200000,1797157800000,190,0],[1797157800000,1797161400000,190,0],[1797161400000,1797165000000,180,0],[1797165000000,1797168600000,150,1],[1797168600000,1797172200000,180,0],[1797172200000,1797175800000,180,0],[1797175800000,1797179400000,180,0],[1797179400000,1797183000000,180,0],[1797183000000,1797186600000,180,0],[1797186600000,1797190200000,180,0],[1797190200000,1797193800000,180,0],[1797229800000,1797233400000,190,0],[1797233400000,1797237000000,190,0],[1797237000000,1797240600000,150,1],[1797240600000,1797244200000,190,0],[1797244200000,1797247800000,190,0],[1797247800000,1797251400000,180,0],[1797251400000,1797255000000,150,1],[1797255000000,1797258600000,180,0],[1797258600000,1797262200000,180,0],[1797262200000,1797265800000,180,0],[1797265800000,1797269400000,180,0],[1797269400000,1797273000000,180,0],[1797273000000,1797276600000,180,0],[1797276600000,1797280200000,180,0]],\"logs\":[],\"sig\":{}}}"
+   },
+   "alarms": {
+    "v": "n/a"
+   }
+  }
+ }
+]
