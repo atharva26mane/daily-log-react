@@ -35,6 +35,15 @@ function run(target: string) {
       return ui.open('water-plan');
     case 'bottle':
       return ui.open('bottle');
+    case 'home':
+      ui.setDay(null);
+      ui.setTab('home');
+      window.scrollTo(0, 0);
+      return;
+    case 'meds':
+    case 'habits':
+    case 'weight':
+      return ui.open(r.open);
     case 'water': {
       // Same as the old router: scroll up and pulse the tank. (It does not switch to the Water tab.)
       window.scrollTo({ top: 0, behavior: 'smooth' });

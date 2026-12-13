@@ -16,7 +16,14 @@ export interface WidgetSummary {
   snippets: number;
   /** Water plan for the widgets (`__wp.widgetPlan()`), from the waterPlan area. */
   plan: unknown;
+  /** Last night's sleep in minutes (0 = not logged), for the Today widget. */
+  sleepMin: number;
+  /** The sleep ring's full mark, minutes. */
+  sleepGoal: number;
 }
+
+/** The Today widget's sleep ring is full at 8 hours. */
+export const SLEEP_GOAL_MIN = 480;
 
 /** The 3 to-dos on the widget. */
 export function widgetTodos(todos: readonly Todo[] | undefined, todayKey: string): string[] {
@@ -39,6 +46,8 @@ export function widgetSummary(i: {
   todos: readonly Todo[] | undefined;
   unseenSnippets: number;
   plan: unknown;
+  /** last night's sleep, hours (NaN = not logged) */
+  sleepHours?: number;
 }): WidgetSummary {
   const st = i.todoStat || { done: 0, total: 0 };
   return {
@@ -50,6 +59,8 @@ export function widgetSummary(i: {
     todos: widgetTodos(i.todos, i.todayKey),
     snippets: i.unseenSnippets,
     plan: i.plan,
+    sleepMin: i.sleepHours && i.sleepHours > 0 && isFinite(i.sleepHours) ? Math.round(i.sleepHours * 60) : 0,
+    sleepGoal: SLEEP_GOAL_MIN,
   };
 }
 

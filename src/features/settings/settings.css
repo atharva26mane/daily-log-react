@@ -102,6 +102,45 @@
   gap: var(--sp-2);
 }
 
+/* Backup sheet: weekly backups on the phone (ask E #9) */
+.wb {
+  margin-top: var(--sp-4);
+}
+.wb .wb-h {
+  margin: 0;
+}
+.wb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 var(--line-w) var(--card-edge);
+}
+.wb-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  padding: var(--sp-2) 0;
+}
+.wb-row + .wb-row {
+  border-top: var(--line-w) solid var(--line);
+}
+.wb-main {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.wb-main small {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+
 /* Theme sheet: one row per theme with a colour dot of that theme */
 .r4-theme-opt {
   position: relative;

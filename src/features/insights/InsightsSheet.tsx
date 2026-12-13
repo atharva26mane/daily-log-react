@@ -15,6 +15,7 @@ import {
   WEEK_COPIED_TOAST,
   WEEK_COPY_FAIL_TOAST,
   WEEK_EMPTY_TOAST,
+  gentleWaterStreak,
   heatMap,
   insightBars,
   insightStats,
@@ -32,6 +33,8 @@ import { getTodayKey } from '../../lib/time/day';
 import { getWaterTotal } from '../../lib/history/water';
 import { extractWaterMl, getWaterTotal as dayWaterTotal } from '../../lib/water/amount';
 import { browserCopy } from './clipboard';
+import { Frozen } from '../track/HomeTrack';
+import { TrackInsights } from '../track/InsightsTrack';
 import './insights.css';
 
 type TrendTab = 'weight' | 'sleep' | 'stool';
@@ -113,7 +116,8 @@ function Body() {
   const heat = heatMap(c, now);
   const wk = weekStats(c, now);
   const tr = trend(tab, now);
-  const stats = [st.cur, st.best, st.avg, st.logged + '/7'];
+  const gentle = gentleWaterStreak(c, now);
+  const stats = [gentle.n, Math.max(st.best, gentle.n), st.avg, st.logged + '/7'];
 
   const copyWeek = async () => {
     const now2 = new Date();
@@ -149,6 +153,7 @@ function Body() {
           <div className="ix-stat" key={l}>
             <b>{stats[i]}</b>
             <span>{l}</span>
+            {i === 0 && <Frozen n={gentle.frozen.length} />}
           </div>
         ))}
       </div>
@@ -232,6 +237,7 @@ function Body() {
       <p className="ix-note" id="tr-note">
         {tr.note}
       </p>
+      <TrackInsights tab={tab} />
       <div className="ix-copy">
         <h3 className="ix-sec" style={{ marginTop: 0 }}>
           Weekly summary

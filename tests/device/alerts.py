@@ -439,8 +439,14 @@ def call_case():
         set_clock(left[0]['at'] + 20000)
     ok = wait_ids(iid6, True, 30)
     check('after restart: the snoozed alert comes back', ok, (our_alarms(), st))
-    time.sleep(3)
-    check('after restart: it comes back full screen', 'CallAlertActivity' in top_activity(), top_activity())
+    # right after a restart the emulator can take a few seconds to bring the full-screen alert up
+    top = ''
+    for _ in range(10):
+        time.sleep(1.5)
+        top = top_activity()
+        if 'CallAlertActivity' in top:
+            break
+    check('after restart: it comes back full screen', 'CallAlertActivity' in top, top)
     shot('call-3-after-restart')
 
 

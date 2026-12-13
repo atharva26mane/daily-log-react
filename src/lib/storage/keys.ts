@@ -37,6 +37,8 @@ export const KEYS = {
   welcomeTest: 'dl_welcome_test',
   /** test only: a phone health answer (JSON) for the health check screens under browser automation */
   healthTest: 'dl_health_test',
+  /** test only: weekly backups (JSON [{name, at, size, text}]) for the Backup screen under browser automation */
+  backupTest: 'dl_backup_test',
   /** sessionStorage, not localStorage */
   launchGo: 'dl_launch_go',
   /** the last sign-in return link handled in the Android app (each one is used once) */

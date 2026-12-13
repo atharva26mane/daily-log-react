@@ -6,6 +6,7 @@ import type { AllData } from '../storage/types';
 import { DAYS, formatDisplayDate, getTodayKey, keyToDate, shiftDateKey, shortDate } from '../time/day';
 import { dayEntries } from '../history/days';
 import { getWaterTotal, type WaterTotalFn } from '../history/water';
+import { freezeStreak, type FreezeStreak } from '../track/freeze';
 
 export interface InsCtx {
   data: AllData;
@@ -38,6 +39,22 @@ export function computeStreaks(c: InsCtx, now: Date): { cur: number; best: numbe
     prev = x;
   });
   return { cur, best: Math.max(best, cur) };
+}
+
+/**
+ * The water streak, gentle: one missed day a week is covered by a freeze, so a single slip keeps the run going
+ * (ask E, Part B #8). Today still counts only once the goal is met.
+ */
+export function gentleWaterStreak(c: InsCtx, now: Date): FreezeStreak {
+  const keys = Object.keys(c.data).sort();
+  const today = getTodayKey(now);
+  if (!keys.length) return { n: 0, frozen: [] };
+  return freezeStreak(
+    () => true,
+    (k) => metDay(c, k),
+    today,
+    keys[0],
+  );
 }
 
 /** Today and the 6 days before, oldest first. */

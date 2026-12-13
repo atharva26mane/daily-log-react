@@ -86,7 +86,8 @@ for sub in ['layout', 'xml', 'drawable', 'values', 'values-night']:
         shutil.copy(os.path.join(nat, 'res', sub, f), os.path.join(d, f))
 WIDGETS = [('WaterWidget', 'widget_water_info'), ('TimelineWidget', 'widget_timeline_info'), ('QuickWidget', 'widget_quick_info'),
            ('TodoWidget', 'widget_todo_info'), ('SnippetsWidget', 'widget_snippets_info'), ('NextSipWidget', 'widget_nextsip_info'),
-           ('SignalsWidget', 'widget_signals_info'), ('UrineWidget', 'widget_urine_info')]
+           ('SignalsWidget', 'widget_signals_info'), ('UrineWidget', 'widget_urine_info'),
+           ('TodayWidget', 'widget_today_info')]
 m = read(mp)
 if 'WaterWidget' not in m:
     recv = ''

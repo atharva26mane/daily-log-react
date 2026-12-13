@@ -8,6 +8,8 @@ export const WIDGET_PLUGIN = 'WidgetBridge';
 export const WP2_PLUGIN = 'Wp2Bridge';
 /** New in Daily Log Next (no old app has it). */
 export const SETUP_PLUGIN = 'PhoneSetup';
+/** Weekly backups on the phone (PhoneBackupPlugin.java). */
+export const BACKUP_PLUGIN = 'PhoneBackup';
 
 /** Native level of the app this page needs (old NATIVE_NEEDED). */
 export const NATIVE_NEEDED = 4;

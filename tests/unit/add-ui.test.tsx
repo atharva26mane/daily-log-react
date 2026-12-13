@@ -64,7 +64,7 @@ afterEach(async () => {
 });
 
 describe('+ sheet', () => {
-  it('has the Ask AI box, Track signal, 8 Quick tiles and the categories', async () => {
+  it('has the Ask AI box, Track signal, 11 Quick tiles and the categories', async () => {
     await act(async () => ui.open('add'));
     expect($('#qa-modal').classList.contains('open')).toBe(true);
     expect($('#qa-modal .sheet').className).toBe('sheet qa-sheet r2-sheet');
@@ -82,6 +82,9 @@ describe('+ sheet', () => {
       'plans',
       'snippets',
       'forest',
+      'weight',
+      'meds',
+      'habits',
     ]);
     expect($('#qa-sub-water').textContent).toBe('250 ml');
     expect($$('#qa-cats .qa-cat').length).toBeGreaterThan(5);
@@ -152,6 +155,21 @@ describe('Add / Edit entry', () => {
     await click($('#save-entry-btn'));
     await flush(0);
     expect(store.data[TODAY].map((e) => e.cat)).toEqual(['food']);
+  });
+
+  it('a food line can be saved as a favourite meal, and a favourite fills the box', async () => {
+    await act(async () => ui.open('entry', { cat: 'food' }));
+    await setVal($('#entry-text-input'), 'Dal rice');
+    expect($('#entry-fav').textContent).toBe('Add to favourite meals');
+    await click($('#entry-fav'));
+    expect(store.settings.favMeals).toMatchObject([{ text: 'Dal rice', n: 0 }]);
+    expect($('#entry-fav').getAttribute('aria-pressed')).toBe('true');
+    await click($('#save-entry-btn'));
+    await flush(0);
+    expect(store.settings.favMeals).toMatchObject([{ text: 'Dal rice', n: 1 }]);
+    await act(async () => ui.open('entry', { cat: 'food' }));
+    await click($('#entry-favs [data-fav]'));
+    expect(($('#entry-text-input') as HTMLInputElement).value).toBe('Dal rice');
   });
 
   it('edit changes the entry; Delete removes it', async () => {

@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(Wp2BridgePlugin.class);
         registerPlugin(PhoneSetupPlugin.class);
+        registerPlugin(PhoneBackupPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

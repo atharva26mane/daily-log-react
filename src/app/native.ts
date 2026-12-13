@@ -60,6 +60,7 @@ import {
 } from '../lib/reminders/schedule';
 import { anyCall, askFullScreenNow, CALLS_LEVEL, migrateAlerts, tagAlerts } from '../lib/reminders/alerts';
 import { alertsFromHere, healthRefresh, healthTestBoot } from '../lib/reminders/health';
+import { weeklyBackupCheck } from './backup';
 import { ALL_ON_PHONE_LEVEL } from '../lib/nativeBridge/constants';
 import { visitEntry, visitsOf } from '../lib/water/urine';
 import { createWebSchedule, type WebSchedule } from '../lib/reminders/webSchedule';
@@ -69,6 +70,7 @@ import { lsGet, lsSet } from '../lib/storage/local';
 import { store } from '../lib/storage/store';
 import type { Entry } from '../lib/storage/types';
 import { getTodayKey } from '../lib/time/day';
+import { sleepHours } from '../lib/insights/trends';
 import { todoStat, type TodoItem } from '../lib/todos';
 import { dayEntries, getWaterTotal } from '../lib/water/amount';
 import { bottleLive } from '../lib/home/inputs';
@@ -254,6 +256,7 @@ export function currentWidgetSummary(unseen: number, now: Date = new Date()): Wi
     todos: store.settings.todos,
     unseenSnippets: unseen,
     plan,
+    sleepHours: sleepHours(store.data, key),
   });
 }
 
@@ -719,10 +722,19 @@ export function startNative(): () => void {
     stop = api.start();
     healthRefresh(); // app opened: are notifications, alarms, full screen and battery still allowed?
   })();
+  // weekly backup on the phone: a little after opening (the day's data is loaded), and when the app comes back
+  const bk = () => void weeklyBackupCheck();
+  const bkTimer = setTimeout(bk, 10000);
+  const bkVis = () => {
+    if (document.visibilityState === 'visible') bk();
+  };
+  document.addEventListener('visibilitychange', bkVis);
   return () => {
     cancelled = true;
     stop?.();
     active = null;
+    clearTimeout(bkTimer);
+    document.removeEventListener('visibilitychange', bkVis);
   };
 }
 

@@ -31,6 +31,7 @@ const LAYERS: Array<[string, ComponentType]> = [
   ['feedback', lazy(() => import('../features/feedback').then((m) => ({ default: m.FeedbackLayer })))],
   ['onboarding', lazy(() => import('../features/onboarding').then((m) => ({ default: m.OnboardingLayer })))],
   ['welcome', lazy(() => import('../features/welcome').then((m) => ({ default: m.WelcomeLayer })))],
+  ['track', lazy(() => import('../features/track').then((m) => ({ default: m.TrackLayer })))],
   ['gallery', lazy(() => import('../features/gallery').then((m) => ({ default: m.GalleryLayer })))],
 ];
 

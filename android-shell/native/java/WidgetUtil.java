@@ -84,7 +84,7 @@ public class WidgetUtil {
             String today = dayKey(now);
             if (!today.equals(o.optString("day", ""))) {
                 // a new day started and the app has not been opened yet
-                o.put("day", today); o.put("waterMl", 0); o.put("done", 0);
+                o.put("day", today); o.put("waterMl", 0); o.put("done", 0); o.put("sleepMin", 0);
                 o.put("total", o.optJSONArray("todos") != null ? o.optJSONArray("todos").length() : 0);
                 JSONObject pl = o.optJSONObject("plan");
                 if (pl != null) {
@@ -342,6 +342,7 @@ public class WidgetUtil {
         for (int id : qk) quick(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, TodoWidget.class))) todo(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, SnippetsWidget.class))) snippets(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, TodayWidget.class))) TodayWidget.draw(c, m, id);
         tick(c, wa.length + tl.length > 0);
         Wp2Widgets.refresh(c); // Next sip and Signals too, so a log on any widget shows on all of them
     }

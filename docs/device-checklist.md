@@ -252,6 +252,25 @@ Each line has a short reason under it. A tap opens Android's own screen for just
 145. [ ] **Sync:** change a reminder's time on the website. Open the app on the phone: the alarm moves to the new time (check that the old time stays quiet).
 146. [ ] **Health check counts:** Settings > Alerts > Health check shows "Alerts set on the phone" with the count and the next time. With alerts on and nothing set for the next 24 hours, it says so in red.
 
+## 24. New features (Samsung S23, Android 16 / 17)
+
+147. [ ] **Today widget:** long-press the home screen > Widgets > Daily Log Next > **Today**. It shows three rings: water, to-dos done and sleep. Log 250 ml in the app: the water ring grows within a few seconds. Tick a to-do: the middle ring moves. Tap the widget: the app opens on today's Home.
+148. [ ] **Today widget, new day:** after 4:00 AM, without opening the app, the water ring is empty and sleep shows "-". Log sleep in the app: the sleep ring fills (full at 8 hours).
+149. [ ] **Today widget, dark mode:** switch the phone to dark mode: the widget turns dark and the text stays readable.
+150. [ ] **Medicine alert:** add a medicine for 2 minutes from now (+ > Medicines). It rings as a reminder with the dose. Tap it: the app opens on Medicines. Tick the dose on Home: the stock goes down by one.
+151. [ ] **Medicine ticked early:** add a medicine for 5 minutes from now and tick it on Home right away: it does not ring.
+152. [ ] **Running low:** set "How many you have" to 6 and "Running low at" to 5, tick a dose: a note says it is running low, Home shows "Running low", and the next alert text says how many are left.
+153. [ ] **Medicine days:** a medicine set only for Monday does not ring on other days, also with the app closed.
+154. [ ] **Habits and freeze:** add a habit, tick it 2 days, skip a day, tick the next: the streak keeps going with a small snowflake. Skip 2 days in the same week: the streak starts again.
+155. [ ] **Caffeine:** after 4:00 PM tap **Coffee** in the + sheet: a gentle note about sleep shows. Settings > Tracking > Caffeine cutoff: change it to 6:00 PM, tap again: no note.
+156. [ ] **Favourite meals:** add a food entry, tap **Add to favourite meals**. Open +: it shows under Favourite meals. Tap it: the meal is logged now.
+157. [ ] **Weekly review:** on Sunday after 6:00 PM Home shows **Your week** with three lines. With AI off it says "Written from your numbers."
+158. [ ] **Sync:** add a habit on the website. Open the app on the phone: it shows, with its ticks.
+159. [ ] **Weekly backup:** open the app with some logs. About 10 seconds later, open the Files app > Downloads > Daily Log Next: a file "daily-log-weekly-<today>.json" is there. Settings > Backup lists it under "Weekly backups on this phone".
+160. [ ] **Back up now and keep 4:** in Settings > Backup tap **Back up now** on 5 different days (or change the phone's date): only the newest 4 files stay in Downloads > Daily Log Next.
+161. [ ] **Restore:** delete one day's entry, then in Settings > Backup tap **Restore** on the newest backup and OK: the entry comes back, and the other days are unchanged.
+162. [ ] **Kept after removing the app:** uninstall Daily Log Next: the files stay in Downloads > Daily Log Next. After installing again, **Import backup file** can pick one of them.
+
 ---
 
 **If a step fails:** note the step number, the time, and what you expected. For widgets and reminders, also note whether the app was open, in the background or fully closed.
