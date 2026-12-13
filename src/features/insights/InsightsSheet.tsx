@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { Overlay } from '../../components/Overlay';
+import { Button, haptic, pop, SegmentedControl } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { categoryState } from '../../lib/categories/categories';
 import { formatDayForCopy } from '../../lib/copy/dayCopy';
@@ -31,6 +32,7 @@ import { getTodayKey } from '../../lib/time/day';
 import { getWaterTotal } from '../../lib/history/water';
 import { extractWaterMl, getWaterTotal as dayWaterTotal } from '../../lib/water/amount';
 import { browserCopy } from './clipboard';
+import './insights.css';
 
 type TrendTab = 'weight' | 'sleep' | 'stool';
 /** The trend tab stays as it was between openings (old module variable). */
@@ -53,16 +55,16 @@ function openDate(k: string) {
 function Bars({ v }: { v: BarView }) {
   return (
     <>
-      <div className="tr-top">
+      <div className="ixt-top">
         <b>{v.top}</b>
         <span>{v.label}</span>
       </div>
-      <div className="tr-bars">
+      <div className="ixt-bars">
         {v.bars.map((b, i) => (
           <i key={i} className={b.good ? 'hi' : ''} style={{ height: b.h + '%' }} title={b.title} />
         ))}
       </div>
-      <div className="tr-days">
+      <div className="ixt-days">
         {v.days.map((d, i) => (
           <span key={i}>{d}</span>
         ))}
@@ -75,20 +77,20 @@ function trend(tab: TrendTab, now: Date): { html: ReactNode; note: string } {
   const data = store.data;
   if (tab === 'weight') {
     const w = weightView(data, now);
-    if (w.empty) return { html: <div className="tr-empty">{w.empty}</div>, note: '' };
+    if (w.empty) return { html: <div className="ixt-empty">{w.empty}</div>, note: '' };
     return {
       html: (
         <>
-          <div className="tr-top">
+          <div className="ixt-top">
             <b>{w.top}</b>
             <span>{w.sub}</span>
           </div>
-          <svg className="tr-svg" viewBox="0 0 300 110" preserveAspectRatio="none" aria-label="Weight, last 30 days">
-            <line className="tr-axis" x1="0" x2="300" y1="96" y2="96" />
-            <path className="tr-area" d={w.area} />
-            <path className="tr-line" d={w.line} />
+          <svg className="ixt-svg" viewBox="0 0 300 110" preserveAspectRatio="none" aria-label="Weight, last 30 days">
+            <line className="ixt-axis" x1="0" x2="300" y1="96" y2="96" />
+            <path className="ixt-area" d={w.area} />
+            <path className="ixt-line" d={w.line} />
             {w.dots.map((c, i) => (
-              <circle key={i} className="tr-dot" cx={c[0]} cy={c[1]} r="3.5" />
+              <circle key={i} className="ixt-dot" cx={c[0]} cy={c[1]} r="3.5" />
             ))}
           </svg>
         </>
@@ -97,7 +99,7 @@ function trend(tab: TrendTab, now: Date): { html: ReactNode; note: string } {
     };
   }
   const v = tab === 'sleep' ? sleepView(data, now) : stoolView(data, now);
-  if (!v.view) return { html: <div className="tr-empty">{v.empty}</div>, note: '' };
+  if (!v.view) return { html: <div className="ixt-empty">{v.empty}</div>, note: '' };
   return { html: <Bars v={v.view} />, note: v.note };
 }
 
@@ -136,60 +138,66 @@ function Body() {
 
   return (
     <>
-      <div className="chat-head">
-        <h2 className="sheet-title">Insights</h2>
-        <div className="chat-head-btns">
-          <button id="insights-close-btn" onClick={() => ui.close('insights')}>
-            Done
-          </button>
-        </div>
+      <div className="ix-head">
+        <h2>Insights</h2>
+        <Button variant="ghost" id="insights-close-btn" onClick={() => ui.close('insights')}>
+          Done
+        </Button>
       </div>
-      <div className="ins-stats" id="ins-stats">
+      <div className="ix-stats" id="ins-stats">
         {STAT_LABELS.map((l, i) => (
-          <div className="ins-stat" key={l}>
+          <div className="ix-stat" key={l}>
             <b>{stats[i]}</b>
             <span>{l}</span>
           </div>
         ))}
       </div>
-      <div className="set-label">Water, last 7 days</div>
-      <div className="ins-chart" id="ins-chart">
-        <div className="ins-goal" style={{ bottom: bars.goalBottom + 'px' }} />
+      <h3 className="ix-sec">Water, last 7 days</h3>
+      <div className="ix-chart" id="ins-chart">
+        <div className="ix-goal" style={{ bottom: bars.goalBottom + 'px' }} />
         {bars.bars.map((b) => (
           <button
             key={b.k}
-            className={'ins-col' + (b.met ? ' met' : '') + (b.today ? ' today' : '')}
+            type="button"
+            className={'ix-col' + (b.met ? ' met' : '') + (b.today ? ' today' : '')}
             data-date={b.k}
             aria-label={b.label}
-            onClick={() => openDate(b.k)}
+            onClick={(e) => {
+              haptic('tap');
+              pop(e.currentTarget.querySelector('.ins-bar'));
+              openDate(b.k);
+            }}
           >
-            <div className="ins-bar" style={{ height: b.h + 'px' }} />
-            <div className="ins-day">{b.day}</div>
+            <div className="ix-bar" style={{ height: b.h + 'px' }} />
+            <div className="ix-day">{b.day}</div>
           </button>
         ))}
       </div>
-      <p className="set-note" id="ins-chart-note">
+      <p className="ix-note" id="ins-chart-note">
         {bars.note}
       </p>
-      <div className="set-label" style={{ marginTop: 12 }}>
-        Last 5 weeks
-      </div>
-      <div className="ins-heat" id="ins-heat">
+      <h3 className="ix-sec">Last 5 weeks</h3>
+      <div className="ix-heat" id="ins-heat">
         {heat.map((h, i) =>
           h.k == null ? (
-            <span key={'e' + i} className="ins-cell empty" />
+            <span key={'e' + i} className="ix-cell empty" />
           ) : (
             <button
               key={h.k}
-              className={'ins-cell h' + h.lvl + (h.now ? ' now' : '')}
+              type="button"
+              className={'ix-cell h' + h.lvl + (h.now ? ' now' : '')}
               data-date={h.k}
               aria-label={h.label}
-              onClick={() => openDate(h.k as string)}
+              onClick={(e) => {
+                haptic('tap');
+                pop(e.currentTarget);
+                openDate(h.k as string);
+              }}
             />
           ),
         )}
       </div>
-      <div className="ins-legend">
+      <div className="ix-legend">
         <span>
           <i className="h3" />
           Goal met
@@ -207,41 +215,42 @@ function Body() {
           Nothing
         </span>
       </div>
-      <div className="set-label" style={{ marginTop: 16 }}>
-        Trends
-      </div>
-      <div className="seg" id="tr-seg" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t[0]}
-            className={tab === t[0] ? 'on' : undefined}
-            data-t={t[0]}
-            onClick={() => {
-              trendTab = t[0];
-              setTab(t[0]);
-            }}
-          >
-            {t[1]}
-          </button>
-        ))}
-      </div>
-      <div className="tr-box" id="tr-box">
+      <h3 className="ix-sec">Trends</h3>
+      <SegmentedControl
+        id="tr-seg"
+        label="Trend"
+        options={TABS.map((t) => ({ value: t[0], label: t[1] }))}
+        value={tab}
+        onChange={(v) => {
+          trendTab = v;
+          setTab(v);
+        }}
+      />
+      <div className="ix-trend" id="tr-box">
         {tr.html}
       </div>
-      <p className="set-note" id="tr-note">
+      <p className="ix-note" id="tr-note">
         {tr.note}
       </p>
-      <div className="ins-copy">
-        <div className="set-label">Weekly summary</div>
-        <p className="set-note" id="ins-week-note" style={{ margin: '0 4px 8px' }}>
+      <div className="ix-copy">
+        <h3 className="ix-sec" style={{ marginTop: 0 }}>
+          Weekly summary
+        </h3>
+        <p className="ix-note" id="ins-week-note" style={{ marginTop: 0 }}>
           {weekNote(wk)}
         </p>
-        <button className="btn-primary" id="ins-copy-week" onClick={copyWeek}>
+        <Button
+          variant="primary"
+          block
+          className="ix-act"
+          id="ins-copy-week"
+          icon="copy"
+          haptic="success"
+          onClick={copyWeek}
+        >
           Copy last 7 days
-        </button>
-        <p className="set-note" style={{ margin: '8px 4px 0' }}>
-          Paste it into Claude to review your week.
-        </p>
+        </Button>
+        <p className="ix-note">Paste it into Claude to review your week.</p>
       </div>
     </>
   );
@@ -251,7 +260,7 @@ function Body() {
 export function InsightsSheet() {
   const { open } = useSheet('insights');
   return (
-    <Overlay name="insights" id="insights-modal" sheetClass="settings-sheet" label="Insights">
+    <Overlay name="insights" id="insights-modal" sheetClass="settings-sheet ix-sheet" label="Insights">
       {open && <Body />}
     </Overlay>
   );

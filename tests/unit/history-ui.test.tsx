@@ -61,46 +61,53 @@ afterEach(async () => {
 });
 
 describe('History page', () => {
-  it('keeps the old screen markup', () => {
-    expect($('#history-screen').className).toBe('screen active');
+  it('keeps the screen, title, header button and section ids', () => {
+    expect($('#history-screen').className).toBe('screen active ds-body hist');
     expect($('#history-screen h1').textContent).toBe('History');
     expect($('#close-history-btn').textContent).toBe('Today');
-    expect($('#p5-all').textContent).toBe('All days');
+    expect($('#p5-all .ds-h3').textContent).toBe('All days');
     expect($('#wk-hist button[data-wk="open"]').textContent).toBe('See my week');
   });
 
+  it('picks today on first open, so the entries logged today are listed', () => {
+    expect($('[data-k="2026-12-12"]').getAttribute('aria-pressed')).toBe('true');
+    expect($('#p5-day .ds-h3').textContent).toBe('Saturday 12 Dec 2026');
+    expect($$('#p5-day .hist-list button').map((b) => b.dataset.open)).toEqual(['2026-12-12', '2026-12-12']);
+    expect($('#p5-day .hist-list').textContent).toContain('poha');
+  });
+
   it('draws the calendar month with goal ring, today mark and future days', () => {
-    expect($('#p5-cal .p5-cal-head b').textContent).toBe('December 2026');
+    expect($('#p5-cal .hist-cal-head h2').textContent).toBe('December 2026');
     expect(($('#p5-cal [data-nav="1"]') as HTMLButtonElement).disabled).toBe(true);
     expect(($('#p5-cal [data-nav="-1"]') as HTMLButtonElement).disabled).toBe(false);
-    expect($$('#p5-cal .p5-dow').length).toBe(7);
-    expect($$('#p5-cal .p5-d.pad').length).toBe(1); // 1 Dec 2026 is a Tuesday
+    expect($$('#p5-cal .hist-dow').length).toBe(7);
+    expect($$('#p5-cal .hist-d.pad').length).toBe(1); // 1 Dec 2026 is a Tuesday
     expect($('[data-k="2026-12-10"]').classList.contains('met')).toBe(true);
     expect($('[data-k="2026-12-12"]').classList.contains('today')).toBe(true);
     expect(($('[data-k="2026-12-13"]') as HTMLButtonElement).disabled).toBe(true);
-    expect($$('[data-k="2026-12-10"] .p5-dots i').length).toBe(3);
+    expect($$('[data-k="2026-12-10"] .hist-dots i').length).toBe(3);
   });
 
   it('changes month with the arrows and selects a day', async () => {
     await act(async () => $('#p5-cal [data-nav="-1"]').click());
-    expect($('#p5-cal .p5-cal-head b').textContent).toBe('November 2026');
-    expect($('#p5-cal .p5-grid').classList.contains('slide-r')).toBe(true);
+    expect($('#p5-cal .hist-cal-head h2').textContent).toBe('November 2026');
+    expect($('#p5-cal .hist-grid').classList.contains('slide-r')).toBe(true);
     await act(async () => $('#p5-cal [data-nav="1"]').click());
     await act(async () => $('[data-k="2026-12-10"]').click());
     expect($('[data-k="2026-12-10"]').getAttribute('aria-pressed')).toBe('true');
     const day = $('#p5-day');
     expect(day.hidden).toBe(false);
-    expect($('#p5-day .p5-day-h b').textContent).toBe('Thursday 10 Dec 2026');
-    expect($('#p5-day .p5-day-h span').textContent).toBe('2600 ml · 3 entries');
-    expect($$('#p5-day .p5-list button').length).toBe(3);
-    expect($('#p5-day .p5-btn').textContent).toBe('Open day');
+    expect($('#p5-day .ds-h3').textContent).toBe('Thursday 10 Dec 2026');
+    expect($('#p5-day .hist-sub').textContent).toBe('2600 ml · 3 entries');
+    expect($$('#p5-day .hist-list button').length).toBe(3);
+    expect($('#p5-day .ds-btn--primary').textContent).toBe('Open day');
     await act(async () => $('[data-k="2026-12-10"]').click());
     expect($('#p5-day').hidden).toBe(true);
   });
 
   it('searches after 150 ms and clears', async () => {
     expect($('#p5-count').textContent).toBe('Type a word, or pick a category or dates.');
-    expect(($('#p5-clear') as HTMLButtonElement).hidden).toBe(true);
+    expect($('#p5-clear')).toBeNull();
     const q = $('#p5-q') as HTMLInputElement;
     await act(async () => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -111,24 +118,25 @@ describe('History page', () => {
       await new Promise((r) => setTimeout(r, 200));
     });
     expect($('#p5-count').textContent).toBe('2 results');
-    expect($$('#p5-results .p5-res').map((b) => b.dataset.open)).toEqual(['2026-11-20', '2026-10-01']);
-    expect($('#p5-results .p5-when').textContent).toBe('Fri 20 Nov 2026');
+    expect($$('#p5-results .hist-row').map((b) => b.dataset.open)).toEqual(['2026-11-20', '2026-10-01']);
+    expect($('#p5-results .hist-meta span').textContent).toBe('Fri 20 Nov 2026');
     await act(async () => $('#p5-clear').click());
     expect($('#p5-count').textContent).toBe('Type a word, or pick a category or dates.');
   });
 
   it('shows best and worst of this week', async () => {
-    const rows = $$('#p5-bwcard .p5-bw');
+    const rows = $$('#p5-bwcard .hist-bw-row');
     expect(rows.length).toBe(2);
     expect(rows[0].classList.contains('best')).toBe(true);
     expect(rows[0].dataset.open).toBe('2026-12-10');
     expect(rows[1].dataset.open).toBe('2026-12-08');
-    await act(async () => $('#p5-bwcard [data-kind="lastmonth"]').click());
-    expect($('#p5-bwcard .p5-empty').textContent).toBe('Not enough days yet. It needs 2 finished days with entries.');
+    const chip = $$('#p5-bwcard .ds-chip').find((b) => b.textContent === 'Last month');
+    await act(async () => chip!.click());
+    expect($('#p5-bwcard .hist-note').textContent).toBe('Not enough days yet. It needs 2 finished days with entries.');
   });
 
   it('lists all days and opens one on Home', async () => {
-    const items = $$('#history-list .history-item');
+    const items = $$('#history-list .hist-day-row');
     expect(items.map((b) => b.dataset.date)).toEqual([
       '2026-12-12',
       '2026-12-10',
@@ -137,7 +145,7 @@ describe('History page', () => {
       '2026-10-01',
     ]);
     expect(items[0].querySelector('.h-day')?.textContent).toBe('Saturday (today)');
-    expect(items[0].querySelector('.h-count')?.textContent).toBe('2 entries');
+    expect(items[0].querySelector('.hist-day-side span:last-child')?.textContent).toBe('2 entries');
     await act(async () => items[1].click());
     expect(ui.day).toBe('2026-12-10');
     expect(ui.tab).toBe('home');

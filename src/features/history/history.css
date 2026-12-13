@@ -1,0 +1,397 @@
+/* History tab, built from the design kit (src/design/RULES.md). Only tokens: no raw colours, spacing from the
+   scale, radius from tokens. Class names start with hist- so the old .p5-* rules never apply here. */
+
+/* the page colours come from the tokens, so History follows the theme and light / dark like Home */
+body.hx-hist {
+  background: var(--bg);
+  color: var(--text);
+}
+html:has(> body.hx-hist) {
+  background: var(--bg);
+}
+body.hx-hist .edge-blur {
+  --eb-tint: var(--bg);
+}
+
+#history-screen.hist {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  min-height: 100vh;
+  padding: var(--safe-top) var(--sp-4) calc(var(--tabbar-h) + var(--sp-12) + var(--safe-bottom));
+}
+#history-screen .hist-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-width: var(--page-max);
+  margin: 0 auto;
+}
+#history-screen .hist-in > .ds-header {
+  padding-bottom: var(--sp-1);
+}
+#history-screen .hist-in .ds-card {
+  margin: 0;
+}
+#history-screen [hidden] {
+  display: none !important;
+}
+
+/* ---- calendar ---- */
+.hist-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.hist-cal-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  text-align: center;
+  flex: 1;
+}
+.hist-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--sp-1);
+  touch-action: pan-y;
+}
+.hist-grid.slide-l {
+  animation: histSlideL var(--dur-med) var(--ease-out);
+}
+.hist-grid.slide-r {
+  animation: histSlideR var(--dur-med) var(--ease-out);
+}
+@keyframes histSlideL {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--sp-6) * var(--motion)));
+  }
+}
+@keyframes histSlideR {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--sp-6) * var(--motion) * -1));
+  }
+}
+.hist-dow {
+  text-align: center;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+  padding-bottom: var(--sp-1);
+}
+.hist-d {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: var(--sp-1) 0;
+  border: var(--line-w) solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.hist-d:active,
+.hist-d.is-pressed {
+  transform: scale(var(--press-scale));
+  background: var(--surface-press);
+}
+.hist-d:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.hist-d.pad {
+  visibility: hidden;
+  pointer-events: none;
+}
+.hist-d.met {
+  background: var(--accent-soft);
+}
+.hist-d.today {
+  border-color: var(--accent);
+}
+.hist-d.sel,
+.hist-d.sel:active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.hist-d.fut {
+  color: var(--text-3);
+  opacity: 0.5;
+  cursor: default;
+}
+.hist-d.fut:active {
+  transform: none;
+  background: transparent;
+}
+.hist-dots {
+  display: flex;
+  gap: var(--sp-1);
+  height: var(--sp-1);
+}
+.hist-dots i {
+  width: var(--sp-1);
+  height: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--c, var(--text-3));
+}
+.hist-d.sel .hist-dots i {
+  background: var(--on-accent);
+}
+.hist-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.hist-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.hist-legend i {
+  width: var(--sp-3);
+  height: var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+}
+.hist-legend i.dot {
+  width: var(--sp-1);
+  height: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--text-3);
+}
+
+/* ---- rows (day entries, search hits, best and worst, all days): one card, rows split by a thin line ---- */
+.hist-sub {
+  margin: calc(var(--sp-2) * -1) 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.hist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hist-list > li + li,
+.hist-results > button + button,
+.hist-bw > button + button,
+.hist-all > button + button {
+  border-top: var(--line-w) solid var(--line);
+}
+.hist-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-1);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-3) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.hist-row:active,
+.hist-row.is-pressed {
+  opacity: 0.6;
+}
+.hist-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--r-sm);
+}
+.hist-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.hist-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.hist-cat i {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c, var(--text-3));
+}
+.hist-tx {
+  font-size: var(--fs-md);
+  line-height: var(--lh-snug);
+  overflow-wrap: anywhere;
+}
+.hist-note {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.hist-card-act {
+  margin-top: var(--sp-3);
+}
+
+/* ---- search ---- */
+.hist-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.hist-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.hist-two .ds-field {
+  min-width: 0;
+}
+.hist-fields select.ds-input {
+  width: 100%;
+}
+.hist-fields input[type='date'].ds-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+/* ---- best and worst ---- */
+.hist-bw-row {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.hist-bw-row .hist-k {
+  flex: none;
+  min-width: var(--sp-12);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--good);
+}
+.hist-bw-row.worst .hist-k {
+  color: var(--warn);
+}
+.hist-bw-row .hist-m {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.hist-bw-row .hist-m b {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+.hist-bw-row .hist-m small {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.hist-score {
+  flex: none;
+  min-width: var(--ctl-h-sm);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--good-soft);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  text-align: center;
+}
+.hist-bw-row.worst .hist-score {
+  background: var(--warn-soft);
+}
+
+/* ---- all days ---- */
+.hist-day-row {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.hist-day-main {
+  flex: 1;
+  min-width: 0;
+}
+.hist-day-main b {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+.hist-day-main small {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.hist-day-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.hist-day-side b {
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+.hist-bar {
+  width: var(--sp-12);
+  height: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--water-soft);
+  overflow: hidden;
+}
+.hist-bar i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--water);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hist-grid.slide-l,
+  .hist-grid.slide-r {
+    animation: none;
+  }
+  .hist-d,
+  .hist-row {
+    transition: none;
+  }
+}
+
+/* the kit search field has its own clear button, so the browser's second one is hidden */
+#history-screen .ds-search input[type='search']::-webkit-search-cancel-button {
+  display: none;
+  appearance: none;
+}
+
+/* the kit chip is 36 px high; on this screen it gets the 44 px tap target (RULES 10) */
+#history-screen .ds-chip {
+  min-height: var(--tap);
+}

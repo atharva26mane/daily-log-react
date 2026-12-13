@@ -163,8 +163,8 @@ test('week strip: tapping Wed 9 opens History on that day', async ({ page }) => 
   await expect(page.locator('#history-screen')).toBeVisible();
   await expect(page.locator('#tabbar .tab.on')).toHaveAttribute('data-tab', 'history');
   await expect(page.locator('#p5-day')).toBeVisible();
-  await expect(page.locator('#p5-day .p5-day-h')).toContainText('9');
-  await expect(page.locator('#p5-day .p5-day-h')).toContainText('1500 ml');
+  await expect(page.locator('#p5-day .ds-h3')).toContainText('9');
+  await expect(page.locator('#p5-day .hist-sub')).toContainText('1500 ml');
 });
 
 test('swipe rows: Delete key deletes with Undo, Undo brings it back, Enter edits in the sheet', async ({ page }) => {
