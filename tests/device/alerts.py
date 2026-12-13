@@ -343,8 +343,16 @@ def call_case():
     time.sleep(2)
     log('call 4: app closed by the phone (pid %s), still vibrating: %s' % (pid, vibrating()[0]))
     sh('input keyevent KEYCODE_HOME')
-    expand_shade()
-    tapped = tap_text('Snooze 10 min') or (tap_text('Evening walk', 2) and tap_text('Snooze 10 min'))
+    time.sleep(1)
+    log('call 4: notification still posted: %s' % (iid4 in shown_ids()))
+    tapped = False
+    for _ in range(3):
+        # the shade sometimes doesn't open on the first try on the emulator
+        expand_shade()
+        tapped = tap_text('Snooze 10 min') or (tap_text('Evening walk', 2) and tap_text('Snooze 10 min'))
+        if tapped:
+            break
+        collapse()
     check('call 4: Snooze on the notification tapped', tapped)
     time.sleep(3)
     collapse()
@@ -394,12 +402,14 @@ def call_case():
     # each step above starts from a fresh state, so the snooze left is the last one (the PIN phone's)
     left = [x for x in st.get('snoozes', []) if x.get('id') == iid6]
     check('after restart: the snooze is still saved', len(left) == 1, st)
+    # the phone is locked and not in use, as at night (in use, Android shows a banner instead of full screen)
+    sleep_screen()
     if left:
         # the emulator's clock goes back to real time after a restart: move it to just after the snooze
         set_clock(left[0]['at'] + 20000)
     ok = wait_ids(iid6, True, 30)
     check('after restart: the snoozed alert comes back', ok, (our_alarms(), st))
-    time.sleep(2)
+    time.sleep(3)
     check('after restart: it comes back full screen', 'CallAlertActivity' in top_activity(), top_activity())
     shot('call-3-after-restart')
 
