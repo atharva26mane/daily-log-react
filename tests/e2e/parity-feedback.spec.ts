@@ -141,6 +141,9 @@ const states: [
       await openSettings(p);
       await p.locator('#set-admin-row').click();
       await expect(p.locator('#adm-fb .adm-fb')).toHaveCount(2, { timeout: 10000 });
+      // the new admin panel shows Feedback as its own section; the old one has no switch
+      const seg = p.locator('#admin-modal [role="radio"]', { hasText: 'Feedback' });
+      if (await seg.count()) await seg.click();
       await p.locator('#adm-fb').scrollIntoViewIfNeeded();
     },
   ],
