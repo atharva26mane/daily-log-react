@@ -38,7 +38,7 @@ const states: [
     () => seed(),
     async (p) => {
       await lockSheet(p);
-      await p.locator('#lk-sw').click();
+      await p.locator('#lk-sw').click({ force: true });
       await expect(p.locator('#lk-title')).toHaveText('Choose a 4-digit PIN');
       await pad(p, '12');
     },
@@ -48,7 +48,7 @@ const states: [
     () => seed(),
     async (p) => {
       await lockSheet(p);
-      await p.locator('#lk-sw').click();
+      await p.locator('#lk-sw').click({ force: true });
       await pad(p, '1234');
       await expect(p.locator('#lk-title')).toHaveText('Type it again');
       await pad(p, '4321');

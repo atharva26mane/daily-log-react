@@ -3,6 +3,8 @@
 // On the website it never shows (the old code returned at once without window.__NATIVE).
 // Install opens THIS app's release APK (APK_URL, next-latest/DailyLogNext.apk), never the old app's.
 import { useEffect, useState } from 'react';
+import { Button } from '../../components/kit';
+import '../settings/settings.css';
 import { isNative, openBrowser } from '../../lib/native/platform';
 import { widgetBridge } from '../../lib/native/plugins';
 import { APK_CHECK_AFTER_MS, APK_TEXTS, apkChoice, apkLevel, showApkPrompt } from '../../lib/nativeBridge/apkPrompt';
@@ -46,16 +48,16 @@ export function ApkPrompt() {
     setShow(false);
   };
   return (
-    <div id="apk-up" className="apk-up" role="dialog" aria-label={APK_TEXTS.aria}>
+    <div id="apk-up" className="apk-up r4-apk ds-body" role="dialog" aria-label={APK_TEXTS.aria}>
       <b>{APK_TEXTS.title}</b>
       <span>{APK_TEXTS.text}</span>
       <div className="apk-btns">
-        <button type="button" className="wp-btn" data-k="later" onClick={() => pick('later')}>
+        <Button variant="ghost" data-k="later" onClick={() => pick('later')}>
           {APK_TEXTS.later}
-        </button>
-        <button type="button" className="wp-btn solid" data-k="go" onClick={() => pick('go')}>
+        </Button>
+        <Button variant="primary" data-k="go" onClick={() => pick('go')}>
           {APK_TEXTS.install}
-        </button>
+        </Button>
       </div>
     </div>
   );

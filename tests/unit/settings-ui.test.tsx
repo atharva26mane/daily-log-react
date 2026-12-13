@@ -60,7 +60,9 @@ describe('Settings page', () => {
         <RemindersLayer />
       </>,
     );
-    expect($('#settings-modal').className).toBe('overlay as-page open');
+    expect($('#settings-modal').className).toContain('overlay as-page open');
+    // a page, not a sheet: no sheet handle
+    expect($('#settings-modal .sheet')).toBeNull();
     expect(document.body.classList.contains('set-page')).toBe(true);
     for (const id of [
       'set-quick',
@@ -74,7 +76,8 @@ describe('Settings page', () => {
     ])
       expect($('#' + id)).toBeTruthy();
     expect(($('#set-name') as HTMLInputElement).value).toBe('Asha Rao');
-    expect($('#set-admin-row').hidden).toBe(true);
+    // the Admin row only shows for an admin
+    expect($('#set-admin-row')).toBeNull();
     // two taps to sign out: the first only arms it
     await click($('#set-signout-row'));
     expect($('#so-val').textContent).toBe('Tap again to confirm');
@@ -130,13 +133,13 @@ describe('Settings page', () => {
       </>,
     );
     const sw = $('#set-copy-sw') as HTMLInputElement;
-    const g = sw.closest('.set-group')!;
-    expect(g.querySelector('.set-label')!.textContent).toBe('Data');
+    const g = sw.closest('.ds-group')!;
+    expect(g.querySelector('.ds-group-title')!.textContent).toBe('Data');
     expect(g.querySelector('#set-backup-row')).toBeTruthy();
-    expect(sw.closest('.set-row')!.querySelector('.set-name')!.textContent).toBe('Show copy buttons');
-    expect(g.querySelector('.set-note')!.textContent).toBe('Adds Copy today and Last 3 days to Home.');
+    expect(sw.closest('.ds-set-row')!.querySelector('.ds-set-label')!.textContent).toBe('Show copy buttons');
+    expect(g.querySelector('.r4-note')!.textContent).toBe('Adds Copy today and Last 3 days to Home.');
     // moved out of the App group
-    const app = $$('.set-group').filter((x) => x.querySelector('.set-label')?.textContent === 'App')[0];
+    const app = $$('.ds-group').filter((x) => x.querySelector('.ds-group-title')?.textContent === 'App')[0];
     expect(app.querySelector('#set-backup-row')).toBeNull();
     expect(app.querySelector('#set-copy-sw')).toBeNull();
     expect(sw.checked).toBe(false);
@@ -147,11 +150,25 @@ describe('Settings page', () => {
     expect(($('#set-copy-sw') as HTMLInputElement).checked).toBe(true);
   });
 
-  it('Done goes back home', async () => {
+  it('the search box filters the rows and hides the tiles and groups with nothing left', async () => {
     await mount(<SettingsPage />);
-    ui.setTab('settings');
-    await click($('#settings-close-btn'));
-    expect(ui.tab).toBe('home');
+    expect($('#set-quick')).toBeTruthy();
+    const box = $('.r4-search input') as HTMLInputElement;
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      set.call(box, 'vibration');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect($('#set-hap-row')).toBeTruthy();
+    expect($('#set-theme-row')).toBeNull();
+    expect($('#set-quick')).toBeNull();
+    expect($$('.ds-group-title').map((x) => x.textContent)).toEqual(['This phone']);
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      set.call(box, 'zzzz');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect($('.r4-empty')).toBeTruthy();
   });
 });
 
@@ -168,32 +185,32 @@ describe('Reminders sheet', () => {
     ($('#rem-time') as HTMLInputElement).value = '09:00';
     await click($('#rem-days [data-d="1"]'));
     await click($('#rem-days [data-d="3"]'));
-    expect($('#rem-days [data-d="1"]').className).toBe('on');
+    expect($('#rem-days [data-d="1"]').className).toContain('on');
     await click($('#rem-add'));
     const list = store.settings.reminders?.custom || [];
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ label: 'Take vitamins', time: '09:00', days: [1, 3], on: true });
     expect(($('#rem-label') as HTMLInputElement).value).toBe('');
-    const row = $('.rem-item.tap');
+    const row = $('.r4-rem');
     expect(row.getAttribute('aria-label')).toBe('Edit reminder Take vitamins');
     expect(row.querySelector('small')?.textContent).toBe('Mon, Wed · next Mon');
     // turn it off
     await act(async () => {
-      (row.querySelector('input[data-t]') as HTMLInputElement).click();
+      (row.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
     });
     expect(store.settings.reminders?.custom?.[0].on).toBe(false);
-    expect($('.rem-item.tap').className).toBe('rem-item tap off');
+    expect($('.r4-rem').className).toContain(' off');
     // edit: Save turns it back on
-    await click($('.rem-item.tap b'));
+    await click($('.r4-rem b'));
     expect($('#re-label')).toBeTruthy();
     ($('#re-label') as HTMLInputElement).value = 'Vitamin D';
-    await click($('.rem-edit-btns .save'));
+    await click($('[data-save]'));
     expect(store.settings.reminders?.custom?.[0]).toMatchObject({ label: 'Vitamin D', on: true });
     // delete takes two taps
-    await click($('.rem-item.tap'));
-    await click($('.rem-edit-btns .del'));
-    expect($('.rem-edit-btns .del').textContent).toBe('Tap again');
-    await click($('.rem-edit-btns .del'));
+    await click($('.r4-rem'));
+    await click($('[data-del]'));
+    expect($('[data-del]').textContent).toBe('Tap again');
+    await click($('[data-del]'));
     expect(store.settings.reminders?.custom).toEqual([]);
   });
 

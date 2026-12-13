@@ -114,6 +114,15 @@ describe('rows that closed the old Settings page first', () => {
       ['set-admin-row', 'admin'],
     ] as const) {
       await toSettings('home');
+      // the Admin row shows for an admin only
+      cloud.me = {
+        uid: 'u',
+        email: 'me@example.com',
+        name: 'Me',
+        status: 'approved',
+        ai: false,
+        admin: row === 'set-admin-row',
+      };
       await mount(<SettingsPage />);
       await click($('#' + row));
       expect(ui.tab).toBe('home');
@@ -158,7 +167,7 @@ describe('rows that closed the old Settings page first', () => {
     await click($('#set-theme-row'));
     expect(ui.tab).toBe('settings');
     expect(ui.isOpen('theme')).toBe(true);
-    await click($('.sq-tile[data-go="open-lb-btn"]'));
+    await click($('.ds-tile[data-go="open-lb-btn"]'));
     expect(ui.tab).toBe('settings');
     expect(ui.isOpen('friends')).toBe(true);
   });

@@ -23,7 +23,7 @@ const states: [string, (p: Page) => Promise<void>, Record<string, unknown>?][] =
     'reminders-edit-row',
     async (p) => {
       await openRem(p);
-      await p.locator('#rem-list .rem-item.tap[data-id="r1"]').click();
+      await p.locator('#rem-list .r4-rem[data-id="r1"]').click();
       await expect(p.locator('#re-label')).toBeVisible();
       await p.locator('#rem-list').scrollIntoViewIfNeeded();
     },

@@ -8,6 +8,7 @@ import { cloud } from '../../app/cloud';
 import { nativeAlertsOff, nativeAlertsOn, nativeTestAlert, schedSoon, webAlertsOn } from '../../app/native';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
+import { Button, Chip, Chips, haptic, Icon, SettingsGroup, SettingsRow, Switch } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
 import { isNative } from '../../lib/native/platform';
@@ -42,6 +43,7 @@ import { store } from '../../lib/storage/store';
 import type { CustomReminder } from '../../lib/storage/types';
 import { wpIsOn } from '../../lib/waterPlan/v1/diary';
 import { buzz, useSettingsEffects } from '../settings/effects';
+import { AttrSeg, Field, FormRow, Note, SheetHead } from '../settings/rows';
 import { SettingsSheets } from '../settings/sheets';
 
 function notifPermission(): string | null {
@@ -157,26 +159,24 @@ function DayButtons({
   edit?: boolean;
 }) {
   return (
-    <div className="rem-days" id={id}>
-      {DAY_BUTTONS.map(([d, l]) =>
-        edit ? (
-          <button
+    <Chips id={id} className="r4-days">
+      {DAY_BUTTONS.map(([d, l]) => {
+        const on = !!picked[d];
+        const attr = edit ? { 'data-ed': d } : { 'data-d': d };
+        return (
+          <Chip
             key={d}
-            type="button"
-            data-ed={d}
-            className={picked[d] ? 'on' : ''}
+            className={on ? 'on' : undefined}
+            selected={on}
             aria-label={DN3[d]}
             onClick={() => onToggle(d)}
+            {...attr}
           >
             {l}
-          </button>
-        ) : (
-          <button key={d} type="button" data-d={d} className={picked[d] ? 'on' : undefined} onClick={() => onToggle(d)}>
-            {l}
-          </button>
-        ),
-      )}
-    </div>
+          </Chip>
+        );
+      })}
+    </Chips>
   );
 }
 
@@ -185,9 +185,9 @@ function DeleteButton({ id, onDelete }: { id: string; onDelete: () => void }) {
   const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(t.current), []);
   return (
-    <button
-      type="button"
-      className="del"
+    <Button
+      variant="danger"
+      haptic={sure ? 'warn' : 'tap'}
       data-del={id}
       data-sure={sure ? '1' : ''}
       onClick={() => {
@@ -200,7 +200,7 @@ function DeleteButton({ id, onDelete }: { id: string; onDelete: () => void }) {
       }}
     >
       {sure ? 'Tap again' : 'Delete'}
-    </button>
+    </Button>
   );
 }
 
@@ -241,32 +241,27 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
     toast(res.toast);
   };
   return (
-    <div className="rem-item editing" data-id={x.id}>
-      <div className="rem-edit">
-        <input
-          id="re-label"
-          className="set-input"
-          type="text"
-          maxLength={40}
-          defaultValue={x.label}
-          autoComplete="off"
-          aria-label="Reminder name"
-          ref={labelRef}
-        />
-        <input id="re-time" className="set-input" type="time" defaultValue={x.time} aria-label="Time" ref={timeRef} />
-        <DayButtons id="re-days" edit picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
-        <p className="set-note" style={{ margin: 0 }}>
-          Pick the days, or leave all off for every day.
-        </p>
-        <div className="rem-edit-btns">
-          <button type="button" className="save" data-save={x.id} onClick={save}>
-            Save
-          </button>
-          <button type="button" data-cancel="1" onClick={onDone}>
-            Cancel
-          </button>
-          <DeleteButton id={x.id} onDelete={del} />
-        </div>
+    <div className="r4-edit" data-id={x.id}>
+      <Field
+        id="re-label"
+        label="Reminder name"
+        type="text"
+        maxLength={40}
+        defaultValue={x.label}
+        autoComplete="off"
+        inputRef={labelRef}
+      />
+      <Field id="re-time" label="Time" type="time" defaultValue={x.time} inputRef={timeRef} />
+      <DayButtons id="re-days" edit picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
+      <Note>Pick the days, or leave all off for every day.</Note>
+      <div className="r4-edit-btns">
+        <Button variant="outline" data-save={x.id} haptic="success" onClick={save}>
+          Save
+        </Button>
+        <Button variant="ghost" data-cancel="1" onClick={onDone}>
+          Cancel
+        </Button>
+        <DeleteButton id={x.id} onDelete={del} />
       </div>
     </div>
   );
@@ -277,13 +272,14 @@ function ReminderRow({ x, now, onEdit }: { x: CustomReminder; now: Date; onEdit:
   const nx = on ? nextFire(x, now) : '';
   return (
     <div
-      className={'rem-item tap' + (on ? '' : ' off')}
+      className={'r4-rem' + (on ? '' : ' off')}
       data-id={x.id}
       role="button"
       tabIndex={0}
       aria-label={'Edit reminder ' + x.label}
       onClick={(e) => {
-        if ((e.target as Element).closest('.switch')) return;
+        if ((e.target as Element).closest('.ds-switch')) return;
+        haptic('tap');
         onEdit();
       }}
       onKeyDown={(e) => {
@@ -294,39 +290,23 @@ function ReminderRow({ x, now, onEdit }: { x: CustomReminder; now: Date; onEdit:
       }}
     >
       <b>{x.time}</b>
-      <span>
+      <span className="r4-rem-main">
         {x.label}
-        {x.src === 'ai' ? <i className="rem-tag">AI</i> : null}
+        {x.src === 'ai' ? <i className="r4-ai-tag">AI</i> : null}
         <small>
           {daysText(x)}
-          {nx ? (
-            <>
-              {' · '}
-              <span className="rem-next" style={{ display: 'inline' }}>
-                next {nx}
-              </span>
-            </>
-          ) : (
-            ' · off'
-          )}
+          {nx ? ' · next ' + nx : ' · off'}
         </small>
       </span>
-      <label className="switch">
-        <input
-          type="checkbox"
-          data-t={x.id}
-          checked={on}
-          aria-label="Turn on or off"
-          onChange={(e) => {
-            const r = remSettings(store.settings);
-            saveRem(r.water, setReminderOn(r.custom, x.id, e.currentTarget.checked));
-          }}
-        />
-        <span></span>
-      </label>
-      <svg className="rem-chev" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m9 18 6-6-6-6" />
-      </svg>
+      <Switch
+        label="Turn on or off"
+        checked={on}
+        onChange={(v) => {
+          const r = remSettings(store.settings);
+          saveRem(r.water, setReminderOn(r.custom, x.id, v));
+        }}
+      />
+      <Icon name="caret-right" size="sm" />
     </div>
   );
 }
@@ -372,93 +352,74 @@ function RemindersBody() {
 
   return (
     <>
-      <div className="chat-head">
-        <h2 className="sheet-title">Reminders</h2>
-        <div className="chat-head-btns">
-          <button id="rem-close" onClick={() => ui.close('reminders')}>
-            Done
-          </button>
-        </div>
-      </div>
-      <div className="set-group">
-        <div className="set-label">This phone</div>
-        <div className="set-row">
-          <span className="set-name">Alerts on this phone</span>
-          <label className="switch">
-            <input
-              type="checkbox"
-              id="rem-push"
-              checked={pushOn}
-              onChange={async (e) => {
-                const on = e.currentTarget.checked;
-                setPushOn(on);
-                if (on) setPushOn(await enablePush());
-                else await disablePush();
-              }}
-            />
-            <span></span>
-          </label>
-        </div>
-        <p className="set-note" id="rem-push-note">
-          Reminders can reach you even when the app is closed.
-        </p>
-        <button className="set-row set-link" id="rem-test" type="button" onClick={() => void testAlert()}>
-          <span className="set-name">Send a test alert</span>
-          <span className="set-val">Now</span>
-        </button>
-      </div>
-      <div className="set-group">
-        <div className="set-label">Water</div>
-        <button
-          className="set-row set-link"
+      <SheetHead title="Reminders" doneId="rem-close" onDone={() => ui.close('reminders')} />
+      <SettingsGroup title="This phone">
+        <FormRow icon="bell" color="var(--cat-meds)" label="Alerts on this phone" tap>
+          <Switch
+            as="span"
+            id="rem-push"
+            label="Alerts on this phone"
+            checked={pushOn}
+            onChange={async (on) => {
+              setPushOn(on);
+              if (on) setPushOn(await enablePush());
+              else await disablePush();
+            }}
+          />
+        </FormRow>
+        <Note id="rem-push-note">Reminders can reach you even when the app is closed.</Note>
+        <SettingsRow
+          id="rem-test"
+          icon="send"
+          color="var(--accent)"
+          label="Send a test alert"
+          value="Now"
+          chevron={false}
+          onClick={() => void testAlert()}
+        />
+      </SettingsGroup>
+      <SettingsGroup title="Water">
+        <SettingsRow
           id="rem-wp-row"
-          type="button"
+          icon="drop"
+          color="var(--cat-water)"
+          label="Water plan"
+          value={
+            <span id="rem-wp-val">
+              {wpRowText(wpOn, settings.waterPlan as { remind?: string; gap?: number } | undefined)}
+            </span>
+          }
           onClick={() => {
             ui.close('reminders');
             ui.open('water-plan');
           }}
-        >
-          <span className="set-name">Water plan</span>
-          <span className="set-val" id="rem-wp-val">
-            {wpRowText(wpOn, settings.waterPlan as { remind?: string; gap?: number } | undefined)}
-          </span>
-        </button>
+        />
         <div id="rem-water-old" hidden={wpOn}>
-          <div className="set-row">
-            <span className="set-name">Water reminders</span>
-            <label className="switch">
-              <input
-                type="checkbox"
-                id="rem-water"
-                checked={r.water.on !== false}
-                onChange={(e) => saveRem({ ...r.water, on: e.currentTarget.checked }, r.custom)}
-              />
-              <span></span>
-            </label>
+          <FormRow icon="bell" color="var(--cat-water)" label="Water reminders" tap>
+            <Switch
+              as="span"
+              id="rem-water"
+              label="Water reminders"
+              checked={r.water.on !== false}
+              onChange={(on) => saveRem({ ...r.water, on }, r.custom)}
+            />
+          </FormRow>
+          <div className="r4-add">
+            <h3 className="r4-h3" id="rem-mode-h">
+              How often
+            </h3>
+            <AttrSeg
+              id="rem-mode"
+              labelledBy="rem-mode-h"
+              value={mode}
+              options={MODES.map(([m, l]) => ({ value: m, label: l, attrs: { 'data-m': m } }))}
+              onChange={(m) => saveRem({ ...r.water, mode: m }, r.custom)}
+            />
           </div>
-          <div className="set-name" style={{ margin: '8px 4px 6px' }}>
-            How often
-          </div>
-          <div className="seg" id="rem-mode">
-            {MODES.map(([m, l]) => (
-              <button
-                key={m}
-                type="button"
-                data-m={m}
-                className={m === mode ? 'on' : undefined}
-                onClick={() => saveRem({ ...r.water, mode: m }, r.custom)}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-          <p className="set-note" id="rem-smart-note">
-            {smartNote(mode, plan)}
-          </p>
+          <Note id="rem-smart-note">{smartNote(mode, plan)}</Note>
         </div>
-      </div>
-      <div className="set-group">
-        <div className="set-label">Your own reminders</div>
+      </SettingsGroup>
+      <SettingsGroup title="Your own reminders">
         <div id="rem-list">
           {items.length ? (
             items.map((x) =>
@@ -469,36 +430,45 @@ function RemindersBody() {
               ),
             )
           ) : (
-            <p className="set-note">{EMPTY_LIST}</p>
+            <Note>{EMPTY_LIST}</Note>
           )}
         </div>
-        <div className="rem-add">
-          <input
+      </SettingsGroup>
+      <SettingsGroup title="Add a reminder">
+        <div className="r4-add">
+          <Field
             id="rem-label"
-            className="set-input"
+            label="What to remind"
             type="text"
             maxLength={40}
-            placeholder="What to remind (for example: take vitamins)"
+            placeholder="For example: take vitamins"
             autoComplete="off"
-            ref={labelRef}
+            inputRef={labelRef}
           />
-          <div className="rem-add-row">
-            <input id="rem-time" className="set-input" type="time" defaultValue="09:00" ref={timeRef} />
-            <button className="adm-btn main" id="rem-add" type="button" onClick={add}>
+          <div className="r4-add-row">
+            <input
+              id="rem-time"
+              className="ds-input"
+              type="time"
+              defaultValue="09:00"
+              aria-label="Time"
+              ref={timeRef}
+            />
+            <Button variant="primary" id="rem-add" icon="plus" haptic="success" onClick={add}>
               Add
-            </button>
+            </Button>
           </div>
           <DayButtons id="rem-days" picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
-          <p className="set-note">Pick the days, or leave all off for every day.</p>
+          <Note>Pick the days, or leave all off for every day.</Note>
         </div>
-      </div>
+      </SettingsGroup>
     </>
   );
 }
 
 export function RemindersSheet() {
   return (
-    <Overlay name="reminders" id="rem-modal" label="Reminders" sheetClass="settings-sheet">
+    <Overlay name="reminders" id="rem-modal" label="Reminders" sheetClass="r4-sheet">
       <RemindersBody />
     </Overlay>
   );
