@@ -7,6 +7,6 @@
     <string name="widget_quick_desc">Log water in one tap</string>
     <string name="widget_nextsip_desc">Your next planned sip. One tap logs it</string>
     <string name="widget_signals_desc">Answer urine, lips and sweat without opening the app</string>
-    <string name="widget_today_desc">Today in three rings: water, to-dos done and last night's sleep</string>
+    <string name="widget_today_desc">Today in three rings: water, to-dos done and sleep last night</string>
     <string name="widget_urine_desc">Log a bathroom visit with its colour in one tap. Your next sip moves with it</string>
 </resources>
