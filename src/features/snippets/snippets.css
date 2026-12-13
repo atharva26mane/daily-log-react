@@ -23,3 +23,234 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* ---------- Snippets sheet and Updates, from the design kit: tokens only ----------
+   The Polaroid and the full-screen viewer are artwork (paper, handwriting) and keep their own look. */
+#sn-modal #sn-body,
+#sn-up #sn-up-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+#sn-modal .lb-chips {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+}
+#sn-modal .lb-chips .ds-chip {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
+  border: var(--line-w) solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+#sn-modal .lb-chips .ds-chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+#sn-modal #sn-body > .ds-btn {
+  margin: 0;
+}
+#sn-modal .sn-stage {
+  margin: 0;
+}
+#sn-modal .sn-note,
+#sn-body > .sn-note:first-child {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  line-height: var(--lh-body);
+}
+#sn-modal .sn-empty,
+#sn-up .sn-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-2) 0;
+}
+#sn-modal .sn-empty h3,
+#sn-up .sn-empty h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+#sn-modal .sn-empty p,
+#sn-up .sn-empty p {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+#sn-modal .sn-empty .ds-btn {
+  width: 100%;
+}
+#sn-modal .sn-cam {
+  margin: 0;
+  background: var(--surface);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-card);
+}
+#sn-modal .sn-cam b {
+  font-family: inherit;
+  color: var(--text);
+}
+#sn-modal .sn-cam small {
+  color: var(--text-2);
+}
+#sn-modal .sn-gcard {
+  margin: 0;
+  background: var(--surface);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-card);
+}
+#sn-modal .sn-gcard b {
+  color: var(--text);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+#sn-modal .sn-gcard small {
+  color: var(--text-2);
+}
+#sn-modal .lb-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: var(--sp-5);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: var(--line-w) solid var(--line);
+  box-shadow: var(--sh-1);
+}
+#sn-modal .lb-card .field-label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+#sn-modal .lb-field {
+  margin: 0;
+  height: var(--ctl-h);
+  border-radius: var(--r-input);
+}
+#sn-modal .sn-pick {
+  gap: var(--sp-3);
+  margin: 0;
+}
+#sn-modal .sn-pick button {
+  min-height: calc(var(--tap) * 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border-radius: var(--r-card);
+  border: var(--line-w) dashed var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+#sn-modal .sn-toggle {
+  margin: 0;
+  min-height: var(--tap);
+  border-radius: var(--r-card);
+  border: var(--line-w) solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-md);
+}
+#sn-modal .sn-toggle i {
+  background: var(--line);
+}
+#sn-modal .sn-toggle[aria-pressed='true'] i {
+  background: var(--accent);
+}
+#sn-modal .sn-prev {
+  margin: 0 auto;
+}
+#sn-modal .sn-cap small,
+#sn-modal .sn-who li b {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+#sn-modal .sn-who {
+  margin: 0;
+}
+#sn-modal .sn-who li {
+  border-bottom: var(--line-w) solid var(--line);
+  font-size: var(--fs-md);
+}
+#sn-modal .sn-who li b {
+  color: var(--text);
+}
+#sn-modal .sn-who li span {
+  color: var(--text-2);
+}
+#sn-modal .sn-ibtn {
+  width: var(--tap);
+  height: var(--tap);
+}
+#sn-up .sn-up-h {
+  margin: var(--sp-2) var(--sp-1) 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-2);
+}
+#sn-up .sn-up-i {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--tap);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  text-align: left;
+  font-family: inherit;
+  border-radius: var(--r-card);
+  border: var(--line-w) solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+#sn-up .sn-up-i .ic {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--r-md);
+}
+#sn-up .sn-up-i .tx {
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+}
+#sn-up .sn-up-i .tx small {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+#sn-up .sn-up-i .go {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+#sn-up .sn-up-i.new::before {
+  background: var(--accent);
+}
