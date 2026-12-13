@@ -67,7 +67,8 @@ const SCREENS: [string, Step, Record<string, unknown>][] = [
       await tabs(p);
       await p.locator('#tabbar [data-tab="water"]').click();
       await expect(p.locator('#bt-pace')).toBeVisible();
-      await p.locator('#bt-pace').scrollIntoViewIfNeeded();
+      // Centre the step card so the tab bar does not cover its last line.
+      await p.locator('#bt-pace').evaluate((e) => e.scrollIntoView({ block: 'center' }));
     },
     BOTTLE,
   ],
