@@ -82,7 +82,7 @@ function when(ms: number): string {
   const d = new Date(ms);
   const h = d.getHours();
   const m = d.getMinutes();
-  return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM');
+  return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm');
 }
 
 /** Each line of the health check, green or red, in a fixed order. Empty before the phone answered. */
@@ -185,7 +185,8 @@ export function showDupCard(st: HealthStatus | null, c: HealthCtx): boolean {
 export function warnText(p: readonly HealthItem[]): string {
   if (!p.length) return '';
   if (p.length === 1) return p[0].label + ': ' + p[0].sub.split('. ')[0] + '.';
-  return p.length + ' things on this phone can stop reminders: ' + p.map((x) => x.label.toLowerCase()).join(', ') + '.';
+  // the names as the health check shows them, so each one is easy to find there
+  return p.length + ' things on this phone can stop reminders: ' + p.map((x) => x.label).join(', ') + '. Tap Fix.';
 }
 
 // ---------- the phone's latest answer, shared by the card and the health check ----------

@@ -183,7 +183,7 @@ describe('health check', () => {
       'ch-water',
       'alarms',
     ]);
-    expect(items.find((x) => x.key === 'alarms')!.sub).toBe('6 alerts, next at 9:30 AM');
+    expect(items.find((x) => x.key === 'alarms')!.sub).toBe('6 alerts, next at 9:30 am');
     expect(healthProblems(good, ctx)).toEqual([]);
   });
   it('Samsung sleeping apps: restricted or the restricted bucket is red, with Samsung steps', () => {
@@ -221,7 +221,7 @@ describe('health check', () => {
   it('several problems: one line naming them', () => {
     const st = { ...good, notes: false, exact: false };
     expect(warnText(healthProblems(st, ctx))).toBe(
-      '2 things on this phone can stop reminders: notifications, alarms and reminders.',
+      '2 things on this phone can stop reminders: Notifications, Alarms and reminders. Tap Fix.',
     );
     expect(WARN_TITLE).toBe('Some reminders may not ring');
   });
