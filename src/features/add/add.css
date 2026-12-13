@@ -104,7 +104,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: var(--ctl-h-sm);
+  min-height: var(--tap);
   padding: var(--sp-2) var(--sp-4);
   border: var(--line-w) solid transparent;
   border-radius: var(--r-chip);

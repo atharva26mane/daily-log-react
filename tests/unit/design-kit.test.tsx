@@ -271,12 +271,12 @@ describe('kit files (static checks, as the old design-tests.js)', () => {
     expect(rule('.ds-fab')).toContain('background: var(--accent)');
     expect(rule('.ds-switch input:checked + .ds-switch-track')).toContain('background: var(--accent)');
   });
-  it('tap targets: --tap, --ctl-h and the FAB are 44 px or more; chips pad up to --tap', () => {
+  it('tap targets: --tap, --ctl-h and the FAB are 44 px or more; chips are --tap high and wide', () => {
     const px = (n: string) => +(KIT_TOKENS.match(new RegExp(n + ':\\s*(\\d+)px'))?.[1] || 0);
     expect(px('--tap')).toBeGreaterThanOrEqual(44);
     expect(px('--ctl-h')).toBeGreaterThanOrEqual(44);
     expect(px('--fab')).toBeGreaterThanOrEqual(44);
-    expect(COMPONENTS_CSS).toMatch(/\.ds-chip::before \{[^}]*height: var\(--tap\)/);
+    expect(COMPONENTS_CSS).toMatch(/\.ds-chip \{[^}]*min-height: var\(--tap\); min-width: var\(--tap\)/);
     expect(COMPONENTS_CSS).toMatch(/\.ds-icon-btn \{[^}]*width: var\(--tap\); height: var\(--tap\)/);
   });
   it('the toast sits above the tab bar', () => {

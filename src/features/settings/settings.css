@@ -345,7 +345,7 @@
   gap: var(--sp-1);
 }
 .r4-days .ds-chip {
-  min-width: 0;
+  min-width: var(--tap);
   padding-left: 0;
   padding-right: 0;
   justify-content: center;
