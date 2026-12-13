@@ -124,9 +124,26 @@ def shot(name):
         f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
 
+def clear_anr(xml=None):
+    """Close a system "isn't responding" box if one covers the screen. True if one was there."""
+    xml = xml if xml is not None else ui_dump()
+    if "isn't responding" not in xml and 'isn&apos;t responding' not in xml:
+        return False
+    p = find(xml, 'Wait')
+    if p:
+        sh('input tap %d %d' % p)
+    else:
+        sh('input keyevent KEYCODE_BACK')
+    log('  closed a system "not responding" box')
+    time.sleep(2)
+    return True
+
+
 def tap_text(text, tries=6):
     for _ in range(tries):
         xml = ui_dump()
+        if clear_anr(xml):
+            xml = ui_dump()
         p = find(xml, text)
         if p:
             sh('input tap %d %d' % p)
@@ -189,6 +206,8 @@ def main():
     sh('appops set %s USE_FULL_SCREEN_INTENT allow' % PKG)
     sh('dumpsys deviceidle whitelist +' + PKG)
     sh('settings put global heads_up_notifications_enabled 1')
+    # the slow emulator sometimes says "Pixel Launcher isn't responding": hide those system boxes, they cover the alert
+    sh('settings put global hide_error_dialogs 1')
     wake_unlock()
     log('device', sh('getprop ro.build.version.release').strip(), 'sdk', sh('getprop ro.build.version.sdk').strip())
 
@@ -292,6 +311,7 @@ def ring_call(iid, title='Take vitamins', lock=True, quiet_end=0):
     time.sleep(30)
     sh('input keyevent KEYCODE_WAKEUP')
     time.sleep(3)
+    clear_anr()
 
 
 def wait_ids(iid, want=True, n=20):
