@@ -3,6 +3,8 @@
 // without touching the lock itself. Same ids, classes, aria and words as the old markup.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { Button, haptic } from '../../components/kit';
+import '../settings/settings.css';
 import {
   countdown,
   forgotCancel,
@@ -25,7 +27,10 @@ function Pad({ wait }: { wait: boolean }) {
       aria-disabled={wait ? 'true' : 'false'}
       onClick={(e) => {
         const b = (e.target as Element).closest('button[data-k]') as HTMLButtonElement | null;
-        if (b && b.dataset.k) press(b.dataset.k);
+        if (b && b.dataset.k) {
+          haptic(b.dataset.k === 'del' ? 'tick' : 'tap');
+          press(b.dataset.k);
+        }
       }}
     >
       {KEYS_PAD.map((k) => (
@@ -93,7 +98,14 @@ export function LockScreen() {
 
   const p = u.pin;
   const node = (
-    <div id="lock-screen" className="lk" role="dialog" aria-modal="true" aria-label="App lock" hidden={!u.visible}>
+    <div
+      id="lock-screen"
+      className="lk r4-lock ds-body"
+      role="dialog"
+      aria-modal="true"
+      aria-label="App lock"
+      hidden={!u.visible}
+    >
       <div className="lk-box" id="lk-box" ref={boxRef} hidden={u.confirm}>
         <h2 className="lk-title" id="lk-title">
           {p.title}
@@ -107,12 +119,12 @@ export function LockScreen() {
           ))}
         </div>
         <Pad wait={u.padWait} />
-        <button type="button" className="lk-link" id="lk-forgot" hidden={p.mode !== 'unlock'} onClick={forgotOpen}>
+        <Button variant="ghost" id="lk-forgot" hidden={p.mode !== 'unlock'} onClick={forgotOpen}>
           Forgot PIN?
-        </button>
-        <button type="button" className="lk-link" id="lk-cancel" hidden={p.mode === 'unlock'} onClick={leaveSetup}>
+        </Button>
+        <Button variant="ghost" id="lk-cancel" hidden={p.mode === 'unlock'} onClick={leaveSetup}>
           Cancel
-        </button>
+        </Button>
       </div>
       <div className="lk-confirm" id="lk-confirm" role="alertdialog" aria-labelledby="lk-fg-h" hidden={!u.confirm}>
         <h3 id="lk-fg-h">Forgot PIN?</h3>
@@ -123,12 +135,12 @@ export function LockScreen() {
         <p className="lk-err" id="lk-fg-msg" aria-live="polite">
           {u.fgMsg}
         </p>
-        <button type="button" className="danger" id="lk-fg-go" onClick={() => void forgotGo()}>
+        <Button variant="danger" block id="lk-fg-go" haptic="warn" onClick={() => void forgotGo()}>
           Remove lock and sign out
-        </button>
-        <button type="button" className="ghost" id="lk-fg-no" onClick={forgotCancel}>
+        </Button>
+        <Button variant="ghost" block id="lk-fg-no" onClick={forgotCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

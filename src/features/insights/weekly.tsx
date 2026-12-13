@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ui, useSheet, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { Overlay } from '../../components/Overlay';
+import { Button, SegmentedControl } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { getWaterTotal } from '../../lib/history/water';
 import {
@@ -21,6 +22,7 @@ import { lsGet, lsSet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { browserCopy } from './clipboard';
+import './insights.css';
 
 /** Sheet name of the weekly summary (old #wk-modal). */
 export const WEEKLY_SHEET = 'weekly';
@@ -136,39 +138,54 @@ function SheetBody() {
     setSeen(arg);
     setOff(0);
   }
+  const v = weekView(weekData(off, ctx(), new Date()));
   return (
     <div id="wk-body">
-      <div className="chat-head">
-        <h2 className="sheet-title">Weekly summary</h2>
-        <div className="chat-head-btns">
-          <button type="button" data-wk="close" onClick={() => ui.close(WEEKLY_SHEET)}>
-            Done
-          </button>
-        </div>
+      <div className="ix-head">
+        <h2>Weekly summary</h2>
+        <Button variant="ghost" data-wk="close" onClick={() => ui.close(WEEKLY_SHEET)}>
+          Done
+        </Button>
       </div>
-      <div className="wk-seg">
-        <button
-          type="button"
-          className="wk-btn ghost"
-          data-wk="off0"
-          aria-pressed={off === 0}
-          onClick={() => setOff(0)}
-        >
-          This week
-        </button>
-        <button
-          type="button"
-          className="wk-btn ghost"
-          data-wk="off1"
-          aria-pressed={off === -1}
-          onClick={() => setOff(-1)}
-        >
-          Last week
-        </button>
+      <SegmentedControl
+        id="wk-seg"
+        label="Week"
+        options={[
+          { value: 'off0', label: 'This week' },
+          { value: 'off1', label: 'Last week' },
+        ]}
+        value={off === 0 ? 'off0' : 'off1'}
+        onChange={(x) => setOff(x === 'off0' ? 0 : -1)}
+      />
+      <div className="wks-head" style={{ marginTop: 'var(--sp-4)' }}>
+        <h3 className="ds-h3">{v.title}</h3>
+        <p className="wks-range">{v.range}</p>
       </div>
-      <div className="wk-card wk" style={{ margin: 0 }}>
-        <WeekBody off={off} mode="sheet" />
+      <div className="wks-grid">
+        {v.tiles.map((t) => (
+          <div key={t.label}>
+            <b>{t.value}</b>
+            <span>{t.label}</span>
+          </div>
+        ))}
       </div>
+      <p className="wks-line">
+        <b>Best day:</b> {v.best}
+      </p>
+      <p className="wks-line">
+        <b>Badges this week:</b> {v.badges}
+      </p>
+      <Button
+        variant="primary"
+        block
+        className="ix-act"
+        icon="copy"
+        haptic="success"
+        data-wk="copy"
+        onClick={() => copyWeek(off)}
+      >
+        Copy summary
+      </Button>
     </div>
   );
 }
@@ -177,7 +194,7 @@ function SheetBody() {
 export function WeeklySheet() {
   const { open } = useSheet(WEEKLY_SHEET);
   return (
-    <Overlay name={WEEKLY_SHEET} id="wk-modal" sheetClass="settings-sheet" label="Weekly summary">
+    <Overlay name={WEEKLY_SHEET} id="wk-modal" sheetClass="settings-sheet ix-sheet" label="Weekly summary">
       {open && <SheetBody />}
     </Overlay>
   );

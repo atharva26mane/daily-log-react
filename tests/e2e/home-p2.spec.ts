@@ -146,9 +146,9 @@ test('copy buttons: hidden by default, Settings > Data > Show copy buttons shows
   await page.locator('#tabbar [data-tab="settings"]').click();
   const sw = page.locator('#set-copy-sw');
   await expect(sw).not.toBeChecked();
-  const group = page.locator('.set-group', { has: sw });
-  await expect(group.locator('.set-label')).toHaveText('Data');
-  await expect(group.locator('.set-row', { has: sw }).locator('.set-name')).toHaveText('Show copy buttons');
+  const group = page.locator('.ds-group', { has: sw });
+  await expect(group.locator('.ds-group-title')).toHaveText('Data');
+  await expect(group.locator('.ds-set-row', { has: sw }).locator('.ds-set-label')).toHaveText('Show copy buttons');
   await sw.dispatchEvent('click');
   await expect(sw).toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('daily_log_copybtn_v1'))).toBe('on');
@@ -163,8 +163,8 @@ test('week strip: tapping Wed 9 opens History on that day', async ({ page }) => 
   await expect(page.locator('#history-screen')).toBeVisible();
   await expect(page.locator('#tabbar .tab.on')).toHaveAttribute('data-tab', 'history');
   await expect(page.locator('#p5-day')).toBeVisible();
-  await expect(page.locator('#p5-day .p5-day-h')).toContainText('9');
-  await expect(page.locator('#p5-day .p5-day-h')).toContainText('1500 ml');
+  await expect(page.locator('#p5-day .ds-h3')).toContainText('9');
+  await expect(page.locator('#p5-day .hist-sub')).toContainText('1500 ml');
 });
 
 test('swipe rows: Delete key deletes with Undo, Undo brings it back, Enter edits in the sheet', async ({ page }) => {

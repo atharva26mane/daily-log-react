@@ -29,7 +29,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
     'insights-sleep',
     async (p) => {
       await openInsights(p);
-      await p.locator('#tr-seg [data-t="sleep"]').click();
+      await p.locator('#tr-seg').getByText('Sleep', { exact: true }).click();
       await p.locator('#tr-box').scrollIntoViewIfNeeded();
     },
   ],
@@ -37,7 +37,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
     'insights-stool',
     async (p) => {
       await openInsights(p);
-      await p.locator('#tr-seg [data-t="stool"]').click();
+      await p.locator('#tr-seg').getByText('Stool', { exact: true }).click();
       await p.locator('#ins-copy-week').scrollIntoViewIfNeeded();
     },
   ],
