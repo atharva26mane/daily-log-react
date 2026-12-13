@@ -628,3 +628,17 @@
   flex-direction: column;
   gap: var(--sp-2);
 }
+
+/* Ask E: Settings > Alerts > Health check, the "This app sends my alerts" choice */
+.hc-apps-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+.hc-apps-btns > * {
+  flex: 1 1 auto;
+}
+.hc-card {
+  margin-bottom: var(--sp-3);
+}

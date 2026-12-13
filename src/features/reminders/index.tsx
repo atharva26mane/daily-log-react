@@ -55,6 +55,7 @@ import { AttrSeg, DoneHead as SheetHead, Field, FormRow, Note } from '../../comp
 import { MealPick } from './MealPick';
 import { PhoneSetup } from './PhoneSetup';
 import { AlertsSheet, FullScreenAsk } from './Alerts';
+import { HealthCards } from './Health';
 import { alertsSummary, kindStyle, STYLE_LABEL } from '../../lib/reminders/alerts';
 export { MealPick };
 import { SettingsSheets } from '../settings/sheets';
@@ -449,6 +450,7 @@ function RemindersBody() {
   return (
     <>
       <SheetHead title="Reminders" doneId="rem-close" onDone={() => ui.close('reminders')} />
+      <HealthCards where="reminders" />
       <SettingsGroup title="This phone">
         <FormRow icon="bell" color="var(--cat-meds)" label="Alerts on this phone" tap>
           <Switch

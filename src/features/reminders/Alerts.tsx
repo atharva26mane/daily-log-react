@@ -38,6 +38,7 @@ import {
   type AlertStyle,
 } from '../../lib/reminders/alerts';
 import { store } from '../../lib/storage/store';
+import { HealthGroup } from './Health';
 
 export const CALL_NOTE =
   'Call-like: full screen, also on the lock screen, with big Drank it or Done and Snooze buttons. It only vibrates, never rings. In Do not disturb it stays silent and shows a normal notification.';
@@ -172,6 +173,7 @@ function AlertsBody() {
   return (
     <>
       <SheetHead title="Alerts" doneId="al-close" onDone={() => ui.close('alerts')} />
+      <HealthGroup />
       <SettingsGroup title="How each kind alerts you">
         {ALERT_KINDS.map((k) => (
           <FormRow

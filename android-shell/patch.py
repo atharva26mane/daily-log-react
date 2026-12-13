@@ -102,6 +102,8 @@ if 'WaterWidget' not in m:
              '                <action android:name="android.intent.action.BOOT_COMPLETED" />\n'
              '                <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n'
              '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n'
+             '                <action android:name="android.intent.action.TIME_SET" />\n'
+             '                <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n'
              '            </intent-filter>\n'
              '        </receiver>\n')
     m = m.replace('</application>', recv + '    </application>')
@@ -131,6 +133,13 @@ if 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' not in m:
     m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n</manifest>')
     write(mp, m)
 
+# 3b2) see the owner's other apps that send the same alerts (Android 11+ hides other apps unless listed here)
+m = read(mp)
+if '<queries>' not in m:
+    q = ''.join('        <package android:name="%s" />\n' % p for p in ['com.atharva.dailylog', 'com.atharva.dailylog.next', 'com.daily.parn'])
+    m = m.replace('<application', '<queries>\n' + q + '    </queries>\n    <application', 1)
+    write(mp, m)
+
 # 3c) the manifest must have everything (fail the build here, not with a widget silently missing on the phone)
 m = read(mp)
 for need in ['VIBRATE', 'RECORD_AUDIO', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'USE_EXACT_ALARM', 'SCHEDULE_EXACT_ALARM', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'USE_FULL_SCREEN_INTENT']:
@@ -138,6 +147,8 @@ for need in ['VIBRATE', 'RECORD_AUDIO', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMP
 for cls, info in WIDGETS:
     assert 'android:name=".%s"' % cls in m and '@xml/%s"' % info in m, 'missing widget ' + cls
     assert os.path.exists(os.path.join(res, 'xml', info + '.xml')), 'missing ' + info + '.xml'
+assert '<queries>' in m and 'com.daily.parn' in m, 'missing package queries'
+assert 'TIMEZONE_CHANGED' in m, 'missing time change actions'
 assert '".WaterAlarmReceiver"' in m and '".WaterBootReceiver"' in m, 'missing alarm receivers'
 assert '".CallAlertActivity"' in m and 'android:showWhenLocked="true"' in m, 'missing the call-like alert page'
 assert 'android:scheme="%s" android:host="auth"' % SCHEME in m and 'android:scheme="%s" android:host="go"' % SCHEME in m, 'missing link'

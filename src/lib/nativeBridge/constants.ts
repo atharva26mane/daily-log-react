@@ -12,7 +12,9 @@ export const SETUP_PLUGIN = 'PhoneSetup';
 /** Native level of the app this page needs (old NATIVE_NEEDED). */
 export const NATIVE_NEEDED = 4;
 /** What `info()` of a current app reports (WidgetUtil.LEVEL). */
-export const NATIVE_LEVEL = 5;
+export const NATIVE_LEVEL = 6;
+/** Level 6+: every alert runs on the phone (Snooze and Done on all of them, one alarm, daily repeats without the app). */
+export const ALL_ON_PHONE_LEVEL = 6;
 
 export const SNOOZE_MIN = 10;
 export const COVER_MIN = 15;

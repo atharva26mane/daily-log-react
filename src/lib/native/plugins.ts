@@ -21,8 +21,11 @@ export interface WidgetBridgePlugin {
 /** Wp2BridgePlugin.java (app level 4+). */
 export interface Wp2BridgePlugin {
   info(): Promise<{ level?: number; snoozeMin?: number }>;
-  /** Plan reminders JSON [{id, at, end, ml, title, body}]; replaces the list, snoozes stay. */
-  setReminders(o: { json: string }): Promise<void>;
+  /**
+   * Plan reminders JSON [{id, at, end, ml, title, body}]; replaces the list, snoozes stay.
+   * Level 6+: `live` = JSON [src, ...] of every reminder that exists; snoozes of others are dropped.
+   */
+  setReminders(o: { json: string; live?: string }): Promise<void>;
   /** Plan summary JSON for the plan widgets and the reminder "covered" check. */
   update(o: { json: string }): Promise<void>;
   /** Body-signal answers tapped on the Signals widget; cleared once read. `list` = JSON [[ms, kind, v], ...]. */
@@ -45,6 +48,10 @@ export interface PhoneSetupPlugin {
   askFullScreen?(): Promise<void>;
   /** Level 5+: one call-like alert now, with the chosen length (seconds, 0 = until tapped). */
   testCall?(o: { secs: number }): Promise<void>;
+  /** Level 6+: battery fix (Android's question, else App info > Battery). */
+  openBattery?(): Promise<void>;
+  /** Level 6+: one notification category's settings. */
+  openChannel?(o: { id: string }): Promise<void>;
 }
 
 let wb: WidgetBridgePlugin | null = null;

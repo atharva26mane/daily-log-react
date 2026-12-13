@@ -43,7 +43,63 @@ public class PhoneSetupPlugin extends Plugin {
         try { if (Build.VERSION.SDK_INT >= 34) full = ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent(); } catch (Exception e) { }
         o.put("fullScreen", full);
         o.put("dnd", WaterReminders.filter(c) != 1);
+        // level 6: the reminder health check
+        boolean restricted = false; int bucket = 0;
+        try { if (Build.VERSION.SDK_INT >= 28) restricted = ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).isBackgroundRestricted(); } catch (Exception e) { }
+        try { if (Build.VERSION.SDK_INT >= 28) bucket = ((android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE)).getAppStandbyBucket(); } catch (Exception e) { }
+        o.put("restricted", restricted);   // "Restricted" battery use, or Samsung's deep sleeping apps
+        o.put("bucket", bucket);           // Android's standby bucket: 45 = restricted (alarms can be held back), 50 = never
+        o.put("maker", String.valueOf(Build.MANUFACTURER).toLowerCase(java.util.Locale.ROOT));
+        o.put("sdk", Build.VERSION.SDK_INT);
+        JSONArray chs = new JSONArray();
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                WaterReminders.channels(c, nm);
+                for (android.app.NotificationChannel ch : nm.getNotificationChannels()) {
+                    JSObject x = new JSObject();
+                    x.put("id", ch.getId()); x.put("name", String.valueOf(ch.getName())); x.put("on", ch.getImportance() != NotificationManager.IMPORTANCE_NONE);
+                    chs.put(x);
+                }
+            }
+        } catch (Exception e) { }
+        o.put("channels", chs);
+        JSONArray others = new JSONArray();
+        for (String p : OWN_APPS) {
+            if (p.equals(c.getPackageName())) continue;
+            try { c.getPackageManager().getPackageInfo(p, 0); others.put(p); } catch (Exception e) { }
+        }
+        o.put("others", others);
+        long[] n = WaterReminders.counts(c);
+        o.put("planned", n[0]); o.put("snoozed", n[1]); o.put("setAt", n[2]); o.put("nextAt", n[3]);
         call.resolve(o);
+    }
+
+    /** The owner's apps that send the same alerts (the old Daily Log, Daily Log Next and Parn). */
+    static final String[] OWN_APPS = { "com.atharva.dailylog", "com.atharva.dailylog.next", "com.daily.parn" };
+
+    /** Battery: Android's "run in the background" question while the app is optimised, else App info (Battery > Unrestricted). */
+    @PluginMethod
+    public void openBattery(PluginCall call) {
+        Context c = getContext();
+        boolean ign = true;
+        try { ign = ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName()); } catch (Exception e) { }
+        if (!ign && start(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + c.getPackageName())))) { call.resolve(); return; }
+        if (!start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName())))) start(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        call.resolve();
+    }
+
+    /** One notification category of this app, when it was turned off in phone settings. */
+    @PluginMethod
+    public void openChannel(PluginCall call) {
+        Intent i;
+        if (Build.VERSION.SDK_INT >= 26) {
+            i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
+            i.putExtra(Settings.EXTRA_CHANNEL_ID, call.getString("id", ""));
+        } else i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        i.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+        if (!start(i)) { Intent a = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS); a.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName()); start(a); }
+        call.resolve();
     }
 
     private boolean start(Intent i) {

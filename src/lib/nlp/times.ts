@@ -28,6 +28,21 @@ export function findTimes(raw: unknown): FoundTime[] {
   let re: RegExp;
   const evening = /\b(evening|afternoon|night|tonight)\b/.test(t);
   const morning = /\bmorning\b/.test(t);
+  // Ask E: a meal or bed word next to the hour says which half of the day ("8 dinner" is 20:00, "8 breakfast" 08:00).
+  const near = (at: number): 'am' | 'pm' | '' => {
+    let best = 99;
+    let out: 'am' | 'pm' | '' = '';
+    const hw = /\b(dinner|supper|bed|bedtime|breakfast)\b/g;
+    let w: RegExpExecArray | null;
+    while ((w = hw.exec(t))) {
+      const d = Math.abs(w.index - at);
+      if (d <= 28 && d < best) {
+        best = d;
+        out = w[1] === 'breakfast' ? 'am' : 'pm';
+      }
+    }
+    return out;
+  };
   function put(at: number, h: number, mi: number, ap: string, bare?: boolean) {
     if (mi < 0 || mi > 59) return;
     let amb = false;
@@ -36,7 +51,9 @@ export function findTimes(raw: unknown): FoundTime[] {
       h = (h % 12) + (ap === 'p' ? 12 : 0);
     } else if (bare) {
       if (h < 0 || h > 23) return;
-      if (h >= 1 && h <= 12) {
+      const hint = h >= 1 && h <= 12 ? near(at) : '';
+      if (hint) h = (h % 12) + (hint === 'pm' ? 12 : 0);
+      else if (h >= 1 && h <= 12) {
         if (morning) h = h % 12;
         else if (evening) h = (h % 12) + 12;
         else {
@@ -74,6 +91,14 @@ export function findTimes(raw: unknown): FoundTime[] {
   while ((m = re.exec(t))) {
     const h1 = +m[1];
     if (h1 >= 1 && h1 <= 12) put(m.index, h1, 0, '', true);
+  }
+  // "8 dinner", "10 bed": an hour said right before a meal or bed word
+  re = /\b(\d{1,2})\s+(?=(?:for\s+|before\s+|after\s+)?(?:dinner|supper|breakfast|lunch|bed|bedtime)\b)/g;
+  while ((m = re.exec(t))) {
+    const h2 = +m[1];
+    const before = t.slice(0, m.index);
+    if (h2 >= 1 && h2 <= 12 && !/[:.]$/.test(before) && !/\b(?:at|by|@)\s*$/.test(before))
+      put(m.index, h2, 0, '', true);
   }
   re = /\b(noon|midday|midnight)\b/g;
   while ((m = re.exec(t))) found.push({ time: m[1] === 'midnight' ? '00:00' : '12:00', ambiguous: false, at: m.index });

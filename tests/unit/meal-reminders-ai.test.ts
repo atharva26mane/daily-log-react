@@ -160,7 +160,7 @@ describe('card title and saving', () => {
   const env = { now: NOW, alertsOn: true, rand: () => 0.5 };
   it('the title names the gap and the meal', () => {
     expect(propLabel(P, NOW)).toBe('Reminder · 20 min after lunch · every day');
-    expect(propLabel({ ...P, meal: undefined }, NOW)).toBe('Reminder · 13:20 · every day');
+    expect(propLabel({ ...P, meal: undefined }, NOW)).toBe('Reminder · 1:20 pm · every day');
   });
   it('saving keeps the meal link, and re-saving without it clears it', () => {
     const a = remAdd({}, P, env);

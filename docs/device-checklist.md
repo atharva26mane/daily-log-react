@@ -233,6 +233,25 @@ Each line has a short reason under it. A tap opens Android's own screen for just
 129. [ ] Tap **Turn off now**: the next call-like alert is full screen and vibrates again.
 130. [ ] Leave it on overnight: after 4:00 AM it is off by itself, and alerts are call-like again.
 
+## 23. Reminder reliability (Samsung S23, Android 16 / 17)
+
+131. [ ] **Reboot:** set a reminder for 10 minutes from now, restart the phone and do not open the app. It rings on time. A daily reminder also rings the next day without opening the app.
+132. [ ] **App update:** install a newer Daily Log Next APK over this one and do not open it. The next reminder still rings.
+133. [ ] **Clock change:** Settings > General management > Date and time: turn off automatic time and move the clock 1 hour ahead. A daily 9:00 PM reminder still rings at 9:00 PM by the new clock, not an hour off. Turn automatic time back on.
+134. [ ] **Time zone change:** switch the time zone to London and back. Daily reminders keep their local time (9:00 PM stays 9:00 PM).
+135. [ ] **Battery restriction:** Settings > Apps > Daily Log Next > Battery > Restricted. Open the app: Home shows "Some reminders may not ring". Settings > Alerts > Health check shows **Battery and sleeping apps** in red with the Samsung steps. **Fix** opens the phone's battery screen. Set Unrestricted, come back: the line is green and the Home card is gone.
+136. [ ] **Sleeping apps:** Settings > Battery > Background usage limits: add Daily Log Next to **Deep sleeping apps**. Open the app: the health check shows Battery in red. Take it off and add it to **Never sleeping apps**: green again.
+137. [ ] **A notification type turned off:** long-press a reminder notification > turn off **Reminders**. Open the app: Home warns, and the health check shows Reminders in red. **Fix** opens that notification type; turn it on: green.
+138. [ ] **Duplicates:** with the old Daily Log (or Parn) also installed, open Daily Log Next: Home shows "Alerts are on in more than one app". Tap **This app sends my alerts**: the card goes. Settings > Alerts > Health check shows the choice. Tap **Keep this one silent** there: this app sends no reminders and water alerts after that (check for an hour). Tap **This app sends my alerts** again: they come back.
+139. [ ] **Edit and delete:** snooze a reminder, then change its time in Reminders. The snoozed one never comes back; the new time rings. Snooze another, then delete it: it never comes back.
+140. [ ] **Meal reminder once:** an "after lunch" reminder rings. Then log lunch again later: it does not ring a second time that day.
+141. [ ] **Snooze merge:** snooze a water sip so it would come back within 5 minutes of the next sip: only one water alert comes.
+142. [ ] **Time passed:** in the AI chat at 10 PM say "remind me at 9 am today": the card says "Today has passed: set for tomorrow?". Tap **Set for tomorrow**, add it: it rings tomorrow at 9:00 AM, nothing rings now.
+143. [ ] **"8 dinner":** say "remind me 8 dinner": the card shows **8:00 pm**.
+144. [ ] **After midnight:** a reminder at 1:00 AM on a Monday-only reminder rings on the night after Monday (Tuesday 1:00 AM), not on the night after Sunday.
+145. [ ] **Sync:** change a reminder's time on the website. Open the app on the phone: the alarm moves to the new time (check that the old time stays quiet).
+146. [ ] **Health check counts:** Settings > Alerts > Health check shows "Alerts set on the phone" with the count and the next time. With alerts on and nothing set for the next 24 hours, it says so in red.
+
 ---
 
 **If a step fails:** note the step number, the time, and what you expected. For widgets and reminders, also note whether the app was open, in the background or fully closed.

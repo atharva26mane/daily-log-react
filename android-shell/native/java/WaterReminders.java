@@ -30,20 +30,24 @@ public class WaterReminders {
     // ---------- storage ----------
     static JSONObject itemJson(ReminderCore.Item i) throws Exception {
         JSONObject o = new JSONObject(); o.put("id", i.id); o.put("at", i.at); o.put("end", i.end); o.put("ml", i.ml); o.put("title", i.title); o.put("body", i.body); o.put("posted", i.postedAt);
-        o.put("kind", i.kind); o.put("call", i.call); o.put("secs", i.secs); o.put("mark", i.mark); o.put("go", i.go); o.put("quietEnd", i.quietEnd); return o;
+        o.put("kind", i.kind); o.put("call", i.call); o.put("secs", i.secs); o.put("mark", i.mark); o.put("go", i.go); o.put("quietEnd", i.quietEnd);
+        o.put("src", i.src); o.put("once", i.once); o.put("rep", i.rep); o.put("hm", i.hm); return o;
     }
     static ReminderCore.Item itemFrom(JSONObject o) {
         ReminderCore.Item i = new ReminderCore.Item();
         i.id = o.optInt("id"); i.at = o.optLong("at"); i.end = o.optLong("end", Long.MAX_VALUE); i.ml = o.optInt("ml"); i.title = o.optString("title", ""); i.body = o.optString("body", ""); i.postedAt = o.optLong("posted", 0);
         i.kind = o.optString("kind", "water"); i.call = o.optBoolean("call", false); i.secs = ReminderCore.callSecs(o.optInt("secs", ReminderCore.CALL_SECS_DEFAULT));
         i.mark = o.optInt("mark", 0); i.go = o.optString("go", "water"); i.quietEnd = o.optLong("quietEnd", 0);
+        i.src = o.optString("src", ""); i.once = o.optString("once", ""); i.rep = o.optInt("rep", 0) & 127; i.hm = o.optInt("hm", -1);
+        if (i.hm < 0 || i.hm >= 1440) { i.hm = -1; i.rep = 0; }
         return i;
     }
     static ReminderCore.State load(Context c) {
         ReminderCore.State s = new ReminderCore.State();
         try {
             JSONObject o = new JSONObject(prefs(c).getString("state", "{}"));
-            JSONArray a = o.optJSONArray("list"), b = o.optJSONArray("snoozes"), f = o.optJSONArray("fired");
+            JSONArray a = o.optJSONArray("list"), b = o.optJSONArray("snoozes"), f = o.optJSONArray("fired"), on = o.optJSONArray("once");
+            for (int k = 0; on != null && k < on.length(); k++) s.onceFired.add(on.getString(k));
             for (int k = 0; a != null && k < a.length(); k++) s.list.add(itemFrom(a.getJSONObject(k)));
             for (int k = 0; b != null && k < b.length(); k++) s.snoozes.add(itemFrom(b.getJSONObject(k)));
             for (int k = 0; f != null && k < f.length(); k++) { JSONArray e = f.getJSONArray(k); s.fired.add(new long[]{e.getLong(0), e.getLong(1)}); }
@@ -56,7 +60,8 @@ public class WaterReminders {
             for (ReminderCore.Item i : s.list) a.put(itemJson(i));
             for (ReminderCore.Item i : s.snoozes) b.put(itemJson(i));
             for (long[] e : s.fired) { JSONArray x = new JSONArray(); x.put(e[0]); x.put(e[1]); f.put(x); }
-            o.put("list", a); o.put("snoozes", b); o.put("fired", f);
+            JSONArray on = new JSONArray(); for (String k : s.onceFired) on.put(k);
+            o.put("list", a); o.put("snoozes", b); o.put("fired", f); o.put("once", on);
             prefs(c).edit().putString("state", o.toString()).apply();
         } catch (Exception e) { }
     }
@@ -87,10 +92,22 @@ public class WaterReminders {
 
     // ---------- calls from the website (through Wp2BridgePlugin) ----------
     /** A fresh plan. Snoozed reminders are not touched. */
-    static void set(Context c, JSONArray items) {
+    static void set(Context c, JSONArray items) { set(c, items, null); }
+    /** live: every reminder that exists now ("<tag>:<version>"); snoozes of deleted or changed ones go. null = not sent (older page). */
+    static void set(Context c, JSONArray items, JSONArray live) {
         List<ReminderCore.Item> fresh = new ArrayList<ReminderCore.Item>();
         for (int k = 0; items != null && k < items.length(); k++) { JSONObject o = items.optJSONObject(k); if (o != null && o.optLong("at") > 0) fresh.add(itemFrom(o)); }
-        save(c, ReminderCore.setList(load(c), fresh, System.currentTimeMillis()));
+        List<String> lv = null;
+        if (live != null) { lv = new ArrayList<String>(); for (int k = 0; k < live.length(); k++) lv.add(live.optString(k, "")); }
+        save(c, ReminderCore.setList(load(c), fresh, System.currentTimeMillis(), lv));
+        prefs(c).edit().putLong("setAt", System.currentTimeMillis()).apply();
+        arm(c);
+    }
+    /** How many reminders the phone holds (planned and snoozed), and when the app last sent them. For the health check. */
+    static long[] counts(Context c) { ReminderCore.State s = load(c); return new long[] { s.list.size(), s.snoozes.size(), prefs(c).getLong("setAt", 0), ReminderCore.nextAt(s, System.currentTimeMillis()) }; }
+    /** The clock or the time zone changed: repeating reminders go back to their local time, then the alarm is set again. */
+    static void onTimeChange(Context c) {
+        save(c, ReminderCore.retime(load(c), System.currentTimeMillis(), java.util.TimeZone.getDefault()));
         arm(c);
     }
 
