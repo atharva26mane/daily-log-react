@@ -1,6 +1,5 @@
-// Small pieces shared by the Settings, Reminders and Lock screens, built on the design kit. They live here (R4's
-// own folder) until session R0 moves them into the kit: FormRow (a settings row whose end is a control, not a
-// chevron), Note (help text under rows) and SheetHead. Styles: ./settings.css.
+// Settings-style form pieces: FormRow (a row whose end is a control), Note (help text under rows), DoneHead (page header
+// with a Done button), GoalStepper, Field and AttrSeg. Styles: form-rows.css.
 import {
   useEffect,
   useId,
@@ -10,8 +9,13 @@ import {
   type Ref,
   type ReactNode,
 } from 'react';
-import { Button, cx, haptic, Icon, PageHeader, pop, type IconName } from '../../components/kit';
-import './settings.css';
+import { Button } from './Button';
+import { cx } from './cx';
+import { haptic } from './haptic';
+import { Icon, type IconName } from './Icon';
+import { pop } from './motion';
+import { PageHeader } from './PageHeader';
+import './form-rows.css';
 
 export interface FormRowProps {
   icon: IconName;
@@ -57,7 +61,7 @@ export function Note({ children, id }: { children?: ReactNode; id?: string }) {
 }
 
 /** Title row of a sheet: sentence-case title and one quiet action (Done / Close). */
-export function SheetHead({
+export function DoneHead({
   title,
   doneId,
   doneAttrs,

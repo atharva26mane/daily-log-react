@@ -15,7 +15,7 @@ import { getDayEntries } from '../../lib/entries/entries';
 import { useStore } from '../../app/useStore';
 import { Button, Icon } from '../../components/kit';
 import { Clock, Glass, Pill, RingSvg, START_IC } from './assets.svg';
-import { catColor } from './catColor';
+import { catColor } from '../../design/catColor';
 import { autoUndo, cardAct, editCardMeal, editCardText, useChat } from './chatStore';
 import { MealPick } from '../reminders/MealPick';
 import { calm } from './fx';

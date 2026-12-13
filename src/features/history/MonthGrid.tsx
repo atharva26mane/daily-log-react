@@ -1,6 +1,6 @@
-// Month calendar (new file in the History folder: the kit has no month grid yet, so R0 can move it into the kit
-// later). Same behaviour as before: previous / next month, swipe left or right 50 px, a day with a dot per
-// category, a ring on today, a tint on a day that met the water goal, future days off.
+// Month calendar for History (the kit has no month grid yet). Same behaviour as before: previous / next month, swipe
+// left or right 50 px, a day with a dot per category, a ring on today, a tint on a day that met the water goal,
+// future days off.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useStore } from '../../app/useStore';
 import { Card, haptic, IconButton, pop } from '../../components/kit';

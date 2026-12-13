@@ -5,7 +5,7 @@ import { ui } from '../../app/ui';
 import { haptic, Icon, SettingsGroup, Switch } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { NO_CRYPTO_NOTE } from '../../lib/lock';
-import { FormRow, Note, SheetHead } from '../settings/rows';
+import { DoneHead as SheetHead, FormRow, Note } from '../../components/kit';
 import { cfg, changePin, getLock, subscribeLock, subtle, switchChanged } from './controller';
 
 function LockBody() {

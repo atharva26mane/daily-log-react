@@ -51,7 +51,7 @@ import { store } from '../../lib/storage/store';
 import type { CustomReminder } from '../../lib/storage/types';
 import { wpIsOn } from '../../lib/waterPlan/v1/diary';
 import { buzz, useSettingsEffects } from '../settings/effects';
-import { AttrSeg, Field, FormRow, Note, SheetHead } from '../settings/rows';
+import { AttrSeg, DoneHead as SheetHead, Field, FormRow, Note } from '../../components/kit';
 import { MealPick } from './MealPick';
 import { PhoneSetup } from './PhoneSetup';
 export { MealPick };

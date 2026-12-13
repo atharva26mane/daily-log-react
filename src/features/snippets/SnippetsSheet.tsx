@@ -48,7 +48,7 @@ import { draw, loadFeed, R, S, snEmit, snSubscribe, snVersion, stampNow, UP } fr
 import { openView } from './Viewer';
 import './snippets.css';
 import { Button, haptic } from '../../components/kit';
-import { SheetHead } from '../friends/r5';
+import { SheetHead } from '../../components/kit';
 
 function Mini() {
   return (

@@ -3,11 +3,10 @@
 // Also "Test the silent buzz": reminders still buzz when the phone is on silent.
 import { useCallback, useEffect, useState } from 'react';
 import { nativeAskNotes } from '../../app/native';
-import { SettingsGroup, SettingsRow } from '../../components/kit';
+import { Note, SettingsGroup, SettingsRow } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { phoneSetup, type PhoneSetupPlugin } from '../../lib/native/plugins';
 import { SETUP_ROWS, setupNote, type SetupKey, type SetupStatus } from '../../lib/native/phoneSetup';
-import { Note } from '../settings/rows';
 
 export const BUZZ_TOAST = 'That is how a reminder buzzes when the phone is on silent.';
 

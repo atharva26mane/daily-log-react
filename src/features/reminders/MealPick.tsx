@@ -2,7 +2,7 @@
 // Used in Settings > Reminders and on the AI reminder card.
 import { Chip, Chips } from '../../components/kit';
 import { MEAL_GAPS, MEALS, mealGapText, type MealLink } from '../../lib/reminders/meal';
-import { Note } from '../settings/rows';
+import { Note } from '../../components/kit';
 
 const MEAL_LABEL: Record<string, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' };
 

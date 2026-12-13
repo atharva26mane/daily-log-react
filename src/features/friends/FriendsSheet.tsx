@@ -62,7 +62,7 @@ import {
 } from './lbStore';
 import { shareGroup } from './share';
 import { Button } from '../../components/kit';
-import { SheetHead } from './r5';
+import { SheetHead } from '../../components/kit';
 import './friends.css';
 
 function Avatar({ r }: { r: Pick<LbRow, 'anon' | 'name'> }) {
