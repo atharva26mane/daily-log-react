@@ -29,27 +29,3 @@ export function Kite() {
     </svg>
   );
 }
-
-/** The crab on the shore (#crab). */
-export function ShoreCrabSvg() {
-  return (
-    <svg viewBox="0 0 46 34" aria-hidden="true">
-      <g className="legs">
-        <path
-          d="M8 22 L1 28 M10 25 L4 32 M38 22 L45 28 M36 25 L42 32 M14 27 L11 33 M32 27 L35 33"
-          stroke="#b99470"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          fill="none"
-        />
-      </g>
-      <ellipse cx="23" cy="21" rx="14" ry="9" />
-      <path d="M12 15 C5 12 4 5 9 3 C12 6 12 10 15 13Z" />
-      <path d="M34 15 C41 12 42 5 37 3 C34 6 34 10 31 13Z" />
-      <circle cx="18" cy="11" r="2.2" fill="#fefae0" />
-      <circle cx="28" cy="11" r="2.2" fill="#fefae0" />
-      <circle cx="18" cy="11" r="1" fill="#40513b" />
-      <circle cx="28" cy="11" r="1" fill="#40513b" />
-    </svg>
-  );
-}

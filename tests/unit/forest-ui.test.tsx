@@ -86,7 +86,7 @@ describe('forest sheet', () => {
     ]);
     expect($('.fr-cap').textContent).toBe('Sat 12 Dec: 1,000 ml. Today. Your tree grows as you drink.');
     expect($$('.fr-legend span').map((s) => s.textContent)).toEqual(['Goal reached', 'Close (60%+)', 'Dry day']);
-    expect($('#fr-body .set-note').textContent).toContain('Every day you reach your water goal');
+    expect($('#fr-body .r5-note').textContent).toContain('Every day you reach your water goal');
   });
 
   it('tapping a day moves the ring and the caption; Done closes', async () => {

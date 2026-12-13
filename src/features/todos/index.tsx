@@ -2,6 +2,7 @@
 // exported for the Home page to place (`<TodoCard />` = #todo-today, `<TodoStrip />` = #todo-strip).
 import { useEffect } from 'react';
 import { useStore } from '../../app/useStore';
+import { Button } from '../../components/kit';
 import { useHistoryBackground } from '../history/background';
 import { runEnsureDaily, undoDelete, undoShown, useTodoView } from './model';
 import { TodoSheet } from './TodoSheet';
@@ -15,9 +16,9 @@ function UndoBar() {
   return (
     <div id="td-undo" className={undoShown() ? 'show' : undefined}>
       <span>To-do deleted</span>
-      <button type="button" onClick={undoDelete}>
+      <Button variant="ghost" onClick={undoDelete}>
         Undo
-      </button>
+      </Button>
     </div>
   );
 }

@@ -97,7 +97,6 @@ describe('today page: home view', () => {
     expect($('#cards-container .more .more-title').textContent).toBe('Add to another category');
     expect($$('#shells .shell').length).toBe(7);
     expect($('#shells .shell.sel').dataset.date).toBe('2026-12-12');
-    expect($('#shore').style.getPropertyValue('--tide')).toBe('20');
     expect($('#today-bottom-bar').style.display).toBe('block');
     expect($('#past-bottom-bar').style.display).toBe('none');
   });

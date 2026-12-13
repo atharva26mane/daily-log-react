@@ -69,7 +69,7 @@ describe('Send feedback sheet', () => {
     expect($('#fb-modal .sheet').className).toBe('sheet settings-sheet r5-sheet');
     expect($('#fb-modal .sheet-title').textContent).toBe('Send feedback');
     expect($('#fb-close').textContent).toBe('Close');
-    expect($('#fb-modal .set-note').textContent).toBe(
+    expect($('#fb-modal .r5-note').textContent).toBe(
       'Tell me what is confusing, missing or broken. I read every message.',
     );
     const ta = $('#fb-text') as HTMLTextAreaElement;

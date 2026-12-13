@@ -155,7 +155,7 @@ function PlansBody({ startId }: { startId: string }) {
       <>
         {head}
         <div id="pl-body" className="lb-body">
-          <Card className="lb-card">
+          <Card className="r5-card">
             <h3 className="ds-h3">{p.title}</h3>
             {p.why ? <p className="pl-why">{p.why}</p> : null}
             <div className="pl-bar">
@@ -258,7 +258,7 @@ function PlansBody({ startId }: { startId: string }) {
             <input
               id="pl-newstep"
               ref={stepRef}
-              className="ds-input lb-field"
+              className="ds-input"
               maxLength={100}
               placeholder="Add a step"
               aria-label="Add a step"
@@ -341,20 +341,20 @@ function PlansBody({ startId }: { startId: string }) {
               </Button>
             </div>
             {form ? (
-              <Card className="lb-card pl-form">
+              <Card className="r5-card pl-form">
                 <label className="ds-field" htmlFor="pl-t">
                   <span className="ds-label">Goal</span>
                   <input
                     id="pl-t"
                     ref={titleRef}
-                    className="ds-input lb-field"
+                    className="ds-input"
                     maxLength={60}
                     placeholder="For example: Gain 3 kg"
                   />
                 </label>
                 <label className="ds-field" htmlFor="pl-d">
                   <span className="ds-label">Goal date (optional)</span>
-                  <input id="pl-d" ref={dateRef} className="ds-input lb-field" type="date" />
+                  <input id="pl-d" ref={dateRef} className="ds-input" type="date" />
                 </label>
                 <Button
                   variant="primary"

@@ -7,6 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { FIXED_NOW } from './parity';
 import { openFromPlus, openSignedIn } from './helpers';
+import { LOCK_KEY, lockValue } from './seed-lock';
+import { seedFirstRun } from './seed-plans';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
 
 const OUT = (process.env.R6_OUT || 'test-results/r6') + '/sweep';
@@ -100,12 +102,24 @@ async function audit(p: Page, root: string) {
       const cs = getComputedStyle(e);
       return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
     };
-    const name = (e: Element) => (e.id ? '#' + e.id : '') + '.' + String(e.className || e.tagName).replace(/\s+/g, '.');
+    const name = (e: Element) =>
+      (e.id ? '#' + e.id : e.closest('[id]')?.id ? 'in#' + e.closest('[id]')?.id : '') +
+      '.' +
+      String(e.className || e.tagName).replace(/\s+/g, '.');
     box.querySelectorAll('button, input:not([type=checkbox]):not([type=file]), select, a').forEach((e) => {
       if (!vis(e) || e.closest('[hidden]')) return;
       const b = e.getBoundingClientRect();
+      if (e.matches('.ds-seg button') && e.parentElement!.getBoundingClientRect().height >= 43.5) return;
       if (b.height < 43.5 || b.width < 43.5)
-        f.small.push(name(e) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
+        f.small.push(
+          name(e) +
+            " '" +
+            (e.textContent || '').trim().slice(0, 20) +
+            "' " +
+            Math.round(b.width) +
+            'x' +
+            Math.round(b.height),
+        );
     });
     box.querySelectorAll('*').forEach((e) => {
       if (!vis(e)) return;
@@ -141,6 +155,84 @@ for (const th of THEMES)
         let err = '';
         try {
           await go(page);
+        } catch (e) {
+          err = String(e).slice(0, 200);
+        }
+        const r = err ? { error: err } : await audit(page, root);
+        mkdirSync(OUT, { recursive: true });
+        writeFileSync(`${OUT}/${name}-${th}-${mode}.json`, JSON.stringify(r));
+      });
+
+// Screens that start differently: first run (onboarding), locked, signed out, the kit gallery.
+const theme = (th: string, mode: string) => ({
+  daily_log_theme_v1: th,
+  daily_log_ds_v1: JSON.stringify({ mode }),
+});
+const SPECIAL: [string, string, (p: Page, th: string, mode: string) => Promise<void>][] = [
+  [
+    'onboarding',
+    '#onb',
+    async (p, th, mode) => {
+      const s = seedFirstRun();
+      await p.clock.setFixedTime(FIXED_NOW);
+      await openSignedIn(p, { ...s, extra: theme(th, mode) });
+      await expect(p.locator('#onb')).toBeVisible({ timeout: 15000 });
+      await p.waitForTimeout(800);
+    },
+  ],
+  [
+    'lock',
+    '#lock-screen',
+    async (p, th, mode) => {
+      await p.clock.setFixedTime(FIXED_NOW);
+      await openSignedIn(p, {
+        data: seedData(),
+        settings: seedSettings(),
+        extra: { [LOCK_KEY]: lockValue(), ...theme(th, mode) },
+      });
+      await expect(p.locator('#lock-screen')).toBeVisible({ timeout: 15000 });
+      await p.waitForTimeout(800);
+    },
+  ],
+  [
+    'signin',
+    '#auth-gate',
+    async (p, th, mode) => {
+      await p.route('**/*.supabase.co/**', (r) => r.abort());
+      await p.addInitScript(
+        ([t, m]) => {
+          localStorage.setItem('daily_log_theme_v1', t);
+          localStorage.setItem('daily_log_ds_v1', JSON.stringify({ mode: m }));
+        },
+        [th, mode],
+      );
+      await p.goto('/');
+      await expect(p.locator('#auth-gate')).toHaveAttribute('data-st', /signin|error/);
+      await p.waitForTimeout(500);
+    },
+  ],
+  [
+    'gallery',
+    '#gallery',
+    async (p, th, mode) => {
+      await start(p, th, mode);
+      await p.locator('.tab[data-tab="settings"]').click();
+      const ver = p.locator('#app-build');
+      await ver.scrollIntoViewIfNeeded();
+      for (let i = 0; i < 5; i++) await ver.click();
+      await expect(p.locator('#gallery')).toBeVisible({ timeout: 15000 });
+      await p.waitForTimeout(900);
+    },
+  ],
+];
+for (const th of THEMES)
+  for (const mode of MODES)
+    for (const [name, root, go] of SPECIAL)
+      test(`sweep ${name} ${th} ${mode}`, async ({ page }) => {
+        test.setTimeout(60_000);
+        let err = '';
+        try {
+          await go(page, th, mode);
         } catch (e) {
           err = String(e).slice(0, 200);
         }

@@ -63,7 +63,7 @@ function ForestBody() {
         {forestCaption(selKey, K)}
       </p>
       <ForestLegend />
-      <p className="r5-note set-note">{FOREST_NOTE}</p>
+      <p className="r5-note">{FOREST_NOTE}</p>
     </div>
   );
 }

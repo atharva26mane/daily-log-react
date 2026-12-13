@@ -258,13 +258,13 @@ function Groups() {
       ))}
       {mem ? (
         <>
-          <div className="lb-card">
+          <div className="ds-card r5-card">
             <label className="field-label" htmlFor="sn-gname">
               New group
             </label>
             <input
               id="sn-gname"
-              className="ds-input lb-field"
+              className="ds-input"
               maxLength={24}
               placeholder="For example: Hub Boys"
               autoComplete="off"
@@ -274,13 +274,13 @@ function Groups() {
               Create group
             </Button>
           </div>
-          <div className="lb-card">
+          <div className="ds-card r5-card">
             <label className="field-label" htmlFor="sn-gcode">
               Have a code?
             </label>
             <input
               id="sn-gcode"
-              className="ds-input lb-field"
+              className="ds-input"
               maxLength={6}
               placeholder="6 letters"
               autoCapitalize="characters"

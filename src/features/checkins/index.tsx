@@ -16,7 +16,6 @@ import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { toast } from '../../components/toast';
-import { C } from '../../design/jsPalette';
 import {
   addEntries,
   addFood,
@@ -83,6 +82,7 @@ import { getTodayKey } from '../../lib/time/day';
 import { planToday, saveCheckin, setSignal, wp2On } from '../../lib/waterPlan/v2/ui';
 import { isWelcomeOpen, subscribeWelcomeOpen, WELCOME_CLOSED_CHECKIN_MS } from '../../lib/welcome/gate';
 import { todoAdd } from '../todos/model';
+import './checkins.css';
 import { glimmer, reduceMotion } from './glimmer';
 import { DropSwatch, Face, Ic } from './icons';
 
@@ -1008,11 +1008,7 @@ export function CheckinsLayer() {
             </article>
           ) : null}
         </div>
-        {i === 0 ? (
-          <div className="ck-hint" style={{ color: C.c_rgba_255_255_255_08 }}>
-            Swipe a card to skip it
-          </div>
-        ) : null}
+        {i === 0 ? <div className="ck-hint">Swipe a card to skip it</div> : null}
       </div>
     </div>
   );
