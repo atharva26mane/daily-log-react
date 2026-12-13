@@ -16,6 +16,7 @@ import { GO_AFTER_LOAD_MS, LAUNCH_GO_DELAY_MS, parseAppUrl, swGoMessage } from '
 import { go } from './go';
 import { startNative, startWebAlerts } from './native';
 import { Screens } from './Screens';
+import { installTestHooks } from './testHooks';
 import { ui, useUi } from './ui';
 
 /**
@@ -35,6 +36,7 @@ export function App() {
   useEffect(() => {
     // old boot: restoreFromMirror() (toast "Your saved data was restored") and protectStorage()
     bootStorage(store, toast);
+    installTestHooks();
     cloud.boot();
     setPage(true);
     const vis = () => cloud.onVisibility(document.visibilityState === 'hidden');

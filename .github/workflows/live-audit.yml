@@ -1,0 +1,36 @@
+name: Live updates audit
+
+# Runs only the live-updates audit (tests/e2e/live-audit.spec.ts) in record mode and saves its table to the
+# live-audit-results branch. Started by hand, or by a push to a live-updates branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/live-updates*']
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/e2e/live-audit.spec.ts --reporter=line
+        env:
+          LIVE_AUDIT: '1'
+      - name: Save the audit table
+        if: always()
+        run: |
+          mkdir -p /tmp/audit
+          cp test-results/parity/live-audit-*.json /tmp/audit/ 2>/dev/null || true
+          cd /tmp/audit && git init -q -b live-audit-results && git add . && \
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m "audit for ${GITHUB_SHA}" && \
+            git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" live-audit-results

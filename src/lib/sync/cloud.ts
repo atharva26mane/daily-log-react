@@ -308,6 +308,10 @@ export class Cloud {
       lsSet(KEYS.sync, String(Date.parse(row.updated_at)));
     }
   }
+  /** A newer row from the cloud (another device or the website), applied the same way a pull applies it. */
+  applyRemote(row: CloudRow) {
+    this.applyRow(this.dirty ? 'merge-push' : 'replace', row);
+  }
   async pull() {
     if (!this.sb || !this.me || this.me.status !== 'approved' || Date.now() - this.lastPull < 20000) return;
     this.lastPull = Date.now();
