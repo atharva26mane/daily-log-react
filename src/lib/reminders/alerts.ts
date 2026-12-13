@@ -176,7 +176,7 @@ export function tagAlerts<T extends ScheduleItem>(
       secs,
       ml: kind === 'bottle' && bs ? bs.ml : 0,
       mark: kind === 'bottle' && bs && bs.mark ? bs.mark : 0,
-      go: itemGo(kind),
+      go: kind === 'reminder' && /^m.+-\d{4}$/.test(String(x.tag || '')) ? 'meds' : itemGo(kind),
     };
     const k2: AlertKind = kind === 'note' ? 'bottle' : kind;
     if (qk.indexOf(k2) >= 0 && x.at < qEnd) al.quietEnd = qEnd;

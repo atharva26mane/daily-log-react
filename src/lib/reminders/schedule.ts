@@ -1,6 +1,7 @@
 // The alert schedule for the next 24 hours (pure). Ports `toMin`, `context`, `R`, `atMin`, `buildSchedule`
 // (window.__buildSchedule) and `goFor` from the reminders block (index.html ~6524-6634, 6644).
 // Water plan / bottle plan alerts belong to other modules: pass them in as functions of the horizon.
+import { dosesOn, isLow, medDue, meds, type Med } from '../track/meds';
 import type { AllData, CustomReminder, Settings } from '../storage/types';
 import { getTodayKey, keyToDate, shiftDateKey, sortEntries } from '../time/day';
 import { todoDays } from '../todos/dates';
@@ -108,6 +109,10 @@ export function todoSrc(t: { id: string; text: string; due?: string; time?: stri
 export function dailySrc(d: { id: string; text: string; time: string }): string {
   return 'td' + d.id + ':' + ver([d.text, d.time]);
 }
+/** One dose time of a medicine (tag "m<id>-<HHMM>"). */
+export function medSrc(m: Med, time: string): string {
+  return 'm' + m.id + '-' + time.replace(':', '') + ':' + ver([m.name, m.dose || '', time, m.days || []]);
+}
 /**
  * Every reminder that exists right now, as the phone knows it ("<tag>:<version>"). A snooze whose reminder is not
  * in here (deleted, turned off or changed) is dropped on the phone, so it never rings again.
@@ -122,6 +127,9 @@ export function liveSources(settings: Settings): string[] {
   });
   (settings.todoDaily || []).forEach((d) => {
     if (d && d.time) out.push(dailySrc(d));
+  });
+  meds(settings).forEach((m) => {
+    if (m.on !== false) (m.times || []).forEach((t) => out.push(medSrc(m, t)));
   });
   return out;
 }
@@ -206,6 +214,36 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
         hm,
       });
     }
+  });
+  // medicines: each dose at its time on its days, unless it is already ticked that day
+  meds(i.settings).forEach((m) => {
+    if (m.on === false) return;
+    (m.times || []).forEach((t) => {
+      const hm = remToMin(t);
+      for (let d = 0; d <= 1; d++) {
+        const at = A(d, hm);
+        if (at <= nowMs + 60000 || at > horizon) continue;
+        const k = appDayKey(at);
+        if (!medDue(m, k)) continue;
+        if (dosesOn(i.settings, k).some((x) => x.med.id === m.id && x.time === t && x.at)) continue;
+        out.push({
+          at,
+          title: m.name,
+          body:
+            (m.dose ? m.dose + ', ' : '') +
+            'your dose for ' +
+            t +
+            (isLow(m) ? '. Running low: ' + m.stock + ' left.' : '.'),
+          tag: 'm' + m.id + '-' + t.replace(':', ''),
+          channel: REMINDER_CHANNEL,
+          src: medSrc(m, t),
+          rep: daysMask(m.days),
+          hm,
+          // a dose ticked in the app before its time is not rung; one ring per dose per day
+          once: 'm' + m.id + '-' + t.replace(':', '') + '@' + k,
+        });
+      }
+    });
   });
   // to-dos: alerts at their time, plus a morning and an evening nudge for open tasks
   try {

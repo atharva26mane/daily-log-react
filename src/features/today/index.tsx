@@ -14,6 +14,7 @@ import { Header } from './Header';
 import { FriendsCard, HomeActions, Morning, OfflineBar, Proverb } from './HomeCards';
 import { HomeNext } from './HomeNext';
 import { HealthCards } from '../reminders/Health';
+import { TrackHome } from '../track/HomeTrack';
 import { useNow } from './homeBus';
 import { GroundFx, HomeBg, SkyFx, ThemeBg, TreeScene, useMood } from './Scene';
 import { Shore } from './Shore';
@@ -120,6 +121,7 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
             <Proverb past={past} />
             <Morning past={past} />
             <TodoCard />
+            <TrackHome past={past} />
             {(view === 'water' || past) && (
               <Suspense fallback={null}>
                 <WaterView />
