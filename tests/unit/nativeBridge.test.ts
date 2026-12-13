@@ -36,7 +36,7 @@ const todo = (id: string, text: string, time: string, due: string, done = false)
 
 describe('constants shared with the Java code (old native-js-tests 4a-4f)', () => {
   it('values', () => {
-    expect(C.SNOOZE_MIN).toBe(15);
+    expect(C.SNOOZE_MIN).toBe(10);
     expect(C.COVER_MIN).toBe(15);
     expect(C.COVER_PCT).toBe(50);
     expect(C.SIGNAL_TTL_MIN).toBe(180);

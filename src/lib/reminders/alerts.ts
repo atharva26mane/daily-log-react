@@ -3,6 +3,7 @@
 // "Normal" (a plain notification). Each of your own reminders can pick its own; by default it follows the kind.
 // The phone does the alert itself (android-shell/native/java: WaterReminders, CallAlertActivity, ReminderCore).
 import type { CustomReminder, Settings } from '../storage/types';
+import { getTodayKey, keyToDate, NEW_DAY_HOUR, shiftDateKey } from '../time/day';
 import type { ScheduleItem } from './schedule';
 
 export type AlertKind = 'water' | 'bottle' | 'reminder' | 'todo';
@@ -27,7 +28,7 @@ export const CALL_SECS_DEFAULT = 120;
 /** First app level whose phone side has call-like alerts, bottle step buttons and the Urine widget. */
 export const CALLS_LEVEL = 5;
 /** Snooze lengths the phone uses (ReminderCore.snoozeMin). */
-export const SNOOZE_SIP_MIN = 15;
+export const SNOOZE_SIP_MIN = 10;
 export const SNOOZE_OTHER_MIN = 10;
 
 export function callSecs(s: Settings): number {
@@ -90,6 +91,8 @@ export interface AlertInfo {
   /** The mark to drink to (bottle steps), 0 = none. */
   mark: number;
   go: string;
+  /** Quiet for today covers it: until this time (the next 4 AM) it is a silent plain notification (no buzz, no full screen). */
+  quietEnd?: number;
 }
 
 /** The style of one scheduled item: its reminder's own choice, else its kind's. The bottle nudge follows bottle steps. */
@@ -104,9 +107,66 @@ export function itemStyle(s: Settings, x: ScheduleItem & { wp2?: unknown }): Ale
   return kindStyle(s, k === 'note' ? 'bottle' : k);
 }
 
-/** Adds `al` (how the phone shows it) to each item. Bottle steps carry their ml and mark in `bstep`. */
-export function tagAlerts<T extends ScheduleItem>(list: readonly T[], s: Settings): (T & { al: AlertInfo })[] {
+// ---------- Quiet for today ----------
+export const QUIET_LABEL = 'Quiet for today';
+
+/** 4:00 AM after `now`: when today's day ends (the 4 AM day change). */
+export function quietUntil(now: Date): number {
+  const d = keyToDate(shiftDateKey(getTodayKey(now), 1));
+  d.setHours(NEW_DAY_HOUR, 0, 0, 0);
+  return d.getTime();
+}
+/** Is Quiet for today on right now? It is only on for the day it was turned on (until 4 AM). */
+export function quietOn(s: Settings, now: Date): boolean {
+  const q = s.quietToday;
+  return !!q && q.day === getTodayKey(now);
+}
+/** The kinds it covers now ([] when it is off). */
+export function quietKinds(s: Settings, now: Date): AlertKind[] {
+  if (!quietOn(s, now)) return [];
+  const k = s.quietToday!.kinds;
+  if (k === 'all' || !Array.isArray(k)) return ALERT_KINDS.map((x) => x.kind);
+  return ALERT_KINDS.map((x) => x.kind).filter((x) => k.indexOf(x) >= 0);
+}
+/** Turn it on for today, covering `kinds` (all by default). */
+export function quietStart(s: Settings, now: Date, kinds: 'all' | AlertKind[] = 'all'): Settings {
+  return { ...s, quietToday: { day: getTodayKey(now), kinds } };
+}
+/** Turn it off (early, or at the day change). */
+export function quietStop(s: Settings): Settings {
+  const n = { ...s };
+  delete n.quietToday;
+  return n;
+}
+/** Tap on a kind chip: "All" picks every kind; a single kind toggles (none left = back to All). */
+export function quietToggle(cur: 'all' | AlertKind[], pick: AlertKind | 'all'): 'all' | AlertKind[] {
+  if (pick === 'all') return 'all';
+  const all = ALERT_KINDS.map((x) => x.kind);
+  const set = cur === 'all' ? all.slice() : cur.slice();
+  const i = set.indexOf(pick);
+  if (cur === 'all') return [pick];
+  if (i >= 0) set.splice(i, 1);
+  else set.push(pick);
+  if (!set.length || set.length === all.length) return 'all';
+  return all.filter((x) => set.indexOf(x) >= 0);
+}
+/** "Quiet until 4:00 AM" while on. */
+export function quietLine(s: Settings, now: Date): string {
+  return quietOn(s, now) ? 'Quiet until 4:00 AM' : '';
+}
+
+/**
+ * Adds `al` (how the phone shows it) to each item. Bottle steps carry their ml and mark in `bstep`.
+ * Quiet for today: items of the kinds it covers, due before 4 AM, come as silent plain notifications.
+ */
+export function tagAlerts<T extends ScheduleItem>(
+  list: readonly T[],
+  s: Settings,
+  now: Date = new Date(),
+): (T & { al: AlertInfo })[] {
   const secs = callSecs(s);
+  const qk = quietKinds(s, now);
+  const qEnd = qk.length ? quietUntil(now) : 0;
   return list.map((x) => {
     const kind = itemKind(x as T & { wp2?: unknown });
     const bs = (x as { bstep?: { ml: number; mark: number | null } }).bstep;
@@ -118,12 +178,15 @@ export function tagAlerts<T extends ScheduleItem>(list: readonly T[], s: Setting
       mark: kind === 'bottle' && bs && bs.mark ? bs.mark : 0,
       go: itemGo(kind),
     };
+    const k2: AlertKind = kind === 'note' ? 'bottle' : kind;
+    if (qk.indexOf(k2) >= 0 && x.at < qEnd) al.quietEnd = qEnd;
     return { ...x, al };
   });
 }
 
 /** A short line for the Alerts row: "Call-like for all, 2 min" / "Call-like for 3 of 4, 1 min". */
-export function alertsSummary(s: Settings): string {
+export function alertsSummary(s: Settings, now: Date = new Date()): string {
+  if (quietOn(s, now)) return 'Quiet until 4:00 AM';
   const n = ALERT_KINDS.filter((k) => kindStyle(s, k.kind) === 'call').length;
   if (!n) return 'Normal for all';
   return (

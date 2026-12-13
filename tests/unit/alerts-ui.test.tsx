@@ -73,6 +73,39 @@ describe('Settings > Alerts', () => {
     expect(document.querySelector('#al-test')).toBeNull();
   });
 
+  it('Quiet for today: off by default; on covers All, then the kinds you pick; Turn off now', async () => {
+    vi.setSystemTime(new Date('2026-12-13T22:00:00'));
+    await mount(<AlertsSheet />);
+    await act(async () => ui.open('alerts'));
+    const sw = $('#al-quiet') as HTMLInputElement;
+    expect(sw.checked).toBe(false);
+    expect(document.querySelector('#al-quiet-kinds')).toBeNull();
+    expect(document.querySelector('#al-quiet-off')).toBeNull();
+    expect($('#al-quiet-note').textContent).toContain('4:00 AM');
+    await click(sw);
+    expect(store.settings.quietToday).toEqual({ day: '2026-12-13', kinds: 'all' });
+    expect(($('#al-quiet') as HTMLInputElement).checked).toBe(true);
+    expect($('#al-quiet-row').textContent).toContain('Quiet until 4:00 AM');
+    const pressed = () =>
+      Array.from(document.querySelectorAll('#al-quiet-kinds [aria-pressed="true"]')).map((b) => b.textContent);
+    expect(pressed()).toEqual(['All']);
+    await click($('#al-quiet-kinds [data-k="water"]'));
+    await click($('#al-quiet-kinds [data-k="todo"]'));
+    expect(store.settings.quietToday!.kinds).toEqual(['water', 'todo']);
+    expect(pressed()).toEqual(['Water sips', 'To-dos']);
+    await click($('#al-quiet-kinds [data-k="all"]'));
+    expect(pressed()).toEqual(['All']);
+    await click($('#al-quiet-off'));
+    expect(store.settings.quietToday).toBeUndefined();
+    expect(($('#al-quiet') as HTMLInputElement).checked).toBe(false);
+  });
+  it('Quiet for today from yesterday shows as off after 4 AM', async () => {
+    store.settings = { ...store.settings, quietToday: { day: '2026-12-12', kinds: 'all' } };
+    await mount(<AlertsSheet />);
+    await act(async () => ui.open('alerts'));
+    expect(($('#al-quiet') as HTMLInputElement).checked).toBe(false);
+    expect(document.querySelector('#al-quiet-off')).toBeNull();
+  });
   it('Settings and Reminders show the summary and open it', async () => {
     store.settings = { ...store.settings, alerts: { water: 'normal' }, callSecs: 30 };
     await mount(

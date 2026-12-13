@@ -264,57 +264,140 @@ def one_case(n, kind, call, title, body, ml, mark, go, main_btn):
 
 
 
-def call_case():
-    # call-like: the full-screen alert over the lock screen, Snooze on it, the volume keys
+def top_activity():
+    return sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"')
+
+
+def ring_call(iid, title='Take vitamins', lock=True, quiet_end=0):
+    """A call-like reminder due in 20 s, with the screen off (and locked)."""
     t = now_ms()
-    iid = BASE_ID + 100
-    write_state({'list': [item(iid, t + 20000, 'reminder', True, 'Take vitamins', 'Your reminder for 10:30', go='reminders')], 'snoozes': [], 'fired': []})
+    it = item(iid, t + 20000, 'reminder', True, title, 'Your reminder for 10:30', go='reminders')
+    if quiet_end:
+        it['quietEnd'] = quiet_end
+    write_state({'list': [it], 'snoozes': [], 'fired': []})
     fire()  # arms the alarm for 20 s from now
-    sleep_screen()
+    if lock:
+        sleep_screen()
     time.sleep(30)
     sh('input keyevent KEYCODE_WAKEUP')
     time.sleep(3)
+
+
+def wait_ids(iid, want=True, n=20):
+    for _ in range(n):
+        if (iid in shown_ids()) == want:
+            return True
+        time.sleep(2)
+    return False
+
+
+def call_case():
+    # 1. call-like over the lock screen: a volume key stops the buzz, the alert stays; Snooze closes it and stops it
+    iid = BASE_ID + 100
+    ring_call(iid)
     shot('call-1-lock')
-    top = sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"')
-    check('call: full-screen alert shows over the lock screen', 'CallAlertActivity' in top, top)
+    check('call: full-screen alert shows over the lock screen', 'CallAlertActivity' in top_activity(), top_activity())
     on1, d1 = vibrating()
+    check('call: it vibrates', on1)
     sh('input keyevent KEYCODE_VOLUME_DOWN')
     time.sleep(2)
     on2, d2 = vibrating()
-    top2 = sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"')
     with open(OUT + '/vibrator.txt', 'w') as f:
         f.write('BEFORE\n' + d1 + '\n\nAFTER\n' + d2)
-    log('vibrating before volume key:', on1, 'after:', on2)
-    check('call: volume key stops the vibration', not on2, 'see vibrator.txt')
-    check('call: the alert stays on screen after the volume key', 'CallAlertActivity' in top2, top2)
+    check('call: volume key stops the vibration', not on2, d2[-1500:])
+    check('call: the alert stays on screen after the volume key', 'CallAlertActivity' in top_activity(), top_activity())
     shot('call-2-after-volume')
     check('call: Snooze on the full-screen alert tapped', tap_text('Snooze 10 min'))
     time.sleep(2)
     st = read_state()
-    check('call: snoozed', any(s.get('id') == iid for s in st.get('snoozes', [])), st)
+    sn = [x for x in st.get('snoozes', []) if x.get('id') == iid]
+    check('call: snoozed for 10 min', len(sn) == 1 and abs(sn[0]['at'] - now_ms() - 600000) < 60000, st)
     check('call: alert closed', iid not in shown_ids(), shown_ids())
-    # restart while snoozed, then 10 minutes on: it comes back as a call-like alert
+
+    # 2. Snooze while it is still vibrating stops the vibration (screen)
+    iid2 = BASE_ID + 110
+    ring_call(iid2, 'Water check')
+    check('call 2: vibrates', vibrating()[0])
+    check('call 2: Snooze tapped', tap_text('Snooze 10 min'))
+    time.sleep(2)
+    check('call 2: Snooze stops the vibration', not vibrating()[0], vibrating()[1][-1500:])
+
+    # 3. a tap anywhere on the alert stops the vibration, the alert stays
+    iid3 = BASE_ID + 120
+    ring_call(iid3, 'Stretch')
+    check('call 3: vibrates', vibrating()[0])
+    sh('input tap 540 600')
+    time.sleep(2)
+    check('call 3: a tap on the alert stops the vibration', not vibrating()[0], vibrating()[1][-1500:])
+    check('call 3: the alert stays', 'CallAlertActivity' in top_activity(), top_activity())
+    tap_text('Done')
+
+    # 4. the phone closed the app while it buzzes (Samsung does this): Snooze on the notification still stops it
+    iid4 = BASE_ID + 130
+    ring_call(iid4, 'Evening walk', lock=False)
+    check('call 4: vibrates', vibrating()[0])
+    pid = sh('pidof ' + PKG).strip()
+    if pid:
+        sh('kill -9 ' + pid)
+    time.sleep(2)
+    log('call 4: app closed by the phone (pid %s), still vibrating: %s' % (pid, vibrating()[0]))
+    sh('input keyevent KEYCODE_HOME')
+    expand_shade()
+    tapped = tap_text('Snooze 10 min') or (tap_text('Evening walk', 2) and tap_text('Snooze 10 min'))
+    check('call 4: Snooze on the notification tapped', tapped)
+    time.sleep(3)
+    collapse()
+    check('call 4: Snooze stops the vibration after the app was closed', not vibrating()[0], vibrating()[1][-1500:])
+    check('call 4: snoozed', any(x.get('id') == iid4 for x in read_state().get('snoozes', [])), read_state())
+
+    # 5. Quiet for today: a call-like alert comes as a silent normal notification
+    iid5 = BASE_ID + 140
+    ring_call(iid5, 'Quiet one', quiet_end=now_ms() + 3600000)
+    check('quiet: the notification is there', wait_ids(iid5), shown_ids())
+    check('quiet: no full screen', 'CallAlertActivity' not in top_activity(), top_activity())
+    check('quiet: no vibration', not vibrating()[0], vibrating()[1][-1500:])
+    shot('quiet-1')
+
+    # 6. a phone with a PIN: the alert shows over the lock screen and Snooze works without unlocking
+    sh('locksettings set-pin 1234')
+    iid6 = BASE_ID + 150
+    ring_call(iid6, 'Pin phone')
+    check('pin: full-screen alert over the locked phone', 'CallAlertActivity' in top_activity(), top_activity())
+    shot('pin-1-lock')
+    check('pin: Snooze tapped without unlocking', tap_text('Snooze 10 min'))
+    time.sleep(2)
+    check('pin: snoozed', any(x.get('id') == iid6 for x in read_state().get('snoozes', [])), read_state())
+    check('pin: stopped vibrating', not vibrating()[0], vibrating()[1][-1500:])
+    sh('locksettings clear --old 1234')
+
+    # 7. restart while snoozed: the alarm is set again and the alert comes back (call-like)
     adb('reboot')
     adb('wait-for-device', timeout=300)
     for _ in range(90):
         if sh('getprop sys.boot_completed').strip() == '1':
             break
         time.sleep(2)
-    time.sleep(15)
+    time.sleep(10)
     adb('root')
     time.sleep(3)
     adb('wait-for-device')
     wake_unlock()
-    al = next_alarm_ms()
-    check('after restart: snooze alarm set again', al is not None, our_alarms())
-    set_clock(now_ms() + 10 * 60000 + 20000)
-    ok = False
-    for _ in range(20):
-        if iid in shown_ids():
-            ok = True
+    al = None
+    for _ in range(30):
+        al = next_alarm_ms()
+        if al:
             break
-        time.sleep(2)
-    check('after restart: the snoozed alert comes back', ok, our_alarms())
+        time.sleep(3)
+    check('after restart: snooze alarm set again', al is not None, our_alarms())
+    st = read_state()
+    left = [x for x in st.get('snoozes', []) if x.get('id') == iid]
+    if left:
+        # the emulator's clock goes back to real time after a restart: move it to just after the snooze
+        set_clock(left[0]['at'] + 20000)
+    ok = wait_ids(iid, True, 30)
+    check('after restart: the snoozed alert comes back', ok, (our_alarms(), st))
+    time.sleep(2)
+    check('after restart: it comes back full screen', 'CallAlertActivity' in top_activity(), top_activity())
     shot('call-3-after-restart')
 
 

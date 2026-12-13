@@ -1,6 +1,7 @@
 // Settings > Alerts: Call-like or Normal for each kind of alert (water sips, bottle steps, reminders, to-dos), how
 // long a call-like alert vibrates, and (in the app) the "Full screen alerts" switch and a test. Also the one-time
-// question that asks for "Full screen alerts" with its reason.
+// question that asks for "Full screen alerts" with its reason. "Quiet for today" makes the kinds you pick come as
+// silent notifications (no vibration, no full screen) until the 4 AM day change.
 import { useCallback, useEffect, useState } from 'react';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
@@ -8,11 +9,14 @@ import { schedSoon } from '../../app/native';
 import {
   AttrSeg,
   Button,
+  Chip,
+  Chips,
   DoneHead as SheetHead,
   FormRow,
   Note,
   SettingsGroup,
   SettingsRow,
+  Switch,
 } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
@@ -23,6 +27,12 @@ import {
   CALL_LENGTHS,
   callSecs,
   kindStyle,
+  QUIET_LABEL,
+  quietLine,
+  quietOn,
+  quietStart,
+  quietStop,
+  quietToggle,
   STYLE_LABEL,
   type AlertKind,
   type AlertStyle,
@@ -34,6 +44,8 @@ export const CALL_NOTE =
 export const FS_WHY =
   'Call-like alerts show full screen, even when the phone is locked, so you do not miss a sip or a reminder. Android needs you to allow this once for Daily Log Next.';
 export const TEST_CALL_TOAST = 'A test alert is coming now';
+export const QUIET_NOTE =
+  'The kinds you pick come as silent notifications: no vibration, no full screen. It turns itself off at 4:00 AM.';
 
 function save(patch: Partial<typeof store.settings>) {
   store.settings = { ...store.settings, ...patch };
@@ -45,6 +57,72 @@ export function setKindStyle(kind: AlertKind, v: AlertStyle) {
 }
 export function setCallSecs(secs: number) {
   save({ callSecs: secs });
+}
+function saveAll(next: typeof store.settings) {
+  store.settings = next;
+  store.saveSettings();
+  schedSoon();
+}
+/** Quiet for today on (all kinds) or off. */
+export function setQuiet(on: boolean, now: Date = new Date()) {
+  saveAll(on ? quietStart(store.settings, now) : quietStop(store.settings));
+}
+/** Tap on a kind chip while Quiet for today is on. */
+export function pickQuietKind(pick: AlertKind | 'all', now: Date = new Date()) {
+  const q = store.settings.quietToday;
+  saveAll(quietStart(store.settings, now, quietToggle(q ? q.kinds : 'all', pick)));
+}
+
+/** "Quiet for today": a switch, and while on the kinds it covers, the time it ends and "Turn off now". */
+function QuietGroup() {
+  const s = useStore().settings;
+  const now = new Date();
+  const on = quietOn(s, now);
+  const kinds = on && s.quietToday ? s.quietToday.kinds : 'all';
+  const has = (k: AlertKind) => kinds !== 'all' && kinds.indexOf(k) >= 0;
+  return (
+    <SettingsGroup title={QUIET_LABEL}>
+      <FormRow
+        id="al-quiet-row"
+        icon="moon"
+        color="var(--cat-sleep)"
+        label={QUIET_LABEL}
+        sub={on ? quietLine(s, now) : 'Silent until 4:00 AM'}
+        tap
+      >
+        <Switch as="span" id="al-quiet" label={QUIET_LABEL} checked={on} onChange={(v) => setQuiet(v)} />
+      </FormRow>
+      {on && (
+        <div className="r4-add">
+          <h3 className="r4-h3" id="al-quiet-kinds-h">
+            Keep quiet
+          </h3>
+          <Chips id="al-quiet-kinds">
+            <Chip selected={kinds === 'all'} data-k="all" onClick={() => pickQuietKind('all')}>
+              All
+            </Chip>
+            {ALERT_KINDS.map((k) => (
+              <Chip key={k.kind} selected={has(k.kind)} data-k={k.kind} onClick={() => pickQuietKind(k.kind)}>
+                {k.label}
+              </Chip>
+            ))}
+          </Chips>
+        </div>
+      )}
+      <Note id="al-quiet-note">{QUIET_NOTE}</Note>
+      {on && (
+        <SettingsRow
+          id="al-quiet-off"
+          icon="bell"
+          color="var(--accent)"
+          label="Turn off now"
+          value=""
+          chevron={false}
+          onClick={() => setQuiet(false)}
+        />
+      )}
+    </SettingsGroup>
+  );
 }
 
 const STYLE_OPTS = (['call', 'normal'] as const).map((v) => ({
@@ -113,6 +191,7 @@ function AlertsBody() {
         ))}
         <Note id="al-note">{CALL_NOTE}</Note>
       </SettingsGroup>
+      <QuietGroup />
       <SettingsGroup title="Call-like alerts">
         <div className="r4-add">
           <h3 className="r4-h3" id="al-len-h">

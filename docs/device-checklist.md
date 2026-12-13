@@ -218,6 +218,21 @@ Each line has a short reason under it. A tap opens Android's own screen for just
 118. [ ] Set Water sips to **Normal**: water reminders come as normal notifications, not full screen.
 119. [ ] With the app closed and after a restart, a call-like reminder still comes full screen at its time.
 
+
+## 22. Snooze, volume buttons and Quiet for today (Samsung S23)
+
+120. [ ] Close the app fully (swipe it away). When a **water sip** alert comes, tap **Snooze 10 min** on the notification: the vibration stops and the alert closes. It comes back 10 minutes later.
+121. [ ] Do the same for a **bottle step**, a **reminder** and a **to-do**: each one closes on Snooze and comes back 10 minutes later. On the bottle step that comes back, **Drank it** logs the water (check the Water tab), and the plan is not moved.
+122. [ ] Lock the phone. When a call-like alert fills the screen, tap **Snooze 10 min** on it: it closes, the vibration stops, and 10 minutes later it comes back full screen again.
+123. [ ] Snooze an alert, then restart the phone right away. About 10 minutes after the Snooze it still comes back (call-like ones full screen).
+124. [ ] While a call-like alert is vibrating on the lock screen, press **volume down**: the vibration stops, the alert stays on screen with its buttons. Do it again with **volume up** on the next one.
+125. [ ] With the app open, wait for a call-like alert and press a volume button: the vibration stops and the alert stays.
+126. [ ] Settings > **Alerts** > **Quiet for today**: turn it on. It says "Quiet until 4:00 AM", with **All** picked, and a **Turn off now** row. The Alerts row in Settings also says "Quiet until 4:00 AM".
+127. [ ] While it is on, a call-like alert comes as a silent normal notification: no vibration, no full screen. Its **Drank it** / **Done** and **Snooze 10 min** buttons still work.
+128. [ ] Pick only **Water sips**: water sips are silent, but a call-like reminder still comes full screen with vibration.
+129. [ ] Tap **Turn off now**: the next call-like alert is full screen and vibrates again.
+130. [ ] Leave it on overnight: after 4:00 AM it is off by itself, and alerts are call-like again.
+
 ---
 
 **If a step fails:** note the step number, the time, and what you expected. For widgets and reminders, also note whether the app was open, in the background or fully closed.

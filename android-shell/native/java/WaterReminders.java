@@ -30,13 +30,13 @@ public class WaterReminders {
     // ---------- storage ----------
     static JSONObject itemJson(ReminderCore.Item i) throws Exception {
         JSONObject o = new JSONObject(); o.put("id", i.id); o.put("at", i.at); o.put("end", i.end); o.put("ml", i.ml); o.put("title", i.title); o.put("body", i.body); o.put("posted", i.postedAt);
-        o.put("kind", i.kind); o.put("call", i.call); o.put("secs", i.secs); o.put("mark", i.mark); o.put("go", i.go); return o;
+        o.put("kind", i.kind); o.put("call", i.call); o.put("secs", i.secs); o.put("mark", i.mark); o.put("go", i.go); o.put("quietEnd", i.quietEnd); return o;
     }
     static ReminderCore.Item itemFrom(JSONObject o) {
         ReminderCore.Item i = new ReminderCore.Item();
         i.id = o.optInt("id"); i.at = o.optLong("at"); i.end = o.optLong("end", Long.MAX_VALUE); i.ml = o.optInt("ml"); i.title = o.optString("title", ""); i.body = o.optString("body", ""); i.postedAt = o.optLong("posted", 0);
         i.kind = o.optString("kind", "water"); i.call = o.optBoolean("call", false); i.secs = ReminderCore.callSecs(o.optInt("secs", ReminderCore.CALL_SECS_DEFAULT));
-        i.mark = o.optInt("mark", 0); i.go = o.optString("go", "water");
+        i.mark = o.optInt("mark", 0); i.go = o.optString("go", "water"); i.quietEnd = o.optLong("quietEnd", 0);
         return i;
     }
     static ReminderCore.State load(Context c) {
@@ -179,7 +179,7 @@ public class WaterReminders {
             if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return;
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             channels(c, nm);
-            int show = ReminderCore.showAs(it.call, filter(c));
+            int show = ReminderCore.showAs(it, filter(c), System.currentTimeMillis());
             String ch = show == ReminderCore.SHOW_SILENT ? CH_QUIET : show == ReminderCore.SHOW_CALL ? CH_CALL : it.sip() ? CH : CH_REM;
             android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, ch) : new android.app.Notification.Builder(c);
             b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle(it.title).setContentText(it.body)

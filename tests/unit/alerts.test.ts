@@ -8,6 +8,13 @@ import {
   itemStyle,
   kindStyle,
   migrateAlerts,
+  quietKinds,
+  quietLine,
+  quietOn,
+  quietStart,
+  quietStop,
+  quietToggle,
+  quietUntil,
   reminderStyle,
   tagAlerts,
 } from '../../src/lib/reminders/alerts';
@@ -179,5 +186,73 @@ describe('the Urine widget and the full screen question', () => {
     expect(anyCall({ alerts: all })).toBe(false);
     expect(anyCall({ alerts: all, reminders: { custom: [rem('a', 'call')] } })).toBe(true);
     expect(anyCall({})).toBe(true);
+  });
+});
+
+describe('Quiet for today', () => {
+  const at = (h: number, m = 0, day = 13) => new Date(2026, 11, day, h, m).getTime();
+  const now = new Date(2026, 11, 13, 22, 0);
+  const sip: ScheduleItem & { wp2: number; w2: { end: number; ml: number } } = {
+    at: at(22, 30),
+    title: 'Water: 200 ml',
+    body: 'b',
+    tag: 'water',
+    wp2: 1,
+    w2: { end: at(23, 30), ml: 200 },
+  };
+  const pill: ScheduleItem = { at: at(23, 0), title: 'Pill', body: 'b', tag: 'cabc' };
+  const step: ScheduleItem = { at: at(23, 10), title: 'Bottle', body: 'b', tag: 'bp1', bstep: { ml: 250, mark: 2 } };
+  const todo: ScheduleItem = { at: at(23, 20), title: 'To-do', body: 'b', tag: 'tx1' };
+  const nudge: ScheduleItem = { at: at(23, 25), title: 'Bottle', body: 'Finished it?', tag: 'bottle' };
+  const late: ScheduleItem = { at: at(4, 30, 14), title: 'Pill', body: 'b', tag: 'cabc' };
+
+  it('ends at the next 4:00 AM, also when turned on after midnight', () => {
+    expect(quietUntil(now)).toBe(at(4, 0, 14));
+    expect(quietUntil(new Date(2026, 11, 14, 1, 0))).toBe(at(4, 0, 14));
+    expect(quietUntil(new Date(2026, 11, 14, 4, 0))).toBe(at(4, 0, 15));
+  });
+  it('on for the day it was turned on only; turns itself off at 4 AM', () => {
+    const s = quietStart({}, now);
+    expect(s.quietToday).toEqual({ day: '2026-12-13', kinds: 'all' });
+    expect(quietOn(s, now)).toBe(true);
+    expect(quietOn(s, new Date(2026, 11, 14, 3, 59))).toBe(true);
+    expect(quietOn(s, new Date(2026, 11, 14, 4, 0))).toBe(false);
+    expect(quietLine(s, now)).toBe('Quiet until 4:00 AM');
+    expect(alertsSummary(s, now)).toBe('Quiet until 4:00 AM');
+    expect(alertsSummary(s, new Date(2026, 11, 14, 4, 1))).toBe('Call-like for all, 2 min');
+    expect(quietStop(s).quietToday).toBeUndefined();
+    expect(quietKinds(s, now)).toEqual(['water', 'bottle', 'reminder', 'todo']);
+  });
+  it('kind chips: All, or the ones you pick; none left goes back to All', () => {
+    expect(quietToggle('all', 'water')).toEqual(['water']);
+    expect(quietToggle(['water'], 'todo')).toEqual(['water', 'todo']);
+    expect(quietToggle(['water', 'todo'], 'water')).toEqual(['todo']);
+    expect(quietToggle(['todo'], 'todo')).toBe('all');
+    expect(quietToggle(['water', 'bottle', 'reminder'], 'todo')).toBe('all');
+    expect(quietToggle(['water'], 'all')).toBe('all');
+  });
+  it('covered kinds go to the phone as silent until 4 AM and keep their own style for later', () => {
+    const s: Settings = { ...quietStart({}, now, ['water', 'bottle', 'todo']), alerts: { todo: 'normal' } };
+    const list = tagAlerts([sip, pill, step, todo, nudge, late], s, now);
+    const end = at(4, 0, 14);
+    expect(list.map((x) => x.al.quietEnd)).toEqual([end, undefined, end, end, end, undefined]);
+    expect(list.map((x) => x.al.call)).toEqual([true, true, true, false, true, true]);
+    const r = splitReminders(list, true);
+    // the quiet Normal to-do and the quiet bottle nudge go to the phone too, so they stay silent
+    expect(r.rest).toEqual([]);
+    const sent = JSON.parse(r.toPhone!) as { kind: string; quietEnd?: number; call: boolean }[];
+    expect(sent.map((x) => [x.kind, x.quietEnd || 0])).toEqual([
+      ['water', end],
+      ['reminder', 0],
+      ['bottle', end],
+      ['todo', end],
+      ['note', end],
+      ['reminder', 0],
+    ]);
+  });
+  it('off, or the next day: nothing is quiet', () => {
+    expect(tagAlerts([sip, pill], {}, now).every((x) => !x.al.quietEnd)).toBe(true);
+    const old = quietStart({}, new Date(2026, 11, 12, 22, 0));
+    expect(tagAlerts([sip, pill], old, now).every((x) => !x.al.quietEnd)).toBe(true);
   });
 });

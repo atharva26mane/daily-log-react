@@ -108,6 +108,8 @@ export interface Settings {
   alertsMigrated?: boolean;
   /** The one-time "allow full screen alerts" question was shown. */
   fullScreenAsked?: boolean;
+  /** Settings > Alerts > Quiet for today: on for this 4 AM day only; which kinds it covers ('all' by default). */
+  quietToday?: { day: string; kinds: 'all' | ('water' | 'bottle' | 'reminder' | 'todo')[] };
   todos?: Todo[];
   todoDaily?: { id: string; text: string; time: HHMM | '' }[];
   doneLog?: Record<DayKey, string[]>;

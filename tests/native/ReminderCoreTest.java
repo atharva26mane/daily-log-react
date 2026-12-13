@@ -16,30 +16,30 @@ public class ReminderCoreTest {
         ReminderCore.State s = new ReminderCore.State();
         s = ReminderCore.setList(s, L(item(1, T0 + 30 * MIN, 170), item(2, T0 + 90 * MIN, 170), item(3, T0 + 150 * MIN, 170)), T0);
 
-        // 1. snooze: 15 minutes later, with the original post time kept
+        // 1. snooze: 10 minutes later, with the original post time kept
         ReminderCore.Item shown = item(1, T0 + 30 * MIN, 170);
         ReminderCore.State sn = ReminderCore.snooze(s, shown, T0 + 31 * MIN);
-        t("1  snooze sets the alert 15 minutes from now", sn.snoozes.size() == 1 && sn.snoozes.get(0).at == T0 + 46 * MIN && ReminderCore.SNOOZE_MIN == 15);
+        t("1  snooze sets the alert 10 minutes from now", sn.snoozes.size() == 1 && sn.snoozes.get(0).at == T0 + 41 * MIN && ReminderCore.SNOOZE_MIN == 10);
 
         // 2. a schedule rebuild (app open, a log, a signal, a check-in) must not cancel or move it
         ReminderCore.State r1 = ReminderCore.setList(sn, L(item(2, T0 + 90 * MIN, 190), item(3, T0 + 150 * MIN, 190)), T0 + 40 * MIN);
-        t("2a rebuild with a different plan: snooze still there, same time", r1.snoozes.size() == 1 && r1.snoozes.get(0).at == T0 + 46 * MIN && r1.snoozes.get(0).id == 1);
+        t("2a rebuild with a different plan: snooze still there, same time", r1.snoozes.size() == 1 && r1.snoozes.get(0).at == T0 + 41 * MIN && r1.snoozes.get(0).id == 1);
         ReminderCore.State r2 = ReminderCore.setList(sn, new ArrayList<ReminderCore.Item>(), T0 + 40 * MIN);
-        t("2b rebuild with an EMPTY plan: snooze still there", r2.snoozes.size() == 1 && r2.snoozes.get(0).at == T0 + 46 * MIN);
+        t("2b rebuild with an EMPTY plan: snooze still there", r2.snoozes.size() == 1 && r2.snoozes.get(0).at == T0 + 41 * MIN);
         ReminderCore.State r3 = ReminderCore.setList(sn, L(item(1, T0 + 30 * MIN, 170), item(2, T0 + 90 * MIN, 170)), T0 + 32 * MIN);
-        t("2c rebuild that still lists the snoozed slot: no second copy, not moved", r3.snoozes.size() == 1 && r3.snoozes.get(0).at == T0 + 46 * MIN && r3.list.size() == 2);
+        t("2c rebuild that still lists the snoozed slot: no second copy, not moved", r3.snoozes.size() == 1 && r3.snoozes.get(0).at == T0 + 41 * MIN && r3.list.size() == 2);
         ReminderCore.State r4 = sn;
         for (int k = 0; k < 20; k++) r4 = ReminderCore.setList(r4, L(item(2 + k % 2, T0 + 90 * MIN, 150 + k)), T0 + 35 * MIN);
-        t("2d twenty rebuilds in a row: snooze untouched", r4.snoozes.size() == 1 && r4.snoozes.get(0).at == T0 + 46 * MIN);
-        t("2e the next alarm is still the snooze (46 min) after rebuilds", ReminderCore.nextAt(r1, T0 + 40 * MIN) == T0 + 46 * MIN);
+        t("2d twenty rebuilds in a row: snooze untouched", r4.snoozes.size() == 1 && r4.snoozes.get(0).at == T0 + 41 * MIN);
+        t("2e the next alarm is still the snooze (41 min) after rebuilds", ReminderCore.nextAt(r1, T0 + 40 * MIN) == T0 + 41 * MIN);
 
         // 3. the snooze fires at its time, not before
-        ReminderCore.Fired early = ReminderCore.fire(r1, T0 + 45 * MIN, logs(), T0);
-        ReminderCore.Fired on = ReminderCore.fire(r1, T0 + 46 * MIN, logs(), T0);
+        ReminderCore.Fired early = ReminderCore.fire(r1, T0 + 40 * MIN, logs(), T0);
+        ReminderCore.Fired on = ReminderCore.fire(r1, T0 + 41 * MIN, logs(), T0);
         t("3  snooze does not fire early, fires on time, then is gone", early.post.isEmpty() && on.post.size() == 1 && on.post.get(0).id == 1 && on.state.snoozes.isEmpty());
 
         // 4. you drank after the first alert: the snooze is dropped
-        ReminderCore.Fired drank = ReminderCore.fire(r1, T0 + 46 * MIN, logs(T0 + 40 * MIN, 200), T0);
+        ReminderCore.Fired drank = ReminderCore.fire(r1, T0 + 41 * MIN, logs(T0 + 35 * MIN, 200), T0);
         t("4  water logged after the first alert cancels the snooze", drank.post.isEmpty() && drank.state.snoozes.isEmpty());
 
         // 5. already logged before the reminder time: skip it (50% of the planned ml within 15 min before the slot)
@@ -77,7 +77,7 @@ public class ReminderCoreTest {
 
         // 9. snooze again from the snoozed alert
         ReminderCore.State s2 = ReminderCore.snooze(sn, sn.snoozes.get(0), T0 + 47 * MIN);
-        t("9  snooze again: one snooze only, moved to +15, original post time kept", s2.snoozes.size() == 1 && s2.snoozes.get(0).at == T0 + 62 * MIN && s2.snoozes.get(0).postedAt == T0 + 31 * MIN);
+        t("9  snooze again: one snooze only, moved to +10, original post time kept", s2.snoozes.size() == 1 && s2.snoozes.get(0).at == T0 + 57 * MIN && s2.snoozes.get(0).postedAt == T0 + 31 * MIN);
 
         // 10. a rebuild drops reminders for slots that are over
         ReminderCore.State past = ReminderCore.setList(new ReminderCore.State(), L(item(1, T0 - 120 * MIN, 170), item(2, T0 + 60 * MIN, 170)), T0);
@@ -119,7 +119,7 @@ public class ReminderCoreTest {
         ReminderCore.Fired kf2 = ReminderCore.fire(ks, T0 + 1000, logs(T0 - 2 * MIN, 300), T0 - 20 * MIN);
         int rem2 = 0; for (ReminderCore.Item i : kf2.post) if (!i.sip()) rem2++;
         t("13b drinking water never hides a reminder or a to-do", rem2 == 2);
-        t("13c snooze: 15 min for a sip, 10 min for bottle steps, reminders and to-dos", ReminderCore.snoozeMin("water") == 15 && ReminderCore.snoozeMin("bottle") == 10 && ReminderCore.snoozeMin("reminder") == 10 && ReminderCore.snoozeMin("todo") == 10);
+        t("13c snooze: 10 min for every kind (sips, bottle steps, reminders, to-dos)", ReminderCore.snoozeMin("water") == 10 && ReminderCore.snoozeMin("bottle") == 10 && ReminderCore.snoozeMin("reminder") == 10 && ReminderCore.snoozeMin("todo") == 10);
         ReminderCore.State kbs = ReminderCore.snooze(ks, kb1, T0);
         t("13d bottle step snoozed 10 min keeps its kind and mark", kbs.snoozes.get(0).at == T0 + 10 * MIN && "bottle".equals(kbs.snoozes.get(0).kind) && kbs.snoozes.get(0).mark == 2);
         ReminderCore.State bd = ReminderCore.done(kbs, kb1.id);
@@ -158,6 +158,40 @@ public class ReminderCoreTest {
         for (ReminderCore.Item i : us.list) { if (i.id == 301) aw = i.at; if (i.id == 302) aw2 = i.at; if (i.id == 303) ab = i.at; if (i.id == 304) ar = i.at; }
         t("15g dark visit: next water sip and next bottle step move to 15 min, later sips and reminders stay", aw == T0 + 15 * MIN && ab == T0 + 15 * MIN && aw2 == T0 + 100 * MIN && ar == T0 + 30 * MIN);
         t("15h the next alarm follows the moved sip", ReminderCore.nextAt(us, T0) == T0 + 15 * MIN);
+
+        // 16. Snooze for every kind: fire, snooze 10 min (15 for a sip), fire again; Drank it on the re-shown one still logs
+        String[] kinds = { "water", "bottle", "reminder", "todo" };
+        boolean allBack = true, allKept = true, notEarly = true, armed = true;
+        for (int k = 0; k < kinds.length; k++) {
+            ReminderCore.Item it = item(400 + k, T0, kinds[k].equals("water") || kinds[k].equals("bottle") ? 200 : 0);
+            it.kind = kinds[k]; it.call = true; it.secs = 60; it.mark = kinds[k].equals("bottle") ? 3 : 0; it.end = T0 + 3 * H;
+            ReminderCore.State sa = ReminderCore.setList(new ReminderCore.State(), L(it), T0 - MIN);
+            ReminderCore.Fired f1 = ReminderCore.fire(sa, T0 + 1000, logs(), T0 - MIN);
+            ReminderCore.Item sh = f1.post.get(0); sh.postedAt = T0 + 1000;
+            ReminderCore.State sb = ReminderCore.snooze(f1.state, sh, T0 + 2 * MIN);
+            long back = T0 + 2 * MIN + ReminderCore.snoozeMin(kinds[k]) * MIN;
+            if (ReminderCore.nextAt(sb, T0 + 2 * MIN) != back) armed = false;
+            if (!ReminderCore.fire(sb, back - 1000, logs(), T0 - MIN).post.isEmpty()) notEarly = false;
+            // the app opens meanwhile and pushes the same plan again: the snooze stays
+            ReminderCore.State sb2 = ReminderCore.setList(sb, L(it), T0 + 3 * MIN);
+            ReminderCore.State sb3 = ReminderCore.boot(sb2, T0 + 4 * MIN);         // and the phone restarts
+            ReminderCore.Fired f2 = ReminderCore.fire(sb3, back + 1000, logs(), T0 - MIN);
+            if (f2.post.size() != 1) { allBack = false; continue; }
+            ReminderCore.Item ag = f2.post.get(0);
+            if (!(ag.call && ag.secs == 60 && kinds[k].equals(ag.kind) && ag.mark == it.mark && ag.ml == it.ml && ag.id == it.id)) allKept = false;
+            if (!ReminderCore.done(f2.state, ag.id).snoozes.isEmpty()) allKept = false;
+        }
+        t("16a snooze sets the alarm to 10 min for every kind", armed);
+        t("16b nothing comes back before then", notEarly);
+        t("16c every kind comes back once, also after the app pushed the plan and after a restart", allBack);
+        t("16d it comes back call-like with its kind, mark and water; Drank it or Done clears it", allKept);
+
+        // 17. Quiet for today
+        ReminderCore.Item q = item(500, T0, 0); q.call = true; q.quietEnd = T0 + 6 * H;
+        t("17a covered: a silent notification until 4 AM, even when call-like", ReminderCore.showAs(q, 1, T0) == ReminderCore.SHOW_SILENT);
+        t("17b after 4 AM (a late snooze) it alerts as usual", ReminderCore.showAs(q, 1, T0 + 6 * H) == ReminderCore.SHOW_CALL);
+        t("17c not covered: as before", ReminderCore.showAs(item(501, T0, 0), 1, T0) == ReminderCore.SHOW_NORMAL);
+        t("17d snooze and copy keep the quiet time", ReminderCore.snooze(new ReminderCore.State(), q, T0).snoozes.get(0).quietEnd == T0 + 6 * H);
 
         System.out.println(bad == 0 ? "ALL PASSED" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
