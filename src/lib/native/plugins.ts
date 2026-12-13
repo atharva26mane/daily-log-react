@@ -2,7 +2,8 @@
 // Old page: window.Capacitor.Plugins.WidgetBridge / .Wp2Bridge, only when window.__NATIVE.
 // Both getters return null on the website and on an app that does not have the plugin, so callers never call it there.
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { SETUP_PLUGIN, WIDGET_PLUGIN, WP2_PLUGIN } from '../nativeBridge/constants';
+import { BACKUP_PLUGIN, SETUP_PLUGIN, WIDGET_PLUGIN, WP2_PLUGIN } from '../nativeBridge/constants';
+import type { BackupInfo } from '../backup/weekly';
 import type { SetupStatus } from './phoneSetup';
 import { isNative } from './platform';
 
@@ -54,7 +55,16 @@ export interface PhoneSetupPlugin {
   openChannel?(o: { id: string }): Promise<void>;
 }
 
+/** PhoneBackupPlugin.java: weekly backup files in Downloads/Daily Log Next (names daily-log-weekly-*.json only). */
+export interface PhoneBackupPlugin {
+  save(o: { name: string; text: string }): Promise<void>;
+  list(): Promise<{ files?: BackupInfo[] }>;
+  read(o: { name: string }): Promise<{ text?: string }>;
+  remove(o: { name: string }): Promise<void>;
+}
+
 let wb: WidgetBridgePlugin | null = null;
+let pb: PhoneBackupPlugin | null = null;
 let ps: PhoneSetupPlugin | null = null;
 let wp: Wp2BridgePlugin | null = null;
 
@@ -85,4 +95,11 @@ export function phoneSetup(): PhoneSetupPlugin | null {
   if (!available(SETUP_PLUGIN)) return null;
   if (!ps) ps = registerPlugin<PhoneSetupPlugin>(SETUP_PLUGIN);
   return ps;
+}
+
+/** The PhoneBackup plugin, or null (website, or an app built before it). */
+export function phoneBackup(): PhoneBackupPlugin | null {
+  if (!available(BACKUP_PLUGIN)) return null;
+  if (!pb) pb = registerPlugin<PhoneBackupPlugin>(BACKUP_PLUGIN);
+  return pb;
 }

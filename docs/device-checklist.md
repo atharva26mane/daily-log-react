@@ -266,6 +266,10 @@ Each line has a short reason under it. A tap opens Android's own screen for just
 156. [ ] **Favourite meals:** add a food entry, tap **Add to favourite meals**. Open +: it shows under Favourite meals. Tap it: the meal is logged now.
 157. [ ] **Weekly review:** on Sunday after 6:00 PM Home shows **Your week** with three lines. With AI off it says "Written from your numbers."
 158. [ ] **Sync:** add a habit on the website. Open the app on the phone: it shows, with its ticks.
+159. [ ] **Weekly backup:** open the app with some logs. About 10 seconds later, open the Files app > Downloads > Daily Log Next: a file "daily-log-weekly-<today>.json" is there. Settings > Backup lists it under "Weekly backups on this phone".
+160. [ ] **Back up now and keep 4:** in Settings > Backup tap **Back up now** on 5 different days (or change the phone's date): only the newest 4 files stay in Downloads > Daily Log Next.
+161. [ ] **Restore:** delete one day's entry, then in Settings > Backup tap **Restore** on the newest backup and OK: the entry comes back, and the other days are unchanged.
+162. [ ] **Kept after removing the app:** uninstall Daily Log Next: the files stay in Downloads > Daily Log Next. After installing again, **Import backup file** can pick one of them.
 
 ---
 
