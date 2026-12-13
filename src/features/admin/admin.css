@@ -1,0 +1,112 @@
+/* Admin panel, from the design kit: tokens only. People and Feedback are two sections, one shown at a time. */
+#admin-modal .adm-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+#admin-modal .adm-section[hidden] {
+  display: none;
+}
+#admin-modal #adm-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+#admin-modal .adm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  border: var(--line-w) solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+#admin-modal .adm-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+#admin-modal .adm-top > div {
+  min-width: 0;
+}
+#admin-modal .adm-top b {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#admin-modal .adm-mail {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  opacity: 1;
+  overflow-wrap: anywhere;
+}
+#admin-modal .adm-chip {
+  flex: none;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  background: var(--surface-2);
+}
+#admin-modal .adm-chip.st-pending {
+  background: var(--warn-soft);
+}
+#admin-modal .adm-chip.st-approved {
+  background: var(--good-soft);
+}
+#admin-modal .adm-chip.st-blocked {
+  background: var(--bad-soft);
+}
+#admin-modal .adm-meta {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  opacity: 1;
+}
+#admin-modal .adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+}
+#admin-modal .adm-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+#admin-modal .adm-fb {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  border: var(--line-w) solid var(--line);
+  background: var(--surface);
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+}
+#admin-modal .adm-fb small {
+  display: block;
+  margin: 0;
+  opacity: 1;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+#admin-modal #adm-fb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}

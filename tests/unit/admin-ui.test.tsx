@@ -155,9 +155,9 @@ describe('Admin panel', () => {
     expect(
       Array.from(cards[0].querySelectorAll('button')).map((b) => [b.textContent, b.className, b.dataset.a]),
     ).toEqual([
-      ['Approve', 'adm-btn main', 'approve'],
-      ['Approve with AI', 'adm-btn main', 'approve-ai'],
-      ['Block', 'adm-btn', 'block'],
+      ['Approve', 'ds-btn ds-btn--secondary adm-btn main', 'approve'],
+      ['Approve with AI', 'ds-btn ds-btn--secondary adm-btn main', 'approve-ai'],
+      ['Block', 'ds-btn ds-btn--danger adm-btn', 'block'],
     ]);
     expect(cards[1].querySelector('.adm-actions')).toBeNull();
     expect(cards[2].querySelector('button')!.textContent).toBe('Block');

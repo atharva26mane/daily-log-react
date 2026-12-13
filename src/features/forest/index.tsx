@@ -21,6 +21,8 @@ import { getTodayKey } from '../../lib/time/day';
 import { dayEntries, getWaterTotal } from '../../lib/water/amount';
 import { BADGE_EVENT, BadgeRow } from '../insights';
 import { crabCelebrate } from '../water';
+import { SheetHead } from '../friends/r5';
+import './forest.css';
 import { ForestLegend, ForestScene } from './scene.svg';
 
 const NAME = 'forest';
@@ -38,15 +40,8 @@ function ForestBody() {
   const cells = forestCells(first, today, waterOf, goal);
   const K = selKey ? dayKind(selKey, first, today, waterOf, goal) : null;
   return (
-    <div id="fr-body">
-      <div className="chat-head">
-        <h2 className="sheet-title">{FOREST_TITLE}</h2>
-        <div className="chat-head-btns">
-          <button type="button" data-fr="close" onClick={() => ui.close(NAME)}>
-            Done
-          </button>
-        </div>
-      </div>
+    <div id="fr-body" className="r5-stack">
+      <SheetHead title={FOREST_TITLE} closeLabel="Done" closeAttrs={{ 'data-fr': 'close' }} onClose={() => ui.close(NAME)} />
       <div className="fr-stats">
         {forestStatLabels(st).map(([n, l]) => (
           <div key={l}>
@@ -63,7 +58,7 @@ function ForestBody() {
         {forestCaption(selKey, K)}
       </p>
       <ForestLegend />
-      <p className="set-note">{FOREST_NOTE}</p>
+      <p className="r5-note set-note">{FOREST_NOTE}</p>
     </div>
   );
 }
@@ -84,7 +79,7 @@ export function ForestLayer() {
     return () => window.removeEventListener(BADGE_EVENT, on);
   }, []);
   return (
-    <Overlay name={NAME} id="fr-modal" label="Your forest" sheetClass="settings-sheet">
+    <Overlay name={NAME} id="fr-modal" label="Your forest" sheetClass="settings-sheet r5-sheet">
       <ForestBody />
     </Overlay>
   );

@@ -1,0 +1,98 @@
+/* Shared look for the R5 sheets (friends, snippets, plans, forest, admin, feedback, to-dos).
+   Built from the design kit: tokens only, one surface level, 44 px taps (src/design/RULES.md).
+   The old rules (src/design/legacy) still load, so these selectors are more specific. */
+.sheet.r5-sheet {
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  padding: var(--sp-6) var(--sp-4) calc(var(--sp-6) + var(--safe-bottom));
+  max-height: 92vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.sheet.r5-sheet::before {
+  top: var(--sp-2);
+  height: 5px;
+  background: var(--line);
+}
+.sheet.r5-sheet *,
+.sheet.r5-sheet *::before,
+.sheet.r5-sheet *::after {
+  box-sizing: border-box;
+}
+.sheet.r5-sheet [hidden] {
+  display: none;
+}
+.sheet.r5-sheet button,
+.sheet.r5-sheet input,
+.sheet.r5-sheet textarea,
+.sheet.r5-sheet select {
+  font-family: inherit;
+}
+.r5-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.r5-head .ds-h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.r5-head-btns {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+}
+.r5-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+.r5-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.r5-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.sheet.r5-sheet .r5-textarea {
+  width: 100%;
+  min-height: calc(var(--tap) * 3);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  resize: vertical;
+  margin: 0;
+}
+.sheet.r5-sheet .r5-textarea:focus-visible {
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.sheet.r5-sheet .r5-head .sheet-title {
+  font-family: inherit;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tight);
+  line-height: var(--lh-tight);
+  color: var(--text);
+}
