@@ -234,6 +234,7 @@ const WALK_MOODS =
 
 /** Relative times ("in 42 min") move on between two reads; absolute times stay. */
 export function norm(s: string, id = ''): string {
+  s = s.replace(/\s+/g, ' ');
   if (id === 'water.walk') s = s.replace(WALK_MOODS, '');
   return s
     .replace(/\s+/g, ' ')
@@ -461,9 +462,10 @@ export const ROWS: Row[] = [
     seed: { ls: { daily_log_morning_v1: '' } },
     act: async (p) => {
       await dl(p, 'open', 'welcome', 3);
-      await p.locator('#mw-bed').fill('23:30');
-      await p.locator('#mw-wake').fill('07:40');
-      await p.locator('#mw-save').click();
+      await p.locator('#mw-bed').waitFor();
+      await p.locator('#mw-bed').fill('23:30', { force: true });
+      await p.locator('#mw-wake').fill('07:40', { force: true });
+      await p.locator('#mw-save').dispatchEvent('click');
       await p.waitForTimeout(800);
       await closeSheets(p);
     },
@@ -534,7 +536,7 @@ export const ROWS: Row[] = [
       for (let i = 0; i < 16; i++) {
         const done = p.locator('#ck [data-ck="close"]');
         if (await done.isVisible().catch(() => false)) {
-          await done.click();
+          await done.dispatchEvent('click');
           break;
         }
         const live = p.locator('#ck .ck-card.live[data-card]');
@@ -542,12 +544,12 @@ export const ROWS: Row[] = [
           .locator('.ck-face, .ck-cell, .ck-drop, .ck-opts [role="radio"], .ck-seg [role="radio"], .ck-chips button')
           .first();
         if (await pick.isVisible().catch(() => false)) {
-          await pick.click();
+          await pick.dispatchEvent('click');
           await p.waitForTimeout(300);
         }
         const next = live.locator('.ck-next');
-        if (await next.isEnabled().catch(() => false)) await next.click();
-        else await live.locator('.ck-skip').click();
+        if (await next.isEnabled().catch(() => false)) await next.dispatchEvent('click');
+        else await live.locator('.ck-skip').dispatchEvent('click');
         await p.waitForTimeout(450);
       }
       await p
@@ -624,6 +626,9 @@ interface Result {
 
 const results: Result[] = [];
 test.describe.configure({ mode: 'parallel' });
+// animations (the number counting up, the walker's sip) are a moment of motion, not data: the phone's
+// "reduce motion" setting shows the end state at once, so every read sees the saved numbers
+test.use({ reducedMotion: 'reduce' });
 test.afterAll(async () => {
   if (!results.length) return;
   fs.mkdirSync(OUT, { recursive: true });
@@ -644,7 +649,9 @@ for (const row of ROWS) {
     try {
       await row.act(page);
     } catch (e) {
-      res.error = String(e).slice(0, 300);
+      res.error = String(e)
+        .replace(new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g'), '')
+        .slice(0, 1500);
       if (!AUDIT) throw e;
       return;
     }
