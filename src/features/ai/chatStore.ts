@@ -22,6 +22,7 @@ import { AI_UNDO_MS, undoAll, undoPush, type UndoItem } from '../../lib/ai/undo'
 import { KEYS } from '../../lib/storage/keys';
 import { lsJson, lsSet, lsSetJson } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
+import { mealPlannedHHMM, type MealLink } from '../../lib/reminders/meal';
 import { bottleChat, bottleCtx, bottleLog, finishBottle, finishToast, startBottle } from '../../lib/water/bottle';
 import { summary as wpSummary } from '../../lib/waterPlan/v1/today';
 import { planToday } from '../../lib/waterPlan/v2/ui';
@@ -373,6 +374,15 @@ export function editCardText(mi: number, pi: number, v: string) {
   if (!pr) return;
   const t = v.trim();
   if (t) pr.text = t;
+  emit();
+}
+
+/** Change the meal, before / after or the gap on a meal-linked reminder card ("20 min after lunch"). */
+export function editCardMeal(mi: number, pi: number, link: MealLink) {
+  const pr = st.history[mi] && st.history[mi].proposals && st.history[mi].proposals![pi];
+  if (!pr || pr.status !== 'pending' || !pr.meal) return;
+  pr.meal = { ...link };
+  pr.time = mealPlannedHHMM(link, store.settings);
   emit();
 }
 

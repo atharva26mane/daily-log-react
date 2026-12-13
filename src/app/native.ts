@@ -133,6 +133,7 @@ export function currentSchedule(now: Date = new Date()): ScheduleItem[] {
   return buildSchedule({
     now,
     settings,
+    data,
     ctx: schedContext(settings, data, now, store.waterTarget),
     wpOn: wpIsOn(settings),
     wp2On: v2,

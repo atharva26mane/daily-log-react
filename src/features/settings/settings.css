@@ -403,6 +403,19 @@ label.r4-row {
   justify-content: center;
 }
 
+/* a reminder linked to a meal: meal, before or after, and the gap, in place of a clock time */
+.r4-meal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.r4-meal-row {
+  flex-wrap: wrap;
+}
+.r4-add-row > .ds-btn:only-child {
+  flex: 1;
+}
+
 /* ---------- PIN lock ---------- */
 #lock-screen.lk.r4-lock {
   position: fixed;

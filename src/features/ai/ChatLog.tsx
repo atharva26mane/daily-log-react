@@ -16,7 +16,8 @@ import { useStore } from '../../app/useStore';
 import { Button, Icon } from '../../components/kit';
 import { Clock, Glass, Pill, RingSvg, START_IC } from './assets.svg';
 import { catColor } from './catColor';
-import { autoUndo, cardAct, editCardText, useChat } from './chatStore';
+import { autoUndo, cardAct, editCardMeal, editCardText, useChat } from './chatStore';
+import { MealPick } from '../reminders/MealPick';
 import { calm } from './fx';
 import './ai.css';
 import { activeDay } from './world';
@@ -332,6 +333,9 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
               </li>
             ))}
           </ol>
+        ) : null}
+        {p.cat === 'reminder' && p.meal && pending && !p.remove ? (
+          <MealPick id={'r2-meal-' + mi + '-' + pi} link={p.meal} onChange={(l) => editCardMeal(mi, pi, l)} />
         ) : null}
         {a.after}
       </div>

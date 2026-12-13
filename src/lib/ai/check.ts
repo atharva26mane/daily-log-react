@@ -43,7 +43,16 @@ export interface ChatOut {
   open?: string;
   remember?: unknown;
   plan?: unknown;
-  reminders?: Array<{ label: string; time?: string; repeat?: string; replaces?: string; remove?: boolean }>;
+  reminders?: Array<{
+    label: string;
+    time?: string;
+    repeat?: string;
+    replaces?: string;
+    remove?: boolean;
+    meal?: string;
+    rel?: string;
+    gap?: number;
+  }>;
   todos?: Array<{ text: string; when?: string; time?: string }>;
   actions?: Array<{ name: string; args?: Record<string, unknown> }>;
   entries?: AiEntryOut[];

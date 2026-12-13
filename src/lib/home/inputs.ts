@@ -1,6 +1,7 @@
 // Gathers what Home reads from the other areas, the way the old page read window.__wp2ui.plan(),
 // window.__bottlePace.homeItems(), window.__wp (v1 plan) and window.__todoStat(). Pure: data + settings + now in.
-import type { AllData, Entry, Settings } from '../storage/types';
+import type { AllData, CustomReminder, Entry, Settings } from '../storage/types';
+import { mealFire, mealOf, mealReason, mealShowTime } from '../reminders/meal';
 import { getTodayKey } from '../time/day';
 import { dayEntries, getWaterTotal } from '../water/amount';
 import type { BottleOpen } from '../water/bottle';
@@ -137,13 +138,34 @@ export function bottleStepDone(
   };
 }
 
+/**
+ * Reminders for Next up: a meal-linked one shows at today's time (it moves with the meal) with its reason line,
+ * and a "before" one skipped today because the meal was early is left out.
+ */
+export function homeReminders(
+  data: AllData,
+  settings: Settings,
+  now: Date,
+): (CustomReminder & { why?: string })[] | undefined {
+  const list = settings.reminders && settings.reminders.custom;
+  if (!list) return list;
+  return list.map((r) => {
+    const ml = mealOf(r);
+    if (!ml) return r;
+    const f = mealFire(ml, data, settings, now, 0);
+    if (f.at == null) return { ...r, on: false };
+    return { ...r, time: mealShowTime(f), why: cap(mealReason(ml, f)) };
+  });
+}
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 /** Everything `homeItems` needs. */
 export function homeItemsInput(data: AllData, settings: Settings, target: number, now: Date): HomeItemsInput {
   return {
     now,
     todayKey: getTodayKey(now),
     todos: settings.todos,
-    reminders: settings.reminders && settings.reminders.custom,
+    reminders: homeReminders(data, settings, now),
     plan: wp2Plan(data, settings, now) as HomeWp2Plan | null,
     bottle: bottleHomeItems(data, settings, target, now),
   };

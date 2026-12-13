@@ -183,7 +183,7 @@ export function nextCardP2(
     card.primary = { act: 'done', label: 'Mark done', icon: 'check', id: x.id };
     card.ghost = { act: 'todos', label: 'To-do list' };
   } else {
-    card.sub = 'Reminder';
+    card.sub = (x.kind === 'rem' && x.why) || 'Reminder';
     card.ghost = { act: 'rems', label: 'Reminders' };
   }
   return card;

@@ -60,7 +60,7 @@ export type HomeItem =
   | { kind: 'water'; at: number; ml: number; due?: boolean; first?: boolean }
   | HomeBottleItem
   | { kind: 'todo'; id: string; text: string; at: number | null }
-  | { kind: 'rem'; text: string; at: number };
+  | { kind: 'rem'; text: string; at: number; why?: string };
 
 export interface LateTodo {
   kind: 'todo';
@@ -73,7 +73,8 @@ export interface HomeItemsInput {
   now: Date;
   todayKey: string;
   todos: readonly Todo[] | undefined;
-  reminders: readonly CustomReminder[] | undefined;
+  /** `why`: the meal line of a meal-linked reminder ("After lunch · moved to 13:52"); its `time` is today's. */
+  reminders: readonly (CustomReminder & { why?: string })[] | undefined;
   /** `__wp2ui.plan()` or null when the plan is off. */
   plan: HomeWp2Plan | null;
   /** `__bottlePace.homeItems()`; a non-empty list replaces the plan sips. */
@@ -119,7 +120,12 @@ export function homeItems(inp: HomeItemsInput): HomeItems {
     .filter((r) => r && r.on !== false)
     .forEach((r) => {
       const m = homeToMin(r.time);
-      if (m !== null && m >= now) out.push({ kind: 'rem', text: r.label || 'Reminder', at: m });
+      if (m !== null && m >= now)
+        out.push(
+          r.why
+            ? { kind: 'rem', text: r.label || 'Reminder', at: m, why: r.why }
+            : { kind: 'rem', text: r.label || 'Reminder', at: m },
+        );
     });
   const timed = out
     .filter((x) => x.at !== null)
