@@ -33,10 +33,11 @@ import {
   type RpcClient,
 } from '../../lib/social/rpc';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSetJson } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { getWaterTotal } from '../../lib/water/amount';
+import { setPrefJson } from '../../app/actions';
 
 /** The Supabase client as the rpc wrappers want it (null before sign-in). */
 export function sb(): RpcClient | null {
@@ -55,7 +56,7 @@ export function jget<T>(k: string): T | null {
     return null;
   }
 }
-export const jset = (k: string, v: unknown) => lsSetJson(k, v);
+export const jset = (k: string, v: unknown) => setPrefJson(k, v);
 
 export function buzz(p: number | readonly number[]): void {
   try {

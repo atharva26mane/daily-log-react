@@ -10,6 +10,7 @@ import { CAF_DRINKS, cafCutoff, cafEntry, cafNudge, type CafDrink } from '../../
 import { favSorted, favUsed, type FavMeal } from '../../lib/track/favs';
 import { activeDay } from '../ai/world';
 import './track.css';
+import { setData, setDataAndSettings } from '../../app/actions';
 
 /** Log a favourite meal as a food entry now, on the day shown. */
 export function logFav(f: FavMeal): boolean {
@@ -19,10 +20,10 @@ export function logFav(f: FavMeal): boolean {
     toast(VIEW_ONLY_MSG);
     return false;
   }
-  store.settings = favUsed(store.settings, f.id, now.getTime());
-  store.data = addEntry(store.data, day, makeEntry(f.text, 'food', getCurrentHHMM(now), now.getTime()));
-  store.saveSettings();
-  store.saveData();
+  setDataAndSettings(
+    addEntry(store.data, day, makeEntry(f.text, 'food', getCurrentHHMM(now), now.getTime())),
+    favUsed(store.settings, f.id, now.getTime()),
+  );
   haptic('success');
   toast('Logged: ' + f.text);
   return true;
@@ -37,8 +38,7 @@ export function logCaf(d: CafDrink): boolean {
     return false;
   }
   const t = getCurrentHHMM(now);
-  store.data = addEntry(store.data, day, cafEntry(d, t, now.getTime()));
-  store.saveData();
+  setData(addEntry(store.data, day, cafEntry(d, t, now.getTime())));
   haptic('success');
   toast(cafNudge(t, cafCutoff(store.settings)) || 'Logged: ' + d.label);
   return true;

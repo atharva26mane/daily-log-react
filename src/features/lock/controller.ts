@@ -27,8 +27,9 @@ import {
   type PinState,
 } from '../../lib/lock';
 import { KEYS } from '../../lib/storage/keys';
-import { lsDel, lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import type { LockState } from '../../lib/storage/types';
+import { setPref } from '../../app/actions';
 
 export interface LockUi {
   /** the full-screen #lock-screen shows */
@@ -49,8 +50,8 @@ export interface LockUi {
 
 // ---- storage and crypto (old `cfg`, `write`, `clear`, `subtle`)
 export const cfg = (): LockState | null => lockCfg(lsGet(KEYS.lock));
-const write = (o: LockState) => lsSet(KEYS.lock, JSON.stringify(o));
-const clear = () => lsDel(KEYS.lock);
+const write = (o: LockState) => setPref(KEYS.lock, JSON.stringify(o));
+const clear = () => setPref(KEYS.lock, null);
 export function subtle(): SubtleCrypto | null {
   try {
     const c = window.crypto as Partial<Crypto> | undefined;

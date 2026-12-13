@@ -32,6 +32,7 @@ import {
 } from '../../lib/forest/tree';
 import { Kite } from './art.svg';
 import { buzz, reducedMotion } from './homeBus';
+import { setNote } from '../../app/actions';
 
 const STARS: [number, number, number, number][] = [
   [33.4, 4.92, -3.3, 3.2],
@@ -425,7 +426,7 @@ export function TreeScene() {
       spawn(START_PETALS);
       try {
         const n = nextOpens(localStorage.getItem('dl_opens'));
-        localStorage.setItem('dl_opens', String(n));
+        setNote('dl_opens', String(n));
         const og = openGust(n);
         if (og) timers.push(setTimeout(() => gust(og.amp), og.afterMs));
       } catch {

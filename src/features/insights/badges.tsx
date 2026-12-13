@@ -7,10 +7,11 @@ import { toast } from '../../components/toast';
 import { getWaterTotal } from '../../lib/history/water';
 import { badgeList, readShadow, reconcileBadges, type BadgeId } from '../../lib/rewards';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { afterWelcome } from '../../lib/welcome/gate';
+import { setPref, patchSettings } from '../../app/actions';
 
 /** Fired on window when a badge is earned today (old `window.__forest.celebrate()`: the crab is happy for 5 s). */
 export const BADGE_EVENT = 'dl:badge-earned';
@@ -26,8 +27,7 @@ export function runBadges() {
     getWaterTotal,
   );
   if (r.save) {
-    store.settings.badges = r.merged as Settings['badges'];
-    store.saveSettings();
+    patchSettings({ badges: r.merged as Settings['badges'] });
   }
   if (r.celebrate.length) {
     try {
@@ -39,7 +39,7 @@ export function runBadges() {
     const t = r.toast;
     if (t) afterWelcome(() => toast(t));
   }
-  if (r.writeShadow) lsSet(KEYS.badges, JSON.stringify(r.merged));
+  if (r.writeShadow) setPref(KEYS.badges, JSON.stringify(r.merged));
 }
 
 export function useBadgeTick() {

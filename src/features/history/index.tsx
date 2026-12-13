@@ -3,6 +3,7 @@
 // header replaces the old scene (the scene stays on Home only). Logic: src/lib/history. Same data, same behaviour.
 import { useEffect, useState } from 'react';
 import { ui } from '../../app/ui';
+import { useStore } from '../../app/useStore';
 import { Button, Card, PageHeader } from '../../components/kit';
 import { toggleSelected } from '../../lib/history';
 import { getTodayKey } from '../../lib/time/day';
@@ -21,13 +22,21 @@ export { useHistoryBackground } from './background';
 /** The History tab page (#history-screen). */
 export function HistoryPage() {
   // The first time the tab opens, today is picked, so today's entries are right there (Home no longer lists them).
-  const [sel, setSel] = useState<string | null>(() => {
-    if (keep.sel === null) keep.sel = getTodayKey();
+  const [picked, setSel] = useState<string | null>(() => {
+    if (keep.sel === null) {
+      keep.sel = getTodayKey();
+      keep.selToday = true;
+    }
     return keep.sel;
   });
+  // the 4 AM day change redraws the page: a picked "today" moves on to the new day (docs/LIVE-UPDATES.md)
+  useStore();
+  const today = getTodayKey();
+  const sel = picked !== null && keep.selToday ? today : picked;
   const pick = (k: string) => {
     const n = toggleSelected(sel, k);
     keep.sel = n;
+    keep.selToday = n !== null && n === getTodayKey();
     setSel(n);
   };
   // The page colours follow the theme tokens (same as Home); the tab bar hides while the keyboard is up.

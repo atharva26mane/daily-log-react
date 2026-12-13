@@ -60,9 +60,7 @@ export function readTodos(): TodoState {
 
 /** Old `persist` / `saveSettings` (the lib functions already did the 14-day clean up). */
 export function writeTodos(s: TodoState) {
-  store.settings.todos = s.todos as Todo[];
-  store.settings.todoDaily = s.todoDaily;
-  store.saveSettings();
+  store.patchSettings({ todos: s.todos as Todo[], todoDaily: s.todoDaily });
   schedSoon();
 }
 

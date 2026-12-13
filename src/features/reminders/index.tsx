@@ -46,7 +46,7 @@ import {
   type MealLink,
 } from '../../lib/reminders';
 import { KEYS } from '../../lib/storage/keys';
-import { lsDel, lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { CustomReminder } from '../../lib/storage/types';
 import { wpIsOn } from '../../lib/waterPlan/v1/diary';
@@ -59,6 +59,7 @@ import { HealthCards } from './Health';
 import { alertsSummary, kindStyle, STYLE_LABEL } from '../../lib/reminders/alerts';
 export { MealPick };
 import { SettingsSheets } from '../settings/sheets';
+import { setSettings, setPref } from '../../app/actions';
 
 function notifPermission(): string | null {
   return typeof Notification !== 'undefined' ? Notification.permission : null;
@@ -66,8 +67,7 @@ function notifPermission(): string | null {
 
 /** Old R() + save(): write the reminders part of the settings. */
 function saveRem(water: { on: boolean; mode: string }, custom: CustomReminder[]): void {
-  store.settings = { ...store.settings, reminders: { ...(store.settings.reminders || {}), water, custom } };
-  store.saveSettings();
+  setSettings({ ...store.settings, reminders: { ...(store.settings.reminders || {}), water, custom } });
   schedSoon();
 }
 
@@ -109,7 +109,7 @@ async function enablePush(): Promise<boolean> {
       { onConflict: 'endpoint' },
     );
     if (r.error) throw r.error;
-    lsSet(KEYS.push, '1');
+    setPref(KEYS.push, '1');
     void webAlertsOn();
     return true;
   } catch {
@@ -135,7 +135,7 @@ async function disablePush(): Promise<void> {
       /* ignore, like the old code */
     }
   }
-  lsDel(KEYS.push);
+  setPref(KEYS.push, null);
   if (isNative()) await nativeAlertsOff();
 }
 

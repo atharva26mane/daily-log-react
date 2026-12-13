@@ -33,6 +33,7 @@ import type { Plan } from '../../lib/storage/types';
 import { todoAdd } from '../todos';
 import { Button, Card, EmptyState, Icon, haptic } from '../../components/kit';
 import './plans.css';
+import { patchSettings } from '../../app/actions';
 
 const NAME = 'plans';
 
@@ -50,8 +51,7 @@ const todosOf = (): PlanTodo[] | undefined => store.settings.todos as PlanTodo[]
 /** A copy to change (the old code changed SETTINGS.plans in place, then saveSettings). */
 const copyPlans = (): PlanItem[] => plansOf().map((p) => ({ ...p, steps: p.steps.map((s) => ({ ...s })) }));
 function savePlans(plans: PlanItem[]) {
-  store.settings.plans = plans as Plan[];
-  store.saveSettings();
+  patchSettings({ plans: plans as Plan[] });
 }
 
 /** Old `inChat(text)`: close Plans, open the AI page in plan mode, with the text in the box. */

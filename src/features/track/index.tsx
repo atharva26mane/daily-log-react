@@ -39,10 +39,10 @@ import { num, weightCheck, weightStats, weightText } from '../../lib/track/weigh
 import { cafTime } from '../../lib/track/caffeine';
 import { Frozen } from './HomeTrack';
 import './track.css';
+import { setData, setSettings } from '../../app/actions';
 
 function saveSettings(next: typeof store.settings) {
-  store.settings = next;
-  store.saveSettings();
+  setSettings(next);
 }
 
 function DayPick({ picked, onChange, id }: { picked: number[]; onChange: (d: number[]) => void; id: string }) {
@@ -85,12 +85,13 @@ function WeightBody() {
     }
     const now = new Date();
     const w = waist.trim() ? num(waist) : null;
-    store.data = addEntry(
-      store.data,
-      getTodayKey(now),
-      makeEntry(weightText(num(kg), w), 'weight', getCurrentHHMM(now), now.getTime()),
+    setData(
+      addEntry(
+        store.data,
+        getTodayKey(now),
+        makeEntry(weightText(num(kg), w), 'weight', getCurrentHHMM(now), now.getTime()),
+      ),
     );
-    store.saveData();
     haptic('success');
     toast('Weight saved');
     setKg('');

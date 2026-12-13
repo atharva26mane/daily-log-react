@@ -271,6 +271,17 @@ Each line has a short reason under it. A tap opens Android's own screen for just
 161. [ ] **Restore:** delete one day's entry, then in Settings > Backup tap **Restore** on the newest backup and OK: the entry comes back, and the other days are unchanged.
 162. [ ] **Kept after removing the app:** uninstall Daily Log Next: the files stay in Downloads > Daily Log Next. After installing again, **Import backup file** can pick one of them.
 
+## 25. Live updates everywhere (Samsung S23, Android 16 / 17)
+
+163. [ ] **Widget button with the app closed:** close the app fully (swipe it away from Recents). Tap **Drank it** (or +250) on the water widget. The widget number goes up within a few seconds. Open the app: Home's ring, Next up, the Water tab number, the bottle card and History today all show the new water at once, with no pull-down or tab switch.
+164. [ ] **Notification Drank it, app closed:** let a water reminder ring with the app closed and tap **Drank it** on it. The widget goes up within a few seconds. Open the app: Home and Water show the new water at once.
+165. [ ] **Notification Drank it, app open:** keep the app open on Home, pull down the notification shade and tap **Drank it** on a water reminder. Within about 5 seconds Home's ring and Next up change, without touching the app.
+166. [ ] **Logging in the app updates the widget:** with the widget on the home screen, log 250 ml in the app, then go to the home screen: the widget already shows the new number (within about a second).
+167. [ ] **Bottle plan and Home together:** with the bottle plan on, tap **Drank it** on Home, then open the Water tab: the bottle card and the plan already moved. Tap the bottle step on the Water tab, go back to Home: Next up already shows the next step.
+168. [ ] **To-do ticked in the app:** with the Today widget on the home screen, tick a to-do on Home, then go to the home screen: the widget's middle ring already moved. Its reminder does not ring later.
+169. [ ] **Website and phone:** with the app open on the phone, add water on the website. Within a few seconds of the sync (or when you come back to the app) Home, Water and the widget show it.
+170. [ ] **4 AM with the app open:** leave the app open on Home over 4:00 AM (or change the phone's time across 4:00 AM). Within half a minute Home, Water, History today and the widget show the new day.
+
 ---
 
 **If a step fails:** note the step number, the time, and what you expected. For widgets and reminders, also note whether the app was open, in the background or fully closed.

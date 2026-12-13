@@ -32,6 +32,7 @@ import { buzz } from '../ai/fx';
 import { activeDay, aiClient, aiOn } from '../ai/world';
 import { deleteById } from '../today/actions';
 import './add.css';
+import { setData, setSettings } from '../../app/actions';
 
 export interface EntryArg {
   day?: string;
@@ -101,6 +102,7 @@ function EntryBody({ a }: { a: EntryArg }) {
   const cats = visibleCategories(st);
   const adding = !first.editId;
   // "Again": your most used lines (only the forced category when a card's + opened it)
+  // live-ok: suggestions picked once when the sheet opens
   const [again] = useState(() => (adding ? againList(store.data, /:/.test(first.placeholder) ? first.cat : null) : []));
 
   useEffect(() => {
@@ -157,14 +159,14 @@ function EntryBody({ a }: { a: EntryArg }) {
     }
     if (r.toastBefore) toast(r.toastBefore);
     setCat(r.cat);
-    store.data = editId
-      ? updateEntry(store.data, day, editId, { text: t, cat: r.cat, time: tm })
-      : addEntry(store.data, day, makeEntry(t, r.cat, tm));
-    store.saveData();
+    setData(
+      editId
+        ? updateEntry(store.data, day, editId, { text: t, cat: r.cat, time: tm })
+        : addEntry(store.data, day, makeEntry(t, r.cat, tm)),
+    );
     const fav = !editId && favMeals(store.settings).find((f) => f.text.trim().toLowerCase() === t.toLowerCase());
     if (fav) {
-      store.settings = favUsed(store.settings, fav.id, Date.now());
-      store.saveSettings();
+      setSettings(favUsed(store.settings, fav.id, Date.now()));
     }
     buzz(10);
     ui.close('entry');
@@ -213,8 +215,7 @@ function EntryBody({ a }: { a: EntryArg }) {
           onClick={() => {
             const t = text.trim();
             const f = favMeals(store.settings).find((x) => x.text.trim().toLowerCase() === t.toLowerCase());
-            store.settings = f ? favRemove(store.settings, f.id) : favAdd(store.settings, t, Date.now());
-            store.saveSettings();
+            setSettings(f ? favRemove(store.settings, f.id) : favAdd(store.settings, t, Date.now()));
             buzz(8);
           }}
         >

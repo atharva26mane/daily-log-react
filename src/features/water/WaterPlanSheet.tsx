@@ -115,7 +115,9 @@ function PlanBody({ start }: { start: View | null }) {
   useStore();
   useTick(30000);
   const todayKey = getTodayKey();
+  // live-ok: which step of this sheet is showing
   const [view, setView] = useState<View>(() => start || (wpIsOn(store.settings) ? 'plan' : 'setup'));
+  // live-ok: the plan being edited in this sheet
   const [D, setD] = useState<WpDraft>(() => draft(store.settings, todayKey));
   const [raw, setRaw] = useState<Record<string, string>>({});
   const [showPast, setShowPast] = useState(false);
