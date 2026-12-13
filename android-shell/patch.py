@@ -79,13 +79,14 @@ mains = glob.glob(os.path.join(java_root, '**', 'MainActivity.java'), recursive=
 assert mains == [os.path.join(jdst, 'MainActivity.java')], 'expected one MainActivity, in %s: %s' % (APP_ID, mains)
 ma = read(mains[0])
 assert 'registerPlugin(WidgetBridgePlugin.class)' in ma and 'registerPlugin(Wp2BridgePlugin.class)' in ma and 'registerPlugin(PhoneSetupPlugin.class)' in ma, 'MainActivity does not register the plugins'
-for sub in ['layout', 'xml', 'drawable', 'values']:
+for sub in ['layout', 'xml', 'drawable', 'values', 'values-night']:
+    if not os.path.isdir(os.path.join(nat, 'res', sub)): continue
     d = os.path.join(res, sub); os.makedirs(d, exist_ok=True)
     for f in os.listdir(os.path.join(nat, 'res', sub)):
         shutil.copy(os.path.join(nat, 'res', sub, f), os.path.join(d, f))
 WIDGETS = [('WaterWidget', 'widget_water_info'), ('TimelineWidget', 'widget_timeline_info'), ('QuickWidget', 'widget_quick_info'),
            ('TodoWidget', 'widget_todo_info'), ('SnippetsWidget', 'widget_snippets_info'), ('NextSipWidget', 'widget_nextsip_info'),
-           ('SignalsWidget', 'widget_signals_info')]
+           ('SignalsWidget', 'widget_signals_info'), ('UrineWidget', 'widget_urine_info')]
 m = read(mp)
 if 'WaterWidget' not in m:
     recv = ''
@@ -107,6 +108,23 @@ if 'WaterWidget' not in m:
     m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n</manifest>')
     write(mp, m)
 
+# 3b1) widgets added after the first ones (the block above runs only once): each one by itself
+m = read(mp)
+for cls, info in WIDGETS:
+    if 'android:name=".%s"' % cls not in m:
+        m = m.replace('</application>', ('        <receiver android:name=".%s" android:exported="false">\n'
+                 '            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n'
+                 '            <meta-data android:name="android.appwidget.provider" android:resource="@xml/%s" />\n'
+                 '        </receiver>\n') % (cls, info) + '    </application>')
+# call-like alerts: the full-screen alert page (over the lock screen) and its permission
+if '".CallAlertActivity"' not in m:
+    m = m.replace('</application>', ('        <activity android:name=".CallAlertActivity" android:exported="false" android:showWhenLocked="true"\n'
+             '            android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask"\n'
+             '            android:taskAffinity="%s.alert" android:theme="@style/AppTheme.NoActionBar" />\n') % APP_ID + '    </application>')
+if 'USE_FULL_SCREEN_INTENT' not in m:
+    m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n</manifest>')
+write(mp, m)
+
 # 3b2) Phone setup: the "let it run in the background" question (reminders on a phone that saves battery hard)
 m = read(mp)
 if 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' not in m:
@@ -115,12 +133,13 @@ if 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' not in m:
 
 # 3c) the manifest must have everything (fail the build here, not with a widget silently missing on the phone)
 m = read(mp)
-for need in ['VIBRATE', 'RECORD_AUDIO', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'USE_EXACT_ALARM', 'SCHEDULE_EXACT_ALARM', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']:
+for need in ['VIBRATE', 'RECORD_AUDIO', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'USE_EXACT_ALARM', 'SCHEDULE_EXACT_ALARM', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'USE_FULL_SCREEN_INTENT']:
     assert 'android.permission.%s"' % need in m, 'missing permission ' + need
 for cls, info in WIDGETS:
     assert 'android:name=".%s"' % cls in m and '@xml/%s"' % info in m, 'missing widget ' + cls
     assert os.path.exists(os.path.join(res, 'xml', info + '.xml')), 'missing ' + info + '.xml'
 assert '".WaterAlarmReceiver"' in m and '".WaterBootReceiver"' in m, 'missing alarm receivers'
+assert '".CallAlertActivity"' in m and 'android:showWhenLocked="true"' in m, 'missing the call-like alert page'
 assert 'android:scheme="%s" android:host="auth"' % SCHEME in m and 'android:scheme="%s" android:host="go"' % SCHEME in m, 'missing link'
 # the sign-in return link must reach the running app (appUrlOpen), not start a second copy of it
 act = re.search(r'<activity[^>]*android:name="\.?MainActivity"[^>]*>', m, re.S)

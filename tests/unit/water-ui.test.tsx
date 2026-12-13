@@ -268,6 +268,30 @@ describe('water sheets', () => {
     expect($('#ts-modal').classList.contains('open')).toBe(false);
   });
 
+  it('Track signal: the quick urine slider logs a visit when you let go', async () => {
+    await mount({ profile: { wake: '06:30', bed: '23:00', goals: [] }, wp2: { on: true } } as Partial<Settings>);
+    await open('signal');
+    const r = $('#ur-quick input[type="range"]') as HTMLInputElement;
+    expect($('#ur-quick output').textContent).toBe('Light');
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      set.call(r, '3');
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect($('#ur-quick output').textContent).toBe('Dark');
+    // nothing is logged until the finger lets go
+    expect((store.data[TODAY] || []).filter((e) => e.signal).length).toBe(0);
+    await act(async () => {
+      r.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    });
+    const sig = (store.data[TODAY] || []).filter((e) => e.signal);
+    expect(sig.length).toBe(1);
+    expect(sig[0]).toMatchObject({ cat: 'symptoms', urine: 3, text: 'Signal: dark yellow urine' });
+    expect(store.settings.wp2!.sig!.some((x) => x.kind === 'urine' && x.v === 3)).toBe(true);
+    expect(toasts.at(-1)).toMatch(/^Logged: dark urine at 10:18 am\./);
+    expect($('.ur-quick-note').textContent).toMatch(/^Logged: dark urine/);
+  });
+
   it('water plan: setup, Make my plan, then the plan view', async () => {
     await mount();
     await open('water-plan');

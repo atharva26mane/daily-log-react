@@ -160,7 +160,7 @@ Each line has a short reason under it. A tap opens Android's own screen for just
 78. [ ] Water tab > open a bottle (for example 750 ml, finish by 2 hours from now). Home's **Next up** now shows only the bottle's next step, like "Drink to mark 2 by 11:30", with one main button **Drank it**.
 79. [ ] Tap **Drank it**: the step's water is logged, Home moves to the next mark. The day total goes up by the same amount.
 80. [ ] The Water tab shows the same steps on the bottle card, and the plan card says "Your bottle plan is on". No other "next" is shown.
-81. [ ] Wait past a step without drinking: the step turns into a catch-up, with the water left spread evenly up to the bottle's end time (or bedtime, if sooner), never more than 500 ml in one step.
+81. [ ] Wait past a step without drinking: the step turns into a catch-up. Each step is at most 250 ml, 15 to 20 minutes apart. If that does not fit, the card says "New finish h:mm pm" instead of asking for bigger gulps.
 82. [ ] Close the app. The **Next sip** widget shows the same step ("Mark N by HH:MM" or "Catching up") and its button logs that step. Open the app: it is counted.
 83. [ ] Log water with the **Quick** widget while the bottle is open: Next sip, Water and Timeline widgets all update within a few seconds.
 84. [ ] Finish or stop the bottle: Home and the widget go back to the normal water plan.
@@ -180,6 +180,43 @@ Each line has a short reason under it. A tap opens Android's own screen for just
 92. [ ] With the app closed for a few hours, every widget (Water, Quick, Next sip, Signals, Timeline, To-do) still shows today's day, not yesterday's.
 93. [ ] A tap on any water widget updates all the water widgets at once (Water, Quick, Next sip, Timeline).
 94. [ ] After a phone restart, the widgets show the right numbers before you open the app.
+
+## 18. Safe bottle catch-up
+
+95. [ ] Open a 1 litre bottle with a finish time 30 minutes from now, drink nothing for 20 minutes. Home, the Water tab and the Next sip widget all show the same next step, never more than 250 ml, and the line says "New finish h:mm pm".
+96. [ ] While the bottle is open, the Water tab timeline shows only bottle steps (no separate sips).
+97. [ ] Set bedtime to about 2 hours 30 minutes from now and open a big bottle. No step is placed in the last 2 hours before bed, and the card says kindly how much can stay in the bottle.
+
+## 19. Urine widget
+
+98. [ ] Long-press the home screen > Widgets > Daily Log Next > **Urine**. Add it. It shows four colour tiles: Very light, Light, Yellow, Dark. (Android widgets cannot hold a real slider, so it is one tap on a colour.)
+99. [ ] With the app closed, tap **Dark**. A short message shows, the Dark tile gets an outline and the widget says "Logged: dark urine at h:mm pm". The app does not open.
+100. [ ] The Next sip widget moves its next sip sooner and says "Moved sooner: darker urine at h:mm pm".
+101. [ ] Open the app: the visit is in today's History with its colour, and on your other devices after sync.
+102. [ ] Tap **Very light** three times within 2 hours: the next sip is spaced out a little, with "Spaced out: very light urine, 3 visits in 2 hours".
+103. [ ] Switch the phone to dark mode: the tiles and words are still easy to read.
+104. [ ] In the app: Add > **Track signal**. The urine slider at the top logs a visit when you let go, and the Water tab shows the same reason line.
+
+## 20. Bottle step notifications
+
+105. [ ] Open a bottle and close the app. At each step a notification says "Drink to mark N (250 ml)" with **Drank it** and **Snooze 10 min**.
+106. [ ] Tap **Drank it** on the notification: the water is logged without opening the app, and the widgets update.
+107. [ ] Tap **Snooze 10 min**: it comes back 10 minutes later.
+108. [ ] Restart the phone during an open bottle: the next step still comes on time.
+109. [ ] Log a dark urine visit from the widget: the next step notification comes sooner.
+
+## 21. Call-like alerts
+
+110. [ ] After updating, the app asks once to allow **full screen alerts**, with the reason. Tap **Open settings** and turn it on. If it did not ask, or you tapped Not now: Settings > Apps > Daily Log Next > Notifications > **Full screen notifications** (on some versions: Settings > Apps > Special access > **Full screen intents** > Daily Log Next) and turn it on.
+111. [ ] Settings > **Alerts**: four rows (Water sips, Bottle steps, Reminders, To-dos), each Call-like or Normal. All start as Call-like. "Vibrate for" offers 30 s, 1 min, 2 min and Until tapped; 2 min is chosen.
+112. [ ] Your existing reminders are Call-like after the update (Settings > Reminders > edit one: Alert shows Call-like). Change one to Normal; it stays Normal after reopening the app.
+113. [ ] Tap **Try a call-like alert** and lock the phone. It fills the screen over the lock screen, with big **Done** and **Snooze** buttons. It vibrates, with no sound.
+114. [ ] Leave it: the vibration stops after 2 minutes (or the length you picked). Tap anywhere: it stops at once.
+115. [ ] Pick **Until tapped**: it keeps vibrating until you tap it.
+116. [ ] Turn on **Do not disturb**: the alert is silent and shows as a normal notification, no full screen.
+117. [ ] Put the ringer on **silent** (not Do not disturb): the alert still vibrates.
+118. [ ] Set Water sips to **Normal**: water reminders come as normal notifications, not full screen.
+119. [ ] With the app closed and after a restart, a call-like reminder still comes full screen at its time.
 
 ---
 

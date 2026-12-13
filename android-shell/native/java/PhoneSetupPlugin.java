@@ -39,6 +39,10 @@ public class PhoneSetupPlugin extends Plugin {
         o.put("battery", battery);
         o.put("mic", getPermissionState("mic") == PermissionState.GRANTED);
         o.put("ringer", r == 0 ? "silent" : r == 1 ? "vibrate" : "normal");
+        boolean full = true;
+        try { if (Build.VERSION.SDK_INT >= 34) full = ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent(); } catch (Exception e) { }
+        o.put("fullScreen", full);
+        o.put("dnd", WaterReminders.filter(c) != 1);
         call.resolve(o);
     }
 
@@ -91,6 +95,31 @@ public class PhoneSetupPlugin extends Plugin {
     @PluginMethod
     public void testBuzz(PluginCall call) {
         Buzz.vibrate(getContext());
+        call.resolve();
+    }
+
+    /** "Full screen alerts" for this app (Android 14+), so call-like alerts can show over the lock screen. */
+    @PluginMethod
+    public void askFullScreen(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            if (!start(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getContext().getPackageName())))) {
+                Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                i.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+                start(i);
+            }
+        }
+        call.resolve();
+    }
+
+    /** Show one call-like alert now (Settings > Alerts "Try it"), with the length you picked. */
+    @PluginMethod
+    public void testCall(PluginCall call) {
+        ReminderCore.Item it = new ReminderCore.Item();
+        long now = System.currentTimeMillis();
+        it.id = 1999000000 + (int) ((now / 1000) % 100000); it.at = now; it.end = now + 3600000L;
+        it.kind = "reminder"; it.call = true; it.secs = ReminderCore.callSecs(call.getInt("secs", ReminderCore.CALL_SECS_DEFAULT));
+        it.title = "Test alert"; it.body = "This is how a call-like alert looks. Tap Done to close it."; it.go = "reminders";
+        WaterReminders.post(getContext(), it);
         call.resolve();
     }
 }

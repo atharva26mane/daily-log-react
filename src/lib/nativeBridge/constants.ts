@@ -12,7 +12,7 @@ export const SETUP_PLUGIN = 'PhoneSetup';
 /** Native level of the app this page needs (old NATIVE_NEEDED). */
 export const NATIVE_NEEDED = 4;
 /** What `info()` of a current app reports (WidgetUtil.LEVEL). */
-export const NATIVE_LEVEL = 4;
+export const NATIVE_LEVEL = 5;
 
 export const SNOOZE_MIN = 15;
 export const COVER_MIN = 15;

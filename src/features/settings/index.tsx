@@ -73,6 +73,7 @@ import { buzz, drawCopyClass, readWx, reapplyBody, setWx, wxOn } from './effects
 import { FormRow, GoalStepper, Note } from '../../components/kit';
 import { makeCard } from './shareCanvas';
 import { playPlop } from './sound';
+import { alertsSummary } from '../../lib/reminders/alerts';
 
 export { SettingsSheets } from './sheets';
 
@@ -348,6 +349,7 @@ export function SettingsPage() {
     has('reminders alerts water'),
     has('ai helper'),
     has('send feedback'),
+    has('alerts call-like full screen lock screen'),
   ];
   const phoneRows = [has('text size'), has('vibration haptics'), has('tilt test'), has('water sound plop')];
   const dataRows = [has('backup and restore export import'), has('show copy buttons home')];
@@ -654,6 +656,16 @@ export function SettingsPage() {
                 label="Reminders"
                 value="Water and your own"
                 onClick={closeThenOpen('set-rem-row', 'reminders')}
+              />
+            )}
+            {appRows[9] && (
+              <SettingsRow
+                id="set-alerts-row"
+                icon="bell"
+                color="var(--cat-meds)"
+                label="Alerts"
+                value={<span id="set-alerts-val">{alertsSummary(settings)}</span>}
+                onClick={closeThenOpen('set-alerts-row', 'alerts')}
               />
             )}
             {appRows[7] && (

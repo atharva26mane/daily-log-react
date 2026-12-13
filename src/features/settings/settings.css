@@ -610,3 +610,21 @@
 .r4-tiles .ds-tile.sq-tile.is-pressed {
   background: var(--surface-2);
 }
+/* Settings > Alerts and the one-time "Full screen alerts" question */
+.fs-ask-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-3);
+}
+.fs-ask-why {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+.r4-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}

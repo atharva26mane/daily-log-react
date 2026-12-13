@@ -11,6 +11,10 @@ export interface SetupStatus {
   battery: boolean;
   mic: boolean;
   ringer?: 'silent' | 'vibrate' | 'normal';
+  /** Level 5+: full screen alerts allowed (always true before Android 14). Missing on an older app. */
+  fullScreen?: boolean;
+  /** Level 5+: Do not disturb is on right now. */
+  dnd?: boolean;
 }
 export interface SetupRow {
   key: SetupKey;

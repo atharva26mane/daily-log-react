@@ -27,6 +27,8 @@ export interface Wp2BridgePlugin {
   update(o: { json: string }): Promise<void>;
   /** Body-signal answers tapped on the Signals widget; cleared once read. `list` = JSON [[ms, kind, v], ...]. */
   takeSignals(): Promise<{ list?: string }>;
+  /** Level 5+: bathroom visits tapped on the Urine widget; cleared once read. `list` = JSON [[ms, level], ...]. */
+  takeVisits?(): Promise<{ list?: string }>;
 }
 
 /** PhoneSetupPlugin.java: what is allowed on the phone, Android's screens to allow the rest, and buzz on silent. */
@@ -39,6 +41,10 @@ export interface PhoneSetupPlugin {
   /** Reminder times (JSON [ms, ...]) that still buzz when the phone is on silent; replaces the list. */
   setBuzz(o: { json: string }): Promise<void>;
   testBuzz(): Promise<void>;
+  /** Level 5+: Android's "Full screen alerts" switch for this app (Android 14+). */
+  askFullScreen?(): Promise<void>;
+  /** Level 5+: one call-like alert now, with the chosen length (seconds, 0 = until tapped). */
+  testCall?(o: { secs: number }): Promise<void>;
 }
 
 let wb: WidgetBridgePlugin | null = null;

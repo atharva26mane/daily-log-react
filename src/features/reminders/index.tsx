@@ -54,6 +54,8 @@ import { buzz, useSettingsEffects } from '../settings/effects';
 import { AttrSeg, DoneHead as SheetHead, Field, FormRow, Note } from '../../components/kit';
 import { MealPick } from './MealPick';
 import { PhoneSetup } from './PhoneSetup';
+import { AlertsSheet, FullScreenAsk } from './Alerts';
+import { alertsSummary, kindStyle, STYLE_LABEL } from '../../lib/reminders/alerts';
 export { MealPick };
 import { SettingsSheets } from '../settings/sheets';
 
@@ -215,6 +217,48 @@ function DeleteButton({ id, onDelete }: { id: string; onDelete: () => void }) {
   );
 }
 
+/** A reminder's own alert style: "Default" follows Settings > Alerts > Reminders. */
+export type AlertPickValue = 'default' | 'call' | 'normal';
+function AlertPick({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: AlertPickValue;
+  onChange: (v: AlertPickValue) => void;
+}) {
+  const def = STYLE_LABEL[kindStyle(store.settings, 'reminder')];
+  return (
+    <div className="r4-alert">
+      <h3 className="r4-h3" id={id + '-h'}>
+        Alert
+      </h3>
+      <AttrSeg
+        id={id}
+        labelledBy={id + '-h'}
+        value={value}
+        options={[
+          { value: 'default', label: 'Default (' + def + ')', attrs: { 'data-a': 'default' } },
+          { value: 'call', label: 'Call-like', attrs: { 'data-a': 'call' } },
+          { value: 'normal', label: 'Normal', attrs: { 'data-a': 'normal' } },
+        ]}
+        onChange={(v) => onChange(v as AlertPickValue)}
+      />
+    </div>
+  );
+}
+/** Put the picked style on a reminder in the list (default = no own choice). */
+export function withAlert(list: CustomReminder[], id: string, a: AlertPickValue): CustomReminder[] {
+  return list.map((x) => {
+    if (x.id !== id) return x;
+    const n: CustomReminder = { ...x };
+    if (a === 'default') delete n.alert;
+    else n.alert = a;
+    return n;
+  });
+}
+
 function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
   const [days, setDays] = useState<Record<string, boolean>>(() => {
     const o: Record<string, boolean> = {};
@@ -224,6 +268,7 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
   const labelRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState<MealLink | null>(() => mealOf(x));
+  const [alert, setAlert] = useState<AlertPickValue>(() => x.alert || 'default');
   useEffect(() => {
     labelRef.current?.focus();
   }, []);
@@ -242,7 +287,7 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
       return;
     }
     onDone();
-    saveRem(r.water, res.list);
+    saveRem(r.water, withAlert(res.list, x.id, alert));
     toast(res.toast);
     buzz(10);
   };
@@ -276,6 +321,7 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
       )}
       <DayButtons id="re-days" edit picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
       <Note>Pick the days, or leave all off for every day.</Note>
+      <AlertPick id="re-alert" value={alert} onChange={setAlert} />
       <div className="r4-edit-btns">
         <Button variant="outline" data-save={x.id} haptic="success" onClick={save}>
           Save
@@ -363,6 +409,7 @@ function RemindersBody() {
   // "vitamin D after lunch": linked to a meal, picked below instead of a clock time
   const [link, setLink] = useState<MealLink | null>(null);
   const [linkFrom, setLinkFrom] = useState('');
+  const [alert, setAlert] = useState<AlertPickValue>('default');
 
   const settings = s.settings;
   const r = remSettings(settings);
@@ -389,9 +436,11 @@ function RemindersBody() {
       toast(res.toast);
       return;
     }
-    saveRem(cur.water, res.list);
+    const added = res.list[res.list.length - 1];
+    saveRem(cur.water, added ? withAlert(res.list, added.id, alert) : res.list);
     if (labelRef.current) labelRef.current.value = '';
     setDays({});
+    setAlert('default');
     setLink(null);
     setLinkFrom('');
     toast(link ? 'Reminder added, ' + mealGapText(link) : res.toast);
@@ -423,6 +472,17 @@ function RemindersBody() {
           value="Now"
           chevron={false}
           onClick={() => void testAlert()}
+        />
+        <SettingsRow
+          id="rem-alerts-row"
+          icon="bell"
+          color="var(--cat-meds)"
+          label="Alerts"
+          value={<span id="rem-alerts-val">{alertsSummary(settings)}</span>}
+          onClick={() => {
+            ui.close('reminders');
+            ui.open('alerts');
+          }}
         />
       </SettingsGroup>
       {isNative() && <PhoneSetup />}
@@ -520,6 +580,7 @@ function RemindersBody() {
           </div>
           <DayButtons id="rem-days" picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
           <Note>Pick the days, or leave all off for every day.</Note>
+          <AlertPick id="rem-alert" value={alert} onChange={setAlert} />
         </div>
       </SettingsGroup>
     </>
@@ -540,6 +601,8 @@ export function RemindersLayer() {
   return (
     <>
       <RemindersSheet />
+      <AlertsSheet />
+      <FullScreenAsk />
       <SettingsSheets />
     </>
   );

@@ -1,0 +1,191 @@
+// Settings > Alerts: Call-like or Normal for each kind of alert (water sips, bottle steps, reminders, to-dos), how
+// long a call-like alert vibrates, and (in the app) the "Full screen alerts" switch and a test. Also the one-time
+// question that asks for "Full screen alerts" with its reason.
+import { useCallback, useEffect, useState } from 'react';
+import { ui } from '../../app/ui';
+import { useStore } from '../../app/useStore';
+import { schedSoon } from '../../app/native';
+import {
+  AttrSeg,
+  Button,
+  DoneHead as SheetHead,
+  FormRow,
+  Note,
+  SettingsGroup,
+  SettingsRow,
+} from '../../components/kit';
+import { Overlay } from '../../components/Overlay';
+import { toast } from '../../components/toast';
+import { phoneSetup, type PhoneSetupPlugin } from '../../lib/native/plugins';
+import { isNative } from '../../lib/native/platform';
+import {
+  ALERT_KINDS,
+  CALL_LENGTHS,
+  callSecs,
+  kindStyle,
+  STYLE_LABEL,
+  type AlertKind,
+  type AlertStyle,
+} from '../../lib/reminders/alerts';
+import { store } from '../../lib/storage/store';
+
+export const CALL_NOTE =
+  'Call-like: full screen, also on the lock screen, with big Drank it or Done and Snooze buttons. It only vibrates, never rings. In Do not disturb it stays silent and shows a normal notification.';
+export const FS_WHY =
+  'Call-like alerts show full screen, even when the phone is locked, so you do not miss a sip or a reminder. Android needs you to allow this once for Daily Log Next.';
+export const TEST_CALL_TOAST = 'A test alert is coming now';
+
+function save(patch: Partial<typeof store.settings>) {
+  store.settings = { ...store.settings, ...patch };
+  store.saveSettings();
+  schedSoon();
+}
+export function setKindStyle(kind: AlertKind, v: AlertStyle) {
+  save({ alerts: { ...(store.settings.alerts || {}), [kind]: v } });
+}
+export function setCallSecs(secs: number) {
+  save({ callSecs: secs });
+}
+
+const STYLE_OPTS = (['call', 'normal'] as const).map((v) => ({
+  value: v,
+  label: STYLE_LABEL[v],
+  attrs: { 'data-v': v },
+}));
+
+/** The "Full screen alerts" row (in the app only): On, or Allow with the reason. */
+function FullScreenRow({ plugin }: { plugin: PhoneSetupPlugin }) {
+  const [on, setOn] = useState<boolean | undefined>(undefined);
+  const refresh = useCallback(() => {
+    plugin.status().then(
+      (s) => setOn(s ? s.fullScreen : undefined),
+      () => {},
+    );
+  }, [plugin]);
+  useEffect(() => {
+    refresh();
+    const vis = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, [refresh]);
+  if (on === undefined) return null; // an older app: it has no call-like alerts yet
+  return (
+    <SettingsRow
+      id="al-fs"
+      icon="bell"
+      color={on ? 'var(--good)' : 'var(--warn)'}
+      label="Full screen alerts"
+      sub="So call-like alerts can show over the lock screen."
+      value={on ? 'On' : 'Allow'}
+      chevron={!on}
+      onClick={() => {
+        if (!on && plugin.askFullScreen) void plugin.askFullScreen().then(refresh, () => {});
+      }}
+    />
+  );
+}
+
+function AlertsBody() {
+  const s = useStore().settings;
+  const plugin = isNative() ? phoneSetup() : null;
+  const secs = callSecs(s);
+  return (
+    <>
+      <SheetHead title="Alerts" doneId="al-close" onDone={() => ui.close('alerts')} />
+      <SettingsGroup title="How each kind alerts you">
+        {ALERT_KINDS.map((k) => (
+          <FormRow
+            key={k.kind}
+            icon="bell"
+            color="var(--cat-meds)"
+            label={<span id={'al-h-' + k.kind}>{k.label}</span>}
+          >
+            <AttrSeg
+              id={'al-' + k.kind}
+              labelledBy={'al-h-' + k.kind}
+              value={kindStyle(s, k.kind)}
+              options={STYLE_OPTS}
+              onChange={(v) => setKindStyle(k.kind, v as AlertStyle)}
+            />
+          </FormRow>
+        ))}
+        <Note id="al-note">{CALL_NOTE}</Note>
+      </SettingsGroup>
+      <SettingsGroup title="Call-like alerts">
+        <div className="r4-add">
+          <h3 className="r4-h3" id="al-len-h">
+            Vibrate for
+          </h3>
+          <AttrSeg
+            id="al-len"
+            labelledBy="al-len-h"
+            value={String(secs)}
+            options={CALL_LENGTHS.map((x) => ({
+              value: String(x.secs),
+              label: x.label,
+              attrs: { 'data-secs': String(x.secs) },
+            }))}
+            onChange={(v) => setCallSecs(+v)}
+          />
+        </div>
+        <Note>It stops sooner when you tap it. Each of your own reminders can pick its own style in Reminders.</Note>
+        {plugin && <FullScreenRow plugin={plugin} />}
+        {plugin && plugin.testCall && (
+          <SettingsRow
+            id="al-test"
+            icon="send"
+            color="var(--accent)"
+            label="Try a call-like alert"
+            value="Now"
+            chevron={false}
+            onClick={() => {
+              void plugin.testCall?.({ secs }).then(
+                () => toast(TEST_CALL_TOAST),
+                () => {},
+              );
+            }}
+          />
+        )}
+      </SettingsGroup>
+    </>
+  );
+}
+
+export function AlertsSheet() {
+  return (
+    <Overlay name="alerts" id="al-modal" label="Alerts" sheetClass="r4-sheet">
+      <AlertsBody />
+    </Overlay>
+  );
+}
+
+/** Asked once (in the app, when call-like alerts are on and Android has not allowed full screen alerts yet). */
+export function FullScreenAsk() {
+  const plugin = isNative() ? phoneSetup() : null;
+  return (
+    <Overlay name="fs-ask" id="fs-ask" label="Allow full screen alerts" sheetClass="r4-sheet fs-ask">
+      <SheetHead title="Full screen alerts" doneId="fs-ask-close" onDone={() => ui.close('fs-ask')} />
+      <div className="fs-ask-body">
+        <p className="fs-ask-why" id="fs-ask-why">
+          {FS_WHY}
+        </p>
+        <Button
+          variant="primary"
+          id="fs-ask-open"
+          onClick={() => {
+            ui.close('fs-ask');
+            if (plugin && plugin.askFullScreen) void plugin.askFullScreen().catch(() => {});
+          }}
+        >
+          Open settings
+        </Button>
+        <Button variant="ghost" id="fs-ask-later" onClick={() => ui.close('fs-ask')}>
+          Not now
+        </Button>
+        <Note>You can turn it on later in Settings, Alerts.</Note>
+      </div>
+    </Overlay>
+  );
+}

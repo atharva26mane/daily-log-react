@@ -261,6 +261,12 @@ html:has(> body.hx-water) {
 .wr .wr-pace-sub b {
   color: var(--text);
 }
+.wr .wr-pace-why {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--text-3);
+}
 .wr .wr-pace-go {
   flex: none;
 }
@@ -1008,4 +1014,22 @@ body.hx-water #shore .shell.met .sh-rib {
 #ts-modal .ts-plan small {
   font-size: var(--fs-sm);
   color: var(--text-2);
+}
+
+/* Quick bathroom visit (UrineQuick): the track shows the 4 urine colours */
+.ur-quick .ds-slider input[type='range']::-webkit-slider-runnable-track {
+  background: var(--ur-track);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.ur-quick .ds-slider input[type='range']::-moz-range-track {
+  background: var(--ur-track);
+}
+.ur-quick .ds-slider input[type='range']::-moz-range-progress {
+  background: transparent;
+}
+.ur-quick-note {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--text-3);
 }
