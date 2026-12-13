@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ur_bg">#182016</color>
+    <color name="ur_bg_edge">#40F1EEDC</color>
+    <color name="ur_text">#F1EEDC</color>
+    <color name="ur_sub">#BEC8B6</color>
+    <color name="ur_edge">#66F1EEDC</color>
+    <color name="ur_thumb">#9DC08B</color>
+    <color name="ur_seg_text">#2A2416</color>
+</resources>

@@ -14,11 +14,25 @@ final class ReminderCore {
     static final int COVER_PCT = 50;           // ...when it is at least 50% of the planned ml
     static final long LATE_SNOOZE_MS = 60 * 60000L; // a snoozed reminder older than 1 hour after its time is dropped
     static final int KEEP_FIRED = 60;
+    static final int BOTTLE_SNOOZE_MIN = 10;   // bottle steps, reminders and to-dos: "Snooze 10 min"
+    static final int CALL_SECS_DEFAULT = 120;  // a call-like alert vibrates 2 minutes unless tapped
+    static final long URINE_FRESH_MS = 180 * 60000L, URINE_FREQ_MS = 120 * 60000L; // same as src/lib/water/urine.ts
+    static final int URINE_FREQ_VISITS = 3, URINE_SOONER_MIN = 15, URINE_LATER_MIN = 20;
 
     static final class Item {
         int id; long at; long end; int ml; String title = "", body = "";
         long postedAt;                          // snoozed items: when the notification was first shown
-        Item copy() { Item i = new Item(); i.id = id; i.at = at; i.end = end; i.ml = ml; i.title = title; i.body = body; i.postedAt = postedAt; return i; }
+        String kind = "water";                  // water, bottle, reminder or todo (older apps sent water only)
+        boolean call;                           // call-like alert: full screen, vibration only
+        int secs = CALL_SECS_DEFAULT;           // how long a call-like alert vibrates (0 = until tapped)
+        int mark;                               // bottle step: the mark to drink to (0 = none)
+        String go = "water";                    // the screen a tap opens
+        Item copy() {
+            Item i = new Item(); i.id = id; i.at = at; i.end = end; i.ml = ml; i.title = title; i.body = body; i.postedAt = postedAt;
+            i.kind = kind; i.call = call; i.secs = secs; i.mark = mark; i.go = go; return i;
+        }
+        /** Water and bottle steps: only the newest one due is shown, and drinking for it makes it not needed. */
+        boolean sip() { return "water".equals(kind) || "bottle".equals(kind); }
     }
     static final class Log { final long at; final int ml; Log(long at, int ml) { this.at = at; this.ml = ml; } }
     static final class State {
@@ -87,22 +101,26 @@ final class ReminderCore {
     /** Reminders due now. Returns what to show and the new state. */
     static Fired fire(State s, long now, List<Log> logs, long pushedAt) {
         State n = s.copy(); Fired f = new Fired(); f.state = n;
-        Item latest = null;
+        Item latest = null, latestB = null;
         List<Item> keep = new ArrayList<Item>();
         for (Item i : n.list) {
             if (i.at > now) { keep.add(i); continue; }
             if (now >= i.end) continue;                          // stale: that slot has passed
+            if (!i.sip()) { f.post.add(i); remember(n, i); continue; } // reminders and to-dos: each one is shown
             if (covered(i, logs, now, pushedAt)) { remember(n, i); continue; } // already drunk
-            if (latest == null || i.at > latest.at) { if (latest != null) remember(n, latest); latest = i; } else remember(n, i);
+            boolean b = "bottle".equals(i.kind);
+            Item cur = b ? latestB : latest;
+            if (cur == null || i.at > cur.at) { if (cur != null) remember(n, cur); if (b) latestB = i; else latest = i; } else remember(n, i);
         }
         n.list = keep;
         if (latest != null) { f.post.add(latest); remember(n, latest); }
+        if (latestB != null) { f.post.add(latestB); remember(n, latestB); }
         List<Item> sn = new ArrayList<Item>();
         for (Item i : n.snoozes) {
             if (i.at > now) { sn.add(i); continue; }
             if (now - i.at > LATE_SNOOZE_MS) continue;           // too old
             boolean drank = false;
-            for (Log l : logs) if (l.at >= i.postedAt && l.at <= now) { drank = true; break; }
+            for (Log l : logs) if (i.sip() && l.at >= i.postedAt && l.at <= now) { drank = true; break; }
             if (drank) continue;                                  // you drank since the first alert
             f.post.add(i.copy());
         }
@@ -118,7 +136,7 @@ final class ReminderCore {
     static State snooze(State s, Item shown, long now) {
         State n = s.copy();
         for (int k = n.snoozes.size() - 1; k >= 0; k--) if (n.snoozes.get(k).id == shown.id) n.snoozes.remove(k);
-        Item i = shown.copy(); i.at = now + SNOOZE_MIN * 60000L; i.end = Long.MAX_VALUE;
+        Item i = shown.copy(); i.at = now + snoozeMin(shown.kind) * 60000L; i.end = Long.MAX_VALUE;
         if (i.postedAt <= 0) i.postedAt = now;
         n.snoozes.add(i);
         return n;
@@ -142,5 +160,78 @@ final class ReminderCore {
         for (Item i : s.list) if (i.end > now && (best == 0 || i.at < best)) best = i.at;
         for (Item i : s.snoozes) if (best == 0 || i.at < best) best = i.at;
         return best == 0 ? 0 : Math.max(best, now + 1000);
+    }
+
+    /** Snooze length: 15 min for a planned sip (as before), 10 min for bottle steps, reminders and to-dos. */
+    static int snoozeMin(String kind) { return "water".equals(kind) || kind == null ? SNOOZE_MIN : BOTTLE_SNOOZE_MIN; }
+
+    /** "Drank it" tapped: the step is done, so its snooze (if any) goes. */
+    static State done(State s, int id) {
+        State n = s.copy();
+        for (int k = n.snoozes.size() - 1; k >= 0; k--) if (n.snoozes.get(k).id == id) n.snoozes.remove(k);
+        for (int k = n.list.size() - 1; k >= 0; k--) if (n.list.get(k).id == id) { remember(n, n.list.get(k)); n.list.remove(k); }
+        return n;
+    }
+
+    // ---------- call-like alerts ----------
+    /** How an alert shows. filter: NotificationManager interruption filter (1 = all allowed, else Do not disturb). */
+    static final int SHOW_CALL = 2, SHOW_NORMAL = 1, SHOW_SILENT = 0;
+    static int showAs(boolean call, int filter) {
+        if (filter != 1) return SHOW_SILENT;   // Do not disturb: completely silent, a plain notification
+        return call ? SHOW_CALL : SHOW_NORMAL;
+    }
+    /** Allowed call lengths in seconds (0 = until tapped). Anything else becomes the 2-minute default. */
+    static int callSecs(int secs) { return secs == 30 || secs == 60 || secs == 120 || secs == 0 ? secs : CALL_SECS_DEFAULT; }
+    /** Vibration for a call-like alert: 1 s on, 0.6 s off, filling the length. Until tapped repeats from the start. */
+    static long[] callPattern(int secs) {
+        int s = callSecs(secs);
+        if (s == 0) return new long[] { 0, 1000, 600 };
+        int beats = Math.max(1, (int) Math.round(s * 1000.0 / 1600.0));
+        long[] p = new long[1 + beats * 2];
+        p[0] = 0;
+        for (int k = 0; k < beats; k++) { p[1 + k * 2] = 1000; p[2 + k * 2] = 600; }
+        return p;
+    }
+    /** -1 = play once (timed), 0 = repeat until stopped. */
+    static int callRepeat(int secs) { return callSecs(secs) == 0 ? 0 : -1; }
+
+    // ---------- the Urine widget moves the next sip ----------
+    /** Visits in the last 2 hours (visit times in ms). */
+    static int recentVisits(long[] visits, long now) {
+        int n = 0;
+        for (long v : visits) if (v <= now && now - v <= URINE_FREQ_MS) n++;
+        return n;
+    }
+    /**
+     * The next sip or bottle step after a visit logged on the widget. level: 0 very light, 1 light, 2 yellow, 3 dark.
+     * Darker (2 or 3): sooner, at most 15 min from now. Very light with 3 or more visits in 2 hours: 20 min later.
+     * Otherwise unchanged. Never before now.
+     */
+    static long urineMove(long nextAt, int level, int recent, long now) {
+        if (nextAt <= 0) return nextAt;
+        if (level >= 2) return Math.max(now + 60000L, Math.min(nextAt, now + URINE_SOONER_MIN * 60000L));
+        if (level == 0 && recent >= URINE_FREQ_VISITS) return nextAt + URINE_LATER_MIN * 60000L;
+        return nextAt;
+    }
+    /** The short reason shown on the widget and Next sip: "Moved sooner: darker urine at 2:10 pm". Empty when unchanged. */
+    static String urineWhy(int level, int recent, String hm) {
+        if (level >= 2) return "Moved sooner: darker urine at " + hm;
+        if (level == 0 && recent >= URINE_FREQ_VISITS) return "Spaced out: very light urine, " + recent + " visits in 2 hours";
+        return "";
+    }
+    /** Move the planned sips (water and bottle) of the saved list after a visit: only the next one of each kind. */
+    static State urineShift(State s, int level, int recent, long now) {
+        State n = s.copy();
+        Item nw = null, nb = null;
+        for (Item i : n.list) {
+            if (!i.sip() || i.end <= now) continue;
+            if ("bottle".equals(i.kind)) { if (nb == null || i.at < nb.at) nb = i; } else if (nw == null || i.at < nw.at) nw = i;
+        }
+        for (Item i : new Item[] { nw, nb }) {
+            if (i == null) continue;
+            long at = urineMove(Math.max(i.at, now), level, recent, now);
+            if (at != Math.max(i.at, now)) { i.at = at; if (i.end < at + 60000L) i.end = at + 30 * 60000L; }
+        }
+        return n;
     }
 }

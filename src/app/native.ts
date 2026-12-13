@@ -44,12 +44,15 @@ import {
   clearJson,
   parseSignals,
   splitReminders,
+  parseVisits,
   wp2Level,
   wp2Payload,
   wp2Ready,
   type SchedItem,
 } from '../lib/nativeBridge/wp2';
 import { buildSchedule, goFor, schedContext, scheduleSig, type ScheduleItem } from '../lib/reminders/schedule';
+import { anyCall, askFullScreenNow, CALLS_LEVEL, migrateAlerts, tagAlerts } from '../lib/reminders/alerts';
+import { visitEntry, visitsOf } from '../lib/water/urine';
 import { createWebSchedule, type WebSchedule } from '../lib/reminders/webSchedule';
 import { PUSH_TOASTS, TEST_ALERT, subscribedHere } from '../lib/reminders/push';
 import { KEYS } from '../lib/storage/keys';
@@ -72,6 +75,7 @@ import {
 } from '../lib/waterPlan/v2/ui';
 import { cloud } from './cloud';
 import { go } from './go';
+import { ui } from './ui';
 
 /** Old `schedSoon`: alerts are rebuilt 4 s after the last change. */
 export const SCHED_DEBOUNCE_MS = 4000;
@@ -142,6 +146,8 @@ export interface NativeDeps {
   askGeo: () => Promise<void>;
   /** Phone setup plugin (buzz on silent); missing on the website and in older tests. */
   setup?: PhoneSetupPlugin | null;
+  /** Open the one-time "allow full screen alerts" question (call-like alerts). */
+  askFullScreen?: () => void;
 }
 
 /** Old `buildSchedule()` with this app's plan modules: custom reminders, to-dos, bottle, water plan v1/v2 or smart water. */
@@ -184,10 +190,34 @@ function bottlePaceAlerts(now: Date, horizon: number): ScheduleItem[] {
  * steps (`bottle`) so the Next sip widget shows the same next step as Home. A bottle alone (plan off) is sent too.
  */
 export function phoneSummary(now: Date): NativeSummary | Record<string, unknown> {
-  const s = nativeSummary({ data: store.data, settings: store.settings, now });
+  const s0 = nativeSummary({ data: store.data, settings: store.settings, now });
+  // bathroom visits of the last hours: the Urine widget counts them ("3 visits in 2 hours")
+  const ms = now.getTime();
+  const visits = visitsOf(store.data, ms)
+    .filter((x) => ms - x.at <= 3 * 3600000)
+    .map((x) => x.at);
+  const s = visits.length ? { ...s0, visits } : s0;
   const L = bottleLive(store.data, store.settings, store.waterTarget, now);
   if (!L || !bottleDrives(L.b)) return s;
   return { ...s, pushedAt: now.getTime(), bottle: bottleWidget(L.b, L.o) };
+}
+
+/** Bathroom visits tapped on the Urine widget -> diary entries on their own day, with their real time. */
+export function addVisits(list: readonly [number, 0 | 1 | 2 | 3][], rand: () => number = Math.random): number {
+  let n = 0;
+  let data = store.data;
+  list.forEach(([ms, v]) => {
+    const key = getTodayKey(new Date(ms));
+    const cur: Entry[] = Array.isArray(data[key]) ? data[key] : [];
+    if (cur.some((e) => Number(e.createdAt) === ms && (e as { urine?: unknown }).urine === v)) return; // already saved
+    data = { ...data, [key]: [...cur, visitEntry(v, ms, rand)] };
+    n++;
+  });
+  if (n) {
+    store.data = data;
+    store.saveData();
+  }
+  return n;
 }
 
 /** Old widget `summary()`. */
@@ -326,6 +356,15 @@ export function createNative(d: NativeDeps): NativeApi {
   async function takeSignals(): Promise<void> {
     if (!ready() || !d.wp2) return;
     try {
+      // visits first: the urine signal below then points at a saved visit
+      if (lvl >= CALLS_LEVEL && d.wp2.takeVisits) {
+        const vs = parseVisits(await d.wp2.takeVisits());
+        if (vs.length && addVisits(vs)) schedSoon();
+      }
+    } catch {
+      /* ignore */
+    }
+    try {
       const list = parseSignals(await d.wp2.takeSignals());
       if (!list.length) return;
       const r = addSignals(store.settings, list as unknown[][], Date.now());
@@ -345,9 +384,38 @@ export function createNative(d: NativeDeps): NativeApi {
       lvl = 0;
     }
     if (!ready()) return;
+    if (lvl >= CALLS_LEVEL) {
+      // once after the update: the reminders you already had become call-like (the rest of each stays)
+      const m = migrateAlerts(store.settings);
+      if (m) {
+        store.settings = m;
+        store.saveSettings();
+      }
+    }
     await takeSignals();
     pushWp2();
     schedSoon(); // move the plan reminders over to the phone
+    void askFullScreenOnce();
+  }
+  /** Call-like alerts need "Full screen alerts" (Android 14+): ask once, with the reason, and a button to settings. */
+  async function askFullScreenOnce(): Promise<void> {
+    if (!d.setup || !d.askFullScreen) return;
+    try {
+      const st = await d.setup.status();
+      const show = askFullScreenNow({
+        native: true,
+        level: lvl,
+        anyCall: anyCall(store.settings),
+        allowed: st ? st.fullScreen : undefined,
+        asked: !!store.settings.fullScreenAsked,
+      });
+      if (!show) return;
+      store.settings = { ...store.settings, fullScreenAsked: true };
+      store.saveSettings();
+      d.askFullScreen();
+    } catch {
+      /* ignore */
+    }
   }
   /** Old `__wp2native.take`: plan reminders go to the phone (replacing its list), the rest stays here. */
   function wp2Take(list: ScheduleItem[]): ScheduleItem[] {
@@ -398,6 +466,8 @@ export function createNative(d: NativeDeps): NativeApi {
         return;
       }
       let list = currentSchedule();
+      // app level 5: bottle steps and call-like alerts run on the phone too (Drank it, Snooze, full screen)
+      if (ready() && lvl >= CALLS_LEVEL) list = tagAlerts(list, store.settings);
       list = wp2Take(list); // app level 4: plan reminders run on the phone (snooze, restart)
       setBuzz(buzzTimes(list, Date.now())); // your own reminders still buzz when the phone is on silent
       if (!list.length) return;
@@ -621,6 +691,7 @@ export function startNative(): () => void {
       unseenSnippets: () => snState.feed.filter((x) => !x.mine && !x.seen).length,
       rand3: () => Math.random().toString(36).slice(2, 5),
       askGeo,
+      askFullScreen: () => ui.open('fs-ask'),
     });
     active = api;
     stop = api.start();

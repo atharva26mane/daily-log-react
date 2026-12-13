@@ -271,6 +271,8 @@ export function bottleStepAlerts(b: BottleNow, nowMs: number, horizon: number): 
       title: 'Your water bottle',
       body: bottleAlertText(s),
       tag: 'bp' + i,
+      // for the phone's "Drank it" button (logs this step) and its text
+      bstep: { ml: s.ml, mark: s.mark },
     }));
 }
 

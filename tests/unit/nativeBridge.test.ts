@@ -45,7 +45,7 @@ describe('constants shared with the Java code (old native-js-tests 4a-4f)', () =
     expect(C.SIGNAL_OPTS.lips).toEqual(['Fine', 'Dry']);
     expect(C.SIGNAL_OPTS.sweat).toEqual(['Little', 'Some', 'Heavy']);
     expect(C.NATIVE_NEEDED).toBe(4);
-    expect(C.NATIVE_LEVEL).toBe(4);
+    expect(C.NATIVE_LEVEL).toBe(5);
   });
   it('the new scheme, never the old one', () => {
     expect(C.widgetLink('water')).toBe('com.atharva.dailylog.next://go/water');

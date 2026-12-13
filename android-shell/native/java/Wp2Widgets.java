@@ -18,6 +18,13 @@ import org.json.JSONObject;
 /** The two new widgets: "Next sip" (Widget A) and "Body signals" (Widget B). The five older widgets are not touched. */
 public class Wp2Widgets {
     static final String ACT_TICK = "com.atharva.dailylog.next.WP2_TICK", ACT_SEL = "com.atharva.dailylog.next.WP2_SEL", ACT_SIG = "com.atharva.dailylog.next.WP2_SIG";
+    static final String ACT_URINE = "com.atharva.dailylog.next.WP2_URINE";
+    // the Urine widget: 4 colours, same order and words as the app's quick slider (src/lib/water/urine.ts URINE_WORDS)
+    static final String[] UR_WORDS = {"very light", "light", "yellow", "dark yellow"};
+    static final int[] UR_IDS = {R.id.ur_s0, R.id.ur_s1, R.id.ur_s2, R.id.ur_s3};
+    static final int[] UR_BG = {R.drawable.widget_ur_0, R.drawable.widget_ur_1, R.drawable.widget_ur_2, R.drawable.widget_ur_3};
+    static final int[] UR_BG_ON = {R.drawable.widget_ur_0_on, R.drawable.widget_ur_1_on, R.drawable.widget_ur_2_on, R.drawable.widget_ur_3_on};
+    static final long UR_SHOW_MS = 30 * 60000L;           // the confirmation stays on the widget for 30 min
     static final long SIGNAL_TTL_MS = 180 * 60000L;       // same as the website (SIGNAL_TTL_MIN)
     // same kinds, order and words as the website (window.__wp2.NAMES): urine whitish to dark yellow
     static final String[] KINDS = {"urine", "lips", "sweat"};
@@ -49,12 +56,17 @@ public class Wp2Widgets {
                 nx = it; break;
             }
         } catch (Exception e) { nx = null; }
+        String why = "";
+        if (nx != null) {
+            long[] mv = urineMoved(c, d, nx.at, now);
+            if (mv[0] != nx.at) { nx.at = mv[0]; why = nudgeWhy(c); }
+        }
         if (nx != null) {
             boolean due = nx.at <= now;
             v.setTextViewText(R.id.ns_title, (due ? "Now" : WidgetUtil.hm(nx.at)) + "  ·  " + nx.ml + " ml");
             String sub = WidgetUtil.sipText(nx.ml);
             String msg = d.optString("message", "");
-            v.setTextViewText(R.id.ns_sub, msg.length() > 0 && msg.startsWith("Slow down") ? msg : sub + (due ? ", due now" : ", " + WidgetUtil.inText((nx.at - now) / 60000.0)));
+            v.setTextViewText(R.id.ns_sub, why.length() > 0 ? why : msg.length() > 0 && msg.startsWith("Slow down") ? msg : sub + (due ? ", due now" : ", " + WidgetUtil.inText((nx.at - now) / 60000.0)));
             v.setTextViewText(R.id.ns_btn, "Drank " + nx.ml + " ml");
             v.setViewVisibility(R.id.ns_btn, View.VISIBLE);
             v.setOnClickPendingIntent(R.id.ns_btn, WidgetUtil.addIntent(c, NextSipWidget.class, 31, nx.ml));
@@ -79,11 +91,14 @@ public class Wp2Widgets {
             for (int k = 0; k < sa.length(); k++) { JSONArray s = sa.getJSONArray(k); st[k] = new long[] { s.getLong(0), s.getLong(1), s.getLong(2) }; }
             long[] nx = ReminderCore.bottleNext(st, b.optInt("size", 0), b.optInt("drunk", 0), WaterReminders.logs(c, d), d.optLong("pushedAt", 0), b.optLong("start", 0), now);
             if (nx == null) return false;
+            long[] mv = urineMoved(c, d, nx[0], now);
+            String why = mv[0] != nx[0] ? nudgeWhy(c) : "";
+            nx[0] = mv[0];
             int ml = (int) nx[1];
             boolean due = nx[0] <= now;
             v.setTextViewText(R.id.ns_title, nx[2] > 0 ? "Mark " + nx[2] + (due ? " now" : " by " + WidgetUtil.hm(nx[0])) : (due ? "Now" : WidgetUtil.hm(nx[0])) + "  ·  " + ml + " ml");
             String sub = (b.optBoolean("catchUp", false) ? "Catching up, " : "Your bottle, ") + ml + " ml" + (due ? ", due now" : ", " + WidgetUtil.inText((nx[0] - now) / 60000.0));
-            v.setTextViewText(R.id.ns_sub, sub);
+            v.setTextViewText(R.id.ns_sub, why.length() > 0 ? why : sub);
             v.setTextViewText(R.id.ns_btn, "Drank " + ml + " ml");
             v.setViewVisibility(R.id.ns_btn, View.VISIBLE);
             v.setOnClickPendingIntent(R.id.ns_btn, WidgetUtil.addIntent(c, NextSipWidget.class, 31, ml));
@@ -174,8 +189,10 @@ public class Wp2Widgets {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             int[] a = m.getAppWidgetIds(new ComponentName(c, NextSipWidget.class));
             int[] b = m.getAppWidgetIds(new ComponentName(c, SignalsWidget.class));
+            int[] u = m.getAppWidgetIds(new ComponentName(c, UrineWidget.class));
             for (int id : a) nextSip(c, m, id);
             for (int id : b) signals(c, m, id);
+            for (int id : u) urine(c, m, id);
             tick(c, a.length + b.length > 0);
         } catch (Exception e) { }
     }
@@ -189,5 +206,60 @@ public class Wp2Widgets {
             if (on) am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_FIFTEEN_MINUTES, AlarmManager.INTERVAL_FIFTEEN_MINUTES, pi);
             else am.cancel(pi);
         } catch (Exception e) { }
+    }
+
+    // ---------- the Urine widget ----------
+    /** A visit from the widget newer than the app's last push moves the next sip (until the app sends a new plan). */
+    static long[] urineMoved(Context c, JSONObject d, long at, long now) {
+        try {
+            JSONObject n = new JSONObject(prefs(c).getString("urNudge", "{}"));
+            long ms = n.optLong("ms", 0);
+            if (ms <= d.optLong("pushedAt", 0) || now - ms > ReminderCore.URINE_FRESH_MS) return new long[] { at };
+            return new long[] { ReminderCore.urineMove(Math.max(at, ms), n.optInt("level", 1), n.optInt("recent", 0), ms) };
+        } catch (Exception e) { return new long[] { at }; }
+    }
+    static String nudgeWhy(Context c) {
+        try { return new JSONObject(prefs(c).getString("urNudge", "{}")).optString("why", ""); } catch (Exception e) { return ""; }
+    }
+
+    static void urine(Context c, AppWidgetManager m, int id) {
+        long now = System.currentTimeMillis();
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_urine);
+        int last = -1; String done = "";
+        try {
+            JSONObject l = new JSONObject(prefs(c).getString("urLast", "{}"));
+            if (now - l.optLong("ms", 0) <= UR_SHOW_MS) { last = l.optInt("v", -1); done = l.optString("line", ""); }
+        } catch (Exception e) { }
+        for (int k = 0; k < 4; k++) {
+            v.setInt(UR_IDS[k], "setBackgroundResource", k == last ? UR_BG_ON[k] : UR_BG[k]);
+            Intent in = new Intent(c, UrineWidget.class); in.setAction(ACT_URINE); in.putExtra("v", k);
+            v.setOnClickPendingIntent(UR_IDS[k], PendingIntent.getBroadcast(c, 140 + k, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        v.setTextViewText(R.id.ur_done, done);
+        v.setTextViewText(R.id.ur_hint, done.length() > 0 ? "Saved" : "Tap the colour to log a visit");
+        v.setOnClickPendingIntent(R.id.ur_head, WidgetUtil.open(c, 139, "water"));
+        m.updateAppWidget(id, v);
+    }
+
+    /** A colour tapped: the visit is kept with its real time until the app opens and saves it (with the colour). */
+    static boolean handleUrine(Context c, Intent i) {
+        if (!ACT_URINE.equals(i.getAction())) return false;
+        int lv = i.getIntExtra("v", -1);
+        if (lv < 0 || lv > 3) return true;
+        long now = System.currentTimeMillis();
+        try {
+            JSONArray visits = new JSONArray(prefs(c).getString("pendingVisits", "[]")), e = new JSONArray();
+            e.put(now); e.put(lv); visits.put(e);
+            JSONArray sig = new JSONArray(prefs(c).getString("pendingSig", "[]")), g = new JSONArray();
+            g.put(now); g.put("urine"); g.put(lv); sig.put(g);
+            prefs(c).edit().putString("pendingVisits", visits.toString()).putString("pendingSig", sig.toString()).apply();
+            String why = WaterReminders.onUrine(c, lv, now);
+            String line = "Logged: " + UR_WORDS[lv] + " urine at " + WidgetUtil.hm12(now) + (why.length() > 0 ? ". " + why : "");
+            JSONObject l = new JSONObject(); l.put("ms", now); l.put("v", lv); l.put("line", line);
+            prefs(c).edit().putString("urLast", l.toString()).apply();
+            Toast.makeText(c, line, Toast.LENGTH_SHORT).show();
+        } catch (Exception ex) { }
+        refresh(c);
+        return true;
     }
 }

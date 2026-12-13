@@ -1,6 +1,6 @@
 // Settings > Reminders > Phone setup (in the app only): notifications, exact alarms, running in the background and
 // the mic, each with a short reason; a tap opens Android's own screen for that one. Rechecked when you come back.
-// Also "Test the silent buzz": reminders still buzz when the phone is on silent.
+// Also "Full screen alerts" (call-like alerts, app level 5) and "Test the silent buzz".
 import { useCallback, useEffect, useState } from 'react';
 import { nativeAskNotes } from '../../app/native';
 import { Note, SettingsGroup, SettingsRow } from '../../components/kit';
@@ -67,6 +67,20 @@ export function PhoneSetup({
           />
         );
       })}
+      {st && st.fullScreen !== undefined && (
+        <SettingsRow
+          id="ps-fullScreen"
+          icon="bell"
+          color={st.fullScreen ? 'var(--good)' : 'var(--warn)'}
+          label="Full screen alerts"
+          sub="So call-like alerts can show over the lock screen."
+          value={st.fullScreen ? 'On' : 'Allow'}
+          chevron={!st.fullScreen}
+          onClick={() => {
+            if (!st.fullScreen && plugin.askFullScreen) void plugin.askFullScreen().then(refresh, () => {});
+          }}
+        />
+      )}
       <SettingsRow
         id="ps-buzz"
         icon="vibrate"

@@ -29,13 +29,15 @@ public class WidgetUtil {
     public static final String ADD_WATER = "com.atharva.dailylog.next.ADD_WATER";
     public static final String TICK = "com.atharva.dailylog.next.WIDGET_TICK";
     /** Raise this when the phone-side code changes, and NATIVE_NEEDED in index.html with it. */
-    public static final int LEVEL = 4;
+    public static final int LEVEL = 5;
 
     static final int FOREST = Color.rgb(64, 81, 59);
 
     // the app's day starts at 4 AM
     static String dayKey(long ms) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(ms - 4L * 3600000L)); }
     static String hm(long ms) { return new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ms)); }
+    /** "2:10 pm", as the app writes times in sentences. */
+    static String hm12(long ms) { return new SimpleDateFormat("h:mm a", Locale.US).format(new Date(ms)).toLowerCase(Locale.US); }
     static String fmt(int n) { return String.format(Locale.US, "%,d", n); }
     static int r10(double x) { return x <= 0 ? 0 : (int) Math.max(10, Math.round(x / 10.0) * 10); }
 

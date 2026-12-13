@@ -43,6 +43,8 @@ export interface CustomReminder {
   src?: 'ai';
   /** Linked to a meal: fires `gap` min after or before it each day (src/lib/reminders/meal.ts). */
   meal?: { meal: 'breakfast' | 'lunch' | 'dinner'; rel: 'before' | 'after'; gap: number };
+  /** Its own alert style (Settings > Alerts); none = the Reminders choice. */
+  alert?: 'call' | 'normal';
 }
 
 export interface PlanStep {
@@ -98,6 +100,14 @@ export interface Settings {
   bottleLast?: { key: DayKey; ids: string[]; ml: number; n: number; at: number } | null;
   quickMl?: number[];
   reminders?: { water?: { on: boolean; mode: string }; custom?: CustomReminder[] };
+  /** Settings > Alerts: Call-like or Normal per kind (missing = Call-like). */
+  alerts?: Partial<Record<'water' | 'bottle' | 'reminder' | 'todo', 'call' | 'normal'>>;
+  /** How long a call-like alert vibrates, in seconds (30, 60, 120; 0 = until tapped). Missing = 120. */
+  callSecs?: number;
+  /** All reminders you had were switched to Call-like once, after the update. */
+  alertsMigrated?: boolean;
+  /** The one-time "allow full screen alerts" question was shown. */
+  fullScreenAsked?: boolean;
   todos?: Todo[];
   todoDaily?: { id: string; text: string; time: HHMM | '' }[];
   doneLog?: Record<DayKey, string[]>;

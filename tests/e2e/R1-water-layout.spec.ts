@@ -49,8 +49,8 @@ test('the bottle row shows its status once set up', async ({ page }) => {
   await expect(page.locator('#tank-bottle')).toContainText('750 ml bottle');
   await expect(page.locator('#tank-bottle')).toContainText('Finish');
   await expect(page.locator('#tank-bottle')).not.toContainText('Set up');
-  // 48 min in with nothing drunk: the row follows the bottle's catch-up steps to its end time.
-  await expect(page.locator('#bt-pace')).toContainText('Catching up: 750 ml left, spread to 1:30 pm');
+  // 48 min in with nothing drunk: safe catch-up steps, never more than 250 ml at a time.
+  await expect(page.locator('#bt-pace')).toContainText(/Catching up: 750 ml left, at most 250 ml every \d+ min\./);
   await expect(page.locator('#bt-pace')).toContainText('Drank it');
 });
 
