@@ -52,58 +52,6 @@
   color: var(--text-2);
 }
 
-/* ---------- Rows with a control at the end ---------- */
-.r4-row {
-  cursor: default;
-}
-label.r4-row {
-  cursor: pointer;
-}
-.r4-row:active {
-  background: transparent;
-}
-.r4-end {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-  max-width: 55%;
-}
-.r4-val {
-  font-size: var(--fs-sm);
-  color: var(--text-2);
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-.r4-input {
-  width: 160px;
-  text-align: right;
-}
-.r4-time {
-  width: auto;
-  min-width: 120px;
-}
-.r4-note {
-  margin: 0;
-  padding: var(--sp-2) var(--sp-4) var(--sp-3);
-  font-size: var(--fs-xs);
-  line-height: var(--lh-body);
-  color: var(--text-3);
-}
-.ds-set-label,
-.ds-set-val {
-  overflow-wrap: anywhere;
-}
-.ds-set-val {
-  max-width: 55%;
-  text-align: right;
-}
-.r4-row .ds-set-label small,
-.ds-set-label small {
-  white-space: normal;
-}
-
 /* ---------- Sheets (theme, backup, AI, categories, reminders, lock) ---------- */
 .overlay .sheet.r4-sheet {
   box-sizing: border-box;

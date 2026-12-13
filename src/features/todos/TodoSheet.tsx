@@ -9,7 +9,7 @@ import { getTodayKey } from '../../lib/time/day';
 import { WHEN, rowTags, timeChipLabel, todoSheet, type TodoItem } from '../../lib/todos';
 import { IcCheck, IcClock } from './icons';
 import { Button, Icon, haptic } from '../../components/kit';
-import { SheetHead } from '../friends/r5';
+import { SheetHead } from '../../components/kit';
 import './todos.css';
 import {
   addFromSheet,

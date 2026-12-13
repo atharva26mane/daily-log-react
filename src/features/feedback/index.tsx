@@ -10,7 +10,7 @@ import { supabaseDb } from '../../lib/admin/db';
 import { FB_TOASTS, FEEDBACK_MAX, sendFeedback } from '../../lib/admin/feedback';
 import { getSupabase } from '../../lib/supabase/client';
 import { Button } from '../../components/kit';
-import { SheetHead } from '../friends/r5';
+import { SheetHead } from '../../components/kit';
 
 export { AdminFeedback } from './AdminFeedback';
 export { useAdminFeedback } from './useAdminFeedback';

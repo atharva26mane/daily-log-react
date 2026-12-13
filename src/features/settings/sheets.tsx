@@ -40,7 +40,7 @@ import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
 import { reapplyBody } from './effects';
-import { Field, SheetHead } from './rows';
+import { DoneHead as SheetHead, Field } from '../../components/kit';
 
 const saveSettings = (next: Settings) => {
   store.settings = next;

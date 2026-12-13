@@ -43,7 +43,7 @@ import { store } from '../../lib/storage/store';
 import type { CustomReminder } from '../../lib/storage/types';
 import { wpIsOn } from '../../lib/waterPlan/v1/diary';
 import { buzz, useSettingsEffects } from '../settings/effects';
-import { AttrSeg, Field, FormRow, Note, SheetHead } from '../settings/rows';
+import { AttrSeg, DoneHead as SheetHead, Field, FormRow, Note } from '../../components/kit';
 import { SettingsSheets } from '../settings/sheets';
 
 function notifPermission(): string | null {

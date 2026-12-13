@@ -25,7 +25,7 @@ import { adminBadge } from '../../lib/admin/badge';
 import { supabaseDb, type DbError } from '../../lib/admin/db';
 import { getSupabase } from '../../lib/supabase/client';
 import { Button, SegmentedControl, haptic } from '../../components/kit';
-import { SheetHead } from '../friends/r5';
+import { SheetHead } from '../../components/kit';
 import { AdminFeedback, useAdminFeedback } from '../feedback';
 import './admin.css';
 

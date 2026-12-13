@@ -1,7 +1,7 @@
-// Shared bits for the R5 sheets (new file in the R5 folder; R0 can move it into the kit later).
+// Shared sheet header: title with the kit's round close button (styles: sheet.css, also the shared sheet frame).
 import type { ReactNode } from 'react';
-import { Button } from '../../components/kit';
-import './r5.css';
+import { Button } from './Button';
+import './sheet.css';
 
 /** Sheet title with the kit's round close button at the end (and optional extra actions before it). */
 export function SheetHead({
