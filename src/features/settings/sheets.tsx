@@ -268,29 +268,6 @@ export function AiSettingsSheet() {
         ))}
       </div>
       <div id="ai-more">
-        <h3 className="ai-set-h">Look of the AI page</h3>
-        <div className="ai-seg" role="radiogroup" aria-label="Look of the AI page">
-          {(
-            [
-              ['dark', 'Dark'],
-              ['light', 'Light'],
-            ] as const
-          ).map((o) => (
-            <button
-              key={o[0]}
-              type="button"
-              role="radio"
-              data-ai-look={o[0]}
-              aria-checked={model.look === o[0]}
-              onClick={() => {
-                saveSettings({ ...store.settings, aiLook: o[0] });
-                document.body.classList.toggle('ai-light', o[0] === 'light');
-              }}
-            >
-              {o[1]}
-            </button>
-          ))}
-        </div>
         <h3 className="ai-set-h">Chat</h3>
         {model.chat.map((r) => (
           <AiSw key={r.id} row={r} onChange={sw} />

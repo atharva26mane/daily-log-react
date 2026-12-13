@@ -168,4 +168,15 @@ test.describe('R2: + sheet, Add entry, AI page, memory', () => {
     expect(names.length).toBeGreaterThan(0);
     for (const n of names) expect(n).toBe('none');
   });
+  test('AI settings has no "Look of the AI page" row (the page follows the app theme)', async ({ page }) => {
+    await start(page, 'forest', 'light');
+    await openAi(page);
+    await page.locator('#ai-menu-btn').click();
+    await page.locator('#ai-menu [data-v3="settings"]').click();
+    await expect(page.locator('#ai-more')).toBeVisible();
+    await expect(page.locator('#ai-more .ai-set-h', { hasText: 'Chat' })).toBeVisible();
+    await expect(page.locator('#ai-more .ai-set-h', { hasText: 'Check-in cards' })).toBeVisible();
+    await expect(page.locator('#ai-more .ai-set-h', { hasText: 'Look of the AI page' })).toHaveCount(0);
+    await expect(page.locator('#ai-more [data-ai-look]')).toHaveCount(0);
+  });
 });
