@@ -61,6 +61,20 @@ final class ReminderCore {
         return new long[] { now, size - d, 0 };
     }
 
+    /** Buzz on silent: times still to come (a little grace for a late alarm), sorted, at most 64. */
+    static long[] buzzKeep(long[] times, long now) {
+        long[] t = java.util.Arrays.stream(times).filter(x -> x > now - 60000L).sorted().distinct().limit(64).toArray();
+        return t;
+    }
+    /** The next buzz alarm: the first time after now, or 0 when none is left. */
+    static long nextBuzz(long[] times, long now) {
+        long best = 0;
+        for (long t : times) if (t > now && (best == 0 || t < best)) best = t;
+        return best;
+    }
+    /** Only on silent (ringer mode 0): in vibrate (1) and normal (2) mode the notification vibrates by itself. */
+    static boolean buzzInMode(int ringerMode) { return ringerMode == 0; }
+
     /** Water logged for this slot means the reminder is not needed. */
     static boolean covered(Item it, List<Log> logs, long now, long pushedAt) {
         long lo = it.at - COVER_MIN * 60000L;

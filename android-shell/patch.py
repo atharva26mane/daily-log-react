@@ -78,7 +78,7 @@ for f in sorted(os.listdir(os.path.join(nat, 'java'))):
 mains = glob.glob(os.path.join(java_root, '**', 'MainActivity.java'), recursive=True)
 assert mains == [os.path.join(jdst, 'MainActivity.java')], 'expected one MainActivity, in %s: %s' % (APP_ID, mains)
 ma = read(mains[0])
-assert 'registerPlugin(WidgetBridgePlugin.class)' in ma and 'registerPlugin(Wp2BridgePlugin.class)' in ma, 'MainActivity does not register the plugins'
+assert 'registerPlugin(WidgetBridgePlugin.class)' in ma and 'registerPlugin(Wp2BridgePlugin.class)' in ma and 'registerPlugin(PhoneSetupPlugin.class)' in ma, 'MainActivity does not register the plugins'
 for sub in ['layout', 'xml', 'drawable', 'values']:
     d = os.path.join(res, sub); os.makedirs(d, exist_ok=True)
     for f in os.listdir(os.path.join(nat, 'res', sub)):
@@ -107,9 +107,15 @@ if 'WaterWidget' not in m:
     m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n</manifest>')
     write(mp, m)
 
+# 3b2) Phone setup: the "let it run in the background" question (reminders on a phone that saves battery hard)
+m = read(mp)
+if 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' not in m:
+    m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n</manifest>')
+    write(mp, m)
+
 # 3c) the manifest must have everything (fail the build here, not with a widget silently missing on the phone)
 m = read(mp)
-for need in ['VIBRATE', 'RECORD_AUDIO', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'USE_EXACT_ALARM', 'SCHEDULE_EXACT_ALARM']:
+for need in ['VIBRATE', 'RECORD_AUDIO', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'USE_EXACT_ALARM', 'SCHEDULE_EXACT_ALARM', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']:
     assert 'android.permission.%s"' % need in m, 'missing permission ' + need
 for cls, info in WIDGETS:
     assert 'android:name=".%s"' % cls in m and '@xml/%s"' % info in m, 'missing widget ' + cls

@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(Wp2BridgePlugin.class);
+        registerPlugin(PhoneSetupPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

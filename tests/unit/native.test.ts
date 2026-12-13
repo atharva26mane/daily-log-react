@@ -12,11 +12,12 @@ import {
   SCHED_FIRST_MS,
   startNative,
   TEST_ALERT_ID,
+  REMINDER_CHANNELS,
   WATER_CHANNELS,
   type NativeDeps,
   type Notes,
 } from '../../src/app/native';
-import { widgetBridge, wp2Bridge } from '../../src/lib/native/plugins';
+import { widgetBridge, wp2Bridge, type PhoneSetupPlugin } from '../../src/lib/native/plugins';
 import { PUSH_TOASTS } from '../../src/lib/reminders/push';
 import { store } from '../../src/lib/storage/store';
 import type { Settings } from '../../src/lib/storage/types';
@@ -227,8 +228,24 @@ describe('alerts scheduled on the phone (LocalNotifications)', () => {
       new Date(2026, 2, 10, 18, 0).getTime(),
     );
     expect((list[0].schedule as { allowWhileIdle: boolean }).allowWhileIdle).toBe(true);
-    expect(list[0].channelId).toBeUndefined();
-    expect(n.createChannel.mock.calls.map((c) => c[0])).toEqual(WATER_CHANNELS);
+    expect(list[0].channelId).toBe('reminders'); // high, with vibration
+    expect(n.createChannel.mock.calls.map((c) => c[0])).toEqual(WATER_CHANNELS.concat(REMINDER_CHANNELS));
+  });
+
+  it('your own reminders still buzz on silent: their times go to the phone, cleared when alerts are off', async () => {
+    localStorage.setItem('daily_log_push_v1', '1');
+    store.settings = { reminders: { water: { on: false, mode: 'smart' }, custom: [rem('1a', '18:00')] } };
+    const { n } = fakeNotes({ pending: [] });
+    const setup = { setBuzz: vi.fn((o: { json: string }) => Promise.resolve(void o)) };
+    stop = createNative(deps({ notes: n as unknown as Notes, setup: setup as unknown as PhoneSetupPlugin })).start();
+    await tick(SCHED_FIRST_MS + SCHED_DEBOUNCE_MS);
+    expect(setup.setBuzz).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(setup.setBuzz.mock.calls[0][0].json)).toEqual([new Date(2026, 2, 10, 18, 0).getTime()]);
+    stop();
+    localStorage.removeItem('daily_log_push_v1');
+    stop = createNative(deps({ notes: n as unknown as Notes, setup: setup as unknown as PhoneSetupPlugin })).start();
+    await tick(SCHED_FIRST_MS + SCHED_DEBOUNCE_MS);
+    expect(JSON.parse(setup.setBuzz.mock.calls[1][0].json)).toEqual([]);
   });
 
   it('a change with the same schedule is skipped; schedSoon forces a resend', async () => {

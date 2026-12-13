@@ -14,7 +14,15 @@ import type { ActionPerformed, Channel, LocalNotificationsPlugin } from '@capaci
 import { toast } from '../components/toast';
 import { S as snState } from '../features/snippets/snStore';
 import { isNative } from '../lib/native/platform';
-import { widgetBridge, wp2Bridge, type WidgetBridgePlugin, type Wp2BridgePlugin } from '../lib/native/plugins';
+import {
+  phoneSetup,
+  widgetBridge,
+  wp2Bridge,
+  type PhoneSetupPlugin,
+  type WidgetBridgePlugin,
+  type Wp2BridgePlugin,
+} from '../lib/native/plugins';
+import { buzzTimes, REMINDER_CHANNEL } from '../lib/native/phoneSetup';
 import {
   ASK_PERMS_AFTER_MS,
   GEO_PERM_OPTIONS,
@@ -90,7 +98,20 @@ export const WATER_CHANNELS: readonly Channel[] = [
     vibration: true,
   },
 ];
+/** Your own reminders and meal reminders: high, and they vibrate (on silent the PhoneSetup buzz takes over). */
+export const REMINDER_CHANNELS: readonly Channel[] = [
+  {
+    id: REMINDER_CHANNEL,
+    name: 'Reminders',
+    description: 'Your own reminders and meal reminders',
+    importance: 4,
+    visibility: 1,
+    vibration: true,
+  },
+];
 export const TEST_ALERT_ID = 9999;
+/** Shown just before Android's "Alarms and reminders" screen opens. */
+export const EXACT_WHY = 'Turn on Alarms and reminders so reminders ring on their minute.';
 export const TEST_ALERT_DELAY_MS = 2000;
 
 /** The part of the LocalNotifications plugin the app uses. */
@@ -119,6 +140,8 @@ export interface NativeDeps {
   rand3: () => string;
   /** Old askPerms: open the location question when location is not granted yet (weather). */
   askGeo: () => Promise<void>;
+  /** Phone setup plugin (buzz on silent); missing on the website and in older tests. */
+  setup?: PhoneSetupPlugin | null;
 }
 
 /** Old `buildSchedule()` with this app's plan modules: custom reminders, to-dos, bottle, water plan v1/v2 or smart water. */
@@ -353,11 +376,14 @@ export function createNative(d: NativeDeps): NativeApi {
   async function channels(n: Notes): Promise<void> {
     if (chOk) return;
     try {
-      for (const c of WATER_CHANNELS) await n.createChannel(c);
+      for (const c of WATER_CHANNELS.concat(REMINDER_CHANNELS)) await n.createChannel(c);
       chOk = true;
     } catch {
       chOk = false;
     }
+  }
+  function setBuzz(times: number[]): void {
+    if (d.setup) d.setup.setBuzz({ json: JSON.stringify(times) }).catch(() => {});
   }
   async function nativeSchedule(): Promise<void> {
     const n = d.notes;
@@ -368,10 +394,12 @@ export function createNative(d: NativeDeps): NativeApi {
         await n.cancel({ notifications: p.notifications.map((x) => ({ id: x.id })) });
       if (!alertsHere()) {
         wp2Clear();
+        setBuzz([]);
         return;
       }
       let list = currentSchedule();
       list = wp2Take(list); // app level 4: plan reminders run on the phone (snooze, restart)
+      setBuzz(buzzTimes(list, Date.now())); // your own reminders still buzz when the phone is on silent
       if (!list.length) return;
       await channels(n);
       await n.schedule({
@@ -417,7 +445,10 @@ export function createNative(d: NativeDeps): NativeApi {
       }
       try {
         const ex = await n.checkExactNotificationSetting();
-        if (ex && ex.exact_alarm !== 'granted') await n.changeExactNotificationSetting();
+        if (ex && ex.exact_alarm !== 'granted') {
+          d.toast(EXACT_WHY);
+          await n.changeExactNotificationSetting();
+        }
       } catch {
         /* ignore */
       }
@@ -583,6 +614,7 @@ export function startNative(): () => void {
     const api = createNative({
       widget: widgetBridge(),
       wp2: wp2Bridge(),
+      setup: phoneSetup(),
       notes,
       go,
       toast,
@@ -613,6 +645,18 @@ export async function nativeAlertsOn(): Promise<boolean> {
     return false;
   }
   return active.enableAlerts();
+}
+
+/** Phone setup > Notifications: Android's question. False when it was not allowed (then its settings screen opens). */
+export async function nativeAskNotes(): Promise<boolean> {
+  try {
+    const n = (await import('@capacitor/local-notifications')).LocalNotifications;
+    let pr = await n.checkPermissions();
+    if (!pr || pr.display !== 'granted') pr = await n.requestPermissions();
+    return !!pr && pr.display === 'granted';
+  } catch {
+    return false;
+  }
 }
 
 /** Settings > Reminders switch turned off, in the app (after the flag was removed): cancel all alerts. */

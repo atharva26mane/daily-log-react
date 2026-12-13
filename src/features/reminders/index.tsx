@@ -53,6 +53,7 @@ import { wpIsOn } from '../../lib/waterPlan/v1/diary';
 import { buzz, useSettingsEffects } from '../settings/effects';
 import { AttrSeg, Field, FormRow, Note, SheetHead } from '../settings/rows';
 import { MealPick } from './MealPick';
+import { PhoneSetup } from './PhoneSetup';
 export { MealPick };
 import { SettingsSheets } from '../settings/sheets';
 
@@ -424,6 +425,7 @@ function RemindersBody() {
           onClick={() => void testAlert()}
         />
       </SettingsGroup>
+      {isNative() && <PhoneSetup />}
       <SettingsGroup title="Water">
         <SettingsRow
           id="rem-wp-row"

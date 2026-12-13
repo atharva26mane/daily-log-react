@@ -341,6 +341,7 @@ public class WidgetUtil {
         for (int id : m.getAppWidgetIds(new ComponentName(c, TodoWidget.class))) todo(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, SnippetsWidget.class))) snippets(c, m, id);
         tick(c, wa.length + tl.length > 0);
+        Wp2Widgets.refresh(c); // Next sip and Signals too, so a log on any widget shows on all of them
     }
 
     /** Keeps "next drink" fresh about every 15 minutes while the screen is on. Does not wake the phone. */

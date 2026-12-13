@@ -2,7 +2,8 @@
 // Old page: window.Capacitor.Plugins.WidgetBridge / .Wp2Bridge, only when window.__NATIVE.
 // Both getters return null on the website and on an app that does not have the plugin, so callers never call it there.
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { WIDGET_PLUGIN, WP2_PLUGIN } from '../nativeBridge/constants';
+import { SETUP_PLUGIN, WIDGET_PLUGIN, WP2_PLUGIN } from '../nativeBridge/constants';
+import type { SetupStatus } from './phoneSetup';
 import { isNative } from './platform';
 
 /** WidgetBridgePlugin.java */
@@ -28,7 +29,20 @@ export interface Wp2BridgePlugin {
   takeSignals(): Promise<{ list?: string }>;
 }
 
+/** PhoneSetupPlugin.java: what is allowed on the phone, Android's screens to allow the rest, and buzz on silent. */
+export interface PhoneSetupPlugin {
+  status(): Promise<SetupStatus>;
+  askBattery(): Promise<void>;
+  askExact(): Promise<void>;
+  openNotes(): Promise<void>;
+  askMic(): Promise<{ mic?: boolean }>;
+  /** Reminder times (JSON [ms, ...]) that still buzz when the phone is on silent; replaces the list. */
+  setBuzz(o: { json: string }): Promise<void>;
+  testBuzz(): Promise<void>;
+}
+
 let wb: WidgetBridgePlugin | null = null;
+let ps: PhoneSetupPlugin | null = null;
 let wp: Wp2BridgePlugin | null = null;
 
 function available(name: string): boolean {
@@ -51,4 +65,11 @@ export function wp2Bridge(): Wp2BridgePlugin | null {
   if (!available(WP2_PLUGIN)) return null;
   if (!wp) wp = registerPlugin<Wp2BridgePlugin>(WP2_PLUGIN);
   return wp;
+}
+
+/** The PhoneSetup plugin, or null (website, or an app built before it). */
+export function phoneSetup(): PhoneSetupPlugin | null {
+  if (!available(SETUP_PLUGIN)) return null;
+  if (!ps) ps = registerPlugin<PhoneSetupPlugin>(SETUP_PLUGIN);
+  return ps;
 }

@@ -132,6 +132,7 @@ public class WaterReminders {
                 .setAutoCancel(true).setContentIntent(WidgetUtil.open(c, 7000, "water"))
                 .addAction(0, "Snooze " + ReminderCore.SNOOZE_MIN + " min", sp);
             nm.notify(it.id, b.build());
+            Buzz.ifSilent(c);
         } catch (Exception e) { }
     }
 }
