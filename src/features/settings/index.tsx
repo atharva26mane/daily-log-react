@@ -70,7 +70,7 @@ import { bottleSize } from '../../lib/water/bottle';
 import { C as WP2C } from '../../lib/waterPlan/v2/engine';
 import { wakeBedOk, wp2On } from '../../lib/waterPlan/v2/ui';
 import { buzz, drawCopyClass, readWx, reapplyBody, setWx, wxOn } from './effects';
-import { FormRow, GoalStepper, Note } from './rows';
+import { FormRow, GoalStepper, Note } from '../../components/kit';
 import { makeCard } from './shareCanvas';
 import { playPlop } from './sound';
 

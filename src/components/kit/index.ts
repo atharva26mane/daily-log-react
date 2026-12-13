@@ -44,3 +44,5 @@ export { Ring, type RingProps } from './Ring';
 export { MoodShape, type MoodShapeProps } from './MoodShape';
 export { MoodPicker, type MoodPickerProps } from './MoodPicker';
 export { MOOD_LABELS } from './mood';
+export { SheetHead } from './SheetHead';
+export { AttrSeg, DoneHead, Field, FormRow, GoalStepper, Note, type FormRowProps } from './FormRows';

@@ -21,7 +21,7 @@ import { getTodayKey } from '../../lib/time/day';
 import { dayEntries, getWaterTotal } from '../../lib/water/amount';
 import { BADGE_EVENT, BadgeRow } from '../insights';
 import { crabCelebrate } from '../water';
-import { SheetHead } from '../friends/r5';
+import { SheetHead } from '../../components/kit';
 import './forest.css';
 import { ForestLegend, ForestScene } from './scene.svg';
 

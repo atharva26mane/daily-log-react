@@ -28,7 +28,6 @@ import { lsDel, lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { Trophy } from './icons';
 import { Button } from '../../components/kit';
-import './r5.css';
 import { buzz, lbSubscribe, lbVersion, loadGroups, loadMe, openFriends, S, sb, submitNow } from './lbStore';
 // The `?join=` / `?go=` links are read when the app starts (./start.ts); the address is cleaned on mount.
 import { START } from './start';
