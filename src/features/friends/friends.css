@@ -11,3 +11,309 @@
   text-align: left;
   display: block;
 }
+
+/* ---------- Leaderboard and invite, from the design kit: tokens only ---------- */
+#lb-modal .lb-week {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+#lb-modal .lb-body,
+#inv-modal #inv-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+#lb-modal .lb-seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: var(--sp-1);
+  margin: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+#lb-modal .lb-seg[hidden] {
+  display: none;
+}
+#lb-modal .lb-seg::before {
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+#lb-modal .lb-seg button {
+  min-height: var(--tap);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+#lb-modal .lb-seg button[aria-selected='true'] {
+  color: var(--text);
+}
+/* hero: one accent surface, text on top */
+#lb-modal .lb-hero {
+  padding: var(--sp-5);
+  border-radius: var(--r-xl);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--sh-2);
+}
+#lb-modal .lb-hero::after {
+  display: none;
+}
+#lb-modal .lb-rank,
+#lb-modal .lb-hero-pts b {
+  font-family: inherit;
+}
+#lb-modal .lb-spark i {
+  background: var(--on-accent);
+  opacity: 0.85;
+}
+#lb-modal .lb-spark i.off {
+  opacity: 0.25;
+}
+#lb-modal .lb-podium {
+  margin: 0;
+  gap: var(--sp-2);
+}
+#lb-modal .lb-pn,
+#lb-modal .lb-nm {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+#lb-modal .lb-pn {
+  font-size: var(--fs-sm);
+}
+#lb-modal .lb-pp {
+  color: var(--text-2);
+  margin-bottom: var(--sp-2);
+}
+#lb-modal .lb-pb {
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  border-radius: var(--r-md) var(--r-md) var(--r-sm) var(--r-sm);
+}
+#lb-modal .lb-pod.p1 .lb-pb {
+  background: var(--warn);
+  color: var(--on-accent);
+}
+#lb-modal .lb-pod.p2 .lb-pb {
+  background: var(--line);
+}
+#lb-modal .lb-pod.p3 .lb-pb {
+  background: var(--accent-soft);
+}
+#lb-modal .lb-pod.p1 .lb-av {
+  box-shadow: 0 0 0 var(--sp-1) var(--warn);
+}
+#lb-modal .lb-av,
+#inv-modal .lb-av {
+  font-family: inherit;
+}
+#lb-modal .lb-av.anon {
+  background: var(--text-3);
+}
+#lb-modal .lb-list {
+  background: var(--surface);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-1);
+}
+#lb-modal .lb-row {
+  min-height: calc(var(--tap) + var(--sp-4));
+  border-top: var(--line-w) solid var(--line);
+}
+#lb-modal .lb-row.me {
+  background: var(--accent-soft);
+}
+#lb-modal .lb-rn,
+#lb-modal .lb-pt {
+  font-family: inherit;
+  color: var(--text);
+}
+#lb-modal .lb-nm em {
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0 var(--sp-2);
+}
+#lb-modal .lb-mini i {
+  background: var(--accent);
+}
+#lb-modal .lb-mini i.off {
+  background: var(--line);
+}
+#lb-modal .lb-skel {
+  background: var(--surface-2);
+}
+/* cards: one surface, no card in a card */
+#lb-modal .lb-card,
+#inv-modal .inv-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: var(--sp-5);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: var(--line-w) solid var(--line);
+  box-shadow: var(--sh-1);
+}
+#inv-modal .inv-card {
+  align-items: stretch;
+  text-align: center;
+}
+#lb-modal .lb-card h3,
+#inv-modal .inv-card h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+#lb-modal .lb-card p,
+#inv-modal .inv-card p {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+  line-height: var(--lh-body);
+}
+#lb-modal .lb-ic,
+#inv-modal .lb-ic {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  border-radius: var(--r-lg);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#inv-modal .inv-card .lb-ic {
+  margin: 0 auto;
+}
+#inv-modal .inv-meta {
+  align-self: center;
+  margin: 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  border-radius: var(--r-pill);
+}
+#lb-modal .lb-card .field-label,
+#inv-modal .inv-card .field-label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  text-align: left;
+}
+#lb-modal .lb-field,
+#inv-modal .lb-field {
+  margin: 0;
+  height: var(--ctl-h);
+  border-radius: var(--r-input);
+}
+#lb-modal .lb-opt,
+#inv-modal .lb-opt {
+  text-align: left;
+  gap: var(--sp-3);
+}
+#lb-modal .lb-opt b,
+#inv-modal .lb-opt b {
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+#lb-modal .lb-opt small,
+#inv-modal .lb-opt small {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+#lb-modal .lb-pair,
+#inv-modal .lb-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  margin: 0;
+}
+#lb-modal .lb-pair > .ds-btn {
+  width: 100%;
+  min-width: 0;
+}
+#lb-modal .lb-chips {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+}
+#lb-modal .lb-chips .ds-chip {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
+  border: var(--line-w) solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+#lb-modal .lb-chips .ds-chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+#lb-modal .lb-code {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+#lb-modal .lb-code b {
+  font-family: inherit;
+  font-size: var(--fs-lg);
+  color: var(--text);
+}
+#lb-modal .lb-code .ds-btn {
+  margin-left: auto;
+}
+#lb-modal .lb-note,
+#lb-modal .lb-note-sm,
+#inv-modal .lb-note-sm {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  line-height: var(--lh-body);
+}
+#lb-modal .lb-how {
+  margin: 0;
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+}
+#lb-modal .lb-how summary {
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+#lb-modal .lb-how div {
+  padding: 0 var(--sp-4) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+#lb-modal .lb-how td:last-child {
+  color: var(--text);
+}
+#lb-modal .lb-err {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--bad-soft);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
