@@ -187,10 +187,11 @@ def main():
     log('device', sh('getprop ro.build.version.release').strip(), 'sdk', sh('getprop ro.build.version.sdk').strip())
 
     cases = [
-        ('water', False, 'Time for water', 'Drink 200 ml', 200, 0, 'water', 'Drank it'),
+        # the bottle step first: water drunk on the water sip's Drank it would count for the bottle step
         ('bottle', False, 'Your water bottle', 'Drink to mark 3 (250 ml)', 250, 3, 'water', 'Drank it'),
         ('reminder', False, 'Take vitamins', 'Your reminder for 10:30', 0, 0, 'reminders', 'Done'),
         ('todo', False, 'To-do', 'Call mum', 0, 0, 'todo', 'Done'),
+        ('water', False, 'Time for water', 'Drink 200 ml', 200, 0, 'water', 'Drank it'),
     ]
     for n, (kind, call, title, body, ml, mark, go, main_btn) in enumerate(cases):
         try:
@@ -390,11 +391,13 @@ def call_case():
         time.sleep(3)
     check('after restart: snooze alarm set again', al is not None, our_alarms())
     st = read_state()
-    left = [x for x in st.get('snoozes', []) if x.get('id') == iid]
+    # each step above starts from a fresh state, so the snooze left is the last one (the PIN phone's)
+    left = [x for x in st.get('snoozes', []) if x.get('id') == iid6]
+    check('after restart: the snooze is still saved', len(left) == 1, st)
     if left:
         # the emulator's clock goes back to real time after a restart: move it to just after the snooze
         set_clock(left[0]['at'] + 20000)
-    ok = wait_ids(iid, True, 30)
+    ok = wait_ids(iid6, True, 30)
     check('after restart: the snoozed alert comes back', ok, (our_alarms(), st))
     time.sleep(2)
     check('after restart: it comes back full screen', 'CallAlertActivity' in top_activity(), top_activity())
