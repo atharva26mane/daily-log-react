@@ -1,0 +1,8 @@
+First load, old vs new (medians of 3 runs, 390x844)
+app  kind  domContentLoaded  load  mainVisible  appOpen  bytes
+old  cold  2404 ms  2454 ms  552 ms  552 ms  1949582 B
+old  warm  877 ms  997 ms  448 ms  448 ms  1949582 B
+new  cold  576 ms  577 ms  697 ms  1393 ms  1275202 B
+new  warm  320 ms  333 ms  407 ms  961 ms  1275202 B
+
+Note: CDN (cdn.jsdelivr.net, unpkg.com, googletagmanager) and Supabase requests are blocked for BOTH apps, like shoot() does: the old app runs its offline path without the Supabase library, so its numbers leave out that download. The old app is served by python http.server (no compression), the new one by vite preview. Measured in GitHub Actions while other spec files run in parallel workers: compare old vs new, not absolute values.
