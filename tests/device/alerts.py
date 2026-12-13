@@ -178,6 +178,12 @@ def main():
     adb('root')
     time.sleep(3)
     adb('wait-for-device')
+    # a fresh emulator can still be starting its services: wait until it says it has booted, then settle
+    for _ in range(60):
+        if sh('getprop sys.boot_completed').strip() == '1':
+            break
+        time.sleep(2)
+    time.sleep(10)
     sh('pm grant %s android.permission.POST_NOTIFICATIONS' % PKG)
     sh('appops set %s SCHEDULE_EXACT_ALARM allow' % PKG)
     sh('appops set %s USE_FULL_SCREEN_INTENT allow' % PKG)
@@ -228,7 +234,7 @@ def one_case(n, kind, call, title, body, ml, mark, go, main_btn):
         snooze_min = 10
         write_state({'list': [item(iid, t - 2000, kind, call, title, body, ml, mark, go)], 'snoozes': [], 'fired': []})
         fire()
-        check('%s: the alert shows' % kind, iid in shown_ids(), shown_ids())
+        check('%s: the alert shows' % kind, wait_ids(iid), shown_ids())
         expand_shade()
         shot('%s-1-shown' % kind)
         label = 'Snooze %d min' % snooze_min
@@ -462,8 +468,11 @@ def repeat_case():
     fire()
     check('meal once: a meal reminder already shown today does not show again', iid2 not in shown_ids(), shown_ids())
 
-    # time zone change: the daily one goes back to its local time
+    # time zone change: the daily one goes back to its local time. write_state force-stops the app, and Android
+    # sends no broadcasts to a force-stopped app, so one explicit FIRE (nothing due: it only sets the alarm) wakes it
+    # first, as a phone in normal use would be.
     write_state({'list': [dict(nxt[0])] if nxt else [], 'snoozes': [], 'fired': [], 'once': []})
+    fire()
     old_tz = sh('getprop persist.sys.timezone').strip() or 'UTC'
     new_tz = 'Asia/Kolkata' if off != 330 else 'Europe/London'
     r = sh('cmd alarm set-timezone ' + new_tz)
