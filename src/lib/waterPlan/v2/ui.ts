@@ -11,6 +11,7 @@ import type { AllData, Settings, Wp2Signal } from '../../storage/types';
 import { waterTargetOf } from '../../storage/store';
 import { getTodayKey, shiftDateKey, type DayKey } from '../../time/day';
 import { dayEntries, extractWaterMl } from '../../water/amount';
+import { urineState, visitsOf } from '../../water/urine';
 import type { ScheduleItem } from '../../water/bottle';
 import { nowMinOf, sipText } from '../v1/util';
 import { welcomePlanWake } from '../../welcome/state';
@@ -82,6 +83,17 @@ export function midnight(key: DayKey): number {
   return new Date(+p[0], +p[1] - 1, +p[2], 0, 0, 0).getTime();
 }
 
+/** The urine rules' input for the engine (day minutes), or null when no visit today says anything. */
+function urineInput(data: AllData, key: DayKey, now: number): PlanInput['urine'] {
+  if (!isFinite(now)) return null;
+  const nowMs = midnight(key) + now * 60000;
+  const u = urineState(visitsOf(data, nowMs), nowMs);
+  if (!u.last || (!u.dark && !u.lightFrequent)) return null;
+  const d = new Date(u.last.at);
+  const m = d.getHours() * 60 + d.getMinutes();
+  return { dark: u.dark, lightFrequent: u.lightFrequent, at: m < 240 ? m + 1440 : m, recent: u.recent };
+}
+
 /** Engine input for a day. `noLogs` gives a clean plan (used for tomorrow). */
 export function input(data: AllData, settings: Settings, key: DayKey, now: number, noLogs?: boolean): PlanInput {
   const es = noLogs ? [] : dayEntries(data, key);
@@ -109,6 +121,7 @@ export function input(data: AllData, settings: Settings, key: DayKey, now: numbe
     logs,
     signals: noLogs ? [] : sig,
     checkin: noLogs ? null : (w.ci && (w.ci[key] as Checkin | undefined)) || null,
+    urine: noLogs ? null : urineInput(data, key, now),
   };
 }
 
@@ -179,6 +192,52 @@ export function timelineModel(P: Wp2PlanOn, settings: Settings): TimelineModel {
     wakeText: 'Wake ' + hm(a),
     sleepText: 'Sleep ' + hm(b),
   };
+}
+
+/** Day minutes of a time in ms (00:00-03:59 count as 1440+), the plan's scale. */
+function dayMinOfMs(ms: number): number {
+  const d = new Date(ms);
+  const m = d.getHours() * 60 + d.getMinutes();
+  return m < 240 ? m + 1440 : m;
+}
+
+/** The bottle's steps for the "Your day" bar: what an open bottle shows instead of the regular plan. */
+export interface BottleTlInput {
+  gapMin: number;
+  marks: { at: number; reached: boolean }[];
+  steps: { at: number; ml: number; mark: number | null }[];
+}
+
+/** "Your day" while a bottle is open: only the bottle steps (reached marks, the next step, the steps planned). */
+export function bottleTimelineModel(P: Wp2PlanOn, settings: Settings, b: BottleTlInput): TimelineModel {
+  const t = timelineModel(P, settings);
+  const a = P.wake;
+  const span = Math.max(60, P.bed - a);
+  const x = (m: number): number => +Math.max(0, Math.min(100, ((m - a) / span) * 100)).toFixed(2);
+  const w = Math.max(1.2, +((Math.max(10, b.gapMin) / span) * 100 * 0.7).toFixed(2));
+  const segs: TimelineSeg[] = [];
+  b.marks
+    .filter((m) => m.reached)
+    .forEach((m) => segs.push({ cls: 'done', meal: false, left: x(dayMinOfMs(m.at)), width: w }));
+  b.steps.forEach((s, i) =>
+    segs.push({ cls: i === 0 ? 'next' : 'plan', meal: false, left: x(dayMinOfMs(s.at)), width: w }),
+  );
+  return {
+    ...t,
+    label: 'Your bottle steps today: ' + b.steps.length + ' to go, between ' + hm(a) + ' and ' + hm(P.bed),
+    segs,
+  };
+}
+
+/** The rows under the bar while a bottle is open: one per bottle step. */
+export function bottleUpcomingRows(b: BottleTlInput, nowMs: number): UpcomingRow[] {
+  return b.steps.slice(0, 6).map((s, i) => ({
+    time: hm(dayMinOfMs(s.at)),
+    ml: s.ml,
+    note: s.mark !== null ? 'to mark ' + s.mark : 'catch up',
+    tag: i === 0 ? (s.at <= nowMs + 60000 ? 'Now' : 'Next') : '',
+    first: i === 0,
+  }));
 }
 
 export interface UpcomingRow {

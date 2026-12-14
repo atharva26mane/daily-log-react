@@ -10,10 +10,11 @@ import type { AiWorld, UiPrefs } from '../../lib/ai/types';
 import { canEdit } from '../../lib/entries/entries';
 import { isNative } from '../../lib/native/platform';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { getTodayKey, type DayKey } from '../../lib/time/day';
 import { setSignal } from '../../lib/waterPlan/v2/ui';
+import { setData, setSettings, setPref, redraw } from '../../app/actions';
 
 /** The day open in the app (old activeDateKey). */
 export function activeDay(now: Date = new Date()): DayKey {
@@ -53,22 +54,22 @@ export function readUi(): UiPrefs {
 function writeUi(next: UiPrefs, cur: UiPrefs): void {
   const b = document.body;
   if (next.theme !== cur.theme) {
-    lsSet(KEYS.theme, next.theme);
+    setPref(KEYS.theme, next.theme);
     ['theme-forest', 'theme-volcano', 'theme-himalaya'].forEach((c) => b.classList.remove(c));
     if (next.theme !== 'forest') b.classList.add('theme-' + next.theme);
   }
   if (next.text_size !== cur.text_size) {
     const v = TS_OUT[next.text_size];
-    lsSet(KEYS.textSize, v);
+    setPref(KEYS.textSize, v);
     if (v) b.dataset.ts = v;
     else delete b.dataset.ts;
   }
-  if (next.vibration !== cur.vibration) lsSet(KEYS.haptics, next.vibration);
+  if (next.vibration !== cur.vibration) setPref(KEYS.haptics, next.vibration);
   if (next.copy_button !== cur.copy_button) {
-    lsSet(KEYS.copyBtn, next.copy_button);
+    setPref(KEYS.copyBtn, next.copy_button);
     b.classList.toggle('no-copy', next.copy_button === 'off');
   }
-  if (next.water_sound !== cur.water_sound) lsSet(KEYS.sound, next.water_sound);
+  if (next.water_sound !== cur.water_sound) setPref(KEYS.sound, next.water_sound);
 }
 
 /** What the actions read: the live data and settings. */
@@ -80,18 +81,16 @@ export function getWorld(): AiWorld {
 export function applyWorld(w: AiWorld): void {
   const cur = getWorld();
   if (w.data !== cur.data) {
-    store.data = w.data;
-    store.saveData();
+    setData(w.data);
   }
   if (w.settings !== cur.settings) {
-    store.settings = w.settings;
-    store.saveSettings();
+    setSettings(w.settings);
     schedSoon();
   }
   const keys = Object.keys(w.ui) as (keyof UiPrefs)[];
   if (keys.some((k) => w.ui[k] !== cur.ui[k])) {
     writeUi(w.ui, cur.ui);
-    store.emit();
+    redraw('ui');
   }
 }
 

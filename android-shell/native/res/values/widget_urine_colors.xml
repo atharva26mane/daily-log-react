@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Urine widget, Forest colours (light). values-night has the dark ones. -->
+    <color name="ur_bg">#FDF8E3</color>
+    <color name="ur_bg_edge">#2640513B</color>
+    <color name="ur_text">#40513B</color>
+    <color name="ur_sub">#6B7A64</color>
+    <color name="ur_edge">#4D40513B</color>
+    <color name="ur_thumb">#40513B</color>
+    <color name="ur_seg_text">#40513B</color>
+</resources>

@@ -261,6 +261,12 @@ html:has(> body.hx-water) {
 .wr .wr-pace-sub b {
   color: var(--text);
 }
+.wr .wr-pace-why {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--text-3);
+}
 .wr .wr-pace-go {
   flex: none;
 }
@@ -754,13 +760,8 @@ body.hx-water #shore {
   padding: var(--sp-3) var(--sp-4) 0;
   background: none !important;
 }
-body.hx-water #shore::before,
-body.hx-water #shore .sea,
-body.hx-water #shore .wet,
-body.hx-water #shore .glints {
-  display: none !important;
-}
 body.hx-water #shore .shore-inner {
+  /* the kit Card gives the surface, radius, padding and title; this only switches off the old per-theme scene card */
   max-width: none;
   margin: 0;
   padding: var(--sp-4);
@@ -774,22 +775,19 @@ body.hx-water #shore .shore-inner {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-body.hx-water #shore .shore-title {
-  margin: 0 0 var(--sp-1);
-  font-family: var(--font);
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0;
-  color: var(--text);
+body.hx-water #shore .shore-inner .ds-card-head {
+  margin-bottom: var(--sp-1);
 }
 body.hx-water #shore .shore-sub {
   margin: 0 0 var(--sp-4);
   max-width: none;
-  font-size: var(--fs-sm);
-  color: var(--text-2);
+}
+body.hx-water #shore .shells {
+  gap: 0;
 }
 body.hx-water #shore .shell {
   min-height: var(--tap);
+  min-width: var(--tap);
   color: var(--text-2);
 }
 body.hx-water #shore .shell .s-day {
@@ -1014,4 +1012,22 @@ body.hx-water #shore .shell.met .sh-rib {
 #ts-modal .ts-plan small {
   font-size: var(--fs-sm);
   color: var(--text-2);
+}
+
+/* Quick bathroom visit (UrineQuick): the track shows the 4 urine colours */
+.ur-quick .ds-slider input[type='range']::-webkit-slider-runnable-track {
+  background: var(--ur-track);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.ur-quick .ds-slider input[type='range']::-moz-range-track {
+  background: var(--ur-track);
+}
+.ur-quick .ds-slider input[type='range']::-moz-range-progress {
+  background: transparent;
+}
+.ur-quick-note {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--text-3);
 }

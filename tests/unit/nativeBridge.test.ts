@@ -36,7 +36,7 @@ const todo = (id: string, text: string, time: string, due: string, done = false)
 
 describe('constants shared with the Java code (old native-js-tests 4a-4f)', () => {
   it('values', () => {
-    expect(C.SNOOZE_MIN).toBe(15);
+    expect(C.SNOOZE_MIN).toBe(10);
     expect(C.COVER_MIN).toBe(15);
     expect(C.COVER_PCT).toBe(50);
     expect(C.SIGNAL_TTL_MIN).toBe(180);
@@ -45,7 +45,7 @@ describe('constants shared with the Java code (old native-js-tests 4a-4f)', () =
     expect(C.SIGNAL_OPTS.lips).toEqual(['Fine', 'Dry']);
     expect(C.SIGNAL_OPTS.sweat).toEqual(['Little', 'Some', 'Heavy']);
     expect(C.NATIVE_NEEDED).toBe(4);
-    expect(C.NATIVE_LEVEL).toBe(4);
+    expect(C.NATIVE_LEVEL).toBe(6);
   });
   it('the new scheme, never the old one', () => {
     expect(C.widgetLink('water')).toBe('com.atharva.dailylog.next://go/water');
@@ -80,7 +80,22 @@ describe('home-screen widget', () => {
       unseenSnippets: 2,
       plan: null,
     });
-    expect(s).toEqual({ day: DAY, waterMl: 1250, goal: 2500, done: 0, total: 0, todos: [], snippets: 2, plan: null });
+    expect(s).toEqual({
+      day: DAY,
+      waterMl: 1250,
+      goal: 2500,
+      done: 0,
+      total: 0,
+      todos: [],
+      snippets: 2,
+      plan: null,
+      sleepMin: 0,
+      sleepGoal: 480,
+    });
+    // the Today widget's sleep ring: last night in minutes, 0 when not logged
+    const base = { todayKey: DAY, waterMl: 0, goal: 2500, todoStat: null, todos: [], unseenSnippets: 0, plan: null };
+    expect(widgetSummary({ ...base, sleepHours: 7.25 }).sleepMin).toBe(435);
+    expect(widgetSummary({ ...base, sleepHours: NaN }).sleepMin).toBe(0);
     const p = widgetPayload(s, '');
     expect(p).toEqual({ json: JSON.stringify(s) });
     expect(widgetPayload(s, p!.json)).toBeNull();

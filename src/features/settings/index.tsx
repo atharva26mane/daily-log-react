@@ -61,7 +61,7 @@ import {
 import { SETTINGS_ROWS_CLOSE_FIRST, viewUnderSettings } from '../../lib/home/tabs';
 import { storedTheme, themeLabel } from '../../lib/settings/theme';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
@@ -70,9 +70,14 @@ import { bottleSize } from '../../lib/water/bottle';
 import { C as WP2C } from '../../lib/waterPlan/v2/engine';
 import { wakeBedOk, wp2On } from '../../lib/waterPlan/v2/ui';
 import { buzz, drawCopyClass, readWx, reapplyBody, setWx, wxOn } from './effects';
-import { FormRow, GoalStepper, Note } from './rows';
+import { FormRow, GoalStepper, Note } from '../../components/kit';
 import { makeCard } from './shareCanvas';
 import { playPlop } from './sound';
+import { alertsSummary } from '../../lib/reminders/alerts';
+import { cafCutoff } from '../../lib/track/caffeine';
+import { habits } from '../../lib/track/habits';
+import { meds } from '../../lib/track/meds';
+import { setSettings, setPref } from '../../app/actions';
 
 export { SettingsSheets } from './sheets';
 
@@ -115,8 +120,7 @@ const closeThenOpen = (row: string, name: string, arg?: unknown) => () => {
 };
 
 const save = (next: Settings) => {
-  store.settings = next;
-  store.saveSettings();
+  setSettings(next);
 };
 
 interface TiltState {
@@ -348,6 +352,7 @@ export function SettingsPage() {
     has('reminders alerts water'),
     has('ai helper'),
     has('send feedback'),
+    has('alerts call-like full screen lock screen'),
   ];
   const phoneRows = [has('text size'), has('vibration haptics'), has('tilt test'), has('water sound plop')];
   const dataRows = [has('backup and restore export import'), has('show copy buttons home')];
@@ -583,6 +588,37 @@ export function SettingsPage() {
           </SettingsGroup>
         )}
 
+        {has('tracking medicines habits caffeine cutoff coffee chai tea') && (
+          <SettingsGroup title="Tracking" className="r4-group">
+            <SettingsRow
+              id="set-meds-row"
+              icon="pill"
+              color="var(--cat-meds)"
+              label="Medicines"
+              value={<span id="set-meds-val">{meds(settings).length || 'None'}</span>}
+              onClick={closeThenOpen('set-meds-row', 'meds')}
+            />
+            <SettingsRow
+              id="set-habits-row"
+              icon="star"
+              color="var(--accent)"
+              label="Habits"
+              value={<span id="set-habits-val">{habits(settings).length || 'None'}</span>}
+              onClick={closeThenOpen('set-habits-row', 'habits')}
+            />
+            <div
+              onChange={(e) => {
+                const t = e.target as HTMLInputElement;
+                if (t.id !== 'set-caf-cut' || !/^\d{2}:\d{2}$/.test(t.value)) return;
+                save({ ...store.settings, caffeine: { ...(store.settings.caffeine || {}), cutoff: t.value } });
+              }}
+            >
+              {timeRow('set-caf-cut', 'coffee', 'Caffeine cutoff', cafCutoff(settings))}
+            </div>
+            <Note>After this time, a chai, coffee, tea or cola gets a gentle note about sleep.</Note>
+          </SettingsGroup>
+        )}
+
         {appRows.some(Boolean) && (
           <SettingsGroup title="App" className="r4-group">
             {appRows[0] && (
@@ -656,6 +692,16 @@ export function SettingsPage() {
                 onClick={closeThenOpen('set-rem-row', 'reminders')}
               />
             )}
+            {appRows[9] && (
+              <SettingsRow
+                id="set-alerts-row"
+                icon="bell"
+                color="var(--cat-meds)"
+                label="Alerts"
+                value={<span id="set-alerts-val">{alertsSummary(settings)}</span>}
+                onClick={closeThenOpen('set-alerts-row', 'alerts')}
+              />
+            )}
             {appRows[7] && (
               <SettingsRow
                 id="set-ai-row"
@@ -692,7 +738,7 @@ export function SettingsPage() {
                 value={<span id="set-ts-val">{sizeText}</span>}
                 chevron={false}
                 onClick={() => {
-                  lsSet(KEYS.textSize, nextTextSize(lsGet(KEYS.textSize)));
+                  setPref(KEYS.textSize, nextTextSize(lsGet(KEYS.textSize)));
                   reapplyBody();
                   bump();
                 }}
@@ -708,7 +754,7 @@ export function SettingsPage() {
                 chevron={false}
                 onClick={() => {
                   const v = toggleHaptics(lsGet(KEYS.haptics));
-                  lsSet(KEYS.haptics, v);
+                  setPref(KEYS.haptics, v);
                   bump();
                   if (v !== 'off') buzz(HAPTICS_ON_BUZZ);
                 }}
@@ -734,7 +780,7 @@ export function SettingsPage() {
                 value={<span id="set-snd-val">{onOff(sndOn)}</span>}
                 chevron={false}
                 onClick={() => {
-                  lsSet(KEYS.sound, sndOn ? 'off' : 'on');
+                  setPref(KEYS.sound, sndOn ? 'off' : 'on');
                   bump();
                   playPlop();
                 }}
@@ -765,7 +811,7 @@ export function SettingsPage() {
                     label="Show copy buttons"
                     checked={copyButtonOn(lsGet(KEYS.copyBtn))}
                     onChange={(on) => {
-                      lsSet(KEYS.copyBtn, on ? 'on' : 'off');
+                      setPref(KEYS.copyBtn, on ? 'on' : 'off');
                       drawCopyClass();
                       bump();
                     }}

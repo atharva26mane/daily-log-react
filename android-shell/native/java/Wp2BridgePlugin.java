@@ -14,13 +14,16 @@ import org.json.JSONArray;
 public class Wp2BridgePlugin extends Plugin {
     @PluginMethod
     public void info(PluginCall call) {
-        JSObject o = new JSObject(); o.put("level", WidgetUtil.LEVEL); o.put("snoozeMin", ReminderCore.SNOOZE_MIN); call.resolve(o);
+        JSObject o = new JSObject(); o.put("level", WidgetUtil.LEVEL); o.put("snoozeMin", ReminderCore.SNOOZE_MIN); o.put("calls", true); call.resolve(o);
     }
 
     /** The plan's reminders: JSON array of {id, at, end, ml, title, body}. Replaces the list; snoozes stay. */
     @PluginMethod
     public void setReminders(PluginCall call) {
-        try { WaterReminders.set(getContext(), new JSONArray(call.getString("json", "[]"))); } catch (Exception e) { }
+        try {
+            String live = call.getString("live", null);
+            WaterReminders.set(getContext(), new JSONArray(call.getString("json", "[]")), live == null ? null : new JSONArray(live));
+        } catch (Exception e) { }
         call.resolve();
     }
 
@@ -38,6 +41,15 @@ public class Wp2BridgePlugin extends Plugin {
         SharedPreferences p = getContext().getSharedPreferences(WaterReminders.PREFS, Context.MODE_PRIVATE);
         String list = p.getString("pendingSig", "[]");
         p.edit().putString("pendingSig", "[]").apply();
+        JSObject o = new JSObject(); o.put("list", list); call.resolve(o);
+    }
+
+    /** Bathroom visits logged on the Urine widget while the app was closed: [[ms, level 0-3], ...]. Cleared once read. */
+    @PluginMethod
+    public void takeVisits(PluginCall call) {
+        SharedPreferences p = getContext().getSharedPreferences(WaterReminders.PREFS, Context.MODE_PRIVATE);
+        String list = p.getString("pendingVisits", "[]");
+        p.edit().putString("pendingVisits", "[]").apply();
         JSObject o = new JSObject(); o.put("list", list); call.resolve(o);
     }
 }

@@ -6,13 +6,19 @@ import { NATIVE_SCHEME } from '../config';
 /** Plugin names (kept from the old app, see NATIVE.md 7.2). */
 export const WIDGET_PLUGIN = 'WidgetBridge';
 export const WP2_PLUGIN = 'Wp2Bridge';
+/** New in Daily Log Next (no old app has it). */
+export const SETUP_PLUGIN = 'PhoneSetup';
+/** Weekly backups on the phone (PhoneBackupPlugin.java). */
+export const BACKUP_PLUGIN = 'PhoneBackup';
 
 /** Native level of the app this page needs (old NATIVE_NEEDED). */
 export const NATIVE_NEEDED = 4;
 /** What `info()` of a current app reports (WidgetUtil.LEVEL). */
-export const NATIVE_LEVEL = 4;
+export const NATIVE_LEVEL = 6;
+/** Level 6+: every alert runs on the phone (Snooze and Done on all of them, one alarm, daily repeats without the app). */
+export const ALL_ON_PHONE_LEVEL = 6;
 
-export const SNOOZE_MIN = 15;
+export const SNOOZE_MIN = 10;
 export const COVER_MIN = 15;
 export const COVER_PCT = 50;
 export const SIGNAL_TTL_MIN = 180;

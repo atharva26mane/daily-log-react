@@ -81,7 +81,7 @@ describe('today page: home view', () => {
     );
     expect($('#hx-proverb').textContent).toBe(proverbFor(NOW.getTime()));
     expect($('#proverb-text').textContent).toBe(proverbFor(NOW.getTime()));
-    expect($('#hx-wtitle .hx-hi').textContent).toBe('today’s water.');
+    expect($('#hx-wtitle .hx-hi').textContent).toBe('Today’s water');
     // 500 ml of 2500 and nothing planned: Next up is a glass of water, never All set
     expect($('#hx-next.ds-card .hx-what').textContent).toBe('Drink 200 ml'); // the glass size (default 200 ml)
     expect($('#hx-next .ds-row-sub').textContent).toBe('A glass of water');
@@ -97,7 +97,6 @@ describe('today page: home view', () => {
     expect($('#cards-container .more .more-title').textContent).toBe('Add to another category');
     expect($$('#shells .shell').length).toBe(7);
     expect($('#shells .shell.sel').dataset.date).toBe('2026-12-12');
-    expect($('#shore').style.getPropertyValue('--tide')).toBe('20');
     expect($('#today-bottom-bar').style.display).toBe('block');
     expect($('#past-bottom-bar').style.display).toBe('none');
   });

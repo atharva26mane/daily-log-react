@@ -134,12 +134,12 @@ describe('to-do sheet', () => {
     expect(list[0].text).toBe('clean room');
     expect(list[0].when).toBe('week');
     expect(list[0].due).toBe('2026-12-20');
-    expect($$('#td-list .td-sec h3').map((h) => h.textContent)).toEqual(['TOMORROW 1', 'LATER 1']);
+    expect($$('#td-list .td-sec h3').map((h) => h.textContent)).toEqual(['Tomorrow 1', 'Later 1']);
     // open a row, delete it
     const id = list[0].id;
     await act(async () => ($(`#td-list [data-id="${id}"] .td-text`) as HTMLElement).click());
     expect($(`#td-list [data-id="${id}"]`).classList.contains('open')).toBe(true);
-    expect($(`#td-list [data-id="${id}"] [data-move="week"]`).className).toBe('on');
+    expect($(`#td-list [data-id="${id}"] [data-move="week"]`).className).toBe('ds-chip on');
     await act(async () => ($(`#td-list [data-id="${id}"] .td-del`) as HTMLElement).click());
     expect((store.settings.todos as Todo[]).map((t) => t.id)).toEqual(['b']);
     await act(async () => $('#td-close').click());

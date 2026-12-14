@@ -1,0 +1,61 @@
+name: Alerts on an Android emulator
+
+# Builds Daily Log Next and runs tests/device/alerts.py on an emulator: real notifications, Snooze taps,
+# the full-screen alert, the volume keys, a restart. Runs on pull requests that change the phone code.
+on:
+  pull_request:
+    paths: ['android-shell/**', 'tests/device/**', '.github/workflows/android-device.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: device-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap add android
+      - run: python3 android-shell/patch.py
+      - run: npx cap sync android
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the alert checks on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            python3 tests/device/alerts.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-out-${{ matrix.api }}
+          path: device-out

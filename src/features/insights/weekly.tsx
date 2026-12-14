@@ -18,11 +18,12 @@ import {
   weekView,
   type WeekCtx,
 } from '../../lib/rewards';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { browserCopy } from './clipboard';
 import './insights.css';
+import { setPref } from '../../app/actions';
 
 /** Sheet name of the weekly summary (old #wk-modal). */
 export const WEEKLY_SHEET = 'weekly';
@@ -74,13 +75,13 @@ function WeekBody({ off, mode, onHide }: { off: number; mode: 'home' | 'sheet'; 
         <b>Badges this week:</b> {v.badges}
       </p>
       <div className="wk-btns">
-        <button type="button" className="wk-btn" data-wk="copy" onClick={() => copyWeek(off)}>
+        <Button variant="secondary" data-wk="copy" onClick={() => copyWeek(off)}>
           Copy summary
-        </button>
+        </Button>
         {mode === 'home' && (
-          <button type="button" className="wk-btn ghost" data-wk="hide" onClick={onHide}>
+          <Button variant="ghost" data-wk="hide" onClick={onHide}>
             Hide this week
-          </button>
+          </Button>
         )}
       </div>
     </>
@@ -120,7 +121,7 @@ export function WeekCard() {
         off={0}
         mode="home"
         onHide={() => {
-          lsSet(hideKey(new Date()), '1');
+          setPref(hideKey(new Date()), '1');
           redraw((n) => n + 1);
           toast(WK_HIDDEN_TOAST);
         }}

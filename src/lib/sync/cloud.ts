@@ -5,10 +5,9 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { ADMIN_EMAIL, NATIVE_AUTH_REDIRECT, NATIVE_SCHEME } from '../config';
 import { KEYS, LEGACY_AI_KEYS } from '../storage/keys';
-import { lsDel, lsGet, lsJson, lsSet } from '../storage/local';
-import { mirrorSet } from '../storage/mirror';
+import { lsGet, lsJson } from '../storage/local';
 import { store } from '../storage/store';
-import type { AuthCache } from '../storage/types';
+import type { AllData, AuthCache, Settings } from '../storage/types';
 import { decide, hasData, mergeFrom, replaceWith, type CloudRow } from './merge';
 
 export type GateState = 'loading' | 'signin' | 'pending' | 'blocked' | 'error' | 'open';
@@ -40,6 +39,8 @@ export class Cloud {
   private poll: ReturnType<typeof setInterval> | undefined;
   private booting = false;
   private signingOut = false;
+  /** A sign-in return link is being swapped for a session: boot must not show the sign-in screen meanwhile. */
+  private exchanging = false;
   private accessBusy = false;
   private listeners = new Set<() => void>();
   private sb: SupabaseClient | null = null;
@@ -131,6 +132,10 @@ export class Cloud {
       }
       if (!r.data || !r.data.session) {
         this.booting = false;
+        // The saved session could not be renewed only because there is no internet: open offline as before,
+        // instead of asking to sign in again.
+        if (isNetworkError(r.error)) return this.offline();
+        if (this.exchanging) return;
         return this.setGate('signin');
       }
       await this.afterSession(r.data.session);
@@ -190,7 +195,7 @@ export class Cloud {
       ai: !!prof!.ai_access,
       admin: mail === ADMIN_EMAIL,
     };
-    lsSet(KEYS.auth, JSON.stringify(this.me));
+    store.setLocal(KEYS.auth, JSON.stringify(this.me), { quiet: true });
     if (this.me.status === 'approved') {
       this.stopPoll();
       await this.enter();
@@ -207,7 +212,7 @@ export class Cloud {
     this.setGate('loading');
     this.setupUi();
     await Promise.race([this.syncOnLogin(), timeout(8000, undefined)]);
-    lsSet(KEYS.uid, this.me!.uid);
+    store.setLocal(KEYS.uid, this.me!.uid, { quiet: true });
     this.openApp();
     this.markReady();
   }
@@ -226,10 +231,11 @@ export class Cloud {
   }
 
   // ---------- sync ----------
-  private applyLocal() {
+  /** Cloud data into the store through the same path as every change (no cloud save back): every screen updates. */
+  private applyLocal(m: { data: AllData; settings: Settings }) {
     this.mute = true;
     try {
-      store.writeQuiet();
+      store.commit({ data: m.data, settings: m.settings }, 'sync');
     } catch {
       /* ignore */
     }
@@ -248,7 +254,7 @@ export class Cloud {
         .select('updated_at')
         .single();
       if (r.error) throw r.error;
-      lsSet(KEYS.sync, String(Date.parse((r.data as { updated_at: string }).updated_at)));
+      store.setLocal(KEYS.sync, String(Date.parse((r.data as { updated_at: string }).updated_at)), { quiet: true });
       this.dirty = false;
       this.setSync('Synced');
     } catch {
@@ -276,10 +282,9 @@ export class Cloud {
     if (act === 'push-new') {
       if (!hasData(store.data) && !store.settings.onboarded) {
         // a brand new person: start clean, without the personal categories
-        const h = store.settings.catHidden || [];
+        const h = [...(store.settings.catHidden || [])];
         if (h.indexOf('gudlax') < 0) h.push('gudlax');
-        store.settings.catHidden = h;
-        this.applyLocal();
+        this.applyLocal({ data: store.data, settings: { ...store.settings, catHidden: h } });
       }
       await this.push();
       return;
@@ -291,16 +296,16 @@ export class Cloud {
   private applyRow(act: string, row: CloudRow) {
     if (act === 'merge-push') {
       const m = mergeFrom({ data: store.data, settings: store.settings }, row);
-      store.data = m.data;
-      store.settings = m.settings;
-      this.applyLocal();
+      this.applyLocal(m);
     } else if (act === 'replace') {
       const m = replaceWith(row);
-      store.data = m.data;
-      store.settings = m.settings;
-      this.applyLocal();
-      lsSet(KEYS.sync, String(Date.parse(row.updated_at)));
+      this.applyLocal(m);
+      store.setLocal(KEYS.sync, String(Date.parse(row.updated_at)), { quiet: true });
     }
+  }
+  /** A newer row from the cloud (another device or the website), applied the same way a pull applies it. */
+  applyRemote(row: CloudRow) {
+    this.applyRow(this.dirty ? 'merge-push' : 'replace', row);
   }
   async pull() {
     if (!this.sb || !this.me || this.me.status !== 'approved' || Date.now() - this.lastPull < 20000) return;
@@ -357,7 +362,7 @@ export class Cloud {
             return;
           }
           this.me.ai = !!r.data.ai_access;
-          lsSet(KEYS.auth, JSON.stringify(this.me));
+          store.setLocal(KEYS.auth, JSON.stringify(this.me), { quiet: true });
         }
       } catch {
         /* ignore */
@@ -373,14 +378,7 @@ export class Cloud {
 
   // ---------- sign in / out ----------
   wipeLocal() {
-    [KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth].forEach((k) => {
-      lsDel(k);
-      mirrorSet(k, null);
-    });
-    LEGACY_AI_KEYS.forEach((k) => {
-      lsDel(k);
-      mirrorSet(k, null);
-    });
+    store.wipe([KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth, ...LEGACY_AI_KEYS]);
   }
   async signIn() {
     if (!this.sb) return this.boot();
@@ -415,26 +413,51 @@ export class Cloud {
     });
     if (r.error) this.setGate('error', 'Google sign-in did not start. Try again.');
   }
-  /** Native deep link back from Google (com.atharva.dailylog.next://auth?code=...). Returns a "go" target if any. */
+  /**
+   * Native deep link back from Google (com.atharva.dailylog.next://auth?code=...). Returns a "go" target if any.
+   * Comes either while the app is running (appUrlOpen) or as the link the app was started with when Android had
+   * closed it during sign-in (getLaunchUrl). The same start link comes back after the reload, so each return link
+   * is handled once. Supabase is loaded first when it is not loaded yet.
+   */
   async handleAppUrl(url: string): Promise<string | null> {
     try {
       const u = new URL(url);
       if (u.protocol !== `${NATIVE_SCHEME}:`) return null;
       if (u.host === 'go') return u.pathname.replace(/^\/+/, '') || null;
+      if (lsGet(KEYS.authLink) === url) return null;
+      store.setLocal(KEYS.authLink, url, { quiet: true });
       try {
         await this.hooks.closeBrowser?.();
       } catch {
         /* ignore */
       }
       const code = u.searchParams.get('code');
-      if (code && this.sb) {
-        const rr = await this.sb.auth.exchangeCodeForSession(code);
-        if (rr.error) this.setGate('error', 'Sign-in did not finish. Try again.');
-        else (this.hooks.reload || (() => location.reload()))();
+      if (code) {
+        this.exchanging = true;
+        this.setGate('loading');
+        let sb = this.sb;
+        if (!sb) {
+          try {
+            sb = await Promise.race([this.getClient(), timeout(15000, null)]);
+          } catch {
+            sb = null;
+          }
+        }
+        if (!sb) {
+          this.exchanging = false;
+          this.setGate('error', 'Sign-in did not finish. Check your internet and try again.');
+          return null;
+        }
+        this.sb = sb;
+        const rr = await sb.auth.exchangeCodeForSession(code);
+        if (rr.error) {
+          this.exchanging = false;
+          this.setGate('error', 'Sign-in did not finish. Try again.');
+        } else (this.hooks.reload || (() => location.reload()))();
       } else if (u.searchParams.get('error') || u.hash.indexOf('error') >= 0)
         this.setGate('error', 'Google sign-in was cancelled. Try again.');
     } catch {
-      /* ignore */
+      this.exchanging = false;
     }
     return null;
   }
@@ -517,4 +540,10 @@ export class Cloud {
       return { why: 'offline', detail: String((x as Error)?.message || x).slice(0, 80) };
     }
   }
+}
+
+/** supabase-js could not reach the server (no internet), as opposed to the server saying the session is gone. */
+export function isNetworkError(e: unknown): boolean {
+  if (!e || typeof e !== 'object') return false;
+  return (e as { name?: string }).name === 'AuthRetryableFetchError';
 }

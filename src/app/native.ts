@@ -14,7 +14,15 @@ import type { ActionPerformed, Channel, LocalNotificationsPlugin } from '@capaci
 import { toast } from '../components/toast';
 import { S as snState } from '../features/snippets/snStore';
 import { isNative } from '../lib/native/platform';
-import { widgetBridge, wp2Bridge, type WidgetBridgePlugin, type Wp2BridgePlugin } from '../lib/native/plugins';
+import {
+  phoneSetup,
+  widgetBridge,
+  wp2Bridge,
+  type PhoneSetupPlugin,
+  type WidgetBridgePlugin,
+  type Wp2BridgePlugin,
+} from '../lib/native/plugins';
+import { buzzTimes, REMINDER_CHANNEL } from '../lib/native/phoneSetup';
 import {
   ASK_PERMS_AFTER_MS,
   GEO_PERM_OPTIONS,
@@ -36,32 +44,58 @@ import {
   clearJson,
   parseSignals,
   splitReminders,
+  parseVisits,
   wp2Level,
   wp2Payload,
   wp2Ready,
   type SchedItem,
 } from '../lib/nativeBridge/wp2';
-import { buildSchedule, goFor, schedContext, scheduleSig, type ScheduleItem } from '../lib/reminders/schedule';
+import {
+  buildSchedule,
+  goFor,
+  liveSources,
+  schedContext,
+  scheduleSig,
+  type ScheduleItem,
+} from '../lib/reminders/schedule';
+import { anyCall, askFullScreenNow, CALLS_LEVEL, migrateAlerts, tagAlerts } from '../lib/reminders/alerts';
+import { alertsFromHere, healthRefresh, healthTestBoot } from '../lib/reminders/health';
+import { weeklyBackupCheck } from './backup';
+import { ALL_ON_PHONE_LEVEL } from '../lib/nativeBridge/constants';
+import { visitEntry, visitsOf } from '../lib/water/urine';
 import { createWebSchedule, type WebSchedule } from '../lib/reminders/webSchedule';
 import { PUSH_TOASTS, TEST_ALERT, subscribedHere } from '../lib/reminders/push';
 import { KEYS } from '../lib/storage/keys';
-import { lsGet, lsSet } from '../lib/storage/local';
+import { lsGet } from '../lib/storage/local';
 import { store } from '../lib/storage/store';
 import type { Entry } from '../lib/storage/types';
 import { getTodayKey } from '../lib/time/day';
+import { sleepHours } from '../lib/insights/trends';
 import { todoStat, type TodoItem } from '../lib/todos';
 import { dayEntries, getWaterTotal } from '../lib/water/amount';
-import { ensureBy, paceAlerts, paceOpen, paceState, planRate } from '../lib/water/bottlePace';
+import { bottleLive } from '../lib/home/inputs';
+import { bottleDrives, bottleStepAlerts, bottleWidget } from '../lib/water/bottleSteps';
 import { wpIsOn } from '../lib/waterPlan/v1/diary';
 import { reminders as wp1Reminders, widgetPlan } from '../lib/waterPlan/v1/today';
-import { addSignals, nativeSummary, planToday, reminders as wp2Reminders, wp2On } from '../lib/waterPlan/v2/ui';
+import {
+  addSignals,
+  nativeSummary,
+  reminders as wp2Reminders,
+  wp2On,
+  type NativeSummary,
+} from '../lib/waterPlan/v2/ui';
 import { cloud } from './cloud';
 import { go } from './go';
+import { ui } from './ui';
 
 /** Old `schedSoon`: alerts are rebuilt 4 s after the last change. */
+/** While the app is in front, how often it picks up water and signals logged from a notification or widget button. */
+export const PHONE_TAKE_EVERY_MS = 5000;
 export const SCHED_DEBOUNCE_MS = 4000;
 /** Old: the first schedule 3 s after start. */
 export const SCHED_FIRST_MS = 3000;
+/** While the app is open, the alerts are rebuilt every 3 hours too (the next 24 hours move on). */
+export const SCHED_REFRESH_MS = 3 * 3600000;
 /** Old: the screenshot block follows the snippet viewer (#sn-view) only. */
 export const SECURE_VIEW_IDS = ['sn-view'] as const;
 /** Old `channels()`: quiet alerts for hours you never miss, firm ones for hours you often forget. */
@@ -83,7 +117,20 @@ export const WATER_CHANNELS: readonly Channel[] = [
     vibration: true,
   },
 ];
+/** Your own reminders and meal reminders: high, and they vibrate (on silent the PhoneSetup buzz takes over). */
+export const REMINDER_CHANNELS: readonly Channel[] = [
+  {
+    id: REMINDER_CHANNEL,
+    name: 'Reminders',
+    description: 'Your own reminders and meal reminders',
+    importance: 4,
+    visibility: 1,
+    vibration: true,
+  },
+];
 export const TEST_ALERT_ID = 9999;
+/** Shown just before Android's "Alarms and reminders" screen opens. */
+export const EXACT_WHY = 'Turn on Alarms and reminders so reminders ring on their minute.';
 export const TEST_ALERT_DELAY_MS = 2000;
 
 /** The part of the LocalNotifications plugin the app uses. */
@@ -112,17 +159,25 @@ export interface NativeDeps {
   rand3: () => string;
   /** Old askPerms: open the location question when location is not granted yet (weather). */
   askGeo: () => Promise<void>;
+  /** Phone setup plugin (buzz on silent); missing on the website and in older tests. */
+  setup?: PhoneSetupPlugin | null;
+  /** Open the one-time "allow full screen alerts" question (call-like alerts). */
+  askFullScreen?: () => void;
 }
 
 /** Old `buildSchedule()` with this app's plan modules: custom reminders, to-dos, bottle, water plan v1/v2 or smart water. */
 export function currentSchedule(now: Date = new Date()): ScheduleItem[] {
-  const settings = store.settings;
+  let settings = store.settings;
   const data = store.data;
   const ctx = { data, settings, now };
   const v2 = wp2On(settings);
+  // a bottle drunk to the end no longer pauses the water reminders, even before it is closed
+  const L = bottleLive(data, settings, store.waterTarget, now);
+  if (L && L.b && L.b.finished) settings = { ...settings, bottleOpen: null };
   return buildSchedule({
     now,
     settings,
+    data,
     ctx: schedContext(settings, data, now, store.waterTarget),
     wpOn: wpIsOn(settings),
     wp2On: v2,
@@ -131,26 +186,51 @@ export function currentSchedule(now: Date = new Date()): ScheduleItem[] {
   });
 }
 
-/** Old `__bottlePace.alerts(horizon)`. Like the old `ensure()`, an open bottle with no finish-by time gets one saved. */
+/**
+ * The open bottle's step alerts ("Drink to mark 2 now"), from the same steps Home and the widget show.
+ * Like the old `ensure()`, an open bottle with no finish-by time gets one saved.
+ */
 function bottlePaceAlerts(now: Date, horizon: number): ScheduleItem[] {
-  const nowMs = now.getTime();
-  const o = paceOpen(store.settings.bottleOpen, nowMs);
-  if (!o) return [];
-  const rate = () => {
-    const P = planToday({ data: store.data, settings: store.settings, now });
-    return planRate({
-      wp2: P ? { goal: P.goal, drunk: P.drunk, stop: P.stop, now: P.now } : null,
-      target: store.waterTarget,
-      todayEntries: dayEntries(store.data, getTodayKey(now)),
-      now,
-    });
-  };
-  const e = ensureBy(o, o.by && o.by > o.start ? 0 : rate());
-  if (e.changed) {
-    store.settings = { ...store.settings, bottleOpen: e.o };
-    store.saveSettings();
+  const L = bottleLive(store.data, store.settings, store.waterTarget, now);
+  if (!L) return [];
+  if (L.changed) {
+    store.patchSettings({ bottleOpen: L.o });
   }
-  return paceAlerts(paceState(e.o, nowMs), nowMs, horizon) as ScheduleItem[];
+  return L.b && !L.b.finished ? (bottleStepAlerts(L.b, now.getTime(), horizon) as ScheduleItem[]) : [];
+}
+
+/**
+ * What the phone gets for the plan widgets and plan reminders: the water plan summary, plus the open bottle's
+ * steps (`bottle`) so the Next sip widget shows the same next step as Home. A bottle alone (plan off) is sent too.
+ */
+export function phoneSummary(now: Date): NativeSummary | Record<string, unknown> {
+  const s0 = nativeSummary({ data: store.data, settings: store.settings, now });
+  // bathroom visits of the last hours: the Urine widget counts them ("3 visits in 2 hours")
+  const ms = now.getTime();
+  const visits = visitsOf(store.data, ms)
+    .filter((x) => ms - x.at <= 3 * 3600000)
+    .map((x) => x.at);
+  const s = visits.length ? { ...s0, visits } : s0;
+  const L = bottleLive(store.data, store.settings, store.waterTarget, now);
+  if (!L || !bottleDrives(L.b)) return s;
+  return { ...s, pushedAt: now.getTime(), bottle: bottleWidget(L.b, L.o) };
+}
+
+/** Bathroom visits tapped on the Urine widget -> diary entries on their own day, with their real time. */
+export function addVisits(list: readonly [number, 0 | 1 | 2 | 3][], rand: () => number = Math.random): number {
+  let n = 0;
+  let data = store.data;
+  list.forEach(([ms, v]) => {
+    const key = getTodayKey(new Date(ms));
+    const cur: Entry[] = Array.isArray(data[key]) ? data[key] : [];
+    if (cur.some((e) => Number(e.createdAt) === ms && (e as { urine?: unknown }).urine === v)) return; // already saved
+    data = { ...data, [key]: [...cur, visitEntry(v, ms, rand)] };
+    n++;
+  });
+  if (n) {
+    store.commit({ data }, 'phone');
+  }
+  return n;
 }
 
 /** Old widget `summary()`. */
@@ -176,6 +256,7 @@ export function currentWidgetSummary(unseen: number, now: Date = new Date()): Wi
     todos: store.settings.todos,
     unseenSnippets: unseen,
     plan,
+    sleepHours: sleepHours(store.data, key),
   });
 }
 
@@ -227,8 +308,7 @@ export function createNative(d: NativeDeps): NativeApi {
         const list: Entry[] = Array.isArray(data[it.key]) ? data[it.key] : [];
         data[it.key] = [...list, it.entry];
       });
-      store.data = data;
-      store.saveData();
+      store.commit({ data }, 'phone');
       const t = widgetWaterToast(items);
       if (t) d.toast(t);
     } catch {
@@ -274,7 +354,7 @@ export function createNative(d: NativeDeps): NativeApi {
     if (!d.wp2) return;
     let p: { json: string } | null = null;
     try {
-      p = wp2Payload(nativeSummary({ data: store.data, settings: store.settings, now: new Date() }), lastP, ready());
+      p = wp2Payload(phoneSummary(new Date()), lastP, ready());
     } catch {
       p = null;
     }
@@ -289,12 +369,20 @@ export function createNative(d: NativeDeps): NativeApi {
   async function takeSignals(): Promise<void> {
     if (!ready() || !d.wp2) return;
     try {
+      // visits first: the urine signal below then points at a saved visit
+      if (lvl >= CALLS_LEVEL && d.wp2.takeVisits) {
+        const vs = parseVisits(await d.wp2.takeVisits());
+        if (vs.length && addVisits(vs)) schedSoon();
+      }
+    } catch {
+      /* ignore */
+    }
+    try {
       const list = parseSignals(await d.wp2.takeSignals());
       if (!list.length) return;
       const r = addSignals(store.settings, list as unknown[][], Date.now());
       if (r.n) {
-        store.settings = r.settings;
-        store.saveSettings();
+        store.commit({ settings: r.settings }, 'phone');
       }
     } catch {
       /* ignore */
@@ -308,14 +396,47 @@ export function createNative(d: NativeDeps): NativeApi {
       lvl = 0;
     }
     if (!ready()) return;
+    if (lvl >= CALLS_LEVEL) {
+      // once after the update: the reminders you already had become call-like (the rest of each stays)
+      const m = migrateAlerts(store.settings);
+      if (m) {
+        store.commit({ settings: m });
+      }
+    }
     await takeSignals();
     pushWp2();
     schedSoon(); // move the plan reminders over to the phone
+    void askFullScreenOnce();
+  }
+  /** Call-like alerts need "Full screen alerts" (Android 14+): ask once, with the reason, and a button to settings. */
+  async function askFullScreenOnce(): Promise<void> {
+    if (!d.setup || !d.askFullScreen) return;
+    try {
+      const st = await d.setup.status();
+      const show = askFullScreenNow({
+        native: true,
+        level: lvl,
+        anyCall: anyCall(store.settings),
+        allowed: st ? st.fullScreen : undefined,
+        asked: !!store.settings.fullScreenAsked,
+      });
+      if (!show) return;
+      store.patchSettings({ fullScreenAsked: true });
+      d.askFullScreen();
+    } catch {
+      /* ignore */
+    }
   }
   /** Old `__wp2native.take`: plan reminders go to the phone (replacing its list), the rest stays here. */
   function wp2Take(list: ScheduleItem[]): ScheduleItem[] {
-    const s = splitReminders(list as SchedItem[], ready());
-    if (s.toPhone !== null && d.wp2) d.wp2.setReminders({ json: s.toPhone }).catch(() => {});
+    const all = lvl >= ALL_ON_PHONE_LEVEL;
+    const s = splitReminders(list as SchedItem[], ready(), all);
+    if (s.toPhone !== null && d.wp2) {
+      const o: { json: string; live?: string } = { json: s.toPhone };
+      // level 6: say which reminders still exist, so the phone drops snoozes of deleted or changed ones
+      if (all) o.live = JSON.stringify(liveSources(store.settings));
+      d.wp2.setReminders(o).catch(() => {});
+    }
     return s.rest.filter((x): x is SchedItem => !!x) as ScheduleItem[];
   }
   function wp2Clear(): void {
@@ -327,7 +448,8 @@ export function createNative(d: NativeDeps): NativeApi {
   let schedTimer: ReturnType<typeof setTimeout> | undefined;
   let lastSig = '';
   let chOk = false;
-  const alertsHere = () => subscribedHere(lsGet(KEYS.push));
+  // alerts on here, and not handed to another of the owner's apps on this phone ("This app sends my alerts")
+  const alertsHere = () => subscribedHere(lsGet(KEYS.push)) && alertsFromHere(lsGet(KEYS.alertsFrom));
   function soonSched(): void {
     clearTimeout(schedTimer);
     schedTimer = setTimeout(() => void pushSchedule(), SCHED_DEBOUNCE_MS);
@@ -335,15 +457,19 @@ export function createNative(d: NativeDeps): NativeApi {
   function schedSoon(): void {
     lastSig = '';
     soonSched();
+    healthRefresh(); // a reminder was saved: check again that the phone can still ring it
   }
   async function channels(n: Notes): Promise<void> {
     if (chOk) return;
     try {
-      for (const c of WATER_CHANNELS) await n.createChannel(c);
+      for (const c of WATER_CHANNELS.concat(REMINDER_CHANNELS)) await n.createChannel(c);
       chOk = true;
     } catch {
       chOk = false;
     }
+  }
+  function setBuzz(times: number[]): void {
+    if (d.setup) d.setup.setBuzz({ json: JSON.stringify(times) }).catch(() => {});
   }
   async function nativeSchedule(): Promise<void> {
     const n = d.notes;
@@ -354,10 +480,14 @@ export function createNative(d: NativeDeps): NativeApi {
         await n.cancel({ notifications: p.notifications.map((x) => ({ id: x.id })) });
       if (!alertsHere()) {
         wp2Clear();
+        setBuzz([]);
         return;
       }
       let list = currentSchedule();
+      // app level 5: bottle steps and call-like alerts run on the phone too (Drank it, Snooze, full screen)
+      if (ready() && lvl >= CALLS_LEVEL) list = tagAlerts(list, store.settings);
       list = wp2Take(list); // app level 4: plan reminders run on the phone (snooze, restart)
+      setBuzz(buzzTimes(list, Date.now())); // your own reminders still buzz when the phone is on silent
       if (!list.length) return;
       await channels(n);
       await n.schedule({
@@ -403,11 +533,14 @@ export function createNative(d: NativeDeps): NativeApi {
       }
       try {
         const ex = await n.checkExactNotificationSetting();
-        if (ex && ex.exact_alarm !== 'granted') await n.changeExactNotificationSetting();
+        if (ex && ex.exact_alarm !== 'granted') {
+          d.toast(EXACT_WHY);
+          await n.changeExactNotificationSetting();
+        }
       } catch {
         /* ignore */
       }
-      lsSet(KEYS.push, '1');
+      store.setLocal(KEYS.push, '1');
       lastSig = '';
       void pushSchedule();
       return true;
@@ -474,6 +607,7 @@ export function createNative(d: NativeDeps): NativeApi {
         if (shown) void takeSignals().then(soonWp2);
         else pushWp2();
       }
+      if (shown) healthRefresh(); // back in the app: permissions may have been turned off meanwhile
       if (d.notes) {
         if (shown) soonSched();
         else {
@@ -488,6 +622,10 @@ export function createNative(d: NativeDeps): NativeApi {
     if (d.widget) {
       every(soonWidget, WIDGET_PUSH_EVERY_MS);
       later(() => void takeWater().then(pushWidget), WIDGET_FIRST_TAKE_MS);
+      // a notification's Drank it (or a widget tap) while the app is in front: show it here within seconds
+      every(() => {
+        if (document.visibilityState === 'visible') void takeWater();
+      }, PHONE_TAKE_EVERY_MS);
       later(() => void askPerms(), ASK_PERMS_AFTER_MS);
       every(checkSecure, SECURE_CHECK_MS);
     }
@@ -496,6 +634,9 @@ export function createNative(d: NativeDeps): NativeApi {
         void takeSignals();
         soonWp2();
       }, WP2_SIGNALS_EVERY_MS);
+      every(() => {
+        if (document.visibilityState === 'visible') void takeSignals();
+      }, PHONE_TAKE_EVERY_MS);
       later(() => void initWp2(), WP2_INIT_MS);
     }
     if (d.notes) {
@@ -508,6 +649,7 @@ export function createNative(d: NativeDeps): NativeApi {
         void h.then((x) => x.remove()).catch(() => {});
       });
       later(soonSched, SCHED_FIRST_MS);
+      every(schedSoon, SCHED_REFRESH_MS);
     }
     return () => {
       offs.forEach((f) => f());
@@ -555,6 +697,7 @@ async function askGeo(): Promise<void> {
 
 /** Start the phone side (App.tsx, once). Does nothing on the website. Returns a stop function. */
 export function startNative(): () => void {
+  healthTestBoot();
   if (!isNative()) return () => {};
   let stop: (() => void) | null = null;
   let cancelled = false;
@@ -569,20 +712,32 @@ export function startNative(): () => void {
     const api = createNative({
       widget: widgetBridge(),
       wp2: wp2Bridge(),
+      setup: phoneSetup(),
       notes,
       go,
       toast,
       unseenSnippets: () => snState.feed.filter((x) => !x.mine && !x.seen).length,
       rand3: () => Math.random().toString(36).slice(2, 5),
       askGeo,
+      askFullScreen: () => ui.open('fs-ask'),
     });
     active = api;
     stop = api.start();
+    healthRefresh(); // app opened: are notifications, alarms, full screen and battery still allowed?
   })();
+  // weekly backup on the phone: a little after opening (the day's data is loaded), and when the app comes back
+  const bk = () => void weeklyBackupCheck();
+  const bkTimer = setTimeout(bk, 10000);
+  const bkVis = () => {
+    if (document.visibilityState === 'visible') bk();
+  };
+  document.addEventListener('visibilitychange', bkVis);
   return () => {
     cancelled = true;
     stop?.();
     active = null;
+    clearTimeout(bkTimer);
+    document.removeEventListener('visibilitychange', bkVis);
   };
 }
 
@@ -599,6 +754,18 @@ export async function nativeAlertsOn(): Promise<boolean> {
     return false;
   }
   return active.enableAlerts();
+}
+
+/** Phone setup > Notifications: Android's question. False when it was not allowed (then its settings screen opens). */
+export async function nativeAskNotes(): Promise<boolean> {
+  try {
+    const n = (await import('@capacitor/local-notifications')).LocalNotifications;
+    let pr = await n.checkPermissions();
+    if (!pr || pr.display !== 'granted') pr = await n.requestPermissions();
+    return !!pr && pr.display === 'granted';
+  } catch {
+    return false;
+  }
 }
 
 /** Settings > Reminders switch turned off, in the app (after the flag was removed): cancel all alerts. */

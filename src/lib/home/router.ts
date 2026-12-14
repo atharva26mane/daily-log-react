@@ -5,7 +5,20 @@
 import { NATIVE_SCHEME } from '../config';
 
 export type GoRoute =
-  'todo' | 'leaderboard' | 'chat' | 'reminders' | 'settings' | 'water' | 'plans' | 'snippets' | 'waterplan' | 'bottle';
+  | 'todo'
+  | 'leaderboard'
+  | 'chat'
+  | 'reminders'
+  | 'settings'
+  | 'water'
+  | 'plans'
+  | 'snippets'
+  | 'waterplan'
+  | 'bottle'
+  | 'meds'
+  | 'habits'
+  | 'weight'
+  | 'home';
 
 export interface GoContext {
   /** `window.__wp` exists (water plan v1 port loaded). */
@@ -32,6 +45,9 @@ export function resolveGo(target: unknown, ctx: GoContext): GoResult | null {
     if (ctx.hasWaterPlan) return { closeAll: false, open: 'waterplan' };
   }
   if (t === 'bottle') return { closeAll: true, open: 'bottle' };
+  if (t === 'meds' || t === 'habits' || t === 'weight') return { closeAll: true, open: t };
+  // the Today widget: back to today's Home
+  if (t === 'home') return { closeAll: true, open: 'home' };
   switch (t) {
     case 'todo':
       return { closeAll: true, open: 'todo' };

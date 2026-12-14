@@ -24,17 +24,19 @@ import {
 } from '../../lib/social/invite';
 import { lbGroupPeek, lbJoin, lbJoinGroup } from '../../lib/social/rpc';
 import { KEYS } from '../../lib/storage/keys';
-import { lsDel, lsGet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { Trophy } from './icons';
+import { Button } from '../../components/kit';
 import { buzz, lbSubscribe, lbVersion, loadGroups, loadMe, openFriends, S, sb, submitNow } from './lbStore';
 // The `?join=` / `?go=` links are read when the app starts (./start.ts); the address is cleaned on mount.
 import { START } from './start';
+import { setPref } from '../../app/actions';
 
 export { startGo } from './start';
 
 const pending = () => lsGet(KEYS.pendingJoin) || '';
-const clearPending = () => lsDel(KEYS.pendingJoin);
+const clearPending = () => setPref(KEYS.pendingJoin, null);
 
 /** Old `wait(test, ms, cb)`: poll every 250 ms until test() or the time is up. */
 function wait(test: () => boolean, ms: number, cb: (ok: boolean) => void): () => void {
@@ -100,8 +102,9 @@ function close() {
 
 function NoBtn({ decline }: { decline?: boolean }) {
   return (
-    <button
-      className="lb-btn ghost"
+    <Button
+      variant="outline"
+      block
       id="inv-no"
       data-decline={decline ? '1' : undefined}
       type="button"
@@ -111,7 +114,7 @@ function NoBtn({ decline }: { decline?: boolean }) {
       }}
     >
       {decline ? INVITE_NOT_NOW : 'Close'}
-    </button>
+    </Button>
   );
 }
 
@@ -183,7 +186,7 @@ function AskCard({ sheet }: { sheet: Extract<Sheet, { kind: 'ask' }> }) {
           </label>
           <input
             id="inv-nick"
-            className="lb-field"
+            className="ds-input"
             maxLength={20}
             autoComplete="off"
             placeholder="2 to 20 letters"
@@ -195,17 +198,17 @@ function AskCard({ sheet }: { sheet: Extract<Sheet, { kind: 'ask' }> }) {
               <b>{INVITE_ANON_LABEL}</b>
               <small>{INVITE_ANON_SUB}</small>
             </span>
-            <label className="switch">
-              <input type="checkbox" id="inv-anon" ref={anonRef} />
-              <span></span>
-            </label>
+            <span className="ds-switch">
+              <input type="checkbox" role="switch" id="inv-anon" ref={anonRef} />
+              <span className="ds-switch-track"></span>
+            </span>
           </div>
           <p className="lb-note-sm">{INVITE_ONLY_GROUP}</p>
         </>
       )}
-      <button className="lb-btn" id="inv-yes" type="button" disabled={dis} onClick={yes}>
+      <Button variant="primary" block id="inv-yes" type="button" disabled={dis} onClick={yes}>
         {INVITE_JOIN}
-      </button>
+      </Button>
       <NoBtn decline />
     </div>
   );
@@ -239,8 +242,9 @@ function Card({ s }: { s: Sheet }) {
           <Ic />
           <h3>{s.title}</h3>
           <span className="inv-meta">{s.meta}</span>
-          <button
-            className="lb-btn"
+          <Button
+            variant="primary"
+            block
             id="inv-open"
             data-g={s.groupId}
             type="button"
@@ -250,7 +254,7 @@ function Card({ s }: { s: Sheet }) {
             }}
           >
             {INVITE_OPEN}
-          </button>
+          </Button>
         </div>
       );
     case 'ask':
@@ -296,7 +300,7 @@ export function InviteSheet() {
   }, []);
 
   return (
-    <Overlay name="invite" id="inv-modal" label="Group invite" sheetClass="lb-sheet">
+    <Overlay name="invite" id="inv-modal" label="Group invite" sheetClass="lb-sheet r5-sheet">
       <div id="inv-body">{shown ? <Card s={shown.sheet} key={ver} /> : null}</div>
     </Overlay>
   );

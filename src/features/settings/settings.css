@@ -52,58 +52,6 @@
   color: var(--text-2);
 }
 
-/* ---------- Rows with a control at the end ---------- */
-.r4-row {
-  cursor: default;
-}
-label.r4-row {
-  cursor: pointer;
-}
-.r4-row:active {
-  background: transparent;
-}
-.r4-end {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-  max-width: 55%;
-}
-.r4-val {
-  font-size: var(--fs-sm);
-  color: var(--text-2);
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-.r4-input {
-  width: 160px;
-  text-align: right;
-}
-.r4-time {
-  width: auto;
-  min-width: 120px;
-}
-.r4-note {
-  margin: 0;
-  padding: var(--sp-2) var(--sp-4) var(--sp-3);
-  font-size: var(--fs-xs);
-  line-height: var(--lh-body);
-  color: var(--text-3);
-}
-.ds-set-label,
-.ds-set-val {
-  overflow-wrap: anywhere;
-}
-.ds-set-val {
-  max-width: 55%;
-  text-align: right;
-}
-.r4-row .ds-set-label small,
-.ds-set-label small {
-  white-space: normal;
-}
-
 /* ---------- Sheets (theme, backup, AI, categories, reminders, lock) ---------- */
 .overlay .sheet.r4-sheet {
   box-sizing: border-box;
@@ -152,6 +100,45 @@ label.r4-row {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+}
+
+/* Backup sheet: weekly backups on the phone (ask E #9) */
+.wb {
+  margin-top: var(--sp-4);
+}
+.wb .wb-h {
+  margin: 0;
+}
+.wb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 var(--line-w) var(--card-edge);
+}
+.wb-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  padding: var(--sp-2) 0;
+}
+.wb-row + .wb-row {
+  border-top: var(--line-w) solid var(--line);
+}
+.wb-main {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.wb-main small {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
 }
 
 /* Theme sheet: one row per theme with a colour dot of that theme */
@@ -397,10 +384,23 @@ label.r4-row {
   gap: var(--sp-1);
 }
 .r4-days .ds-chip {
-  min-width: 0;
+  min-width: var(--tap);
   padding-left: 0;
   padding-right: 0;
   justify-content: center;
+}
+
+/* a reminder linked to a meal: meal, before or after, and the gap, in place of a clock time */
+.r4-meal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.r4-meal-row {
+  flex-wrap: wrap;
+}
+.r4-add-row > .ds-btn:only-child {
+  flex: 1;
 }
 
 /* ---------- PIN lock ---------- */
@@ -648,4 +648,36 @@ label.r4-row {
 .r4-tiles .ds-tile.sq-tile:active,
 .r4-tiles .ds-tile.sq-tile.is-pressed {
   background: var(--surface-2);
+}
+/* Settings > Alerts and the one-time "Full screen alerts" question */
+.fs-ask-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-3);
+}
+.fs-ask-why {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+.r4-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* Ask E: Settings > Alerts > Health check, the "This app sends my alerts" choice */
+.hc-apps-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+.hc-apps-btns > * {
+  flex: 1 1 auto;
+}
+.hc-card {
+  margin-bottom: var(--sp-3);
 }

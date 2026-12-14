@@ -4,6 +4,8 @@ import { useStore } from '../../app/useStore';
 import { Button, Card, enter } from '../../components/kit';
 import { categoryColor, categoryName, categoryState } from '../../lib/categories/categories';
 import { dayPanel, getWaterTotal } from '../../lib/history';
+import { cafCutoff, cafDay, cafLine } from '../../lib/track/caffeine';
+import { habitsOn } from '../../lib/track/habits';
 import { openDay } from './openDay';
 
 const cVar = (c: string) => ({ '--c': c }) as CSSProperties;
@@ -22,6 +24,7 @@ export function DayPanel({ sel }: { sel: string | null }) {
     <Card id="p5-day" aria-live="polite" title={p.head}>
       <div ref={box}>
         <p className="hist-sub">{p.sub}</p>
+        <DayExtras k={sel} />
         {p.empty ? (
           <p className="hist-note">{p.empty}</p>
         ) : (
@@ -54,5 +57,28 @@ export function DayPanel({ sel }: { sel: string | null }) {
         </Button>
       </div>
     </Card>
+  );
+}
+
+/** Habits done that day ("Habits: 2 of 3 done, Walk, Read") and the caffeine line, when there are any. */
+function DayExtras({ k }: { k: string }) {
+  const s = useStore();
+  const hs = habitsOn(s.settings, k);
+  const done = hs.filter((x) => x.done).map((x) => x.h.name);
+  const caf = cafLine(cafDay(s.data, k, cafCutoff(s.settings)));
+  if (!hs.length && !caf) return null;
+  return (
+    <>
+      {hs.length > 0 && (
+        <p className="hist-sub" id="p5-habits">
+          Habits: {done.length} of {hs.length} done{done.length ? ', ' + done.join(', ') : ''}
+        </p>
+      )}
+      {caf && (
+        <p className="hist-sub" id="p5-caf">
+          {caf[0].toUpperCase() + caf.slice(1)}
+        </p>
+      )}
+    </>
   );
 }

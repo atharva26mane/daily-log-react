@@ -16,6 +16,10 @@ export interface SliderProps {
   ticks?: [ReactNode, ReactNode];
   disabled?: boolean;
   onChange?: (v: number) => void;
+  /** Called once when the finger or key lets go, with the value then (for "move it and let go" controls). */
+  onCommit?: (v: number) => void;
+  /** Shown in place of the number (for steps with names, e.g. "Dark"). */
+  format?: (v: number) => ReactNode;
   className?: string;
   id?: string;
 }
@@ -31,6 +35,8 @@ export function Slider({
   ticks,
   disabled,
   onChange,
+  onCommit,
+  format,
   className,
   id,
 }: SliderProps) {
@@ -45,7 +51,7 @@ export function Slider({
         <span className="ds-label" id={lid}>
           {label}
         </span>
-        <output>{v.toLocaleString() + (unit ? ' ' + unit : '')}</output>
+        <output>{format ? format(v) : v.toLocaleString() + (unit ? ' ' + unit : '')}</output>
       </div>
       <input
         type="range"
@@ -62,6 +68,14 @@ export function Slider({
           if (value === undefined) setOwn(n);
           onChange?.(n);
         }}
+        onPointerUp={onCommit ? (e) => onCommit(+e.currentTarget.value) : undefined}
+        onKeyUp={
+          onCommit
+            ? (e) => {
+                if (/^(Arrow|Home|End|Page)/.test(e.key)) onCommit(+e.currentTarget.value);
+              }
+            : undefined
+        }
       />
       {ticks && (
         <div className="ds-slider-ticks" aria-hidden="true">

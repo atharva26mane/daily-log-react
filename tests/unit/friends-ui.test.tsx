@@ -96,7 +96,7 @@ describe('leaderboard sheet', () => {
     await flush();
     expect($('#lb-modal').classList.contains('open')).toBe(true);
     expect($('#lb-modal .sheet-title').textContent).toBe('Leaderboard');
-    expect($('#lb-body .lb-card h3').textContent).toBe('Sign in first');
+    expect($('#lb-body .r5-card h3').textContent).toBe('Sign in first');
     expect($('#lb-week').textContent).toBe('This week. 1 day left, resets Monday');
   });
 
@@ -165,10 +165,10 @@ describe('leaderboard sheet', () => {
     await flush();
     await act(async () => $('#lb-seg [data-tab="groups"]').click());
     await flush();
-    expect($('.lb-chips [data-g="g1"]').className).toBe('on');
+    expect($('.lb-chips [data-g="g1"]').className).toBe('ds-chip on');
     expect($('.lb-code').textContent).toContain('Code ABC123');
     expect($('.lb-code').textContent).toContain('7 members');
-    expect($('#lb-body .lb-card p').textContent).toBe('Nobody has scored yet this week.');
+    expect($('#lb-body .r5-card p').textContent).toBe('Nobody has scored yet this week.');
     expect($$('.lb-note').at(-1)?.textContent).toBe('Shown as Anonymous in your groups.');
     await act(async () => $('.lb-chips [data-form="new"]').click());
     expect($('#lb-body h3').textContent).toBe('New group');

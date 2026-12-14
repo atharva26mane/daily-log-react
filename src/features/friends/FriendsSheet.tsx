@@ -61,6 +61,8 @@ import {
   type FriendsArg,
 } from './lbStore';
 import { shareGroup } from './share';
+import { Button } from '../../components/kit';
+import { SheetHead } from '../../components/kit';
 import './friends.css';
 
 function Avatar({ r }: { r: Pick<LbRow, 'anon' | 'name'> }) {
@@ -206,7 +208,7 @@ function Board({ empty }: { empty: string }) {
     return (
       <>
         {err}
-        <div className="lb-card">
+        <div className="ds-card r5-card">
           <p>{empty}</p>
         </div>
       </>
@@ -367,7 +369,7 @@ function JoinForm({ editing }: { editing: boolean }) {
   const globRef = useRef<HTMLInputElement>(null);
   return (
     <>
-      <div className="lb-card">
+      <div className="ds-card r5-card">
         {editing ? null : (
           <>
             <div className="lb-ic">
@@ -385,7 +387,7 @@ function JoinForm({ editing }: { editing: boolean }) {
         </label>
         <input
           id="lb-nick"
-          className="lb-field"
+          className="ds-input"
           maxLength={20}
           autoComplete="off"
           placeholder="2 to 20 letters"
@@ -397,40 +399,48 @@ function JoinForm({ editing }: { editing: boolean }) {
             <b>Show me as Anonymous</b>
             <small>Others see a random animal name, not your nickname.</small>
           </span>
-          <label className="switch">
-            <input type="checkbox" id="lb-anon" defaultChecked={!!(editing && m.member && m.anonymous)} ref={anonRef} />
-            <span></span>
-          </label>
+          <span className="ds-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              id="lb-anon"
+              defaultChecked={!!(editing && m.member && m.anonymous)}
+              ref={anonRef}
+            />
+            <span className="ds-switch-track"></span>
+          </span>
         </div>
         <div className="lb-opt">
           <span>
             <b>Appear on the global board</b>
             <small>Turn off to compete only inside your groups.</small>
           </span>
-          <label className="switch">
+          <span className="ds-switch">
             <input
               type="checkbox"
+              role="switch"
               id="lb-glob"
               defaultChecked={!editing || !!(m.member && m.in_global)}
               ref={globRef}
             />
-            <span></span>
-          </label>
+            <span className="ds-switch-track"></span>
+          </span>
         </div>
-        <button
-          className="lb-btn"
+        <Button
+          variant="primary"
+          block
           id="lb-save"
           type="button"
           disabled={S.busy === 'lb-save'}
           onClick={() => save(nickRef.current?.value || '', !!anonRef.current?.checked, !!globRef.current?.checked)}
         >
           {editing ? 'Save' : 'Join the leaderboard'}
-        </button>
+        </Button>
         {editing ? (
           <>
             <div className="lb-pair">
-              <button
-                className="lb-btn ghost row"
+              <Button
+                variant="outline"
                 id="lb-cancel"
                 type="button"
                 onClick={() => {
@@ -439,10 +449,10 @@ function JoinForm({ editing }: { editing: boolean }) {
                 }}
               >
                 Cancel
-              </button>
-              <button className="lb-btn danger row" id="lb-leave" type="button" onClick={leave}>
+              </Button>
+              <Button variant="danger" id="lb-leave" type="button" onClick={leave}>
                 {S.sure === 'lb-leave' ? LB_TOASTS.tapAgain : 'Delete my profile'}
-              </button>
+              </Button>
             </div>
             <p className="lb-note-sm">Delete my profile removes you from the global board and from all your groups.</p>
           </>
@@ -458,8 +468,8 @@ function Footer() {
   return (
     <>
       <div className="lb-pair">
-        <button
-          className="lb-btn ghost row"
+        <Button
+          variant="outline"
           id="lb-edit"
           type="button"
           onClick={() => {
@@ -468,15 +478,15 @@ function Footer() {
           }}
         >
           Edit my name
-        </button>
+        </Button>
         {inGlobal ? (
-          <button className="lb-btn danger row" id="lb-gl-off" type="button" onClick={leaveGlobal}>
+          <Button variant="danger" id="lb-gl-off" type="button" onClick={leaveGlobal}>
             {S.sure === 'lb-gl-off' ? LB_TOASTS.tapAgain : 'Leave global board'}
-          </button>
+          </Button>
         ) : (
-          <button className="lb-btn row" id="lb-gl-on" type="button" onClick={joinGlobal}>
+          <Button variant="primary" id="lb-gl-on" type="button" onClick={joinGlobal}>
             Join global board
-          </button>
+          </Button>
         )}
       </div>
       <p className="lb-note">
@@ -508,16 +518,29 @@ function GroupsView() {
           type="button"
           data-g={g.id}
           key={g.id}
-          className={g.id === S.gid && !S.form ? 'on' : ''}
+          className={'ds-chip' + (g.id === S.gid && !S.form ? ' on' : '')}
+          aria-pressed={g.id === S.gid && !S.form}
           onClick={() => pickGroup(g.id)}
         >
           {g.name}
         </button>
       ))}
-      <button type="button" data-form="new" className={S.form === 'new' ? 'on' : ''} onClick={() => pickForm('new')}>
+      <button
+        type="button"
+        data-form="new"
+        className={'ds-chip' + (S.form === 'new' ? ' on' : '')}
+        aria-pressed={S.form === 'new'}
+        onClick={() => pickForm('new')}
+      >
         New
       </button>
-      <button type="button" data-form="join" className={S.form === 'join' ? 'on' : ''} onClick={() => pickForm('join')}>
+      <button
+        type="button"
+        data-form="join"
+        className={'ds-chip' + (S.form === 'join' ? ' on' : '')}
+        aria-pressed={S.form === 'join'}
+        onClick={() => pickForm('join')}
+      >
         Join with code
       </button>
     </div>
@@ -526,19 +549,20 @@ function GroupsView() {
     return (
       <>
         {chips}
-        <div className="lb-card">
+        <div className="ds-card r5-card">
           <h3>New group</h3>
           <p>Make a group for your friends. You get a code to share.</p>
-          <input id="lb-gname" className="lb-field" maxLength={24} placeholder="Group name" ref={nameRef} />
-          <button
-            className="lb-btn"
+          <input id="lb-gname" className="ds-input" maxLength={24} placeholder="Group name" ref={nameRef} />
+          <Button
+            variant="primary"
+            block
             id="lb-gcreate"
             type="button"
             disabled={S.busy === 'lb-gcreate'}
             onClick={() => createGroup(nameRef.current?.value || '')}
           >
             Create group
-          </button>
+          </Button>
         </div>
       </>
     );
@@ -546,27 +570,28 @@ function GroupsView() {
     return (
       <>
         {chips}
-        <div className="lb-card">
+        <div className="ds-card r5-card">
           <h3>Join a group</h3>
           <p>Type the 6 letter code your friend shared.</p>
           <input
             id="lb-gcode"
-            className="lb-field"
+            className="ds-input"
             maxLength={6}
             autoCapitalize="characters"
             autoComplete="off"
             placeholder="ABC123"
             ref={codeRef}
           />
-          <button
-            className="lb-btn"
+          <Button
+            variant="primary"
+            block
             id="lb-gjoin"
             type="button"
             disabled={S.busy === 'lb-gjoin'}
             onClick={() => joinGroup(codeRef.current?.value || '')}
           >
             Join group
-          </button>
+          </Button>
         </div>
       </>
     );
@@ -575,7 +600,7 @@ function GroupsView() {
     return (
       <>
         {chips}
-        <div className="lb-card">
+        <div className="ds-card r5-card">
           <div className="lb-ic">
             <Trophy />
           </div>
@@ -584,12 +609,12 @@ function GroupsView() {
             Create a group for your friends or family, or join one with a code. Only people in the group see the group
             board.
           </p>
-          <button className="lb-btn" data-form="new" type="button" onClick={() => pickForm('new')}>
+          <Button variant="primary" block data-form="new" type="button" onClick={() => pickForm('new')}>
             Create a group
-          </button>
-          <button className="lb-btn ghost" data-form="join" type="button" onClick={() => pickForm('join')}>
+          </Button>
+          <Button variant="outline" block data-form="join" type="button" onClick={() => pickForm('join')}>
             I have a code
-          </button>
+          </Button>
         </div>
       </>
     );
@@ -603,15 +628,15 @@ function GroupsView() {
           {g.members}
           {g.members === 1 ? ' member' : ' members'}
         </span>
-        <button type="button" id="lb-gshare" onClick={() => shareGroup(g)}>
+        <Button variant="secondary" icon="share" id="lb-gshare" onClick={() => shareGroup(g)}>
           Invite
-        </button>
+        </Button>
       </div>
       <Board empty={EMPTY_GROUP} />
       <div className="lb-pair">
-        <button className="lb-btn danger row" id="lb-gleave" type="button" onClick={leaveGroup}>
+        <Button variant="danger" id="lb-gleave" type="button" onClick={leaveGroup}>
           {S.sure === 'lb-gleave' ? LB_TOASTS.tapAgain : 'Leave this group'}
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -648,7 +673,7 @@ function Body() {
   let html: React.ReactNode;
   if (!ready())
     html = (
-      <div className="lb-card">
+      <div className="ds-card r5-card">
         <div className="lb-ic">
           <Trophy />
         </div>
@@ -664,7 +689,7 @@ function Body() {
         {S.me.in_global ? (
           <Board empty={EMPTY_GLOBAL} />
         ) : (
-          <div className="lb-card">
+          <div className="ds-card r5-card">
             <p>
               You are not on the global board. Your groups are not affected. Tap Join global board below to appear here.
             </p>
@@ -710,15 +735,8 @@ export function FriendsSheet() {
     loadBoard();
   };
   return (
-    <Overlay name="friends" id="lb-modal" label="Leaderboard" sheetClass="lb-sheet">
-      <div className="chat-head">
-        <h2 className="sheet-title">Leaderboard</h2>
-        <div className="chat-head-btns">
-          <button id="lb-close" type="button" onClick={() => ui.close('friends')}>
-            Done
-          </button>
-        </div>
-      </div>
+    <Overlay name="friends" id="lb-modal" label="Leaderboard" sheetClass="lb-sheet r5-sheet">
+      <SheetHead title="Leaderboard" closeId="lb-close" closeLabel="Done" onClose={() => ui.close('friends')} />
       <div className="lb-week" id="lb-week">
         {S.drawn ? weekLine(getTodayKey()) : ''}
       </div>

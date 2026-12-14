@@ -10,4 +10,7 @@ export const TILES: readonly (readonly [string, string, IconName, string])[] = [
   ['plans', 'Plans', 'calendar', 'var(--accent)'],
   ['snippets', 'Snippets', 'note', 'var(--cat-meds)'],
   ['forest', 'Forest', 'tree', 'var(--cat-move)'],
+  ['weight', 'Weight', 'scale', 'var(--cat-body)'],
+  ['meds', 'Medicines', 'pill', 'var(--cat-meds)'],
+  ['habits', 'Habits', 'star', 'var(--accent)'],
 ];

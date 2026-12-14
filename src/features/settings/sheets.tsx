@@ -35,16 +35,18 @@ import {
 } from '../../lib/settings/settings';
 import { THEME_OPTIONS, storedTheme } from '../../lib/settings/theme';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
 import { reapplyBody } from './effects';
-import { Field, SheetHead } from './rows';
+import { backupNow, backupPlugin, readBackupFile, refreshBackups, useBackups } from '../../app/backup';
+import { backupLabel, backupSize, WEEKLY_TEXTS } from '../../lib/backup/weekly';
+import { DoneHead as SheetHead, Field } from '../../components/kit';
+import { setData, setSettings, setNote, redraw } from '../../app/actions';
 
 const saveSettings = (next: Settings) => {
-  store.settings = next;
-  store.saveSettings();
+  setSettings(next);
 };
 
 // ---------- Theme ----------
@@ -65,12 +67,12 @@ export function ThemeSheet() {
             aria-pressed={cur === t.id}
             onClick={() => {
               haptic('success');
-              lsSet(KEYS.theme, t.id);
+              setNote(KEYS.theme, t.id);
               reapplyBody();
               ui.close('theme');
               window.scrollTo(0, 0);
-              // other screens (shore title, scenes) read the theme on their next draw
-              store.emit();
+              // other screens (shore title, scenes) read the theme from the page: redraw them now it is set
+              redraw(KEYS.theme);
             }}
           >
             <span className="r4-dot" data-theme={t.id}></span>
@@ -111,13 +113,72 @@ export function importBackupText(text: string): void {
     const imported = readBackup(text);
     if (!confirm(importConfirmText(imported))) return;
     const ids = categoryState(store.settings).categories.map((c) => c.id);
-    store.data = mergeBackup({ ...store.data }, imported, ids);
-    store.saveData();
+    setData(mergeBackup({ ...store.data }, imported, ids));
     ui.close('backup');
     toast(BACKUP_TEXTS.imported);
   } catch {
     alert(BACKUP_TEXTS.badFile);
   }
+}
+
+/** Weekly backups saved on the phone (ask E #9): the newest 4, each with Restore, and Back up now. Phone app only. */
+function WeeklyBackups({ open }: { open: boolean }) {
+  const list = useBackups();
+  const [busy, setBusy] = useState(false);
+  const has = !!backupPlugin();
+  useEffect(() => {
+    if (open && has) void refreshBackups();
+  }, [open, has]);
+  if (!has) return null;
+  return (
+    <section className="r4-block wb" id="wb">
+      <h3 className="r4-h3 wb-h">{WEEKLY_TEXTS.title}</h3>
+      <p className="r4-text">{WEEKLY_TEXTS.about}</p>
+      {list && list.length ? (
+        <ul className="wb-list" id="wb-list">
+          {list.map((b) => (
+            <li className="wb-row" key={b.name} data-name={b.name}>
+              <span className="wb-main">
+                {backupLabel(b)}
+                {b.size ? <small>{backupSize(b.size)}</small> : null}
+              </span>
+              <Button
+                variant="ghost"
+                className="wb-restore"
+                aria-label={'Restore the backup of ' + backupLabel(b)}
+                onClick={async () => {
+                  const t = await readBackupFile(b.name);
+                  if (t === null) toast(WEEKLY_TEXTS.restoreFailed);
+                  else importBackupText(t);
+                }}
+              >
+                Restore
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="r4-text" id="wb-none">
+          {WEEKLY_TEXTS.none}
+        </p>
+      )}
+      <Button
+        variant="outline"
+        block
+        id="wb-now"
+        icon="download"
+        loading={busy}
+        onClick={async () => {
+          setBusy(true);
+          const ok = await backupNow();
+          setBusy(false);
+          toast(ok ? WEEKLY_TEXTS.saved : WEEKLY_TEXTS.failed);
+        }}
+      >
+        {WEEKLY_TEXTS.now}
+      </Button>
+    </section>
+  );
 }
 
 export function BackupSheet() {
@@ -185,6 +246,7 @@ export function BackupSheet() {
           }}
         />
       </div>
+      <WeeklyBackups open={open} />
     </Overlay>
   );
 }
@@ -347,8 +409,7 @@ export function CategoriesSheet() {
                     haptic('warn');
                     if (!confirm(deleteConfirmText(c.name))) return;
                     const r = deleteCat(store.data, store.settings, c.id);
-                    store.data = r.data;
-                    store.saveData();
+                    setData(r.data);
                     saveSettings(r.settings);
                   }}
                 >

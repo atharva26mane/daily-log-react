@@ -157,7 +157,7 @@
   /* Sizes */
   --tap: 44px;       /* minimum tap target */
   --ctl-h: 48px;     /* buttons and inputs */
-  --ctl-h-sm: 36px;  /* small chips (still padded to 44px tap area) */
+  --ctl-h-sm: 36px;  /* small controls */
   --icon-sm: 18px;
   --icon-md: 22px;
   --icon-lg: 28px;

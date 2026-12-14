@@ -16,7 +16,6 @@ import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { toast } from '../../components/toast';
-import { C } from '../../design/jsPalette';
 import {
   addEntries,
   addFood,
@@ -76,15 +75,17 @@ import {
 import { isNative } from '../../lib/native/platform';
 import { remAdd } from '../../lib/reminders';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsJson, lsSetJson } from '../../lib/storage/local';
+import { lsGet, lsJson } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
 import { planToday, saveCheckin, setSignal, wp2On } from '../../lib/waterPlan/v2/ui';
 import { isWelcomeOpen, subscribeWelcomeOpen, WELCOME_CLOSED_CHECKIN_MS } from '../../lib/welcome/gate';
 import { todoAdd } from '../todos/model';
+import './checkins.css';
 import { glimmer, reduceMotion } from './glimmer';
 import { DropSwatch, Face, Ic } from './icons';
+import { setData, setSettings, setPrefJson } from '../../app/actions';
 
 const SLOT_IC: Record<Slot, string> = {
   wake: 'sun',
@@ -145,8 +146,7 @@ function saveDeck(d: DeckState): string[] {
     }
   }
   if (r.entries.length) {
-    store.data = addEntries(store.data, r.entries, now);
-    store.saveData();
+    setData(addEntries(store.data, r.entries, now));
   }
   r.signals.forEach(([k, v]) => {
     s = setSignal(s, k, v, now.getTime());
@@ -154,8 +154,7 @@ function saveDeck(d: DeckState): string[] {
   r.marks.forEach(([slot, val]) => {
     s = { ...s, checkins: markCheckin(s.checkins, slot, val, now) };
   });
-  store.settings = s;
-  store.saveSettings();
+  setSettings(s);
   return lines;
 }
 
@@ -568,11 +567,10 @@ function CardBody({
             // old window.__remAdd({ text, time, repeat: 'daily' })
             const r = remAdd(store.settings.reminders?.custom, p, { now: new Date(), alertsOn: alertsOn() });
             if (r.changed) {
-              store.settings = {
+              setSettings({
                 ...store.settings,
                 reminders: { ...(store.settings.reminders || {}), custom: r.custom },
-              };
-              store.saveSettings();
+              });
             }
             if (r.todo) todoAdd(r.todo.text, r.todo.when, r.todo.time, r.todo.due);
             toast(r.toast);
@@ -685,7 +683,7 @@ export function CheckinsLayer() {
     const d = sRef.current;
     if (!d) return close();
     const z = laterSnooze(d.slot, d.i < d.cards.length, new Date());
-    if (z) lsSetJson(KEYS.ckSnooze, z);
+    if (z) setPrefJson(KEYS.ckSnooze, z);
     close();
   };
 
@@ -796,8 +794,7 @@ export function CheckinsLayer() {
           snooze: lsJson<unknown>(KEYS.ckSnooze, null),
         });
         if (r.action === 'markOld') {
-          store.settings = { ...s, checkins: markCheckin(s.checkins, 'wake', { old: 1 }, now) };
-          store.saveSettings();
+          setSettings({ ...s, checkins: markCheckin(s.checkins, 'wake', { old: 1 }, now) });
         } else if (r.action === 'open') openDeck(false, r.slot);
       } catch {
         /* ignore, like the old try */
@@ -1008,11 +1005,7 @@ export function CheckinsLayer() {
             </article>
           ) : null}
         </div>
-        {i === 0 ? (
-          <div className="ck-hint" style={{ color: C.c_rgba_255_255_255_08 }}>
-            Swipe a card to skip it
-          </div>
-        ) : null}
+        {i === 0 ? <div className="ck-hint">Swipe a card to skip it</div> : null}
       </div>
     </div>
   );

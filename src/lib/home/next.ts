@@ -50,13 +50,17 @@ export interface HomeBottleItem {
   due: boolean;
   by: string;
   size: number;
+  /** "Drink to mark 2 by 11:30 am" (bottle steps). */
+  what?: string;
+  /** The line under it. */
+  sub?: string;
 }
 
 export type HomeItem =
   | { kind: 'water'; at: number; ml: number; due?: boolean; first?: boolean }
   | HomeBottleItem
   | { kind: 'todo'; id: string; text: string; at: number | null }
-  | { kind: 'rem'; text: string; at: number };
+  | { kind: 'rem'; text: string; at: number; why?: string };
 
 export interface LateTodo {
   kind: 'todo';
@@ -69,7 +73,8 @@ export interface HomeItemsInput {
   now: Date;
   todayKey: string;
   todos: readonly Todo[] | undefined;
-  reminders: readonly CustomReminder[] | undefined;
+  /** `why`: the meal line of a meal-linked reminder ("After lunch · moved to 13:52"); its `time` is today's. */
+  reminders: readonly (CustomReminder & { why?: string })[] | undefined;
   /** `__wp2ui.plan()` or null when the plan is off. */
   plan: HomeWp2Plan | null;
   /** `__bottlePace.homeItems()`; a non-empty list replaces the plan sips. */
@@ -115,7 +120,12 @@ export function homeItems(inp: HomeItemsInput): HomeItems {
     .filter((r) => r && r.on !== false)
     .forEach((r) => {
       const m = homeToMin(r.time);
-      if (m !== null && m >= now) out.push({ kind: 'rem', text: r.label || 'Reminder', at: m });
+      if (m !== null && m >= now)
+        out.push(
+          r.why
+            ? { kind: 'rem', text: r.label || 'Reminder', at: m, why: r.why }
+            : { kind: 'rem', text: r.label || 'Reminder', at: m },
+        );
     });
   const timed = out
     .filter((x) => x.at !== null)
@@ -127,7 +137,7 @@ export function homeItems(inp: HomeItemsInput): HomeItems {
 /** Text of an item (home-next `what`). `bottleLabel` is `__bottlePace.label`. */
 export function itemText(x: HomeItem, bottleLabel?: (ml: number) => string): string {
   if (x.kind === 'water') return 'drink ' + x.ml + ' ml';
-  if (x.kind === 'bottle') return bottleLabel ? bottleLabel(x.ml) : x.ml + ' ml';
+  if (x.kind === 'bottle') return x.what || (bottleLabel ? bottleLabel(x.ml) : x.ml + ' ml');
   return x.text;
 }
 
@@ -214,7 +224,7 @@ export function laterRow(x: HomeItem, bottleLabel?: (ml: number) => string): Lat
   };
 }
 
-export const ALL_SET = { what: 'all set.', sub: 'Nothing else is planned for today.' } as const;
+export const ALL_SET = { what: 'All set', sub: 'Nothing else is planned for today.' } as const;
 
 export interface HomeView {
   late: LateTodo[];

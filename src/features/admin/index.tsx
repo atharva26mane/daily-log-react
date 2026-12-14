@@ -24,7 +24,10 @@ import {
 import { adminBadge } from '../../lib/admin/badge';
 import { supabaseDb, type DbError } from '../../lib/admin/db';
 import { getSupabase } from '../../lib/supabase/client';
+import { Button, SegmentedControl, haptic } from '../../components/kit';
+import { SheetHead } from '../../components/kit';
 import { AdminFeedback, useAdminFeedback } from '../feedback';
+import './admin.css';
 
 const db = () => supabaseDb(getSupabase());
 
@@ -64,27 +67,32 @@ function PersonCardView({ p, myId, onAction }: { p: Person; myId: string; onActi
             a === 'ai' ? (
               <label className="adm-ai" key={a}>
                 {AI_SWITCH_LABEL}
-                <span className="switch">
+                <span className="ds-switch">
                   <input
                     type="checkbox"
+                    role="switch"
                     data-a="ai"
                     data-id={p.id}
                     checked={aiOn}
-                    onChange={(e) => toggleAi(e.target.checked)}
+                    onChange={(e) => {
+                      haptic('tap');
+                      void toggleAi(e.target.checked);
+                    }}
                   />
-                  <span></span>
+                  <span className="ds-switch-track"></span>
                 </span>
               </label>
             ) : (
-              <button
+              <Button
                 key={a}
+                variant={a === 'block' ? 'danger' : 'secondary'}
                 className={'adm-btn' + (a === 'block' ? '' : ' main')}
                 data-a={a}
                 data-id={p.id}
                 onClick={() => onAction(p.id, a)}
               >
                 {ACTION_LABELS[a]}
-              </button>
+              </Button>
             ),
           )}
         </div>
@@ -100,6 +108,8 @@ export function AdminLayer() {
   // Bumped on each load so the cards (and their switch state) are drawn fresh, like the old innerHTML.
   const [gen, setGen] = useState(0);
   const fb = useAdminFeedback(open && isAdmin);
+  const [section, setSection] = useState<'people' | 'feedback'>('people');
+  const waiting = Array.isArray(people) ? people.filter((p) => p.status === 'pending').length : 0;
 
   const reload = useCallback(async () => {
     let r: Awaited<ReturnType<typeof loadPeople>> = null;
@@ -140,32 +150,32 @@ export function AdminLayer() {
   if (!isAdmin) return null;
   const myId = (cloud.me && cloud.me.uid) || '';
   return (
-    <Overlay name="admin" id="admin-modal" label="Admin" sheetClass="settings-sheet">
-      <div className="chat-head">
-        <h2 className="sheet-title">Admin</h2>
-        <div className="chat-head-btns">
-          <button id="adm-close" onClick={() => ui.close('admin')}>
-            Done
-          </button>
-        </div>
-      </div>
-      <div className="set-group">
-        <div className="set-label">People</div>
+    <Overlay name="admin" id="admin-modal" label="Admin" sheetClass="settings-sheet r5-sheet">
+      <SheetHead title="Admin" closeLabel="Done" closeId="adm-close" onClose={() => ui.close('admin')} />
+      <SegmentedControl
+        label="Admin sections"
+        value={section}
+        onChange={setSection}
+        options={[
+          { value: 'people', label: 'People' + (waiting ? ' (' + waiting + ')' : '') },
+          { value: 'feedback', label: 'Feedback' },
+        ]}
+      />
+      <div className="adm-section" hidden={section !== 'people'}>
         <div id="adm-list">
           {people === 'loading' ? (
-            <p className="set-note">Loading...</p>
+            <p className="r5-note">Loading</p>
           ) : people === 'error' ? (
-            <p className="set-note">{PEOPLE_LOAD_FAILED}</p>
+            <p className="r5-note">{PEOPLE_LOAD_FAILED}</p>
           ) : people.length ? (
             people.map((p) => <PersonCardView key={gen + ':' + p.id} p={p} myId={myId} onAction={onAction} />)
           ) : (
-            <p className="set-note">{PEOPLE_EMPTY}</p>
+            <p className="r5-note">{PEOPLE_EMPTY}</p>
           )}
         </div>
-        <p className="set-note">You see name, email and last active. Never anyone&apos;s logs.</p>
+        <p className="r5-note">You see name, email and last active. Never anyone&apos;s logs.</p>
       </div>
-      <div className="set-group">
-        <div className="set-label">Feedback</div>
+      <div className="adm-section" hidden={section !== 'feedback'}>
         <AdminFeedback list={fb.list} onDelete={fb.remove} />
       </div>
     </Overlay>

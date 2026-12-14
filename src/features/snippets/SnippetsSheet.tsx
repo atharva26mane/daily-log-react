@@ -42,11 +42,13 @@ import {
 import { KEYS } from '../../lib/storage/keys';
 import { buzz, jget, jset, loadGroups, openFriends, S as LB, sb } from '../friends/lbStore';
 import { shareGroup } from '../friends/share';
-import { Bell, Cam, Camera, DELETE_STYLE, Drop, Eye, GroupsIcon, Img, Star } from './icons';
+import { Bell, Cam, Camera, Drop, Eye, GroupsIcon, Img, Star } from './icons';
 import { prep } from './photo';
 import { draw, loadFeed, R, S, snEmit, snSubscribe, snVersion, stampNow, UP } from './snStore';
 import { openView } from './Viewer';
 import './snippets.css';
+import { Button, haptic } from '../../components/kit';
+import { SheetHead } from '../../components/kit';
 
 function Mini() {
   return (
@@ -104,9 +106,9 @@ function Tray() {
         <Mini />
         <h3>{SN_NO_GROUP.title}</h3>
         <p>{SN_NO_GROUP.text}</p>
-        <button className="lb-btn" data-act="groups" type="button" onClick={() => setView('groups')}>
+        <Button variant="primary" block data-act="groups" onClick={() => setView('groups')}>
           {SN_NO_GROUP.button}
-        </button>
+        </Button>
       </div>
     );
   const list = snVisible(R.feed, R.gid);
@@ -118,7 +120,13 @@ function Tray() {
     <>
       {R.groups.length > 1 ? (
         <div className="lb-chips">
-          <button type="button" data-g="all" className={R.gid === 'all' ? 'on' : ''} onClick={() => pick('all')}>
+          <button
+            type="button"
+            data-g="all"
+            className={'ds-chip' + (R.gid === 'all' ? ' on' : '')}
+            aria-pressed={R.gid === 'all'}
+            onClick={() => pick('all')}
+          >
             All
           </button>
           {R.groups.map((g) => (
@@ -126,7 +134,8 @@ function Tray() {
               type="button"
               data-g={g.id}
               key={g.id}
-              className={R.gid === g.id ? 'on' : ''}
+              className={'ds-chip' + (R.gid === g.id ? ' on' : '')}
+              aria-pressed={R.gid === g.id}
               onClick={() => pick(g.id)}
             >
               {g.name}
@@ -134,10 +143,11 @@ function Tray() {
           ))}
         </div>
       ) : null}
-      <button
-        className="lb-btn sn-add"
+      <Button
+        variant="primary"
+        block
         data-act="add"
-        type="button"
+
         onClick={() => {
           if (!S.groups.length) return setView('groups');
           S.add = null;
@@ -145,7 +155,7 @@ function Tray() {
         }}
       >
         Add a snippet
-      </button>
+      </Button>
       <div className="sn-stage">
         <div className="sn-camera" id="sn-camera">
           <Camera />
@@ -210,17 +220,18 @@ function Groups() {
               <small>{SN_PICK_NICK.text}</small>
             </div>
           </div>
-          <button
-            className="lb-btn"
+          <Button
+            variant="primary"
+            block
             data-act="nick"
-            type="button"
+
             onClick={() => {
               ui.close('snippets');
               openFriends();
             }}
           >
             {SN_PICK_NICK.button}
-          </button>
+          </Button>
         </>
       ) : null}
       {R.groups.map((g) => (
@@ -232,8 +243,9 @@ function Groups() {
               {g.members === 1 ? ' person' : ' people'} · code {g.code}
             </small>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            icon="share"
             data-share={g.id}
             onClick={() => {
               const gr = S.groups.filter((y) => y.id === g.id)[0];
@@ -241,48 +253,49 @@ function Groups() {
             }}
           >
             Invite
-          </button>
+          </Button>
         </div>
       ))}
       {mem ? (
         <>
-          <div className="lb-card">
+          <div className="ds-card r5-card">
             <label className="field-label" htmlFor="sn-gname">
               New group
             </label>
             <input
               id="sn-gname"
-              className="lb-field"
+              className="ds-input"
               maxLength={24}
               placeholder="For example: Hub Boys"
               autoComplete="off"
               ref={nameRef}
             />
-            <button className="lb-btn" data-act="gnew" type="button" onClick={() => gnew(nameRef.current?.value || '')}>
+            <Button variant="primary" block data-act="gnew" onClick={() => gnew(nameRef.current?.value || '')}>
               Create group
-            </button>
+            </Button>
           </div>
-          <div className="lb-card">
+          <div className="ds-card r5-card">
             <label className="field-label" htmlFor="sn-gcode">
               Have a code?
             </label>
             <input
               id="sn-gcode"
-              className="lb-field"
+              className="ds-input"
               maxLength={6}
               placeholder="6 letters"
               autoCapitalize="characters"
               autoComplete="off"
               ref={codeRef}
             />
-            <button
-              className="lb-btn"
+            <Button
+              variant="outline"
+              block
               data-act="gjoin"
-              type="button"
+
               onClick={() => gjoin(codeRef.current?.value || '')}
             >
               Join group
-            </button>
+            </Button>
           </div>
           <p className="sn-note">{SN_GROUPS_NOTE}</p>
         </>
@@ -328,7 +341,8 @@ function Add() {
             type="button"
             data-ag={g.id}
             key={g.id}
-            className={a.gid === g.id ? 'on' : ''}
+            className={'ds-chip' + (a.gid === g.id ? ' on' : '')}
+            aria-pressed={a.gid === g.id}
             onClick={() => {
               if (S.add) S.add.gid = g.id;
               draw();
@@ -348,11 +362,25 @@ function Add() {
       <>
         {gs}
         <div className="sn-pick">
-          <button type="button" data-act="cam" onClick={() => document.getElementById('sn-file-cam')?.click()}>
+          <button
+            type="button"
+            data-act="cam"
+            onClick={() => {
+              haptic('tap');
+              document.getElementById('sn-file-cam')?.click();
+            }}
+          >
             <Cam />
             Take a photo
           </button>
-          <button type="button" data-act="gal" onClick={() => document.getElementById('sn-file-gal')?.click()}>
+          <button
+            type="button"
+            data-act="gal"
+            onClick={() => {
+              haptic('tap');
+              document.getElementById('sn-file-gal')?.click();
+            }}
+          >
             <Img />
             From gallery
           </button>
@@ -380,6 +408,7 @@ function Add() {
         data-act="stamp"
         aria-pressed={a.stamp ? 'true' : 'false'}
         onClick={() => {
+          haptic('tick');
           if (S.add) S.add.stamp = !S.add.stamp;
           draw();
         }}
@@ -387,20 +416,20 @@ function Add() {
         <span>Print my day on the border</span>
         <i></i>
       </button>
-      <button className="lb-btn" data-act="send" type="button" disabled={R.busy} onClick={send}>
+      <Button variant="primary" block data-act="send" disabled={R.busy} onClick={send}>
         {R.busy ? SN_SENDING : SN_SEND}
-      </button>
-      <button
-        className="sn-link"
+      </Button>
+      <Button
+        variant="ghost"
+        block
         data-act="retake"
-        type="button"
         onClick={() => {
           if (S.add) S.add.img = '';
           draw();
         }}
       >
         Choose another photo
-      </button>
+      </Button>
     </>
   );
 }
@@ -483,9 +512,9 @@ function Mine() {
           ))
         )}
       </ul>
-      <button className="lb-btn danger" data-act="del" type="button" style={DELETE_STYLE} onClick={del}>
+      <Button variant="danger" block data-act="del" onClick={del}>
         {S.delSure ? SN_DELETE_SURE : SN_DELETE}
-      </button>
+      </Button>
     </>
   );
 }
@@ -539,25 +568,28 @@ export function SnippetsSheet() {
   useSyncExternalStore(snSubscribe, snVersion);
   const v = R.view;
   return (
-    <Overlay name="snippets" id="sn-modal" label="Snippets" sheetClass="lb-sheet">
-      <div className="chat-head">
-        <h2 className="sheet-title" id="sn-title">
+    <Overlay name="snippets" id="sn-modal" label="Snippets" sheetClass="lb-sheet r5-sheet">
+      <div className="r5-head">
+        <h2 className="ds-h2 sheet-title" id="sn-title">
           {snTitle(v)}
         </h2>
-        <div className="chat-head-btns">
+        <div className="r5-head-btns">
           <button
             id="sn-groups-btn"
-            className="sn-ibtn"
+            className="ds-icon-btn sn-ibtn"
             type="button"
             aria-label="Groups"
             hidden={v !== 'tray'}
-            onClick={() => setView('groups')}
+            onClick={() => {
+              haptic('tap');
+              setView('groups');
+            }}
           >
             <GroupsIcon />
           </button>
-          <button
+          <Button
+            variant="ghost"
             id="sn-back"
-            type="button"
             hidden={v === 'tray'}
             onClick={() => {
               S.view = 'tray';
@@ -566,10 +598,10 @@ export function SnippetsSheet() {
             }}
           >
             Back
-          </button>
-          <button id="sn-close" type="button" onClick={() => ui.close('snippets')}>
+          </Button>
+          <Button variant="ghost" id="sn-close" onClick={() => ui.close('snippets')}>
             Done
-          </button>
+          </Button>
         </div>
       </div>
       <Body key={R.drawn} />
@@ -607,7 +639,15 @@ function UpItem({ row }: { row: UpRow }) {
         ? { 'data-mine': row.id || '' }
         : { 'data-rem': '1' };
   return (
-    <button type="button" className={'sn-up-i' + (row.isNew ? ' new' : '')} {...data} onClick={click}>
+    <button
+      type="button"
+      className={'sn-up-i' + (row.isNew ? ' new' : '')}
+      {...data}
+      onClick={() => {
+        haptic('tap');
+        click();
+      }}
+    >
       <span className="ic">{row.kind === 'open' ? <Cam /> : row.kind === 'mine' ? <Star /> : <Bell />}</span>
       <span className="tx">
         {row.text}
@@ -621,15 +661,8 @@ function UpItem({ row }: { row: UpRow }) {
 export function UpdatesSheet() {
   useSyncExternalStore(snSubscribe, snVersion);
   return (
-    <Overlay name="snippets-up" id="sn-up" label="Updates" sheetClass="lb-sheet">
-      <div className="chat-head">
-        <h2 className="sheet-title">Updates</h2>
-        <div className="chat-head-btns">
-          <button id="sn-up-close" type="button" onClick={() => ui.close('snippets-up')}>
-            Done
-          </button>
-        </div>
-      </div>
+    <Overlay name="snippets-up" id="sn-up" label="Updates" sheetClass="lb-sheet r5-sheet">
+      <SheetHead title="Updates" closeId="sn-up-close" closeLabel="Done" onClose={() => ui.close('snippets-up')} />
       <div id="sn-up-body" className="lb-body">
         {UP.length ? (
           UP.map((sec) => (

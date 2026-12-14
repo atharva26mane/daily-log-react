@@ -9,6 +9,8 @@ import { toast } from '../../components/toast';
 import { supabaseDb } from '../../lib/admin/db';
 import { FB_TOASTS, FEEDBACK_MAX, sendFeedback } from '../../lib/admin/feedback';
 import { getSupabase } from '../../lib/supabase/client';
+import { Button } from '../../components/kit';
+import { SheetHead } from '../../components/kit';
 
 export { AdminFeedback } from './AdminFeedback';
 export { useAdminFeedback } from './useAdminFeedback';
@@ -32,34 +34,27 @@ function FeedbackBody() {
   };
   return (
     <>
-      <div className="chat-head">
-        <h2 className="sheet-title">Send feedback</h2>
-        <div className="chat-head-btns">
-          <button id="fb-close" onClick={() => ui.close('feedback')}>
-            Close
-          </button>
-        </div>
-      </div>
-      <p className="set-note">Tell me what is confusing, missing or broken. I read every message.</p>
+      <SheetHead title="Send feedback" closeId="fb-close" onClose={() => ui.close('feedback')} />
+      <p className="r5-note">Tell me what is confusing, missing or broken. I read every message.</p>
       <textarea
         id="fb-text"
-        className="fb-text"
+        className="fb-text r5-textarea"
         rows={6}
         maxLength={FEEDBACK_MAX}
         placeholder="Your message"
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <button className="btn-primary" id="fb-send" type="button" onClick={send}>
+      <Button variant="primary" block id="fb-send" haptic="success" onClick={send}>
         Send feedback
-      </button>
+      </Button>
     </>
   );
 }
 
 export function FeedbackLayer() {
   return (
-    <Overlay name="feedback" id="fb-modal" label="Send feedback" sheetClass="settings-sheet">
+    <Overlay name="feedback" id="fb-modal" label="Send feedback" sheetClass="settings-sheet r5-sheet">
       <FeedbackBody />
     </Overlay>
   );

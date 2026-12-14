@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { toast } from '../../components/toast';
 import { sendChat as libSendChat, type ChatDeps } from '../../lib/ai/chat';
 import { addProposal } from '../../lib/ai/proposals';
+import { toTomorrow } from '../../lib/ai/context';
 import { REMSUG_SKIP_KEY, remSkip, remSuggest, remSuggestMessage, type SkipMap } from '../../lib/ai/reminders';
 import {
   AUTO_UNDO_TOAST,
@@ -20,14 +21,16 @@ import {
 import type { AiWorld, ChatMsg, Proposal } from '../../lib/ai/types';
 import { AI_UNDO_MS, undoAll, undoPush, type UndoItem } from '../../lib/ai/undo';
 import { KEYS } from '../../lib/storage/keys';
-import { lsJson, lsSet, lsSetJson } from '../../lib/storage/local';
+import { lsJson } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
+import { mealPlannedHHMM, type MealLink } from '../../lib/reminders/meal';
 import { bottleChat, bottleCtx, bottleLog, finishBottle, finishToast, startBottle } from '../../lib/water/bottle';
 import { summary as wpSummary } from '../../lib/waterPlan/v1/today';
 import { planToday } from '../../lib/waterPlan/v2/ui';
 import { activeDay, aiClient, aiWhy, applyWorld, getWorld, proposalEnv, viewingPastDay } from './world';
 import { cloud } from '../../app/cloud';
 import { buzz } from './fx';
+import { setSettings, setDataAndSettings, setPref, setPrefJson } from '../../app/actions';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -246,18 +249,17 @@ function bottleAnswer(text: string): string | null {
   if (!r) return null;
   if (r.act && r.act.type === 'start') {
     const s = startBottle(store.settings, now.getTime());
-    store.settings = { ...store.settings, bottleOpen: s.open, bottleLast: null };
-    store.saveSettings();
+    setSettings({ ...store.settings, bottleOpen: s.open, bottleLast: null });
     toast(s.toast);
   } else if (r.act && r.act.type === 'finish') {
     const f = finishBottle(store.settings, now.getTime(), r.act.ml);
     if (f) {
       const lg = bottleLog(f.total, f.from, null, now);
       const list = Array.isArray(store.data[lg.key]) ? store.data[lg.key] : [];
-      store.data = { ...store.data, [lg.key]: list.concat(lg.entries) };
-      store.settings = { ...store.settings, bottleOpen: null, bottleLast: lg.last };
-      store.saveData();
-      store.saveSettings();
+      setDataAndSettings(
+        { ...store.data, [lg.key]: list.concat(lg.entries) },
+        { ...store.settings, bottleOpen: null, bottleLast: lg.last },
+      );
       buzz(15);
       toast(finishToast(f.total, lg.n));
     }
@@ -294,7 +296,7 @@ function deps(now: Date): ChatDeps {
     onDebug: (dbg) => {
       try {
         console.debug('[ai debug]', dbg);
-        lsSet(KEYS.aiDebug, dbg);
+        setPref(KEYS.aiDebug, dbg);
       } catch {
         /* ignore */
       }
@@ -347,7 +349,7 @@ export function cardAct(mi: number, act: 'add' | 'skip' | 'all', pi = 0) {
       pr.status = 'skipped';
       if (pr.cat === 'reminder') {
         const sk = remSkip(skipMap(), pr, Date.now());
-        if (sk) lsSetJson(REMSUG_SKIP_KEY, sk);
+        if (sk) setPrefJson(REMSUG_SKIP_KEY, sk);
       }
     }
   }
@@ -373,6 +375,24 @@ export function editCardText(mi: number, pi: number, v: string) {
   if (!pr) return;
   const t = v.trim();
   if (t) pr.text = t;
+  emit();
+}
+
+/** "Set for tomorrow" on a card whose time today has passed. */
+export function cardTomorrow(mi: number, pi: number) {
+  const m = st.history[mi];
+  const pr = m && m.proposals && m.proposals[pi];
+  if (!pr || pr.status !== 'pending') return;
+  m.proposals![pi] = toTomorrow(pr, new Date());
+  emit();
+}
+
+/** Change the meal, before / after or the gap on a meal-linked reminder card ("20 min after lunch"). */
+export function editCardMeal(mi: number, pi: number, link: MealLink) {
+  const pr = st.history[mi] && st.history[mi].proposals && st.history[mi].proposals![pi];
+  if (!pr || pr.status !== 'pending' || !pr.meal) return;
+  pr.meal = { ...link };
+  pr.time = mealPlannedHHMM(link, store.settings);
   emit();
 }
 
@@ -416,13 +436,11 @@ export function autoUndo(mi: number, pi: number) {
   const p = m && m.proposals && m.proposals[pi];
   const a = p && autoDone.get(p);
   if (!p || !a) return;
-  if (Array.isArray(store.data[a.key])) {
-    store.data = { ...store.data, [a.key]: store.data[a.key].filter((x) => x.id !== a.id) };
-  }
+  const day = store.data[a.key];
   p.status = 'undone';
   autoDone.delete(p);
   try {
-    store.saveData();
+    if (Array.isArray(day)) store.commit({ data: { ...store.data, [a.key]: day.filter((x) => x.id !== a.id) } });
     toast(AUTO_UNDO_TOAST);
   } catch {
     /* ignore */

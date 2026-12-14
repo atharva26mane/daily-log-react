@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BOTTLE_PAUSE } from '../../src/features/water/Wp2Plan';
 import { ui } from '../../src/app/ui';
 import { onToast } from '../../src/components/toast';
 import { WaterLayer, WaterView } from '../../src/features/water';
@@ -147,6 +148,32 @@ describe('water view', () => {
   });
 });
 
+describe('an open bottle drives the Water tab', () => {
+  const start = NOW.getTime() - 30 * 60000;
+  it('the bottle step is the only next: no nudge, no timeline, the plan hero waits', async () => {
+    await mount({ profile: { wake: '06:30', bed: '22:30' }, bottleOpen: { start, size: 750 } } as Partial<Settings>);
+    expect($('#nudge')).toBeNull();
+    expect($('#wp-tl')).toBeNull();
+    expect($('#wp2-plan').textContent).toContain(BOTTLE_PAUSE);
+    expect($('#wp2-plan').textContent).not.toMatch(/Coming up/);
+    expect($('#bt-pace .wr-pace-now').textContent).toMatch(/^Drink (to mark \d+ by|\d+ ml (now|by))/);
+    expect($('#bt-pace [data-bp="tick"]').textContent).toBe('Drank it');
+  });
+  it('Drank it logs the step water: it counts for the bottle and the day', async () => {
+    await mount({ bottleOpen: { start, size: 750 } } as Partial<Settings>);
+    const before = water().length;
+    await click($('#bt-pace [data-bp="tick"]'));
+    expect(water().length).toBe(before + 1);
+    expect(water().at(-1)?.bottle).toBe(true);
+    expect(toasts.at(-1)).toMatch(/^Logged \d+ ml from your bottle$/);
+  });
+  it('with no bottle the plan, nudge and timeline are as before', async () => {
+    await mount({ profile: { wake: '06:30', bed: '22:30' } } as Partial<Settings>);
+    expect($('#wp2-plan').textContent).not.toContain(BOTTLE_PAUSE);
+    expect($('#wp-tl')).toBeTruthy();
+  });
+});
+
 describe('water sheets', () => {
   it('Change this button: -/+ steps, presets, Save and Reset', async () => {
     await mount();
@@ -158,7 +185,7 @@ describe('water sheets', () => {
     expect($('#qk-body output').textContent).toBe('250 ml');
     await click($('#qk-body [data-v="75"], #qk-body [data-v="750"]'));
     expect($('#qk-body output').textContent).toBe('750 ml');
-    expect($('#qk-body [data-v="750"]').className).toBe('on');
+    expect($('#qk-body [data-v="750"]').classList.contains('on')).toBe(true);
     await click($('#qk-body [data-qk="save"]'));
     expect(store.settings.quickMl).toEqual([100, 750, 250, 500]);
     expect(toasts).toContain('Button set to +750 ml');
@@ -241,6 +268,30 @@ describe('water sheets', () => {
     expect($('#ts-modal').classList.contains('open')).toBe(false);
   });
 
+  it('Track signal: the quick urine slider logs a visit when you let go', async () => {
+    await mount({ profile: { wake: '06:30', bed: '23:00', goals: [] }, wp2: { on: true } } as Partial<Settings>);
+    await open('signal');
+    const r = $('#ur-quick input[type="range"]') as HTMLInputElement;
+    expect($('#ur-quick output').textContent).toBe('Light');
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      set.call(r, '3');
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect($('#ur-quick output').textContent).toBe('Dark');
+    // nothing is logged until the finger lets go
+    expect((store.data[TODAY] || []).filter((e) => e.signal).length).toBe(0);
+    await act(async () => {
+      r.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    });
+    const sig = (store.data[TODAY] || []).filter((e) => e.signal);
+    expect(sig.length).toBe(1);
+    expect(sig[0]).toMatchObject({ cat: 'symptoms', urine: 3, text: 'Signal: dark yellow urine' });
+    expect(store.settings.wp2!.sig!.some((x) => x.kind === 'urine' && x.v === 3)).toBe(true);
+    expect(toasts.at(-1)).toMatch(/^Logged: dark urine at 10:18 am\./);
+    expect($('.ur-quick-note').textContent).toMatch(/^Logged: dark urine/);
+  });
+
   it('water plan: setup, Make my plan, then the plan view', async () => {
     await mount();
     await open('water-plan');
@@ -248,15 +299,15 @@ describe('water sheets', () => {
     expect($('#wp-body [data-wp="save"]').textContent).toBe('Make my plan');
     expect($('#wp-each').textContent).toMatch(/^About \d+ ml each time/);
     await click($('#wp-body [data-seg="gap"] [data-v="30"]'));
-    expect($('#wp-body [data-seg="gap"] [data-v="30"]').className).toBe('on');
+    expect($('#wp-body [data-seg="gap"] [data-v="30"]').classList.contains('on')).toBe(true);
     await click($('#wp-body [data-wp="gp"]'));
-    expect($('#wp-body .stepper output').textContent).toBe('2,750');
+    expect($('#wp-body .ds-stepper output').textContent).toBe('2,750');
     await click($('#wp-body [data-wp="save"]'));
     expect((store.settings.waterPlan as { on?: boolean; gap?: number }).on).toBe(true);
     expect((store.settings.waterPlan as { gap?: number }).gap).toBe(30);
     expect(store.settings.waterTarget).toBe(2750);
     expect($('#wp-body .sheet-title').textContent).toBe('Water plan');
-    expect($('#wp-body .wp-sum-n').textContent).toBe('500 of 2,750 ml');
+    expect($('#wp-body .wq-sum-n').textContent).toBe('500 of 2,750 ml');
     await click($('#wp-body [data-u="pale"]'));
     expect(toasts).toContain('Noted. That is the aim');
     await click($('#wp-body [data-wp="edit"]'));

@@ -26,11 +26,13 @@ import {
   VIEW_ONLY_MSG,
 } from '../../lib/entries/entries';
 import { store } from '../../lib/storage/store';
-import { Button, Chip, Chips } from '../../components/kit';
+import { Button, Chip, Chips, Icon } from '../../components/kit';
+import { favAdd, favMeals, favRemove, favSorted, favUsed, isFav } from '../../lib/track/favs';
 import { buzz } from '../ai/fx';
 import { activeDay, aiClient, aiOn } from '../ai/world';
 import { deleteById } from '../today/actions';
 import './add.css';
+import { setData, setSettings } from '../../app/actions';
 
 export interface EntryArg {
   day?: string;
@@ -100,6 +102,7 @@ function EntryBody({ a }: { a: EntryArg }) {
   const cats = visibleCategories(st);
   const adding = !first.editId;
   // "Again": your most used lines (only the forced category when a card's + opened it)
+  // live-ok: suggestions picked once when the sheet opens
   const [again] = useState(() => (adding ? againList(store.data, /:/.test(first.placeholder) ? first.cat : null) : []));
 
   useEffect(() => {
@@ -156,10 +159,15 @@ function EntryBody({ a }: { a: EntryArg }) {
     }
     if (r.toastBefore) toast(r.toastBefore);
     setCat(r.cat);
-    store.data = editId
-      ? updateEntry(store.data, day, editId, { text: t, cat: r.cat, time: tm })
-      : addEntry(store.data, day, makeEntry(t, r.cat, tm));
-    store.saveData();
+    setData(
+      editId
+        ? updateEntry(store.data, day, editId, { text: t, cat: r.cat, time: tm })
+        : addEntry(store.data, day, makeEntry(t, r.cat, tm)),
+    );
+    const fav = !editId && favMeals(store.settings).find((f) => f.text.trim().toLowerCase() === t.toLowerCase());
+    if (fav) {
+      setSettings(favUsed(store.settings, fav.id, Date.now()));
+    }
     buzz(10);
     ui.close('entry');
     if (r.toastAfter) toast(r.toastAfter);
@@ -199,6 +207,43 @@ function EntryBody({ a }: { a: EntryArg }) {
           }}
         />
       </div>
+      {cat === 'food' && text.trim() ? (
+        <Button
+          variant="ghost"
+          id="entry-fav"
+          aria-pressed={isFav(s.settings, text)}
+          onClick={() => {
+            const t = text.trim();
+            const f = favMeals(store.settings).find((x) => x.text.trim().toLowerCase() === t.toLowerCase());
+            setSettings(f ? favRemove(store.settings, f.id) : favAdd(store.settings, t, Date.now()));
+            buzz(8);
+          }}
+        >
+          <Icon name="star" fill={isFav(s.settings, text)} />
+          {isFav(s.settings, text) ? 'In favourite meals' : 'Add to favourite meals'}
+        </Button>
+      ) : null}
+      {adding && cat === 'food' && favMeals(s.settings).length ? (
+        <div className="ds-field" id="entry-favs">
+          <span className="ds-label">Favourite meals</span>
+          <Chips>
+            {favSorted(s.settings).map((f) => (
+              <Chip
+                key={f.id}
+                data-fav={f.id}
+                onClick={() => {
+                  setText(f.text);
+                  pickCat('food');
+                  buzz(8);
+                  inp.current?.focus();
+                }}
+              >
+                {f.text}
+              </Chip>
+            ))}
+          </Chips>
+        </div>
+      ) : null}
       {again.length ? (
         <div className="ds-field" id="entry-again">
           <span className="ds-label">Again</span>

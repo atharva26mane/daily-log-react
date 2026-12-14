@@ -384,14 +384,3 @@ body.hx-hist .edge-blur {
     transition: none;
   }
 }
-
-/* the kit search field has its own clear button, so the browser's second one is hidden */
-#history-screen .ds-search input[type='search']::-webkit-search-cancel-button {
-  display: none;
-  appearance: none;
-}
-
-/* the kit chip is 36 px high; on this screen it gets the 44 px tap target (RULES 10) */
-#history-screen .ds-chip {
-  min-height: var(--tap);
-}

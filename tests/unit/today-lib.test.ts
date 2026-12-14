@@ -88,13 +88,13 @@ describe('home inputs', () => {
     expect(items?.[0].kind).toBe('bottle');
     expect(items?.[0].size).toBe(500);
   });
-  it('bottle Done ticks the due step and keeps a finish-by time', () => {
+  it('bottle Drank it logs the step water and keeps a finish-by time', () => {
     const r = bottleStepDone({}, { bottleOpen: { start: now.getTime() - 60000, size: 500 } }, 2500, now);
     expect(r).not.toBeNull();
-    const o = r?.settings.bottleOpen as { done?: number; by?: number } | undefined;
-    expect(o?.done).toBe(1);
+    const o = r?.settings.bottleOpen as { by?: number } | undefined;
     expect(o?.by).toBeGreaterThan(now.getTime());
-    expect(r?.toast).toBeNull();
+    expect(r?.entry).toMatchObject({ cat: 'water', bottle: true });
+    expect(r?.toast).toMatch(/^Logged \d+ ml from your bottle$/);
     expect(bottleStepDone({}, {}, 2500, now)).toBeNull();
   });
   it('a bottle older than 8 h is ignored', () => {

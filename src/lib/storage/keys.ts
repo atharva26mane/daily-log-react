@@ -20,6 +20,8 @@ export const KEYS = {
   lbMe: 'daily_log_lb_me_v1',
   pendingJoin: 'daily_log_pending_join_v1',
   push: 'daily_log_push_v1',
+  /** this phone only: 'other' = another of the owner's apps sends reminders and water alerts, this one stays silent */
+  alertsFrom: 'dl_alerts_from',
   remSugSkip: 'daily_log_remsug_skip_v1',
   snGroup: 'daily_log_sn_group_v1',
   snSeen: 'daily_log_sn_seen_v1',
@@ -33,8 +35,14 @@ export const KEYS = {
   wp2CiSkip: 'dl_wp2_ci_skip',
   /** test only: '1' lets the morning welcome pop up by itself under browser automation */
   welcomeTest: 'dl_welcome_test',
+  /** test only: a phone health answer (JSON) for the health check screens under browser automation */
+  healthTest: 'dl_health_test',
+  /** test only: weekly backups (JSON [{name, at, size, text}]) for the Backup screen under browser automation */
+  backupTest: 'dl_backup_test',
   /** sessionStorage, not localStorage */
   launchGo: 'dl_launch_go',
+  /** the last sign-in return link handled in the Android app (each one is used once) */
+  authLink: 'dl_auth_link',
 } as const;
 
 /** Old personal AI keys. The old app deletes them at every start; so do we. Never read. */

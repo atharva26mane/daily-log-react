@@ -55,6 +55,8 @@ export interface Proposal {
   replaces?: string;
   remove?: boolean;
   once?: boolean;
+  /** Linked to a meal ("after lunch"): fires a gap after or before it; `time` is then the usual-based time. */
+  meal?: { meal: 'breakfast' | 'lunch' | 'dinner'; rel: 'before' | 'after'; gap: number };
   /** Habit-spotting offer key (old __remSkip). */
   suggest?: string;
   // plan

@@ -1,0 +1,203 @@
+/* Plans, from the design kit: tokens only. */
+#plan-modal .lb-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+#plan-modal .lb-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  margin: 0;
+}
+#plan-modal .r5-card.ds-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+#plan-modal .pl-form {
+  gap: var(--sp-4);
+}
+#plan-modal .pl-why {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+#plan-modal .pl-bar {
+  height: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+#plan-modal .pl-bar i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  transition: width var(--dur-med) var(--ease-out);
+}
+#plan-modal .pl-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  margin: 0;
+  padding: var(--sp-4);
+  text-align: left;
+  font-family: inherit;
+  color: var(--text);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+#plan-modal .pl-card:active {
+  background: var(--surface-press);
+}
+#plan-modal .pl-card b {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#plan-modal .pl-card span {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+#plan-modal .pl-card small {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  margin: 0;
+}
+#plan-modal .pl-done-h {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+#plan-modal .pl-how {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0 0 0 var(--sp-4);
+  border: 0;
+  border-left: var(--sp-1) solid var(--accent-soft);
+  border-radius: 0;
+  background: none;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+#plan-modal .pl-how b {
+  margin: 0;
+  color: var(--text);
+}
+#plan-modal .pl-steps-card {
+  padding: var(--sp-2) var(--sp-4);
+}
+#plan-modal .pl-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+#plan-modal .pl-step {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: var(--sp-2) 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+#plan-modal .pl-step + .pl-step {
+  border-top: var(--line-w) solid var(--line);
+}
+#plan-modal .pl-step .pl-tx {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-snug);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#plan-modal .pl-step.done .pl-tx {
+  text-decoration: line-through;
+  color: var(--text-3);
+  opacity: 1;
+}
+#plan-modal .pl-step .pl-tx small {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+#plan-modal .pl-step .pl-in {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--good);
+}
+#plan-modal .pl-step .pl-mini {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  flex: none;
+}
+#plan-modal .pl-addrow {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  align-items: center;
+}
+#plan-modal .pl-addrow .ds-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+#plan-modal .pl-addrow button {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-pill);
+}
+#plan-modal .pl-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4) 0 0;
+  text-align: center;
+}
+#plan-modal .r5-card .ds-h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+#plan-modal .pl-step .ds-btn.pl-mini,
+#plan-modal .pl-step .ds-icon-btn.pl-mini {
+  border: 0;
+  background: transparent;
+  padding: 0 var(--sp-3);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+#plan-modal .pl-step .ds-icon-btn.pl-mini {
+  color: var(--text-2);
+}
+#plan-modal .pl-addrow .ds-icon-btn--accent {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+}
+#plan-modal .pl-addrow .ds-icon-btn--accent svg,
+#todo-modal .td-addbtn svg {
+  fill: currentColor;
+  stroke: none;
+}

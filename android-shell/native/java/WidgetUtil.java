@@ -29,13 +29,15 @@ public class WidgetUtil {
     public static final String ADD_WATER = "com.atharva.dailylog.next.ADD_WATER";
     public static final String TICK = "com.atharva.dailylog.next.WIDGET_TICK";
     /** Raise this when the phone-side code changes, and NATIVE_NEEDED in index.html with it. */
-    public static final int LEVEL = 4;
+    public static final int LEVEL = 6;
 
     static final int FOREST = Color.rgb(64, 81, 59);
 
     // the app's day starts at 4 AM
     static String dayKey(long ms) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(ms - 4L * 3600000L)); }
     static String hm(long ms) { return new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ms)); }
+    /** "2:10 pm", as the app writes times in sentences. */
+    static String hm12(long ms) { return new SimpleDateFormat("h:mm a", Locale.US).format(new Date(ms)).toLowerCase(Locale.US); }
     static String fmt(int n) { return String.format(Locale.US, "%,d", n); }
     static int r10(double x) { return x <= 0 ? 0 : (int) Math.max(10, Math.round(x / 10.0) * 10); }
 
@@ -82,7 +84,7 @@ public class WidgetUtil {
             String today = dayKey(now);
             if (!today.equals(o.optString("day", ""))) {
                 // a new day started and the app has not been opened yet
-                o.put("day", today); o.put("waterMl", 0); o.put("done", 0);
+                o.put("day", today); o.put("waterMl", 0); o.put("done", 0); o.put("sleepMin", 0);
                 o.put("total", o.optJSONArray("todos") != null ? o.optJSONArray("todos").length() : 0);
                 JSONObject pl = o.optJSONObject("plan");
                 if (pl != null) {
@@ -340,7 +342,9 @@ public class WidgetUtil {
         for (int id : qk) quick(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, TodoWidget.class))) todo(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, SnippetsWidget.class))) snippets(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, TodayWidget.class))) TodayWidget.draw(c, m, id);
         tick(c, wa.length + tl.length > 0);
+        Wp2Widgets.refresh(c); // Next sip and Signals too, so a log on any widget shows on all of them
     }
 
     /** Keeps "next drink" fresh about every 15 minutes while the screen is on. Does not wake the phone. */

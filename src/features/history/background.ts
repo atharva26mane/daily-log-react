@@ -12,8 +12,7 @@ import { getTodayKey } from '../../lib/time/day';
 export function runDoneLogSync(): boolean {
   const r = syncDoneLog(store.settings.todos, store.settings.doneLog, new Date());
   if (!r.changed) return false;
-  store.settings.doneLog = r.next;
-  store.saveSettings();
+  store.patchSettings({ doneLog: r.next });
   return true;
 }
 

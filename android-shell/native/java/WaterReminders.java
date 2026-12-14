@@ -21,24 +21,33 @@ import org.json.JSONObject;
 public class WaterReminders {
     static final String PREFS = "dl_wp2", CH = "water_plan";
     static final String ACT_FIRE = "com.atharva.dailylog.next.WP2_FIRE", ACT_SNOOZE = "com.atharva.dailylog.next.WP2_SNOOZE";
+    static final String ACT_DRANK = "com.atharva.dailylog.next.WP2_DRANK", ACT_DONE = "com.atharva.dailylog.next.WP2_DONE", ACT_STOP = "com.atharva.dailylog.next.WP2_STOP";
+    static final String CH_REM = "reminders_phone", CH_CALL = "call_alerts", CH_QUIET = "quiet_alerts";
     static final int ALARM_CODE = 7001;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     // ---------- storage ----------
     static JSONObject itemJson(ReminderCore.Item i) throws Exception {
-        JSONObject o = new JSONObject(); o.put("id", i.id); o.put("at", i.at); o.put("end", i.end); o.put("ml", i.ml); o.put("title", i.title); o.put("body", i.body); o.put("posted", i.postedAt); return o;
+        JSONObject o = new JSONObject(); o.put("id", i.id); o.put("at", i.at); o.put("end", i.end); o.put("ml", i.ml); o.put("title", i.title); o.put("body", i.body); o.put("posted", i.postedAt);
+        o.put("kind", i.kind); o.put("call", i.call); o.put("secs", i.secs); o.put("mark", i.mark); o.put("go", i.go); o.put("quietEnd", i.quietEnd);
+        o.put("src", i.src); o.put("once", i.once); o.put("rep", i.rep); o.put("hm", i.hm); return o;
     }
     static ReminderCore.Item itemFrom(JSONObject o) {
         ReminderCore.Item i = new ReminderCore.Item();
         i.id = o.optInt("id"); i.at = o.optLong("at"); i.end = o.optLong("end", Long.MAX_VALUE); i.ml = o.optInt("ml"); i.title = o.optString("title", ""); i.body = o.optString("body", ""); i.postedAt = o.optLong("posted", 0);
+        i.kind = o.optString("kind", "water"); i.call = o.optBoolean("call", false); i.secs = ReminderCore.callSecs(o.optInt("secs", ReminderCore.CALL_SECS_DEFAULT));
+        i.mark = o.optInt("mark", 0); i.go = o.optString("go", "water"); i.quietEnd = o.optLong("quietEnd", 0);
+        i.src = o.optString("src", ""); i.once = o.optString("once", ""); i.rep = o.optInt("rep", 0) & 127; i.hm = o.optInt("hm", -1);
+        if (i.hm < 0 || i.hm >= 1440) { i.hm = -1; i.rep = 0; }
         return i;
     }
     static ReminderCore.State load(Context c) {
         ReminderCore.State s = new ReminderCore.State();
         try {
             JSONObject o = new JSONObject(prefs(c).getString("state", "{}"));
-            JSONArray a = o.optJSONArray("list"), b = o.optJSONArray("snoozes"), f = o.optJSONArray("fired");
+            JSONArray a = o.optJSONArray("list"), b = o.optJSONArray("snoozes"), f = o.optJSONArray("fired"), on = o.optJSONArray("once");
+            for (int k = 0; on != null && k < on.length(); k++) s.onceFired.add(on.getString(k));
             for (int k = 0; a != null && k < a.length(); k++) s.list.add(itemFrom(a.getJSONObject(k)));
             for (int k = 0; b != null && k < b.length(); k++) s.snoozes.add(itemFrom(b.getJSONObject(k)));
             for (int k = 0; f != null && k < f.length(); k++) { JSONArray e = f.getJSONArray(k); s.fired.add(new long[]{e.getLong(0), e.getLong(1)}); }
@@ -51,7 +60,8 @@ public class WaterReminders {
             for (ReminderCore.Item i : s.list) a.put(itemJson(i));
             for (ReminderCore.Item i : s.snoozes) b.put(itemJson(i));
             for (long[] e : s.fired) { JSONArray x = new JSONArray(); x.put(e[0]); x.put(e[1]); f.put(x); }
-            o.put("list", a); o.put("snoozes", b); o.put("fired", f);
+            JSONArray on = new JSONArray(); for (String k : s.onceFired) on.put(k);
+            o.put("list", a); o.put("snoozes", b); o.put("fired", f); o.put("once", on);
             prefs(c).edit().putString("state", o.toString()).apply();
         } catch (Exception e) { }
     }
@@ -82,10 +92,22 @@ public class WaterReminders {
 
     // ---------- calls from the website (through Wp2BridgePlugin) ----------
     /** A fresh plan. Snoozed reminders are not touched. */
-    static void set(Context c, JSONArray items) {
+    static void set(Context c, JSONArray items) { set(c, items, null); }
+    /** live: every reminder that exists now ("<tag>:<version>"); snoozes of deleted or changed ones go. null = not sent (older page). */
+    static void set(Context c, JSONArray items, JSONArray live) {
         List<ReminderCore.Item> fresh = new ArrayList<ReminderCore.Item>();
         for (int k = 0; items != null && k < items.length(); k++) { JSONObject o = items.optJSONObject(k); if (o != null && o.optLong("at") > 0) fresh.add(itemFrom(o)); }
-        save(c, ReminderCore.setList(load(c), fresh, System.currentTimeMillis()));
+        List<String> lv = null;
+        if (live != null) { lv = new ArrayList<String>(); for (int k = 0; k < live.length(); k++) lv.add(live.optString(k, "")); }
+        save(c, ReminderCore.setList(load(c), fresh, System.currentTimeMillis(), lv));
+        prefs(c).edit().putLong("setAt", System.currentTimeMillis()).apply();
+        arm(c);
+    }
+    /** How many reminders the phone holds (planned and snoozed), and when the app last sent them. For the health check. */
+    static long[] counts(Context c) { ReminderCore.State s = load(c); return new long[] { s.list.size(), s.snoozes.size(), prefs(c).getLong("setAt", 0), ReminderCore.nextAt(s, System.currentTimeMillis()) }; }
+    /** The clock or the time zone changed: repeating reminders go back to their local time, then the alarm is set again. */
+    static void onTimeChange(Context c) {
+        save(c, ReminderCore.retime(load(c), System.currentTimeMillis(), java.util.TimeZone.getDefault()));
         arm(c);
     }
 
@@ -99,13 +121,41 @@ public class WaterReminders {
         arm(c);
         Wp2Widgets.refresh(c);
     }
-    static void onSnooze(Context c, Intent in) {
+    /** The reminder a notification button belongs to (new apps send it whole; older notifications had loose extras). */
+    static ReminderCore.Item shownItem(Intent in) {
+        String j = in.getStringExtra("item");
+        if (j != null) { try { return itemFrom(new JSONObject(j)); } catch (Exception e) { } }
         ReminderCore.Item shown = new ReminderCore.Item();
         shown.id = in.getIntExtra("id", 0); shown.at = in.getLongExtra("at", 0); shown.end = in.getLongExtra("end", Long.MAX_VALUE);
         shown.ml = in.getIntExtra("ml", 0); shown.title = in.getStringExtra("title"); shown.body = in.getStringExtra("body"); shown.postedAt = in.getLongExtra("posted", 0);
         if (shown.title == null) shown.title = ""; if (shown.body == null) shown.body = "";
+        return shown;
+    }
+    static void cancel(Context c, int id) { try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id); } catch (Exception e) { } }
+
+    static void onSnooze(Context c, Intent in) {
+        ReminderCore.Item shown = shownItem(in);
+        CallAlert.stop(c);
         save(c, ReminderCore.snooze(load(c), shown, System.currentTimeMillis()));
-        try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(shown.id); } catch (Exception e) { }
+        cancel(c, shown.id);
+        arm(c);
+    }
+    /** "Drank it": the water is logged without opening the app (saved by the app when it opens), the alert goes. */
+    static void onDrank(Context c, Intent in) {
+        ReminderCore.Item shown = shownItem(in);
+        CallAlert.stop(c);
+        cancel(c, shown.id);
+        save(c, ReminderCore.done(load(c), shown.id));
+        if (shown.ml > 0) WidgetUtil.addWater(c, shown.ml);
+        arm(c);
+        Wp2Widgets.refresh(c);
+    }
+    /** "Done" on a reminder or to-do alert, or the alert was swiped away: stop the buzz and close it. */
+    static void onDone(Context c, Intent in) {
+        ReminderCore.Item shown = shownItem(in);
+        CallAlert.stop(c);
+        cancel(c, shown.id);
+        save(c, ReminderCore.done(load(c), shown.id));
         arm(c);
     }
     static void onBoot(Context c) {
@@ -115,23 +165,78 @@ public class WaterReminders {
     }
 
     // ---------- notification ----------
+    static int filter(Context c) {
+        try { return ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter(); } catch (Exception e) { return 1; }
+    }
+    static void channels(Context c, NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        nm.createNotificationChannel(new NotificationChannel(CH, "Water plan", NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(new NotificationChannel(CH_REM, "Reminders and to-dos", NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel call = new NotificationChannel(CH_CALL, "Call-like alerts", NotificationManager.IMPORTANCE_HIGH);
+        call.setSound(null, null); call.enableVibration(false); // the alert vibrates by itself, for as long as you chose
+        call.setDescription("Full screen, vibration only, no sound");
+        call.setBypassDnd(false);
+        nm.createNotificationChannel(call);
+        NotificationChannel quiet = new NotificationChannel(CH_QUIET, "Silent alerts (Do not disturb)", NotificationManager.IMPORTANCE_LOW);
+        quiet.setSound(null, null); quiet.enableVibration(false);
+        nm.createNotificationChannel(quiet);
+    }
+    static PendingIntent action(Context c, String act, ReminderCore.Item it, int slot) {
+        Intent i = new Intent(c, WaterAlarmReceiver.class); i.setAction(act);
+        try { i.putExtra("item", itemJson(it).toString()); } catch (Exception e) { }
+        i.putExtra("id", it.id);
+        return PendingIntent.getBroadcast(c, it.id * 8 + slot, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+    /** Water and bottle steps get "Drank it" (logs the water), reminders and to-dos get "Done". */
+    static boolean drinks(ReminderCore.Item it) { return it.sip() && it.ml > 0; }
+    static String snoozeText(ReminderCore.Item it) { return "Snooze " + ReminderCore.snoozeMin(it.kind) + " min"; }
+
     static void post(Context c, ReminderCore.Item it) {
         try {
             if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return;
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            android.app.Notification.Builder b;
-            if (Build.VERSION.SDK_INT >= 26) {
-                nm.createNotificationChannel(new NotificationChannel(CH, "Water plan", NotificationManager.IMPORTANCE_HIGH));
-                b = new android.app.Notification.Builder(c, CH);
-            } else b = new android.app.Notification.Builder(c);
-            Intent sn = new Intent(c, WaterAlarmReceiver.class); sn.setAction(ACT_SNOOZE);
-            sn.putExtra("id", it.id).putExtra("at", it.at).putExtra("end", it.end).putExtra("ml", it.ml).putExtra("title", it.title).putExtra("body", it.body).putExtra("posted", it.postedAt);
-            PendingIntent sp = PendingIntent.getBroadcast(c, it.id, sn, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            channels(c, nm);
+            int show = ReminderCore.showAs(it, filter(c), System.currentTimeMillis());
+            String ch = show == ReminderCore.SHOW_SILENT ? CH_QUIET : show == ReminderCore.SHOW_CALL ? CH_CALL : it.sip() ? CH : CH_REM;
+            android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, ch) : new android.app.Notification.Builder(c);
             b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle(it.title).setContentText(it.body)
                 .setStyle(new android.app.Notification.BigTextStyle().bigText(it.body))
-                .setAutoCancel(true).setContentIntent(WidgetUtil.open(c, 7000, "water"))
-                .addAction(0, "Snooze " + ReminderCore.SNOOZE_MIN + " min", sp);
+                .setAutoCancel(true).setContentIntent(WidgetUtil.open(c, 7000 + Math.abs(it.id % 500), it.go))
+                .setDeleteIntent(action(c, ACT_STOP, it, 3));
+            if (drinks(it)) b.addAction(0, "Drank it", action(c, ACT_DRANK, it, 1)); else b.addAction(0, "Done", action(c, ACT_DONE, it, 2));
+            b.addAction(0, snoozeText(it), action(c, ACT_SNOOZE, it, 0));
+            if (show == ReminderCore.SHOW_SILENT) b.setOnlyAlertOnce(true);
+            if (show == ReminderCore.SHOW_CALL) {
+                Intent full = CallAlertActivity.intent(c, it);
+                PendingIntent fp = PendingIntent.getActivity(c, it.id * 8 + 4, full, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                b.setCategory(android.app.Notification.CATEGORY_ALARM).setFullScreenIntent(fp, true).setContentIntent(fp);
+                if (Build.VERSION.SDK_INT < 26) b.setPriority(android.app.Notification.PRIORITY_MAX);
+            }
             nm.notify(it.id, b.build());
+            if (show == ReminderCore.SHOW_CALL) CallAlert.start(c, it.secs);       // vibration only, also on silent
+            else if (show == ReminderCore.SHOW_NORMAL) Buzz.ifSilent(c);
         } catch (Exception e) { }
+    }
+
+    // ---------- the Urine widget ----------
+    /** A visit logged on the widget: the next water sip and bottle step move (darker: sooner; very light and often: later). */
+    static String onUrine(Context c, int level, long now) {
+        int recent = ReminderCore.recentVisits(visitTimes(c), now);
+        save(c, ReminderCore.urineShift(load(c), level, recent, now));
+        arm(c);
+        String why = ReminderCore.urineWhy(level, recent, WidgetUtil.hm12(now));
+        try {
+            JSONObject n = new JSONObject(); n.put("ms", now); n.put("level", level); n.put("recent", recent); n.put("why", why);
+            prefs(c).edit().putString("urNudge", n.toString()).apply();
+        } catch (Exception e) { }
+        return why;
+    }
+    /** Visit times: from the app's last push (today's visits) and from the widget since then. */
+    static long[] visitTimes(Context c) {
+        List<Long> t = new ArrayList<Long>();
+        try { JSONArray a = plan2(c).optJSONArray("visits"); for (int k = 0; a != null && k < a.length(); k++) t.add(a.getLong(k)); } catch (Exception e) { }
+        try { JSONArray a = new JSONArray(prefs(c).getString("pendingVisits", "[]")); for (int k = 0; k < a.length(); k++) t.add(a.getJSONArray(k).getLong(0)); } catch (Exception e) { }
+        long[] out = new long[t.size()]; for (int k = 0; k < out.length; k++) out[k] = t.get(k);
+        return out;
     }
 }

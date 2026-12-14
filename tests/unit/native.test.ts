@@ -12,11 +12,13 @@ import {
   SCHED_FIRST_MS,
   startNative,
   TEST_ALERT_ID,
+  REMINDER_CHANNELS,
   WATER_CHANNELS,
   type NativeDeps,
   type Notes,
+  PHONE_TAKE_EVERY_MS,
 } from '../../src/app/native';
-import { widgetBridge, wp2Bridge } from '../../src/lib/native/plugins';
+import { widgetBridge, wp2Bridge, type PhoneSetupPlugin } from '../../src/lib/native/plugins';
 import { PUSH_TOASTS } from '../../src/lib/reminders/push';
 import { store } from '../../src/lib/storage/store';
 import type { Settings } from '../../src/lib/storage/types';
@@ -204,8 +206,20 @@ describe('water plan v2 on the phone (Wp2Bridge)', () => {
     expect(p.update).toHaveBeenCalledTimes(1);
     expect(p.update.mock.calls[0][0].json).toBe('{}'); // plan off (no wake / sleep times)
     await tick(30000);
-    expect(p.takeSignals).toHaveBeenCalledTimes(2);
+    // the start, the 30 s check and the 5 s checks while the app is in front (live updates)
+    expect(p.takeSignals).toHaveBeenCalledTimes(2 + 6);
     expect(p.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('a signal from the widget while the app is in front shows within 5 seconds', async () => {
+    const p = fakeWp2(4, '[]');
+    const api = createNative(deps({ wp2: p }));
+    stop = api.start();
+    await tick(1200);
+    const at = T0.getTime() + 1000;
+    p.takeSignals.mockResolvedValueOnce({ list: JSON.stringify([[at, 'urine', 2]]) });
+    await tick(PHONE_TAKE_EVERY_MS);
+    expect(store.settings.wp2?.sig).toEqual([{ kind: 'urine', v: 2, at }]);
   });
 });
 
@@ -227,8 +241,24 @@ describe('alerts scheduled on the phone (LocalNotifications)', () => {
       new Date(2026, 2, 10, 18, 0).getTime(),
     );
     expect((list[0].schedule as { allowWhileIdle: boolean }).allowWhileIdle).toBe(true);
-    expect(list[0].channelId).toBeUndefined();
-    expect(n.createChannel.mock.calls.map((c) => c[0])).toEqual(WATER_CHANNELS);
+    expect(list[0].channelId).toBe('reminders'); // high, with vibration
+    expect(n.createChannel.mock.calls.map((c) => c[0])).toEqual(WATER_CHANNELS.concat(REMINDER_CHANNELS));
+  });
+
+  it('your own reminders still buzz on silent: their times go to the phone, cleared when alerts are off', async () => {
+    localStorage.setItem('daily_log_push_v1', '1');
+    store.settings = { reminders: { water: { on: false, mode: 'smart' }, custom: [rem('1a', '18:00')] } };
+    const { n } = fakeNotes({ pending: [] });
+    const setup = { setBuzz: vi.fn((o: { json: string }) => Promise.resolve(void o)) };
+    stop = createNative(deps({ notes: n as unknown as Notes, setup: setup as unknown as PhoneSetupPlugin })).start();
+    await tick(SCHED_FIRST_MS + SCHED_DEBOUNCE_MS);
+    expect(setup.setBuzz).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(setup.setBuzz.mock.calls[0][0].json)).toEqual([new Date(2026, 2, 10, 18, 0).getTime()]);
+    stop();
+    localStorage.removeItem('daily_log_push_v1');
+    stop = createNative(deps({ notes: n as unknown as Notes, setup: setup as unknown as PhoneSetupPlugin })).start();
+    await tick(SCHED_FIRST_MS + SCHED_DEBOUNCE_MS);
+    expect(JSON.parse(setup.setBuzz.mock.calls[1][0].json)).toEqual([]);
   });
 
   it('a change with the same schedule is skipped; schedSoon forces a resend', async () => {
@@ -276,6 +306,57 @@ describe('alerts scheduled on the phone (LocalNotifications)', () => {
     expect(toPhone[0].id).toBe(Math.floor(toPhone[0].at / 60000) % 2000000000);
     const local = n.schedule.mock.calls[n.schedule.mock.calls.length - 1][0].notifications;
     expect(local.every((x) => x.title === 'Pills 1a')).toBe(true);
+  });
+
+  it('level 6: every reminder goes to the phone with its source and the live list', async () => {
+    localStorage.setItem('daily_log_push_v1', '1');
+    store.settings = { reminders: { water: { on: false, mode: 'smart' }, custom: [rem('1a', '18:00')] } };
+    const { n } = fakeNotes();
+    const p = fakeWp2(6);
+    stop = createNative(deps({ notes: n as unknown as Notes, wp2: p })).start();
+    await tick(8000);
+    const last = p.setReminders.mock.calls[p.setReminders.mock.calls.length - 1][0] as { json: string; live?: string };
+    const toPhone = JSON.parse(last.json);
+    expect(toPhone.map((x: { title: string }) => x.title)).toEqual(['Pills 1a']);
+    expect(toPhone[0].src).toMatch(/^c1a:/);
+    expect(toPhone[0].rep).toBe(127);
+    expect(toPhone[0].hm).toBe(18 * 60);
+    expect(JSON.parse(last.live || '[]')).toEqual([toPhone[0].src]);
+    // nothing left for the notification plugin
+    const calls = n.schedule.mock.calls;
+    expect(calls.length === 0 || calls[calls.length - 1][0].notifications.length === 0).toBe(true);
+  });
+
+  it('a change from sync (newest wins) re-sets the phone: the old time and its snooze go', async () => {
+    localStorage.setItem('daily_log_push_v1', '1');
+    store.settings = { reminders: { water: { on: false, mode: 'smart' }, custom: [rem('1a', '18:00')] } };
+    const { n } = fakeNotes();
+    const p = fakeWp2(6);
+    stop = createNative(deps({ notes: n as unknown as Notes, wp2: p })).start();
+    await tick(8000);
+    const before = p.setReminders.mock.calls.length;
+    const oldSrc = JSON.parse(p.setReminders.mock.calls[before - 1][0].json)[0].src;
+    // what a sync pull does: new settings land in the store and listeners hear it
+    store.settings = { reminders: { water: { on: false, mode: 'smart' }, custom: [rem('1a', '19:30')] } };
+    store.saveSettings();
+    await tick(SCHED_DEBOUNCE_MS + 1000);
+    expect(p.setReminders.mock.calls.length).toBeGreaterThan(before);
+    const last = p.setReminders.mock.calls[p.setReminders.mock.calls.length - 1][0] as { json: string; live?: string };
+    const list = JSON.parse(last.json);
+    expect(list.map((x: { at: number }) => x.at)).toEqual([new Date(2026, 2, 10, 19, 30).getTime()]);
+    expect(JSON.parse(last.live || '[]')).not.toContain(oldSrc);
+  });
+
+  it('"Keep this one silent": another app sends the alerts, this one sets none', async () => {
+    localStorage.setItem('daily_log_push_v1', '1');
+    localStorage.setItem('dl_alerts_from', 'other');
+    store.settings = { reminders: { water: { on: false, mode: 'smart' }, custom: [rem('1a', '18:00')] } };
+    const { n } = fakeNotes({ pending: [1] });
+    const p = fakeWp2(6);
+    stop = createNative(deps({ notes: n as unknown as Notes, wp2: p })).start();
+    await tick(8000);
+    expect(n.schedule).not.toHaveBeenCalled();
+    expect(p.setReminders).toHaveBeenCalledWith({ json: '[]' });
   });
 
   it('a tapped notification opens its screen', async () => {

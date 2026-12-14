@@ -87,7 +87,7 @@ test.describe('R2: + sheet, Add entry, AI page, memory', () => {
       expect(await bg(page, '#qa-modal .sheet')).toBe(await token(page, '--bg'));
       await checkRules(page, '#qa-modal .sheet');
       // Quick tiles and the categories are all there; the Ask AI send is the only filled button
-      await expect(page.locator('#qa-modal .qa-t')).toHaveCount(8);
+      await expect(page.locator('#qa-modal .qa-t')).toHaveCount(11);
       expect(await page.locator('#qa-modal .ds-btn--primary').count()).toBe(0);
       await expect(page.locator('#qa-sig')).toContainText('Track signal');
     });

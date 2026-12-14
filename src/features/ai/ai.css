@@ -997,3 +997,17 @@ body.ai-open #ai-undo span {
     transition: none !important;
   }
 }
+
+/* Ask E: a card for today whose time has passed asks to move it to tomorrow */
+.r2-passed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}

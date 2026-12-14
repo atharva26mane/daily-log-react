@@ -38,6 +38,7 @@ import {
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { aiClient, aiOn } from '../ai/world';
+import { patchSettings, setSettings } from '../../app/actions';
 
 const NAME = 'onboarding';
 type Upd = (f: (P: OnbAnswers) => OnbAnswers) => void;
@@ -455,6 +456,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
 }
 
 function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings) => void }) {
+  // live-ok: the answers being filled in
   const [P, setP] = useState<OnbAnswers>(() => onbDefaults(store.settings));
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -549,8 +551,7 @@ export function firstRunCheck() {
   const r = firstRun(store.settings, store.data);
   if (r === 'skip') return;
   if (r === 'existing') {
-    store.settings.onboarded = 'existing';
-    store.saveSettings();
+    patchSettings({ onboarded: 'existing' });
     return;
   }
   ui.open(NAME, true);
@@ -573,9 +574,7 @@ export function OnboardingLayer() {
   }, []);
   /** Old `close(status)`: hide, save the status (and the answers on finish), redraw the app. */
   const close = (status: 'done' | 'skipped', s?: Settings) => {
-    if (s) store.settings = s;
-    store.settings.onboarded = status;
-    store.saveSettings();
+    setSettings({ ...(s || store.settings), onboarded: status });
     ui.close(NAME);
     if (status === 'done') toast(ONB_TEXTS.ready);
   };

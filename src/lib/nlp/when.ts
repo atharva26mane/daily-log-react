@@ -155,9 +155,30 @@ export function nlpFix<T extends NlpFixable>(card: T, userText: unknown, n: numb
   }
   if (r.time) {
     const aiH = p.time ? (toMin(p.time) / 60) | 0 : -1;
-    if (!(r.ambiguous && aiH >= 0 && aiH % 12 === ((toMin(r.time) / 60) | 0) % 12)) p.time = r.time;
+    const codeH = ((toMin(r.time) / 60) | 0) % 12;
+    if (r.ambiguous && (aiH < 0 || aiH % 12 === codeH)) {
+      // Ask E: no am/pm said: the nearest time still ahead today that makes sense (never 1-5 at night)
+      const today = getTodayKey(now);
+      if (!p.due || p.due === today) p.time = nearestSensible(r.time, now);
+      else if (aiH < 0) p.time = r.time;
+    } else p.time = r.time;
   }
   return p;
+}
+
+/**
+ * "at 8" with no am/pm: 08:00 or 20:00, whichever is next from now. Times from 1:00 to 5:59 at night are never
+ * picked (a reminder at 3 means 3 pm). When both have passed today, the morning one (it rings tomorrow).
+ */
+export function nearestSensible(time: string, now: Date): string {
+  const m = toMin(time);
+  const h = ((m / 60) | 0) % 12;
+  const mi = m % 60;
+  const nowM = now.getHours() * 60 + now.getMinutes();
+  const opts = [h * 60 + mi, (h + 12) * 60 + mi].filter((x) => !(x >= 60 && x < 360));
+  const next = opts.find((x) => x > nowM);
+  const pick = next !== undefined ? next : opts[0];
+  return String((pick / 60) | 0).padStart(2, '0') + ':' + String(pick % 60).padStart(2, '0');
 }
 
 /** Old `friendly(due)`: "today", "tomorrow", a weekday within 6 days, else "12 Jan". */

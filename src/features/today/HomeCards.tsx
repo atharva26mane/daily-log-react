@@ -16,7 +16,7 @@ import { MORNING_FOLD_MS, morningCard } from '../../lib/home/morning';
 import { proverbFor } from '../../lib/home/proverb';
 import { weekScore, type LbCache } from '../../lib/social/leaderboard';
 import { KEYS } from '../../lib/storage/keys';
-import { lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { todoStat, type TodoItem } from '../../lib/todos';
@@ -25,6 +25,7 @@ import { AiMark } from '../ai/assets.svg';
 import { pour } from '../water/fx';
 import { addQuickWater, openAdd } from './actions';
 import { useNow } from './homeBus';
+import { setPref } from '../../app/actions';
 
 // ---------- proverb ----------
 export function Proverb({ past }: { past: boolean }) {
@@ -72,7 +73,7 @@ export function Morning({ past }: { past: boolean }) {
   const hide = () => {
     const el = ref.current;
     if (el) el.classList.add('fold');
-    lsSet(MK, getTodayKey());
+    setPref(MK, getTodayKey());
     setTimeout(() => {
       if (el) el.hidden = true;
       fold.current = null;
@@ -90,7 +91,7 @@ export function Morning({ past }: { past: boolean }) {
       fold.current = setTimeout(() => {
         const e2 = ref.current;
         if (e2) e2.classList.add('fold');
-        lsSet(MK, getTodayKey());
+        setPref(MK, getTodayKey());
         setTimeout(() => {
           if (e2) e2.hidden = true;
           fold.current = null;

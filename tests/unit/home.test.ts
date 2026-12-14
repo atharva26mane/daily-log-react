@@ -63,14 +63,14 @@ const input = (o: Partial<HomeItemsInput> = {}): HomeItemsInput => ({
 
 describe('greeting', () => {
   it.each([
-    [3, 59, 'good night.'],
-    [4, 0, 'good morning.'],
-    [10, 18, 'good morning.'], // old test: 10:18 -> good morning.
-    [12, 0, 'good afternoon.'],
-    [16, 59, 'good afternoon.'],
-    [17, 0, 'good evening.'],
-    [19, 5, 'good evening.'], // old test: 19:05 -> good evening.
-    [21, 0, 'good night.'],
+    [3, 59, 'Good night'],
+    [4, 0, 'Good morning'],
+    [10, 18, 'Good morning'], // old test: 10:18 -> Good morning
+    [12, 0, 'Good afternoon'],
+    [16, 59, 'Good afternoon'],
+    [17, 0, 'Good evening'],
+    [19, 5, 'Good evening'], // old test: 19:05 -> Good evening
+    [21, 0, 'Good night'],
   ])('%i:%i -> %s', (h, m, g) => {
     expect(homeGreeting(at(h, m))).toBe(g);
   });
@@ -142,7 +142,7 @@ describe('home next', () => {
   it('nothing left -> all set', () => {
     const v = homeView(homeItems(input({ todos: [] })));
     expect(v.first).toBeNull();
-    expect(ALL_SET.what).toBe('all set.');
+    expect(ALL_SET.what).toBe('All set');
   });
 
   it('to-dos from an earlier day are late; future ones and done ones are skipped', () => {

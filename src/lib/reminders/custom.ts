@@ -1,6 +1,7 @@
 // Own reminders in Settings > Reminders (no DOM). Ports `nextFire`, `daysText`, the list order of `drawList`, the
 // add / save / delete / on-off handlers and `drawRem`'s water plan row text (index.html ~6733-6840).
 import type { CustomReminder } from '../storage/types';
+import { mealGapText, mealOf, type MealLink } from './meal';
 
 export const DN3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 /** Day buttons in the sheet, Monday first, with their letter. */
@@ -41,11 +42,12 @@ export function daysText(x: Pick<CustomReminder, 'days'>): string {
   return d.map((v) => DN3[v]).join(', ');
 }
 
-/** The small line of a row: "Weekdays · next in 2h" or "Every day · off". */
+/** The small line of a row: "Weekdays · next in 2h" or "Every day · off"; a meal-linked one adds "20 min after lunch". */
 export function rowSub(x: CustomReminder, now: Date = new Date()): string {
   const on = x.on !== false;
   const nx = on ? nextFire(x, now) : '';
-  return daysText(x) + (nx ? ' · next ' + nx : ' · off');
+  const ml = mealOf(x);
+  return (ml ? mealGapText(ml) + ' · ' : '') + daysText(x) + (nx ? ' · next ' + nx : ' · off');
 }
 
 /** Rows are listed by time ("HH:MM" text order). */
@@ -71,14 +73,13 @@ export function addReminder(
   time: string,
   days: number[],
   nowMs: number = Date.now(),
+  meal?: MealLink | null,
 ): RemEdit {
   label = label.trim();
   if (!label || !time) return { ok: false, toast: 'Add a name and a time' };
-  return {
-    ok: true,
-    list: list.concat([{ id: nowMs.toString(36), label, time, days, on: true }]),
-    toast: 'Reminder added',
-  };
+  const x: CustomReminder = { id: nowMs.toString(36), label, time, days, on: true };
+  if (meal) x.meal = { ...meal };
+  return { ok: true, list: list.concat([x]), toast: 'Reminder added' };
 }
 
 /** "Save" in the edit row: also turns it back on. */
@@ -88,12 +89,19 @@ export function saveReminder(
   label: string,
   time: string,
   days: number[],
+  meal?: MealLink | null,
 ): RemEdit {
   label = label.trim();
   if (!label || !time) return { ok: false, toast: 'Add a name and a time' };
   return {
     ok: true,
-    list: list.map((x) => (x.id === id ? { ...x, label, time, days, on: true } : x)),
+    list: list.map((x) => {
+      if (x.id !== id) return x;
+      const n: CustomReminder = { ...x, label, time, days, on: true };
+      if (meal) n.meal = { ...meal };
+      else delete n.meal;
+      return n;
+    }),
     toast: 'Reminder saved',
   };
 }

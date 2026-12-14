@@ -7,7 +7,10 @@ import { useStore } from '../../app/useStore';
 import { Overlay } from '../../components/Overlay';
 import { getTodayKey } from '../../lib/time/day';
 import { WHEN, rowTags, timeChipLabel, todoSheet, type TodoItem } from '../../lib/todos';
-import { IcCheck, IcClock, IcPlus, IcTrash, IcX } from './icons';
+import { IcCheck, IcClock } from './icons';
+import { Button, Icon, haptic } from '../../components/kit';
+import { SheetHead } from '../../components/kit';
+import './todos.css';
 import {
   addFromSheet,
   deleteFromSheet,
@@ -51,7 +54,10 @@ function SheetRow({
           className="td-check"
           type="button"
           aria-label={t.done ? 'Mark not done' : 'Mark done'}
-          onClick={() => tickTodo(t.id)}
+          onClick={() => {
+            haptic(t.done ? 'tap' : 'success');
+            tickTodo(t.id);
+          }}
         >
           <IcCheck />
         </button>
@@ -69,17 +75,20 @@ function SheetRow({
               key={w[0]}
               type="button"
               data-move={w[0]}
-              className={tags.activeWhen === w[0] ? 'on' : undefined}
-              onClick={() => onMove(w[0])}
+              className={'ds-chip' + (tags.activeWhen === w[0] ? ' on' : '')}
+              aria-pressed={tags.activeWhen === w[0]}
+              onClick={() => {
+                haptic('tap');
+                onMove(w[0]);
+              }}
             >
               {w[1]}
             </button>
           ))}
         </div>
-        <button className="td-del" type="button" data-del="1" onClick={onDel}>
-          <IcTrash />
+        <Button variant="danger" icon="trash" className="td-del" data-del="1" haptic="warn" onClick={onDel}>
           Delete
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -150,14 +159,7 @@ function SheetBody() {
 
   return (
     <>
-      <div className="chat-head">
-        <h2 className="sheet-title">To-do</h2>
-        <div className="chat-head-btns">
-          <button id="td-close" type="button" onClick={close}>
-            Done
-          </button>
-        </div>
-      </div>
+      <SheetHead title="To-do" closeId="td-close" closeLabel="Done" onClose={close} />
       <form id="td-form" className="td-form" autoComplete="off" onSubmit={submit}>
         <div className="td-inputrow">
           <input
@@ -169,8 +171,13 @@ function SheetBody() {
             enterKeyHint="done"
             placeholder="What do you want to get done?"
           />
-          <button className="td-addbtn" type="submit" aria-label="Add to-do">
-            <IcPlus />
+          <button
+            className="td-addbtn ds-icon-btn ds-icon-btn--accent"
+            type="submit"
+            aria-label="Add to-do"
+            onClick={() => haptic('tap')}
+          >
+            <Icon name="plus" />
           </button>
         </div>
         <div className="td-when" id="td-when" role="radiogroup" aria-label="When">
@@ -179,9 +186,11 @@ function SheetBody() {
               key={w[0]}
               type="button"
               role="radio"
+              className="ds-chip"
               data-when={w[0]}
               aria-checked={whenSel === w[0]}
               onClick={() => {
+                haptic('tick');
                 setPop(null);
                 setWhen(w[0]);
               }}
@@ -203,14 +212,17 @@ function SheetBody() {
             />
           </label>
           <button
-            className="td-timeclear"
+            className="td-timeclear ds-icon-btn"
             id="td-time-clear"
             type="button"
             aria-label="Remove time"
             hidden={!timeSel}
-            onClick={() => setTime('')}
+            onClick={() => {
+              haptic('tap');
+              setTime('');
+            }}
           >
-            <IcX />
+            <Icon name="x" />
           </button>
         </div>
       </form>
@@ -221,16 +233,17 @@ function SheetBody() {
           v.groups.map((g) => (
             <div className="td-sec" key={g.title}>
               <h3 className={g.late ? 'late' : ''}>
-                {g.title.toUpperCase()} <span>{g.items.length}</span>
+                {g.title} <span>{g.items.length}</span>
               </h3>
               <ul>{g.items.map(row)}</ul>
             </div>
           ))
         )}
         {v.doneToggle && (
-          <button
+          <Button
+            variant="ghost"
+            block
             className="td-doneToggle"
-            type="button"
             id="td-done-toggle"
             onClick={() => {
               setPop(null);
@@ -238,7 +251,7 @@ function SheetBody() {
             }}
           >
             {v.doneToggle}
-          </button>
+          </Button>
         )}
         {v.doneToggle && showDone && (
           <div className="td-sec">
@@ -254,7 +267,7 @@ function SheetBody() {
 export function TodoSheet() {
   const { open } = useSheet('todos');
   return (
-    <Overlay name="todos" id="todo-modal" sheetClass="todo-sheet" label="To-do list">
+    <Overlay name="todos" id="todo-modal" sheetClass="todo-sheet r5-sheet" label="To-do list">
       {open && <SheetBody />}
     </Overlay>
   );

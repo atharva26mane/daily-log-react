@@ -3,12 +3,22 @@
 import { Button, Icon } from '../../components/kit';
 import { store } from '../../lib/storage/store';
 import type { Wp2PlanOn } from '../../lib/waterPlan/v2/engine';
-import { planCardModel, timelineModel, upcomingRows } from '../../lib/waterPlan/v2/ui';
+import {
+  bottleTimelineModel,
+  bottleUpcomingRows,
+  planCardModel,
+  timelineModel,
+  upcomingRows,
+  type BottleTlInput,
+} from '../../lib/waterPlan/v2/ui';
 import { addQuickWater } from './actions';
 import { IcFork } from './icons';
 
-function Timeline({ P }: { P: Wp2PlanOn }) {
-  const t = timelineModel(P, store.settings);
+/** The plan's hero while an open bottle gives the steps. */
+export const BOTTLE_PAUSE = 'Your bottle plan is on. Follow its steps on the bottle card.';
+
+function Timeline({ P, b }: { P: Wp2PlanOn; b: BottleTlInput | null }) {
+  const t = b ? bottleTimelineModel(P, store.settings, b) : timelineModel(P, store.settings);
   return (
     <>
       <div className="wr2-tl" role="img" aria-label={t.label}>
@@ -55,9 +65,13 @@ function Timeline({ P }: { P: Wp2PlanOn }) {
   );
 }
 
-export function Wp2Plan({ P }: { P: Wp2PlanOn | null }) {
+/**
+ * With `bottle` (an open bottle drives the next step) the plan shows no next sip of its own, and the bar and the
+ * rows under it show only the bottle's steps until the bottle is finished or stopped.
+ */
+export function Wp2Plan({ P, bottle = null }: { P: Wp2PlanOn | null; bottle?: BottleTlInput | null }) {
   const m = P ? planCardModel(P) : null;
-  const up = P ? upcomingRows(P, store.settings) : [];
+  const up = P ? (bottle ? bottleUpcomingRows(bottle, Date.now()) : upcomingRows(P, store.settings)) : [];
   return (
     <section className="ds-card wr-plan" id="wp2-plan" hidden={!P} aria-label="Water plan" aria-live="polite">
       {P && m ? (
@@ -69,7 +83,11 @@ export function Wp2Plan({ P }: { P: Wp2PlanOn | null }) {
             </span>
             <span className="wr2-total">{m.total}</span>
           </div>
-          {m.hero.kind === 'next' ? (
+          {bottle ? (
+            <div className="wp2-hero">
+              <div className="wp2-state">{BOTTLE_PAUSE}</div>
+            </div>
+          ) : m.hero.kind === 'next' ? (
             <>
               <div className="wr2-hero">
                 <span className={'wr2-when' + (m.hero.now ? ' now' : '')}>{m.hero.when}</span>
@@ -102,11 +120,11 @@ export function Wp2Plan({ P }: { P: Wp2PlanOn | null }) {
               {m.message}
             </div>
           ) : null}
-          {m.reason ? <div className="wr2-why">{m.reason}</div> : null}
-          <div className="wr2-sec">Your day</div>
-          <Timeline P={P} />
+          {m.reason && !bottle ? <div className="wr2-why">{m.reason}</div> : null}
+          <div className="wr2-sec">{bottle ? 'Your bottle steps' : 'Your day'}</div>
+          <Timeline P={P} b={bottle} />
           {up.length ? (
-            <ul className="wr2-up" aria-label="Coming up">
+            <ul className="wr2-up" aria-label={bottle ? 'Bottle steps coming up' : 'Coming up'}>
               {up.map((r, i) => (
                 <li key={i} className={r.first ? 'nx' : undefined}>
                   <span className="t">{r.time}</span>

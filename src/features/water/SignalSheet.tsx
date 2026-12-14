@@ -32,6 +32,7 @@ import { addEntries, saveSettingsWith } from './actions';
 import { buzz, glimmer } from './fx';
 import { v2Plan } from './model';
 import { DropSvg, SIC, TS_CARD, TS_GLIM } from './signal.svg';
+import { UrineQuick } from './UrineQuick';
 import { WaterOverlay } from './WaterOverlay';
 
 export function SignalSheet() {
@@ -153,6 +154,12 @@ function SignalBody() {
         ) : (
           <>
             <p className="ts-lead">{SIGNAL_LEAD}</p>
+            <section className="ds-card ts-card" style={TS_CARD.water} id="ts-quick">
+              <h3>
+                <i>{SIC.drop}</i>Quick log
+              </h3>
+              <UrineQuick />
+            </section>
             <section className="ds-card ts-card" style={TS_CARD.water}>
               <h3>
                 <i>{SIC.drop}</i>Urine colour

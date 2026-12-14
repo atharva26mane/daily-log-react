@@ -10,7 +10,9 @@ export type SpeechPlugin = Pick<
 
 export const VOICE_TOASTS = {
   unavailable: 'Voice is not available on this phone',
-  micBlocked: 'Allow the microphone for Daily Log in phone settings',
+  micBlocked: 'Allow the microphone for Daily Log Next in phone settings',
+  /** Shown just before Android asks for the mic. */
+  why: 'The mic is only used while you talk to the AI.',
   failed: 'Voice did not work, try typing',
 } as const;
 
@@ -74,7 +76,10 @@ export function createNativeVoice(getPlugin: () => Promise<SpeechPlugin | null>,
         return;
       }
       let pr = await n.checkPermissions();
-      if (!pr || pr.speechRecognition !== 'granted') pr = await n.requestPermissions();
+      if (!pr || pr.speechRecognition !== 'granted') {
+        h.toast(VOICE_TOASTS.why);
+        pr = await n.requestPermissions();
+      }
       if (!pr || pr.speechRecognition !== 'granted') {
         h.toast(VOICE_TOASTS.micBlocked);
         return;

@@ -114,7 +114,7 @@ describe('plans sheet', () => {
     seed([plan('p1', 'Gain 3 kg')]);
     await mount();
     await act(async () => ui.open('plans', 'p1'));
-    expect($('.lb-card h3').textContent).toBe('Gain 3 kg');
+    expect($('.r5-card h3').textContent).toBe('Gain 3 kg');
     expect($('.pl-how').textContent).toBe('How to achieve itEat one more meal a day.');
     const rows = $$('.pl-step');
     expect(rows.map((r) => r.className)).toEqual(['pl-step done', 'pl-step', 'pl-step']);

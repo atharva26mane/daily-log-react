@@ -16,7 +16,9 @@ import { buzz } from '../ai/fx';
 import { activeDay } from '../ai/world';
 import type { EntryArg } from './EntrySheet';
 import { TILES } from './tiles';
+import { CafRow, FavRow } from '../track/QuickTrack';
 import './add.css';
+import { setData } from '../../app/actions';
 
 export const SUGG = [
   'Drank 500 ml water',
@@ -42,8 +44,7 @@ function addQuickWater(ml: number) {
   const now = new Date();
   const key = activeDay(now);
   const list = Array.isArray(store.data[key]) ? store.data[key] : [];
-  store.data = { ...store.data, [key]: [...list, quickWaterEntry(ml, now)] };
-  store.saveData();
+  setData({ ...store.data, [key]: [...list, quickWaterEntry(ml, now)] });
   toast(quickWaterToast(ml));
 }
 
@@ -77,6 +78,9 @@ function act(a: string) {
     plans: ['plans'],
     snippets: ['snippets'],
     forest: ['forest'],
+    weight: ['weight'],
+    meds: ['meds'],
+    habits: ['habits'],
   };
   const g = go[a];
   if (g) after(() => ui.open(g[0], g[1] === undefined ? true : g[1]));
@@ -184,6 +188,8 @@ function QuickBody() {
           />
         ))}
       </TileGrid>
+      <FavRow onDone={close} />
+      <CafRow onDone={close} />
       <h4 className="r2-h">Log by category</h4>
       <Chips id="qa-cats">
         {cats.map((c) => (

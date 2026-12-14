@@ -5,6 +5,21 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { schedSoon } from '../../app/native';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
+import {
+  AttrSeg,
+  Button,
+  Chip as KitChip,
+  Chips,
+  Field,
+  FormRow,
+  haptic,
+  Icon,
+  IconButton,
+  Note,
+  SettingsGroup,
+  SheetHead,
+  Switch,
+} from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
 import { isNative } from '../../lib/native/platform';
@@ -46,6 +61,7 @@ import { v1TodayAny } from './model';
 import { WC } from './palette.svg';
 import { useTick } from './state';
 import { Chip, Strip } from './WpViews';
+import './sheets.css';
 
 type View = 'plan' | 'setup';
 
@@ -67,7 +83,7 @@ function scrollTop() {
 export function WaterPlanSheet() {
   const { arg } = useSheet<View | true>('water-plan');
   return (
-    <Overlay name="water-plan" id="wp-modal" label="Water plan" sheetClass="settings-sheet">
+    <Overlay name="water-plan" id="wp-modal" label="Water plan" sheetClass="r5-sheet">
       <PlanBody key={String(arg)} start={arg === 'setup' || arg === 'plan' ? arg : null} />
     </Overlay>
   );
@@ -84,20 +100,14 @@ function Seg<T extends string | number>({
   cur: T;
   set: (v: T) => void;
 }) {
+  const by = new Map(opts.map((o) => [String(o[0]), o[0]]));
   return (
-    <div className={'seg wp-seg n' + opts.length} data-seg={name}>
-      {opts.map((o) => (
-        <button
-          key={String(o[0])}
-          type="button"
-          data-v={o[0]}
-          className={String(o[0]) === String(cur) ? 'on' : ''}
-          onClick={() => set(o[0])}
-        >
-          {o[1]}
-        </button>
-      ))}
-    </div>
+    <AttrSeg
+      attrs={{ 'data-seg': name }}
+      options={opts.map((o) => ({ value: String(o[0]), label: o[1], attrs: { 'data-v': String(o[0]) } }))}
+      value={String(cur)}
+      onChange={(v) => set(by.get(v) as T)}
+    />
   );
 }
 
@@ -105,7 +115,9 @@ function PlanBody({ start }: { start: View | null }) {
   useStore();
   useTick(30000);
   const todayKey = getTodayKey();
+  // live-ok: which step of this sheet is showing
   const [view, setView] = useState<View>(() => start || (wpIsOn(store.settings) ? 'plan' : 'setup'));
+  // live-ok: the plan being edited in this sheet
   const [D, setD] = useState<WpDraft>(() => draft(store.settings, todayKey));
   const [raw, setRaw] = useState<Record<string, string>>({});
   const [showPast, setShowPast] = useState(false);
@@ -181,59 +193,57 @@ function PlanBody({ start }: { start: View | null }) {
       zoneText = S.zone.slice(i + 2);
     }
     return (
-      <div id="wp-body">
-        <div className="chat-head">
-          <h2 className="sheet-title">Water plan</h2>
-          <div className="chat-head-btns">
-            <button type="button" data-wp="edit" onClick={toSetup}>
+      <div id="wp-body" className="r5-stack">
+        <SheetHead
+          title="Water plan"
+          closeLabel="Done"
+          closeAttrs={{ 'data-wp': 'close' }}
+          onClose={close}
+          extra={
+            <Button variant="ghost" data-wp="edit" onClick={toSetup}>
               Edit
-            </button>
-            <button type="button" data-wp="close" onClick={close}>
-              Done
-            </button>
-          </div>
-        </div>
-        <div className="wp-sum">
-          <div className="wp-sum-top">
-            <div className="wp-sum-n">
+            </Button>
+          }
+        />
+        <section className="ds-card wq-sum">
+          <div className="wq-sum-top">
+            <div className="wq-sum-n">
               <b>{fmtMl(T.drunk)}</b> of {fmtMl(T.p.goal)} ml
             </div>
             <Chip L={T.L} />
           </div>
-          <p className="wp-sum-p">{S.para}</p>
+          <p className="wq-sum-p">{S.para}</p>
           <Strip T={T} big />
-        </div>
+        </section>
         {n.kind === 'drink' ? (
-          <div className={'wp-next' + (n.due ? ' due' : '')}>
-            <div className="wp-next-l">
-              <span className="wp-k">{n.k}</span>
-              <b className="wp-big">{n.ml} ml</b>
-              <span className="wp-sips">{n.sip}</span>
+          <section className={'wq-next' + (n.due ? ' due' : '')}>
+            <div className="wq-next-l">
+              <span className="wq-k">{n.k}</span>
+              <b className="wq-big">{n.ml} ml</b>
+              <span className="wq-sips">{n.sip}</span>
             </div>
-            <button
-              type="button"
-              className="lb-btn wp-log"
-              data-wp="log"
-              data-ml={n.ml}
-              onClick={(e) => logWater(n.ml, e.currentTarget)}
-            >
+            <Button variant="primary" data-wp="log" data-ml={n.ml} onClick={(e) => logWater(n.ml, e.currentTarget)}>
               Drank it
-            </button>
-            {n.why ? <p className="wp-why">{n.why}</p> : null}
-          </div>
+            </Button>
+            {n.why ? <p className="wq-why">{n.why}</p> : null}
+          </section>
         ) : (
-          <div className="wp-next">
-            <b className="wp-big">{n.big}</b>
-            <p>{n.text}</p>
-          </div>
+          <section className="wq-next">
+            <b className="wq-big">{n.big}</b>
+            <p className="wq-why">{n.text}</p>
+          </section>
         )}
-        {S.warn ? <p className="wp-warn">{S.warn}</p> : null}
-        <div className="wp-urine">
-          <div className="wp-u-head">
-            <b>Urine colour</b>
+        {S.warn ? (
+          <p className="wq-warn" role="status">
+            {S.warn}
+          </p>
+        ) : null}
+        <section className="wq-urine">
+          <div className="wq-u-head">
+            <h3 className="ds-group-title">Urine colour</h3>
             <span>{S.urine.last}</span>
           </div>
-          <div className="wp-u-chips">
+          <Chips className="wq-u-chips">
             {(
               [
                 ['clear', WC.uClear, 'Clear'],
@@ -241,10 +251,10 @@ function PlanBody({ start }: { start: View | null }) {
                 ['dark', WC.uDark, 'Dark yellow'],
               ] as const
             ).map((u) => (
-              <button
+              <KitChip
                 key={u[0]}
-                type="button"
                 data-u={u[0]}
+                dot={u[1]}
                 onClick={() => {
                   const r = urineEntry(u[0], new Date());
                   addEntries(getTodayKey(), [r.entry]);
@@ -252,43 +262,42 @@ function PlanBody({ start }: { start: View | null }) {
                   schedSoon();
                 }}
               >
-                <i style={{ background: u[1] }}></i>
                 {u[2]}
-              </button>
+              </KitChip>
             ))}
-          </div>
-          <p className="set-note">{S.urine.note}</p>
-        </div>
+          </Chips>
+          <p className="r5-note">{S.urine.note}</p>
+        </section>
         {S.zone ? (
-          <div className="wp-zone">
+          <div className="wq-zone">
             <b>{zoneHead}</b>
             <p>{zoneText}</p>
           </div>
         ) : null}
         {S.tips.map((t, i) => (
-          <p key={i} className="wp-tip">
+          <p key={i} className="r5-note">
             {t}
           </p>
         ))}
-        <div className={'wp-list' + (showPast ? ' all' : '')}>
+        <div className={'wq-list' + (showPast ? ' all' : '')}>
           {S.pastN ? (
-            <button type="button" className="wp-earlier" data-wp="past" onClick={() => setShowPast(!showPast)}>
+            <Button variant="outline" block data-wp="past" onClick={() => setShowPast(!showPast)}>
               {earlierLabel(S.pastN, showPast)}
-            </button>
+            </Button>
           ) : null}
           {S.rows.map((r, i) => {
-            const head = r.head ? <div className={'wp-part' + (r.past ? ' past' : '')}>{r.head}</div> : null;
+            const head = r.head ? <div className={'wq-part' + (r.past ? ' past' : '')}>{r.head}</div> : null;
             const cls = r.past ? ' past' : '';
-            const time = <span className="wp-time">{hm(r.at)}</span>;
+            const time = <span className="wq-time">{hm(r.at)}</span>;
             let row;
             if (r.type === 'meal')
               row = (
-                <div className={'wp-r meal' + cls}>
+                <div className={'wq-r meal' + cls}>
                   {time}
-                  <span className="wp-dot">
+                  <span className="wq-dot">
                     <IcFork />
                   </span>
-                  <span className="wp-c">
+                  <span className="wq-c">
                     <b>{r.name}</b>
                     <small>{r.sub}</small>
                   </span>
@@ -296,10 +305,10 @@ function PlanBody({ start }: { start: View | null }) {
               );
             else if (r.type === 'act')
               row = (
-                <div className={'wp-r act' + cls}>
+                <div className={'wq-r act' + cls}>
                   {time}
-                  <span className="wp-dot">{r.busy ? <IcBusy /> : <IcAct />}</span>
-                  <span className="wp-c">
+                  <span className="wq-dot">{r.busy ? <IcBusy /> : <IcAct />}</span>
+                  <span className="wq-c">
                     <b>{r.name}</b>
                     <small>{r.sub}</small>
                   </span>
@@ -307,21 +316,21 @@ function PlanBody({ start }: { start: View | null }) {
               );
             else
               row = (
-                <div className={'wp-r' + cls + (r.next ? ' nx' : '') + (r.done ? ' dn' : '') + (r.key ? ' key' : '')}>
+                <div className={'wq-r' + cls + (r.next ? ' nx' : '') + (r.done ? ' dn' : '') + (r.key ? ' key' : '')}>
                   {time}
-                  <span className="wp-dot">
+                  <span className="wq-dot">
                     <i></i>
                   </span>
-                  <span className="wp-c">
+                  <span className="wq-c">
                     <b>{r.title}</b>
                     <small>{r.sub}</small>
                   </span>
                   {r.state === 'Done' ? (
-                    <span className="wp-st ok">Done</span>
+                    <span className="wq-st ok">Done</span>
                   ) : r.state === 'Now' || r.state === 'Next' ? (
-                    <span className="wp-st nx">{r.state}</span>
+                    <span className="wq-st nx">{r.state}</span>
                   ) : r.state ? (
-                    <span className="wp-st">{r.state}</span>
+                    <span className="wq-st">{r.state}</span>
                   ) : null}
                 </div>
               );
@@ -333,12 +342,12 @@ function PlanBody({ start }: { start: View | null }) {
             );
           })}
         </div>
-        <button type="button" className="lb-btn wp-sec" data-wp="edit" onClick={toSetup}>
+        <Button variant="outline" block data-wp="edit" onClick={toSetup}>
           Change my timings
-        </button>
-        <button
-          type="button"
-          className="lb-btn wp-sec"
+        </Button>
+        <Button
+          variant="outline"
+          block
           data-wp="ai"
           onClick={() => {
             const d = draft(store.settings, getTodayKey());
@@ -349,8 +358,8 @@ function PlanBody({ start }: { start: View | null }) {
           }}
         >
           Personalize with AI
-        </button>
-        <p className="set-note wp-fine">{PLAN_FINE_PRINT}</p>
+        </Button>
+        <p className="r5-note">{PLAN_FINE_PRINT}</p>
       </div>
     );
   }
@@ -362,7 +371,7 @@ function PlanBody({ start }: { start: View | null }) {
   const ok = alertsOk();
   const timeInput = (f: 'wake' | 'bed' | 'breakfast' | 'lunch' | 'dinner') => (
     <input
-      className="set-input wp-time"
+      className="ds-input r4-time wq-tin"
       type="time"
       data-f={f}
       value={raw[f] ?? D[f]}
@@ -376,46 +385,39 @@ function PlanBody({ start }: { start: View | null }) {
   const setField = (patch: Partial<WpDraft>) => setD({ ...D, ...patch });
   const ch = aiOut && 'ch' in aiOut ? aiChangeRows(D, aiOut.ch) : [];
   return (
-    <div id="wp-body">
-      <div className="chat-head">
-        <h2 className="sheet-title">Your water plan</h2>
-        <div className="chat-head-btns">
-          <button type="button" data-wp={on ? 'back' : 'close'} onClick={() => (on ? setView('plan') : close())}>
-            Cancel
-          </button>
-        </div>
-      </div>
-      <p className="wp-intro">
+    <div id="wp-body" className="r5-stack">
+      <SheetHead
+        title="Your water plan"
+        closeLabel="Cancel"
+        closeAttrs={{ 'data-wp': on ? 'back' : 'close' }}
+        onClose={() => (on ? setView('plan') : close())}
+      />
+      <p className="r5-note">
         Tell it your day once. It splits your goal into small drinks at the right times, moves around your meals, and
         keeps reminding you.
       </p>
-      <div className="set-group">
-        <div className="set-label">Your day</div>
-        <label className="set-row">
-          <span className="set-name">Wake up</span>
+      <SettingsGroup title="Your day">
+        <FormRow icon="sun" color="var(--cat-food)" label="Wake up" tap>
           {timeInput('wake')}
-        </label>
-        <label className="set-row">
-          <span className="set-name">Go to sleep</span>
+        </FormRow>
+        <FormRow icon="moon" color="var(--cat-sleep)" label="Go to sleep" tap>
           {timeInput('bed')}
-        </label>
-        <p className="set-note">Drinks stop 1 hour before sleep, so you do not wake up at night.</p>
-      </div>
-      <div className="set-group">
-        <div className="set-label">Meals</div>
+        </FormRow>
+        <Note>Drinks stop 1 hour before sleep, so you do not wake up at night.</Note>
+      </SettingsGroup>
+      <SettingsGroup title="Meals">
         {MEALS.map((m) => {
           const h = hints[m[0]];
           return (
             <Fragment key={m[0]}>
-              <label className="set-row">
-                <span className="set-name">{m[1]}</span>
+              <FormRow icon="food" color="var(--cat-food)" label={m[1]} tap>
                 {timeInput(m[0])}
-              </label>
+              </FormRow>
               {h ? (
-                <div className="wp-learn">
-                  {h.text}
-                  <button
-                    type="button"
+                <div className="wq-learn">
+                  <span>{h.text}</span>
+                  <Button
+                    variant="ghost"
                     data-use={m[0]}
                     data-t={h.use}
                     onClick={() => {
@@ -426,141 +428,139 @@ function PlanBody({ start }: { start: View | null }) {
                     }}
                   >
                     Use {h.use}
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </Fragment>
           );
         })}
-        <p className="set-note">
+        <Note>
           If you forget to log a meal, the plan uses these times. When you log a meal, the plan moves to the real time.
-        </p>
-      </div>
-      <div className="set-group">
-        <div className="set-label">How often to drink</div>
-        <Seg
-          name="gap"
-          opts={GAPS.map((g) => [g, g + ' min'] as const)}
-          cur={D.gap}
-          set={(v) => setField({ gap: +v })}
-        />
-        <p className="set-note" id="wp-each">
-          {pv && pv.each ? previewText(pv.each) : ''}
-        </p>
-      </div>
-      <div className="set-group">
-        <div className="set-label">Reminders</div>
-        <Seg
-          name="remind"
-          opts={
-            [
-              ['all', 'Every drink'],
-              ['hourly', 'About hourly'],
-              ['off', 'Off'],
-            ] as const
-          }
-          cur={D.remind}
-          set={(v) => setField({ remind: v })}
-        />
-        <label className="set-row">
-          <span className="set-name">
-            Learn when I forget<small className="wp-small">Firmer reminders in hours you usually miss</small>
-          </span>
-          <span className="switch">
-            <input
-              type="checkbox"
-              data-chk="smart"
-              checked={D.smart !== false}
-              onChange={(e) => setField({ smart: e.target.checked })}
-            />
-            <span></span>
-          </span>
-        </label>
+        </Note>
+      </SettingsGroup>
+      <SettingsGroup title="How often to drink">
+        <div className="wq-pad">
+          <Seg
+            name="gap"
+            opts={GAPS.map((g) => [g, g + ' min'] as const)}
+            cur={D.gap}
+            set={(v) => setField({ gap: +v })}
+          />
+        </div>
+        <Note id="wp-each">{pv && pv.each ? previewText(pv.each) : ''}</Note>
+      </SettingsGroup>
+      <SettingsGroup title="Reminders">
+        <div className="wq-pad">
+          <Seg
+            name="remind"
+            opts={
+              [
+                ['all', 'Every drink'],
+                ['hourly', 'About hourly'],
+                ['off', 'Off'],
+              ] as const
+            }
+            cur={D.remind}
+            set={(v) => setField({ remind: v })}
+          />
+        </div>
+        <FormRow
+          icon="bell"
+          color="var(--cat-meds)"
+          label="Learn when I forget"
+          sub="Firmer reminders in hours you usually miss"
+          tap
+        >
+          <Switch
+            as="span"
+            label="Learn when I forget"
+            checked={D.smart !== false}
+            onChange={(on2) => setField({ smart: on2 })}
+          />
+        </FormRow>
         {ok ? (
-          <p className="set-note">Alerts are on for this phone.</p>
+          <Note>Alerts are on for this phone.</Note>
         ) : (
           <>
-            <p className="set-note">Alerts are off on this phone, so reminders cannot reach you yet.</p>
-            <button
-              type="button"
-              className="wp-btn wide"
-              data-wp="alerts"
-              onClick={() => {
-                save();
-                close();
-                setTimeout(() => ui.open('reminders'), 150);
-              }}
-            >
-              Turn on alerts
-            </button>
+            <Note>Alerts are off on this phone, so reminders cannot reach you yet.</Note>
+            <div className="wq-pad">
+              <Button
+                variant="outline"
+                block
+                data-wp="alerts"
+                onClick={() => {
+                  save();
+                  close();
+                  setTimeout(() => ui.open('reminders'), 150);
+                }}
+              >
+                Turn on alerts
+              </Button>
+            </div>
           </>
         )}
-      </div>
-      <div className="set-group">
-        <div className="set-label">Workouts and busy times</div>
+      </SettingsGroup>
+      <SettingsGroup title="Workouts and busy times">
         {D.acts.length ? (
           D.acts.map((a, i) => (
-            <div key={String(a.id) + i} className="set-row wp-act">
-              <span className="set-name">
+            <div key={String(a.id) + i} className="ds-set-row wq-act">
+              <span className="ds-set-label">
                 <b>{a.time}</b> {a.label}
                 <small>
                   {a.dur} min, {a.type === 'busy' ? 'no drinks' : 'workout'},{' '}
                   {a.days === 'once' ? 'today only' : 'every day'}
                 </small>
               </span>
-              <button
-                type="button"
-                className="wp-x"
+              <IconButton
+                icon="close-circle"
+                variant="plain"
                 data-del={a.id}
-                aria-label={'Remove ' + a.label}
+                label={'Remove ' + a.label}
                 onClick={() => setField({ acts: D.acts.filter((x) => String(x.id) !== String(a.id)) })}
-              >
-                ×
-              </button>
+              />
             </div>
           ))
         ) : (
-          <p className="set-note">
-            Add a gym session, a walk, a long meeting or travel. The plan adds water around it.
-          </p>
+          <Note>Add a gym session, a walk, a long meeting or travel. The plan adds water around it.</Note>
         )}
-        <div className="wp-add">
-          <input
-            className="set-input"
+        <div className="wq-add">
+          <Field
+            label="Name"
             id="wp-a-name"
             type="text"
             maxLength={24}
-            placeholder="Name, for example Gym or Meeting"
+            placeholder="For example Gym or Meeting"
             autoComplete="off"
             value={D.aName || ''}
             onChange={(e) => setField({ aName: e.target.value })}
           />
-          <div className="wp-add-row">
-            <input
-              className="set-input wp-time"
+          <div className="ws-two">
+            <Field
+              label="Start time"
               id="wp-a-time"
               type="time"
               value={raw.aTime ?? (D.aTime || '18:00')}
-              aria-label="Start time"
               onChange={(e) => {
                 const v = e.target.value;
                 setRaw({ ...raw, aTime: v });
                 if (TIME_RE.test(v)) setField({ aTime: v });
               }}
             />
-            <select
-              className="set-input"
-              id="wp-a-dur"
-              aria-label="How long"
-              value={D.aDur || 60}
-              onChange={(e) => setField({ aDur: +e.target.value })}
-            >
-              {ACT_DURS.map((m) => (
-                <option key={m} value={m}>
-                  {actDurLabel(m)}
-                </option>
-              ))}
-            </select>
+            <label className="ds-field">
+              <span className="ds-label">How long</span>
+              <select
+                className="ds-input"
+                id="wp-a-dur"
+                value={D.aDur || 60}
+                onChange={(e) => setField({ aDur: +e.target.value })}
+              >
+                {ACT_DURS.map((m) => (
+                  <option key={m} value={m}>
+                    {actDurLabel(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <Seg
             name="aType"
@@ -584,9 +584,9 @@ function PlanBody({ start }: { start: View | null }) {
             cur={D.aDays}
             set={(v) => setField({ aDays: v })}
           />
-          <button
-            type="button"
-            className="wp-btn wide"
+          <Button
+            variant="outline"
+            block
             data-wp="addact"
             onClick={() => {
               const tm = raw.aTime ?? (D.aTime || '18:00');
@@ -599,101 +599,100 @@ function PlanBody({ start }: { start: View | null }) {
             }}
           >
             Add
-          </button>
+          </Button>
         </div>
-      </div>
-      <div className="set-group">
-        <div className="set-label">Daily goal</div>
-        <div className="set-row">
-          <span className="set-name">Water a day</span>
-          <span className="stepper">
+      </SettingsGroup>
+      <SettingsGroup title="Daily goal">
+        <FormRow icon="target" color="var(--water)" label="Water a day">
+          <div className="ds-stepper">
             <button
               type="button"
               data-wp="gm"
               aria-label="Less water"
-              onClick={() => setField({ goal: stepGoal(D.goal, '-') })}
+              onClick={() => {
+                haptic('tick');
+                setField({ goal: stepGoal(D.goal, '-') });
+              }}
             >
-              -
+              <Icon name="minus" />
             </button>
             <output>{fmtMl(D.goal)}</output>
             <button
               type="button"
               data-wp="gp"
               aria-label="More water"
-              onClick={() => setField({ goal: stepGoal(D.goal, '+') })}
+              onClick={() => {
+                haptic('tick');
+                setField({ goal: stepGoal(D.goal, '+') });
+              }}
             >
-              +
+              <Icon name="plus" />
             </button>
-          </span>
-        </div>
-      </div>
-      <div className="set-group">
-        <button type="button" className="lb-btn wp-sec" data-wp="ai" disabled={aiBusy} onClick={() => void askAi(D)}>
-          {aiBusy ? 'Reading your last 7 days...' : 'Personalize with AI'}
-        </button>
-        {aiOut ? (
-          'error' in aiOut ? (
-            <p className="wp-warn">{aiOut.error}</p>
-          ) : (
-            <div className="wp-ai">
-              {ch.length ? (
-                <>
-                  <div className="set-label">Suggested changes</div>
-                  <ul className="wp-ai-ch">
-                    {ch.map((r) => (
-                      <li key={r[0]}>
-                        <span>{r[0]}</span>
-                        <b>{r[1]}</b>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="set-note">Your timings already fit your log.</p>
-              )}
-              {aiOut.tips.length ? (
-                <ul className="wp-ai-tips">
-                  {aiOut.tips.map((t, i) => (
-                    <li key={i}>{t}</li>
+          </div>
+        </FormRow>
+      </SettingsGroup>
+      <Button variant="outline" block data-wp="ai" disabled={aiBusy} onClick={() => void askAi(D)}>
+        {aiBusy ? 'Reading your last 7 days...' : 'Personalize with AI'}
+      </Button>
+      {aiOut ? (
+        'error' in aiOut ? (
+          <p className="wq-warn" role="alert">
+            {aiOut.error}
+          </p>
+        ) : (
+          <div className="wq-ai">
+            {ch.length ? (
+              <>
+                <h3 className="ds-group-title">Suggested changes</h3>
+                <ul className="wq-ai-ch">
+                  {ch.map((r) => (
+                    <li key={r[0]}>
+                      <span>{r[0]}</span>
+                      <b>{r[1]}</b>
+                    </li>
                   ))}
                 </ul>
-              ) : null}
-              {ch.length ? (
-                <div className="wp-ai-btns">
-                  <button
-                    type="button"
-                    className="wp-btn solid"
-                    data-wp="aiuse"
-                    onClick={() => {
-                      setD(applyAiChanges(D, aiOut.ch));
-                      setRaw({});
-                      setAiOut({ ch: {}, tips: aiOut.tips });
-                      toast(AI_USE_TOAST);
-                    }}
-                  >
-                    Use these
-                  </button>
-                  <button
-                    type="button"
-                    className="wp-btn"
-                    data-wp="aino"
-                    onClick={() => setAiOut({ ch: {}, tips: aiOut.tips })}
-                  >
-                    Keep mine
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          )
-        ) : null}
-      </div>
-      <button type="button" className="lb-btn" data-wp="save" onClick={() => save()}>
+              </>
+            ) : (
+              <p className="r5-note">Your timings already fit your log.</p>
+            )}
+            {aiOut.tips.length ? (
+              <ul className="wq-ai-tips">
+                {aiOut.tips.map((t, i) => (
+                  <li key={i}>{t}</li>
+                ))}
+              </ul>
+            ) : null}
+            {ch.length ? (
+              <div className="r5-row">
+                <Button
+                  variant="secondary"
+                  data-wp="aiuse"
+                  onClick={() => {
+                    setD(applyAiChanges(D, aiOut.ch));
+                    setRaw({});
+                    setAiOut({ ch: {}, tips: aiOut.tips });
+                    toast(AI_USE_TOAST);
+                  }}
+                >
+                  Use these
+                </Button>
+                <Button variant="ghost" data-wp="aino" onClick={() => setAiOut({ ch: {}, tips: aiOut.tips })}>
+                  Keep mine
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        )
+      ) : null}
+      <Button variant="primary" block data-wp="save" onClick={() => save()}>
         {on ? 'Save plan' : 'Make my plan'}
-      </button>
+      </Button>
       {on ? (
-        <button
-          type="button"
-          className="pl-link wp-off"
+        <Button
+          variant="ghost"
+          block
+          className="wq-off"
           data-wp="off"
           onClick={() => {
             const r = turnOff(store.settings);
@@ -704,7 +703,7 @@ function PlanBody({ start }: { start: View | null }) {
           }}
         >
           Turn off water plan
-        </button>
+        </Button>
       ) : null}
     </div>
   );

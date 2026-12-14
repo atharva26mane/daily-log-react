@@ -63,7 +63,7 @@ describe('forest sheet', () => {
     await act(async () => ui.open('forest'));
     expect(ui.isOpen('todos')).toBe(false);
     expect($('#fr-modal').classList.contains('open')).toBe(true);
-    expect($('#fr-modal .sheet').className).toBe('sheet settings-sheet');
+    expect($('#fr-modal .sheet').className).toBe('sheet settings-sheet r5-sheet');
     expect($('#fr-modal .sheet').getAttribute('aria-label')).toBe('Your forest');
     expect($('#fr-body .sheet-title').textContent).toBe('Your forest');
     expect($$('.fr-stats > div').map((d) => d.textContent)).toEqual(['3trees', '2day streak', '2best streak']);
@@ -86,7 +86,7 @@ describe('forest sheet', () => {
     ]);
     expect($('.fr-cap').textContent).toBe('Sat 12 Dec: 1,000 ml. Today. Your tree grows as you drink.');
     expect($$('.fr-legend span').map((s) => s.textContent)).toEqual(['Goal reached', 'Close (60%+)', 'Dry day']);
-    expect($('#fr-body .set-note').textContent).toContain('Every day you reach your water goal');
+    expect($('#fr-body .r5-note').textContent).toContain('Every day you reach your water goal');
   });
 
   it('tapping a day moves the ring and the caption; Done closes', async () => {

@@ -14,33 +14,32 @@ import {
 } from 'react';
 import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
-import { toast } from '../../components/toast';
 import { Button, cx, Icon, haptic } from '../../components/kit';
 import { store } from '../../lib/storage/store';
 import { dayEntries, waterEntries } from '../../lib/water/amount';
 import { pourBuzz, pourCommits, pourDrop, pourMl, pourTip, sinceText, tankView } from '../../lib/water/tank';
 import { QUICK_LONG_PRESS_MS, QUICK_MOVE_CANCEL_PX, quickButtons, quickLabel } from '../../lib/water/quick';
 import { bottleStrip } from '../../lib/water/bottle';
-import {
-  clock12,
-  ensureBy,
-  PACE_BY,
-  paceCard,
-  paceOpen,
-  paceSetBy,
-  paceState,
-  paceTick,
-  planRate,
-} from '../../lib/water/bottlePace';
+import { clock12, ensureBy, PACE_BY, paceOpen, paceSetBy } from '../../lib/water/bottlePace';
 import { CRAB_BUBBLE_MS, CRAB_TAP_BUZZ, crabAria, crabClass, crabLine, crabMood } from '../../lib/forest/crab';
 import { bestDay, ghostView } from '../../lib/forest/ghost';
 import { cardModel } from '../../lib/waterPlan/v1/views';
 import { nowMinOf } from '../../lib/waterPlan/v1/util';
-import { addQuickWater, bottleStart, bottleUndo, closeOtherSheets, logWater, patchSettings } from './actions';
+import {
+  addQuickWater,
+  bottleStart,
+  bottleStepDrank,
+  bottleUndo,
+  closeOtherSheets,
+  logWater,
+  patchSettings,
+} from './actions';
+import { bottleStepLabel, bottleStepSub, bottleStepText } from '../../lib/water/bottleSteps';
+import { bottleLive, bottleRate } from '../../lib/home/inputs';
 import { buzz, calm, countUp, glimmer, pour, splashTap } from './fx';
 import { BottleIcon, PaceBottle, PalCrab, TankWaves } from './icons';
 import { startLiveWater, startTilt } from './liveWater';
-import { crabPlanOf, mlOf, v1Today, v2Plan, type WaterNow } from './model';
+import { crabPlanOf, mlOf, v1Today, type WaterNow } from './model';
 import { useTick, useWaterState, waterState } from './state';
 
 /** "Since last water 00:12:03", redrawn every second (old tickClock -> updateSince). */
@@ -328,43 +327,25 @@ export function BottleStrip({ w }: { w: WaterNow }) {
   );
 }
 
-/** Bottle pace card under the strip (old #bt-pace). */
+/**
+ * Bottle plan card under the strip (old #bt-pace). Shows the same next step as Home and the Next sip widget:
+ * "Drink to mark 2 by 11:30 am", or catch-up steps when you are behind. "Drank it" logs that water now.
+ */
 export function BottlePace({ w }: { w: WaterNow }) {
-  const nowMs = w.now.getTime();
-  const open = w.past ? null : paceOpen(store.settings.bottleOpen, nowMs);
-  const rate = () => {
-    const P = v2Plan(new Date());
-    return planRate({
-      wp2: P ? { goal: P.goal, drunk: P.drunk, stop: P.stop, now: P.now } : null,
-      target: store.waterTarget,
-      todayEntries: dayEntries(store.data, w.todayKey),
-      now: new Date(),
-    });
-  };
-  const ens = open ? ensureBy(open, open.by && open.by > open.start ? 0 : rate()) : null;
+  const L = w.past ? null : bottleLive(store.data, store.settings, store.waterTarget, w.now);
   useEffect(() => {
-    if (ens && ens.changed) patchSettings({ bottleOpen: ens.o });
+    if (L && L.changed) patchSettings({ bottleOpen: L.o });
   });
-  if (!ens) return <div id="bt-pace" />;
-  const o = ens.o;
-  const s = paceState(o, nowMs);
-  const c = paceCard(s, nowMs);
-  const size = o.size || 500;
+  if (!L || !L.b) return <div id="bt-pace" />;
+  const o = L.o;
+  const b = L.b;
+  const nowMs = w.now.getTime();
+  const rate = () => bottleRate(store.data, store.settings, store.waterTarget, new Date());
   const tick = (ev: MouseEvent<HTMLButtonElement>) => {
     const btn = ev.currentTarget;
-    const cur = paceOpen(store.settings.bottleOpen, Date.now());
-    if (!cur) return;
-    const e = ensureBy(cur, cur.by && cur.by > cur.start ? 0 : rate()).o;
-    const r = paceTick(e, Date.now());
-    if (!r) return;
-    patchSettings({ bottleOpen: r.o });
-    schedSoon();
-    buzz(12);
-    {
-      const rr = btn.getBoundingClientRect();
-      glimmer(rr.left + rr.width / 2, rr.top + rr.height / 2, { n: 10, spread: 40 });
-    }
-    if (r.toast) toast(r.toast);
+    if (!bottleStepDrank()) return;
+    const rr = btn.getBoundingClientRect();
+    glimmer(rr.left + rr.width / 2, rr.top + rr.height / 2, { n: 10, spread: 40 });
   };
   const setBy = (v: 'auto' | number) => {
     const cur = paceOpen(store.settings.bottleOpen, Date.now());
@@ -373,65 +354,76 @@ export function BottlePace({ w }: { w: WaterNow }) {
     patchSettings({ bottleOpen: paceSetBy(e, v, rate(), Date.now()) });
     schedSoon();
   };
+  const span = Math.round(((o.by as number) - o.start) / 60000);
+  const pick = o.byAuto ? 'auto' : String(span);
+  const n = b.next;
+  const dots = b.marks.map((m) => (m.reached ? 'on' : m.at <= nowMs + 60000 ? 'due' : ''));
   return (
     <div id="bt-pace" className="wr-pace-wrap">
       <section className="ds-card wr-pace" role="region" aria-label="Bottle plan">
         <div className="wr-pace-top">
           <div className="wr-pace-bottle">
-            <PaceBottle frac={c.frac} />
+            <PaceBottle frac={b.left / b.size} />
           </div>
-          {c.all ? (
+          {!n ? (
             <div className="wr-pace-main">
-              <p className="wr-pace-lab">{c.lab}</p>
-              <p className="wr-pace-now">{c.now}</p>
+              <p className="wr-pace-lab">Bottle plan</p>
+              <p className="wr-pace-now">All sips done</p>
               <p className="wr-pace-sub">
-                Tap <b>Finish</b> above to log your {size} ml.
+                Tap <b>Finish</b> above to close the bottle.
               </p>
             </div>
           ) : (
             <>
               <div className="wr-pace-main">
-                <p className="wr-pace-lab">{c.lab}</p>
-                <p className="wr-pace-now">{c.now}</p>
+                <p className="wr-pace-lab">{bottleStepLabel(b)}</p>
+                <p className="wr-pace-now">{bottleStepText(n, nowMs)}</p>
                 <p className="wr-pace-sub">
-                  Finish by <b>{clock12(o.by as number)}</b>, {s.left} ml left
+                  {b.catchUp || b.short ? (
+                    bottleStepSub(b, n)
+                  ) : (
+                    <>
+                      {n.ml} ml · finish by <b>{clock12(b.end)}</b> · {b.left} ml left
+                    </>
+                  )}
                 </p>
+                {b.catchUp && L.why ? <p className="wr-pace-why">{L.why}</p> : null}
               </div>
               <Button
                 variant="secondary"
-                className={cx('wr-pace-go', c.due && 'due')}
+                className={cx('wr-pace-go', b.due && 'due')}
                 data-bp="tick"
-                aria-label={c.doneLabel || ''}
+                aria-label={'Drank it: ' + n.ml + ' ml'}
                 onClick={tick}
               >
-                Done
+                Drank it
               </Button>
             </>
           )}
         </div>
         <div className="wr-pace-dots" aria-hidden="true">
-          {c.dots.map((d, i) => (
+          {dots.map((d, i) => (
             <i key={i} className={d} />
           ))}
         </div>
-        {!c.all ? (
+        {n ? (
           <div className="ds-chips wr-pace-by" role="radiogroup" aria-label="Finish the bottle in">
             <span className="ds-caption">Finish in</span>
-            {PACE_BY.map((b) => (
+            {PACE_BY.map((x) => (
               <button
-                key={String(b[0])}
+                key={String(x[0])}
                 type="button"
                 role="radio"
-                data-bp-by={b[0]}
+                data-bp-by={x[0]}
                 className="ds-chip"
-                aria-checked={String(c.pick) === String(b[0])}
-                aria-pressed={String(c.pick) === String(b[0])}
+                aria-checked={pick === String(x[0])}
+                aria-pressed={pick === String(x[0])}
                 onClick={() => {
                   haptic('tap');
-                  setBy(b[0]);
+                  setBy(x[0]);
                 }}
               >
-                {b[1]}
+                {x[1]}
               </button>
             ))}
           </div>
