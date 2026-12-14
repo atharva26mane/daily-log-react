@@ -3,7 +3,8 @@
 // next to the kit's, and the + keeps its name "Add entry".
 import { TabBar as KitTabBar } from './kit';
 
-export type TabName = 'home' | 'water' | 'add' | 'history' | 'settings';
+export type { TabName } from '../lib/home/tabs';
+import type { TabName } from '../lib/home/tabs';
 
 export function TabBar({ current, onPick }: { current: TabName; onPick: (t: TabName) => void }) {
   return (
@@ -12,7 +13,7 @@ export function TabBar({ current, onPick }: { current: TabName; onPick: (t: TabN
       className="tabbar"
       appClasses
       addLabel="Add entry"
-      current={current}
+      current={current === 'settings' ? 'more' : current}
       onTab={onPick}
       onAdd={() => onPick('add')}
     />

@@ -1,4 +1,4 @@
-// Bottom tab bar (.ds-tabbar): Home, Water, +, History, Settings, the same on every screen. The current tab
+// Bottom tab bar (.ds-tabbar): Home, Water, +, History, More, the same on every screen. The current tab
 // is accent with a filled icon. `static` keeps it in the page flow (gallery, mock-ups).
 // The app uses it on every tab (src/app/App.tsx) with `id="tabbar"` and `appClasses` (the old .tab / .on / .tab-add
 // names next to the kit's, which the app's tests and the old index.html at 87fa6e1 kept).
@@ -9,7 +9,7 @@ import { haptic } from './haptic';
 import { Icon, type IconName } from './Icon';
 import { CountDot } from './CountDot';
 
-export type KitTab = 'home' | 'water' | 'add' | 'history' | 'settings';
+export type KitTab = 'home' | 'water' | 'add' | 'history' | 'more';
 
 export interface KitTabDef {
   tab: KitTab;
@@ -21,7 +21,7 @@ export const KIT_TABS: KitTabDef[] = [
   { tab: 'water', label: 'Water', icon: 'drop' },
   { tab: 'add', label: 'Add', icon: 'plus' },
   { tab: 'history', label: 'History', icon: 'history' },
-  { tab: 'settings', label: 'Settings', icon: 'settings' },
+  { tab: 'more', label: 'More', icon: 'more' },
 ];
 
 export interface TabBarProps {

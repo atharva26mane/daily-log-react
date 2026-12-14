@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { LOCK_KEY, lockValue, PIN } from './seed-lock';
 import { seed } from './seed-settings';
@@ -11,7 +11,7 @@ async function start(page: Page, extra: Record<string, string> = {}) {
   await expect(page.locator('#tabbar')).toBeAttached({ timeout: 15000 });
 }
 async function lockSheet(page: Page) {
-  await page.locator('.tab[data-tab="settings"]').click();
+  await toSettings(page);
   await expect(page.locator('#settings-modal')).toHaveClass(/\bopen\b/);
   await page.locator('#set-lock-row').click();
   await expect(page.locator('#lock-modal')).toHaveClass(/\bopen\b/);
@@ -43,7 +43,7 @@ test('set a PIN, reload: locked; wrong PIN counts; right PIN opens', async ({ pa
   expect(await page.evaluate(() => localStorage.getItem('daily_log_settings_v1') || '')).not.toContain(saved.hash);
   await page.locator('#lock-modal [data-lk="done"]').click();
   // the Lock row closed the Settings page (old openModal ~10837), so open it again to read the row
-  await page.locator('.tab[data-tab="settings"]').click();
+  await toSettings(page);
   await expect(page.locator('#set-lock-val')).toHaveText('On');
 
   await page.reload();

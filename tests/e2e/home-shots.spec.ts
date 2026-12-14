@@ -7,6 +7,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { hasOld, NEW_URL, OLD_URL } from './parity';
 import { openP2 } from './seed-p2';
+import { toSettings } from './helpers';
 
 const COMBOS = [
   ['forest', 'light'],
@@ -19,6 +20,12 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `test-results/parity/${name}.png` });
 };
 const tab = async (page: Page, n: string) => {
+  if (n === 'settings') {
+    // Settings opens from More in the new app, and from its own tab in the old one.
+    await toSettings(page);
+    await page.waitForTimeout(400);
+    return;
+  }
   await page.locator(`#tabbar [data-tab="${n}"]`).click();
   await expect(page.locator(`#tabbar [data-tab="${n}"]`)).toHaveClass(/\bon\b/);
 };

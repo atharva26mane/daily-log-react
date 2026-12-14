@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFromPlus, openSignedIn } from './helpers';
+import { openFromPlus, openSignedIn, toSettings } from './helpers';
 import { NOW, trackSeed } from './track-seed';
 
 // The new tracking features end to end, without a reload: every change shows at once on Home, History and the
@@ -44,7 +44,7 @@ test('weight saves from the + sheet and Insights shows the trend lines', async (
   await page.locator('#tk-w-save').click();
   await expect(page.locator('#tk-w-kg')).toHaveValue('');
   await page.locator('#tk-w-done').click();
-  await page.locator('#tabbar .tab[data-tab="settings"]').click();
+  await toSettings(page);
   await page.locator('.sq-tile[data-go="open-insights-btn"]').click();
   await expect(page.locator('#tk-ins-weight')).toContainText('less than last month');
   await page.locator('#tr-seg').getByText('Sleep', { exact: true }).click();

@@ -530,12 +530,12 @@ describe('motion under reduced motion', () => {
 });
 
 describe('tab bar, sheet, toast, swipe', () => {
-  it('tab bar: Home, Water, +, History, Settings; tapping a tab makes it current and fills its icon', async () => {
+  it('tab bar: Home, Water, +, History, More; tapping a tab makes it current and fills its icon', async () => {
     let cur: 'home' | 'history' = 'home';
     const draw = () => root!.render(<TabBar current={cur} onTab={(t) => ((cur = t as 'history'), draw())} static />);
     await mount(<TabBar current="home" static />);
     await act(async () => draw());
-    expect($$('.ds-tabbar-in > *').map((t) => t.dataset.tab)).toEqual(['home', 'water', 'add', 'history', 'settings']);
+    expect($$('.ds-tabbar-in > *').map((t) => t.dataset.tab)).toEqual(['home', 'water', 'add', 'history', 'more']);
     await click($('.ds-tab[data-tab="history"]'));
     const t = $('.ds-tab[data-tab="history"]');
     expect(t.getAttribute('aria-current')).toBe('page');
@@ -818,7 +818,7 @@ describe('Gallery screen', () => {
         (b) =>
           Array.from(b.children)
             .map((t) => (t as HTMLElement).dataset.tab)
-            .join() === 'home,water,add,history,settings',
+            .join() === 'home,water,add,history,more',
       ),
     ).toBe(true);
     await click($('#sw-theme button[value="himalaya"]'));

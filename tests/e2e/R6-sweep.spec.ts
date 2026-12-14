@@ -6,7 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { FIXED_NOW } from './parity';
-import { openFromPlus, openSignedIn } from './helpers';
+import { openFromPlus, openSignedIn, toSettings } from './helpers';
 import { LOCK_KEY, lockValue } from './seed-lock';
 import { seedFirstRun } from './seed-plans';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
@@ -32,7 +32,8 @@ async function start(page: Page, th: string, mode: string, settings: Record<stri
   await page.waitForTimeout(500);
 }
 const tab = (name: string) => async (p: Page) => {
-  await p.locator(`#tabbar .tab[data-tab="${name}"]`).click();
+  if (name === 'settings') await toSettings(p);
+  else await p.locator(`#tabbar .tab[data-tab="${name}"]`).click();
   await p.waitForTimeout(900);
 };
 const viaSettings = (row: string, ready: string) => async (p: Page) => {
@@ -216,7 +217,7 @@ const SPECIAL: [string, string, (p: Page, th: string, mode: string) => Promise<v
     '#gallery',
     async (p, th, mode) => {
       await start(p, th, mode);
-      await p.locator('.tab[data-tab="settings"]').click();
+      await toSettings(p);
       const ver = p.locator('#app-build');
       await ver.scrollIntoViewIfNeeded();
       for (let i = 0; i < 5; i++) await ver.click();

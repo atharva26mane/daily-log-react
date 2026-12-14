@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toSettings } from './helpers';
 import { FIXED_NOW, hasOld, shoot } from './parity';
 import { LOCK_KEY, lockValue } from './seed-lock';
 import { seed } from './seed-settings';
@@ -7,7 +8,7 @@ import { seed } from './seed-settings';
 // start, a wrong PIN, a running wait, Forgot PIN, and (Android only, so never on the website) no update banner.
 const openSettings = async (p: Page) => {
   await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await expect(p.locator('#settings-modal')).toHaveClass(/\bopen\b/);
 };
 const lockSheet = async (p: Page) => {

@@ -4,6 +4,7 @@
 // tests/home-next-tests.js that PR #15 changed (old repo, index.html at 87fa6e1). New app only; same seed and clock
 // as the old tests (Fri 11 Dec 2026, 10:18). The pure rules are in tests/unit/home-p2.test.ts.
 import { expect, test, type Page } from '@playwright/test';
+import { toSettings } from './helpers';
 import { ent, openP2, P2_DAY, p2Data, p2Settings, todo } from './seed-p2';
 
 async function open(page: Page, o: Parameters<typeof openP2>[1] = {}) {
@@ -143,7 +144,7 @@ test('a to-do as next up: its time and how long until it; Mark done; then All se
 test('copy buttons: hidden by default, Settings > Data > Show copy buttons shows them (same key)', async ({ page }) => {
   await open(page);
   await expect(page.locator('#copy-today-btn')).toBeHidden();
-  await page.locator('#tabbar [data-tab="settings"]').click();
+  await toSettings(page);
   const sw = page.locator('#set-copy-sw');
   await expect(sw).not.toBeChecked();
   const group = page.locator('.ds-group', { has: sw });
@@ -252,7 +253,7 @@ test('the pour hint is a kit toast above the tab bar, shown once', async ({ page
   expect(await page.evaluate(() => localStorage.getItem('daily_log_tip_pour'))).toBe('1');
 });
 
-test('one tab bar, the same on Home, Water, History and Settings, the right tab lit', async ({ page }) => {
+test('one tab bar, the same on Home, Water, History and More, the right tab lit', async ({ page }) => {
   await open(page);
   const look = () =>
     page.evaluate(() => {
@@ -267,7 +268,7 @@ test('one tab bar, the same on Home, Water, History and Settings, the right tab 
     });
   const home = await look();
   expect(home.lit).toBe('home');
-  for (const n of ['water', 'history', 'settings']) {
+  for (const n of ['water', 'history', 'more']) {
     await page.locator(`#tabbar [data-tab="${n}"]`).click();
     await expect(page.locator('#tabbar .tab.on')).toHaveAttribute('data-tab', n);
     const l = await look();

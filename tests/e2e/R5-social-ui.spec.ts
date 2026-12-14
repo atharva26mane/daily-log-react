@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { openFromPlus, openSignedIn } from './helpers';
+import { openFromPlus, openSignedIn, toSettings } from './helpers';
 import { MEMBER } from './seed-friends';
 import { seed } from './seed-plans';
 
@@ -152,7 +152,7 @@ const SCREENS: Screen[] = [
     'feedback',
     '#fb-modal .sheet',
     async (p) => {
-      await p.locator('.tab[data-tab="settings"]').click();
+      await toSettings(p);
       await p.locator('#set-fb-row').click();
       await expect(p.locator('#fb-modal.open #fb-text')).toBeVisible();
     },

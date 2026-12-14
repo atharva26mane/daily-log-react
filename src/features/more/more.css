@@ -1,0 +1,45 @@
+/* More tab (ask "Simpler screens and More tab", part 4). A page above the tab bar, like Settings. Tokens only. */
+.mo-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+.mo-scroll {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: calc(var(--sp-2) + var(--safe-top)) var(--sp-4) calc(var(--tabbar-h) + var(--sp-12) + var(--safe-bottom));
+  animation: mo-in var(--dur-med) var(--ease-out);
+}
+@keyframes mo-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-2));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes mo-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+.mo-title {
+  padding-top: var(--sp-2);
+}
+.mo-tiles {
+  margin-bottom: var(--sp-6);
+}
+.mo-group {
+  margin-bottom: var(--sp-6);
+}

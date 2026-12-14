@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed, TODAY } from './seed-settings';
 
@@ -11,7 +11,7 @@ async function start(page: Page, extra: Record<string, unknown> = {}) {
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
 }
 async function settings(page: Page) {
-  await page.locator('.tab[data-tab="settings"]').click();
+  await toSettings(page);
   await expect(page.locator('#settings-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('body')).toHaveClass(/\bset-page\b/);
 }

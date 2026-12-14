@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { seed } from './seed-settings';
 
 // Phone-size pictures (390 x 844) of Settings > Alerts > Quiet for today, off and on (with two kinds picked), for the
@@ -17,7 +17,7 @@ const COMBOS: [string, string, string][] = [
 
 const openAlerts = async (p: Page) => {
   await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await p.locator('#set-alerts-row').scrollIntoViewIfNeeded();
   await p.locator('#set-alerts-row').click();
   await expect(p.locator('#al-modal')).toHaveClass(/\bopen\b/);
@@ -46,7 +46,7 @@ const SCREENS: [string, Record<string, unknown>, (p: Page) => Promise<void>][] =
     { quietToday: { day: '2026-12-13', kinds: 'all' } },
     async (p) => {
       await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-      await p.locator('.tab[data-tab="settings"]').click();
+      await toSettings(p);
       await expect(p.locator('#set-alerts-row')).toContainText('Quiet until 4:00 AM');
       await p.locator('#set-alerts-row').evaluate((e) => e.scrollIntoView({ block: 'center' }));
     },

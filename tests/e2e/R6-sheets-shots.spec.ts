@@ -3,7 +3,7 @@
 // Himalaya light. Saved to env R6_OUT (default test-results/r6) as <PHASE>-<name>-<theme>-<mode>.png. No pixel assertion.
 import { expect, test, type Page } from '@playwright/test';
 import { FIXED_NOW } from './parity';
-import { openFromPlus, openSignedIn } from './helpers';
+import { openFromPlus, openSignedIn, toSettings } from './helpers';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
 
 const PHASE = process.env.R6_PHASE || 'after';
@@ -47,7 +47,7 @@ for (const [th, mode] of COMBOS)
     test.setTimeout(120_000);
     // water sizes
     await open(page, th, mode);
-    await page.locator('.tab[data-tab="settings"]').click();
+    await toSettings(page);
     await page.locator('#set-wsz-row').click();
     await expect(page.locator('#ws-modal.open')).toBeVisible();
     await shot(page, 'water-sizes', th, mode);

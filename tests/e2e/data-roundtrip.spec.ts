@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { FIXED_NOW, hasOld, NEW_URL, OLD_URL } from './parity';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
 
@@ -89,7 +89,7 @@ async function openBackup(page: Page) {
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
   // The new app only adds #settings-modal to the page while Settings is shown, so count instead of reading it.
   const settingsOpen = (await page.locator('#settings-modal.open').count()) > 0;
-  if (!settingsOpen) await page.locator('.tab[data-tab="settings"]').click();
+  if (!settingsOpen) await toSettings(page);
   await expect(page.locator('#settings-modal')).toHaveClass(/\bopen\b/);
   await page.locator('#set-backup-row').click();
   await expect(page.locator('#backup-modal')).toHaveClass(/\bopen\b/);

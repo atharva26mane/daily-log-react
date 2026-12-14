@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { seed } from './seed-settings';
 
 // Phone-size pictures (390 x 844) of the bottle plan and the meal reminders, for the owner to look at.
@@ -45,7 +45,7 @@ const MEALS = {
 const tabs = async (p: Page) => expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
 const openRem = async (p: Page) => {
   await tabs(p);
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await p.locator('#set-rem-row').click();
   await expect(p.locator('#rem-modal')).toHaveClass(/\bopen\b/);
 };

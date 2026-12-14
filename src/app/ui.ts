@@ -15,8 +15,11 @@ const emit = () => {
 };
 
 let tab: TabName = 'home';
-/** The page under Settings (old: Settings was a page over #main-screen / #history-screen, which stayed open). */
-let underSettings: TabName = 'home';
+/**
+ * The page under Settings. Settings opens from the More tab (ask "Simpler screens", part 4), so leaving it shows
+ * More again, wherever it was opened from (a Home button, a link, the AI): More is the one way back.
+ */
+const underSettings: TabName = 'more';
 /** Day the today page / history shows (null = today). */
 let day: string | null = null;
 const open = new Map<string, unknown>();
@@ -53,20 +56,18 @@ export const ui = {
   },
   setTab(t: TabName) {
     if (t === tab) return;
-    if (t === 'settings') underSettings = tab;
     tab = t;
     emit();
   },
   /**
    * A tap on the bottom tab bar (old home-tabs click handler and `go`, old index.html ~2348-2377).
-   * Any tab but Settings first closes the Settings page. Home and Water go back to today (old `toToday`) and to
-   * the top. A second tap on Settings closes it and shows the page under it again (old `closeSet(); sync()`).
+   * Any tab first closes the Settings page. Home and Water go back to today (old `toToday`) and to the top.
+   * More while Settings shows goes back to the More page.
    */
   pickTab(t: TabName) {
     if (t !== 'settings') ui.leaveSettings();
     if (t === 'add') return ui.open('add');
     if (t === 'settings') {
-      if (tab === 'settings') return ui.setTab(underSettings);
       ui.setTab('settings');
     } else {
       if ((t === 'home' || t === 'water') && day !== null) ui.setDay(null);
@@ -80,6 +81,7 @@ export const ui = {
     return (
       litTab({
         settingsOpen: tab === 'settings',
+        onMore: tab === 'more',
         onHistory: tab === 'history',
         onMain: tab === 'home' || tab === 'water',
         pastDay: past,

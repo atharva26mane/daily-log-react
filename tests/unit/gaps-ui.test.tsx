@@ -140,36 +140,38 @@ describe('tab bar (old home-tabs ~2348-2400)', () => {
     expect(ui.tab).toBe('history');
   });
 
-  it('a second Settings tap closes Settings and lights the page under it', async () => {
+  it('the tab bar is Home, Water, +, History, More; Settings opens from More and keeps More lit', async () => {
     await render(<Bar />);
+    expect($$('#tabbar [data-tab]').map((t) => t.dataset.tab)).toEqual(['home', 'water', 'add', 'history', 'more']);
     await tap('water');
-    await tap('settings');
-    expect(ui.tab).toBe('settings');
-    expect(lit()).toEqual(['settings']);
-    await tap('settings');
-    expect(ui.tab).toBe('water');
-    expect(lit()).toEqual(['water']);
-    // from History
-    await tap('history');
-    await tap('settings');
-    await tap('settings');
-    expect(ui.tab).toBe('history');
-    // over a past day: back on the past day, Home lit
+    await tap('more');
+    expect(ui.tab).toBe('more');
+    expect(lit()).toEqual(['more']);
+    // a link or a button elsewhere that opens Settings: More stays lit, and leaving Settings shows More
+    await act(async () => ui.setTab('settings'));
+    expect(lit()).toEqual(['more']);
+    await act(async () => ui.leaveSettings());
+    expect(ui.tab).toBe('more');
+    // from Home too
     await tap('home');
-    await act(async () => ui.setDay('2026-12-09'));
-    await tap('settings');
-    await tap('settings');
-    expect(ui.tab).toBe('home');
-    expect(ui.day).toBe('2026-12-09');
-    expect(lit()).toEqual(['home']);
+    await act(async () => ui.setTab('settings'));
+    await act(async () => ui.leaveSettings());
+    expect(ui.tab).toBe('more');
+    // More while Settings shows goes back to the More page
+    await act(async () => ui.setTab('settings'));
+    await tap('more');
+    expect(ui.tab).toBe('more');
   });
 
-  it('any other tab closes Settings first; + then opens over the page under it', async () => {
+  it('any other tab closes Settings first; + then opens over More', async () => {
     await render(<Bar />);
     await tap('history');
-    await tap('settings');
-    await tap('add');
+    await act(async () => ui.setTab('settings'));
+    await tap('history');
     expect(ui.tab).toBe('history');
+    await act(async () => ui.setTab('settings'));
+    await tap('add');
+    expect(ui.tab).toBe('more');
     expect(ui.isOpen('add')).toBe(true);
   });
 });

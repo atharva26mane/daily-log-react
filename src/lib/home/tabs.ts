@@ -1,19 +1,24 @@
 // Bottom tab bar and Updates bell rules. Ports the home-tabs block (old index.html ~2332-2403: tab click
 // handler, `sync`, `mark`) and the settings-tab bell block (~2632-2660: `copy`). DOM wiring stays in Phase 4.
 
-export const TABS = ['home', 'water', 'add', 'history', 'settings'] as const;
-export type TabName = (typeof TABS)[number];
+/** The tab bar, left to right. Settings is no longer a tab: it opens from More (ask "Simpler screens", part 4). */
+export const TABS = ['home', 'water', 'add', 'history', 'more'] as const;
+/** A page the app can show: a tab, or the Settings page (opened from More, which stays lit). */
+export type TabName = (typeof TABS)[number] | 'settings';
 
 export const TAB_LABELS: Record<TabName, string> = {
   home: 'Home',
   water: 'Water',
   add: 'Add',
   history: 'History',
+  more: 'More',
   settings: 'Settings',
 };
 
 export interface ScreenState {
   settingsOpen: boolean;
+  /** The More page shows. */
+  onMore?: boolean;
   onHistory: boolean;
   onMain: boolean;
   pastDay: boolean;
@@ -23,7 +28,7 @@ export interface ScreenState {
 
 /** Which tab is lit (old `sync`). null = leave as it is (not on the main screen). */
 export function litTab(s: ScreenState): TabName | null {
-  if (s.settingsOpen) return 'settings';
+  if (s.settingsOpen || s.onMore) return 'more';
   if (s.onHistory) return 'history';
   if (!s.onMain) return null;
   return s.pastDay ? 'home' : s.mode;

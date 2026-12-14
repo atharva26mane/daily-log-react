@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { seed } from './seed-add';
 
 // Phone-size pictures (390 x 844) of the AI page and the + sheet, for the owner to look at.
@@ -207,7 +207,7 @@ const SCREENS: [string, (p: Page) => Promise<void>, Opts?][] = [
     'ai-memory',
     async (p) => {
       await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-      await p.locator('.tab[data-tab="settings"]').click();
+      await toSettings(p);
       await p.locator('#set-mem-row').click();
       await expect(p.locator('#mem-modal.open')).toBeVisible();
     },

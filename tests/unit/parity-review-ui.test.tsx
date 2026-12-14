@@ -64,21 +64,14 @@ afterEach(async () => {
 });
 
 describe('Settings page over Home', () => {
-  it('keeps body.hx-home on over Home and hx-water over Water (old page stayed open under it)', async () => {
+  it('Settings opens from More now, so there is no Home or Water look under it', async () => {
+    document.body.classList.add('hx-home');
     await toSettings('home');
     await mount(<SettingsPage />);
     await tick(1);
-    expect(document.body.classList.contains('hx-home')).toBe(true);
+    expect(document.body.classList.contains('hx-home')).toBe(false);
     expect(document.body.classList.contains('hx-water')).toBe(false);
     expect(document.body.classList.contains('set-page')).toBe(true);
-    await act(async () => root!.unmount());
-    root = null;
-
-    await toSettings('water');
-    await mount(<SettingsPage />);
-    await tick(1);
-    expect(document.body.classList.contains('hx-water')).toBe(true);
-    expect(document.body.classList.contains('hx-home')).toBe(false);
   });
 
   it('no Home look over History or a past day', async () => {
@@ -125,7 +118,7 @@ describe('rows that closed the old Settings page first', () => {
       };
       await mount(<SettingsPage />);
       await click($('#' + row));
-      expect(ui.tab).toBe('home');
+      expect(ui.tab).toBe('more'); // Settings opens from More, so the page under it is More
       expect(ui.isOpen(sheet)).toBe(true);
       await act(async () => {
         ui.close(sheet);
@@ -148,7 +141,7 @@ describe('rows that closed the old Settings page first', () => {
       await toSettings('water');
       await mount(<SettingsPage />);
       await click($('#' + row));
-      expect(ui.tab).toBe('water');
+      expect(ui.tab).toBe('more');
       expect(ui.isOpen(sheet)).toBe(false);
       await tick(wait);
       expect(ui.isOpen(sheet)).toBe(true);

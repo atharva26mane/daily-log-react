@@ -7,6 +7,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { toSettings } from './helpers';
 
 const TODAY = '2026-12-12';
 const NOW = new Date('2026-12-12T10:18:00');
@@ -203,7 +204,8 @@ async function closeSheets(page: Page) {
 
 async function goTab(page: Page, t: Tab | 'settings') {
   await closeSheets(page);
-  await page.locator(`#tabbar [data-tab="${t}"]`).click();
+  if (t === 'settings') await toSettings(page);
+  else await page.locator(`#tabbar [data-tab="${t}"]`).click();
   await page.waitForTimeout(t === 'water' ? 1600 : 700);
 }
 

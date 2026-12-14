@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toSettings } from './helpers';
 import { hasOld, shoot } from './parity';
 import { seed } from './seed-settings';
 
 // Old and new, same seed, same clock, same selectors: Settings > Reminders.
 const openRem = async (p: Page) => {
   await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await p.locator('#set-rem-row').click();
   await expect(p.locator('#rem-modal')).toHaveClass(/\bopen\b/);
 };

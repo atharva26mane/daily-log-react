@@ -2,7 +2,7 @@
 // files, loaded right after the first screen. These check that nothing waits on them in a way a person could
 // notice: a link that opens a sheet, a tap right after start, the pages, and an offline start.
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-todos-history';
 
@@ -31,7 +31,7 @@ test('Water, History and Settings show when their tab is tapped', async ({ page 
   await expect(page.locator('#tank')).toBeVisible();
   await page.locator('#tabbar .tab[data-tab="history"]').click();
   await expect(page.locator('[data-testid="screen-history"]')).toBeVisible();
-  await page.locator('.tab[data-tab="settings"]').click();
+  await toSettings(page);
   await expect(page.locator('#settings-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('.page-skel')).toHaveCount(0);
 });
