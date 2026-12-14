@@ -1,0 +1,254 @@
+[
+ {
+  "row": "checkin",
+  "label": "Check-in answered",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "n/a"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "n/a"
+   },
+   "history.day": {
+    "v": "n/a"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "n/a"
+   },
+   "badges": {
+    "v": "n/a"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "sync",
+  "label": "Sync from another device",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "live"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "live"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "resume",
+  "label": "Back from the background (data changed meanwhile)",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "day-change",
+  "label": "The 4 AM day change with the app open",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "live"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "live"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "n/a"
+   }
+  }
+ }
+]
