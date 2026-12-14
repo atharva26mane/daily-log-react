@@ -43,7 +43,7 @@
   margin-bottom: var(--sp-6);
 }
 .r4-group {
-  margin-bottom: var(--sp-5);
+  margin-bottom: var(--sp-6);
 }
 .r4-empty {
   margin: var(--sp-8) var(--sp-4);
@@ -684,7 +684,7 @@
 
 /* Shorter Settings ("Simpler screens and More tab", part 2): groups closer, rows a little lower (still above 44 px) */
 #settings-modal .r4-group {
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-3);
 }
 #settings-modal .r4-group .ds-group-title {
   margin-bottom: var(--sp-1);
