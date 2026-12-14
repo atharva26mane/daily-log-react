@@ -168,6 +168,9 @@ export function mealToday(data: AllData, settings: Settings, meal: Meal, now: Da
   let bestMin = 0;
   list.forEach((e) => {
     if (!e || e.cat !== 'food') return;
+    // Ask G: an entry saved as another meal (a snack at 11, a drink) is not this meal
+    if (typeof e.meal === 'string' && e.meal !== meal) return;
+    if (typeof e.caf === 'string') return;
     const m = entryMin(e);
     if (m == null || Math.abs(m - usual) > MEAL_MATCH_MIN) return;
     if (nearestMeal(settings, m) !== meal) return;

@@ -94,7 +94,16 @@ const SENTENCES: [string, Exp][] = [
   ['idli 3 sambar', { local: [{ cat: 'food', text: 'idli 3 sambar' }] }],
   ['2 chapati with dal', { local: [{ cat: 'food', text: '2 chapati with dal' }] }],
   ['poha', { local: [{ cat: 'food', text: 'poha' }] }],
-  ['dal katori and chapati', { local: [{ cat: 'food', text: 'dal katori and chapati' }] }],
+  // Ask G: every thing in one message is its own card
+  [
+    'dal katori and chapati',
+    {
+      local: [
+        { cat: 'food', text: 'dal katori' },
+        { cat: 'food', text: 'chapati' },
+      ],
+    },
+  ],
   ['paratha with curd', { local: [{ cat: 'food', text: 'paratha with curd' }] }],
   ['took vitamin', { local: [{ cat: 'medicines', text: 'took vitamin' }] }],
   ['dosa at 9:15 am', { local: [{ cat: 'food', text: 'dosa', time: '09:15' }] }],

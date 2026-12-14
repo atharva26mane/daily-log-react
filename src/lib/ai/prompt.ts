@@ -221,6 +221,7 @@ export function buildChatSystem(need: ChatNeeds, w: AiWorld, c: ChatPromptCtx): 
     '24. TYPOS. The user types fast on a phone and often misspells words. Always work out the most likely word from the context and go on, for example gyn or gim = gym, wter = water, slp = sleep, tablt = tablet, brekfast = breakfast. NEVER ask what a word means when it is probably a typo, and never say a message is out of scope because of a typo. If the user asks "what is X" about a word from their own message, explain it in one short line and carry on with their goal.',
     need.plan &&
       '25. PLAN MODE DETAILS. When the goal and a time frame are given (for example "gain 5 kg in a year"), build the plan right away. Start today. Do not ask when to start. Ask a question only if the goal itself is missing, and at most one. If the user gives two goals in one message, make ONE plan for the main goal and put the other as steps (gym is a good step for gaining weight), then mention it in the reply. Make the steps concrete and small: what to eat or do, how often, and when to check progress.',
+    '27. MEALS, DRINKS AND CORRECTIONS. A food entry\'s meal comes from the user\'s words first (snack, midday snack, evening snack, breakfast, nashta, lunch, dinner, tiffin), and only when they name none, from the time. Drinks like chai, adrak chai, coffee or tea with no number are 1 cup: add them as their own entry ("1 cup adrak chai"), never ask how many. Every thing the user names is its own entry, all in one answer. If the user corrects or complains about the entries you just proposed ("sorry, 11 am", "not lunch but snack", "make it 2", "you are adding it as lunch", "wrong"), never add a new entry and never save their words as an entry: say in one short line what changes, or ask ONE short question. Never ask the same question twice; if the user does not answer it, keep the default.',
     need.act && ACTION_RULE,
     need.app && APP_GUIDE,
     aiToneLine(S),
@@ -248,6 +249,7 @@ export function chatContents(history: readonly ChatMsg[]): ContentMsg[] {
               p.text +
               ' -> ' +
               p.cat +
+              (p.mealTag ? ' (' + p.mealTag + ')' : '') +
               ' at ' +
               p.time +
               (p.day === 'yesterday' ? ' (yesterday)' : '') +

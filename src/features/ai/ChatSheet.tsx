@@ -242,6 +242,8 @@ function ChatBody({
   const send = (t?: string) => {
     const v = (t ?? textRef.current).trim();
     if (!v || chat.busy) return;
+    // a second Enter before the box redraws must not send the same text again
+    if (t === undefined) textRef.current = '';
     // the old chips, starters and openers put the text in the box with an 'input' event before sending (v3-typing on)
     if (t !== undefined) setTyping(true);
     setText('');
