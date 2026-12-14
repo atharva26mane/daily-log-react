@@ -1,7 +1,7 @@
-// Best and worst day over a range (this week, last week, this month, last month).
+// History's Best and worst day sheet: best and worst day over a range (this week, last week, this month, last month).
 import { useState } from 'react';
 import { useStore } from '../../app/useStore';
-import { Card, ChoiceChips } from '../../components/kit';
+import { ChoiceChips } from '../../components/kit';
 import {
   BW_NOT_ENOUGH,
   BW_RULE,
@@ -48,7 +48,7 @@ export function BestWorst() {
     now,
   );
   return (
-    <Card id="p5-bwcard" aria-label="Best and worst day" title="Best and worst day">
+    <div id="p5-bwcard" className="hist-sheet-body" aria-label="Best and worst day">
       <div role="group" aria-label="Range" style={{ marginBottom: 'var(--sp-2)' }}>
         <ChoiceChips
           options={RANGE_KINDS.map((k) => ({ value: k[0] as RangeKind, label: k[1] as string }))}
@@ -68,6 +68,6 @@ export function BestWorst() {
         <p className="hist-note">{BW_NOT_ENOUGH}</p>
       )}
       <p className="hist-note">{BW_RULE}</p>
-    </Card>
+    </div>
   );
 }

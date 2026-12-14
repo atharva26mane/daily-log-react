@@ -33,6 +33,7 @@ import { getTodayKey } from '../../lib/time/day';
 import { getWaterTotal } from '../../lib/history/water';
 import { extractWaterMl, getWaterTotal as dayWaterTotal } from '../../lib/water/amount';
 import { browserCopy } from './clipboard';
+import { openWeekly } from './weekly';
 import { Frozen } from '../track/HomeTrack';
 import { TrackInsights } from '../track/InsightsTrack';
 import './insights.css';
@@ -245,6 +246,17 @@ function Body() {
         <p className="ix-note" id="ins-week-note" style={{ marginTop: 0 }}>
           {weekNote(wk)}
         </p>
+        {/* the weekly summary lives here only (it left History, ask "Simpler screens and More tab") */}
+        <Button
+          variant="secondary"
+          block
+          className="ix-act"
+          id="ins-see-week"
+          data-wk="open"
+          onClick={() => openWeekly()}
+        >
+          See my week
+        </Button>
         <Button
           variant="primary"
           block

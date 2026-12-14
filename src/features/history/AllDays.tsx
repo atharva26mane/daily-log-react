@@ -1,8 +1,8 @@
-// "All days": days with entries, newest first (old renderHistory). Shows the last 30 days; "Show more" adds 30
+// History's "All days" sheet: days with entries, newest first (old renderHistory). Shows the last 30 days; "Show more" adds 30
 // more days each tap, and goes away when nothing older is left.
 import { useState } from 'react';
 import { useStore } from '../../app/useStore';
-import { Button, Card, EmptyState, enter } from '../../components/kit';
+import { Button, EmptyState, enter } from '../../components/kit';
 import { getWaterTotal } from '../../lib/history';
 import { getTodayKey, shiftDateKey, shortDate, weekdayLong } from '../../lib/time/day';
 import { openDay } from './openDay';
@@ -23,14 +23,14 @@ export function AllDays() {
   const older = all.length - keys.length;
   if (!keys.length)
     return (
-      <Card id="p5-all" title="All days">
+      <div id="p5-all" className="hist-sheet-body">
         <div id="history-list">
           <EmptyState title="No saved days yet" text="Log something on the main page and it will show up here." />
         </div>
-      </Card>
+      </div>
     );
   return (
-    <Card id="p5-all" title="All days">
+    <div id="p5-all" className="hist-sheet-body">
       {!keys.length && <p className="hist-note">{'Nothing logged in the last ' + days + ' days.'}</p>}
       <div id="history-list" className="hist-all">
         {keys.map((key) => {
@@ -83,6 +83,6 @@ export function AllDays() {
           Show more
         </Button>
       )}
-    </Card>
+    </div>
   );
 }

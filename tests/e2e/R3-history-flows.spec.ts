@@ -2,7 +2,7 @@
 // History and Insights built from the kit: the design rules (src/design/RULES.md) checked in the page, and the
 // flows of the Insights sheet and the weekly sheet. Same seed and clock as history.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn, toSettings } from './helpers';
+import { openSignedIn, openWeek, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-todos-history';
 
@@ -111,7 +111,7 @@ test('Insights sheet: stats, trend switch, a bar opens its day, copy gives a toa
 
 test('weekly sheet: this week / last week, copy, done', async ({ page }) => {
   await open(page);
-  await page.locator('#wk-hist [data-wk="open"]').click();
+  await openWeek(page);
   await expect(page.locator('#wk-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('#wk-seg [aria-checked="true"]')).toHaveText('This week');
   await expect(page.locator('#wk-modal .wks-grid > div')).toHaveCount(4);

@@ -2,7 +2,7 @@
 // R6 screenshots for the owner (390 x 844): Forest light, Volcano dark, Himalaya light. Saved to
 // test-results/r6/ (or env R6_OUT) as <PHASE>-<name>-<theme>-<mode>.png (PHASE = env R6_PHASE, "before" or "after"). No pixel assertion.
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { histSheet, openSignedIn } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-todos-history';
 
@@ -40,6 +40,7 @@ for (const [th, mode] of COMBOS)
     await page.locator('#tabbar .tab[data-tab="history"]').click();
     await expect(page.locator('#history-screen')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(700);
+    await histSheet(page, 'search');
     await page.locator('#p5-q, [data-testid="hist-search"] input').first().fill('banana');
     await page.waitForTimeout(400);
     await shot(page, 'history-search', th, mode);

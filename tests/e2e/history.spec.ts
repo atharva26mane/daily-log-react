@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { histSheet, openSignedIn, openWeek } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-todos-history';
 
@@ -34,6 +34,7 @@ test('calendar: an old day is view only', async ({ page }) => {
 
 test('search finds entries newest first and clears', async ({ page }) => {
   await history(page);
+  await histSheet(page, 'search');
   await expect(page.locator('#p5-count')).toHaveText('Type a word, or pick a category or dates.');
   await page.locator('#p5-q').fill('banana');
   await expect(page.locator('#p5-count')).toHaveText(/\d+ results/);
@@ -46,11 +47,13 @@ test('search finds entries newest first and clears', async ({ page }) => {
 
 test('best and worst day and the weekly summary sheet', async ({ page }) => {
   await history(page);
+  await histSheet(page, 'bw');
   await expect(page.locator('#p5-bwcard .hist-bw-row.best')).toBeVisible();
   await expect(page.locator('#p5-bwcard .hist-bw-row.worst')).toBeVisible();
   await page.getByRole('button', { name: 'This month', exact: true }).click();
   await expect(page.getByRole('button', { name: 'This month', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#wk-hist [data-wk="open"]').click();
+  await page.locator('#hist-bw-sheet [aria-label="Close"]').click();
+  await openWeek(page);
   await expect(page.locator('#wk-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('#wk-modal .wks-head h3')).toHaveText('Your week');
   await page.locator('#wk-modal').getByText('Last week', { exact: true }).click();
@@ -61,6 +64,7 @@ test('best and worst day and the weekly summary sheet', async ({ page }) => {
 
 test('the All days list opens a day', async ({ page }) => {
   await history(page);
+  await histSheet(page, 'all');
   await expect(page.locator('#history-list .hist-day-row').first()).toHaveAttribute('data-date', '2026-12-12');
   await expect(page.locator('#history-list .hist-day-row').first().locator('.hist-day-main b')).toHaveText(
     'Saturday (today)',
@@ -79,14 +83,37 @@ test('today is picked on first open and its entries are listed', async ({ page }
   await history(page);
   await expect(page.locator('#p5-cal [data-k="2026-12-12"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#p5-day .ds-h3')).toHaveText('Saturday 12 Dec 2026');
-  await expect(page.locator('#p5-day .hist-list button')).toHaveCount(2);
+  await expect(page.locator('#p5-line .hist-row')).toHaveCount(2);
 });
 
 test('All days shows 30 days, Show more adds 30 more and then goes away', async ({ page }) => {
   await history(page);
+  await histSheet(page, 'all');
   await expect(page.locator('#history-list .hist-day-row')).toHaveCount(26); // 30 days, minus the 4 quiet days of the seed
   await expect(page.locator('#history-list .hist-day-row').last()).toHaveAttribute('data-date', '2026-11-13');
   await page.locator('#p5-more').click();
   await expect(page.locator('#history-list .hist-day-row')).toHaveCount(42);
   await expect(page.locator('#p5-more')).toHaveCount(0);
+});
+
+test('calendar first: the page is at most 1.5 screens tall, the rest waits in sheets', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await history(page);
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(h / 844).toBeLessThanOrEqual(1.5);
+  await expect(page.locator('#p5-search, #p5-bwcard, #p5-all, #wk-hist')).toHaveCount(0);
+});
+
+test('a line of the picked day: tap edits it, Delete removes it with Undo', async ({ page }) => {
+  await history(page);
+  const rows = page.locator('#p5-line .ds-swipe');
+  await expect(rows).toHaveCount(2);
+  await page.locator('#p5-line .hist-row').first().click();
+  await expect(page.locator('#entry-modal.open')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await rows.first().locator('.ds-swipe-front').focus();
+  await page.keyboard.press('Delete');
+  await expect(rows).toHaveCount(1);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(rows).toHaveCount(2);
 });

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * Opens the app as an approved user without the network, using the old app's own offline path:
@@ -48,6 +48,27 @@ export async function openSignedIn(
 export async function openFromPlus(page: Page, tile: string) {
   await page.locator('#tabbar [data-tab="add"]').click();
   await page.locator(`#qa-modal .qa-t[data-qa="${tile}"]`).click();
+}
+
+/**
+ * Opens one of History's sheets (search, best and worst day, all days). The new app keeps them behind header
+ * buttons (ask "Simpler screens and More tab", part 1); the old app (parity runs) shows them on the page.
+ */
+export async function histSheet(page: Page, which: 'search' | 'bw' | 'all') {
+  const b = page.locator(which === 'all' ? '#hist-all-btn' : `#hist-open-${which}`);
+  if (!(await b.count())) return;
+  await b.click();
+  await expect(page.locator(`#hist-${which}-sheet.is-open`)).toBeVisible();
+  await page.waitForTimeout(350);
+}
+
+/** Opens the weekly summary: from History in the old app, from Insights ("See my week") in the new one. */
+export async function openWeek(page: Page) {
+  const old = page.locator('#wk-hist [data-wk="open"]');
+  if (await old.count()) return old.click();
+  await page.locator('#tabbar [data-tab="home"]').click();
+  await page.locator('#open-insights-btn').click();
+  await page.locator('#ins-see-week').click();
 }
 
 /**
