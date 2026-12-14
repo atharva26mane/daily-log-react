@@ -61,8 +61,8 @@ test('Settings opens from More, keeps More lit, and closing it goes back to More
   await expect(page.locator('#more-page')).toBeVisible();
 });
 
-test('the Home header button still opens Settings', async ({ page }) => {
-  await page.locator('#open-settings-btn').click();
+test('the old Settings button (header, hidden on Home today) opens More > Settings', async ({ page }) => {
+  await page.locator('#open-settings-btn').dispatchEvent('click');
   await expect(page.locator('#settings-modal')).toBeVisible();
   await expect(page.locator('#tabbar [data-tab="more"]')).toHaveClass(/\bon\b/);
   await page.locator('#tabbar [data-tab="home"]').click();
