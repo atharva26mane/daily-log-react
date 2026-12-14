@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
-import { Button } from '../../components/kit';
+import { Button, haptic, Icon, pop } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { categoryState } from '../../lib/categories/categories';
 import { copyText } from '../../lib/copy/clipboard';
@@ -175,39 +175,32 @@ export function FriendsCard() {
     pts = 0;
   }
   const c = friendsCard(jget<{ member?: boolean }>(KEYS.lbMe), jget<LbCache>(KEYS.lbCache), pts, todayKey);
+  const me = c.people.find((p) => p.me);
+  const rank = me && /^\d/.test(me.sub) ? me.sub.split(' · ')[0] : '';
+  // one slim line ("451 points this week"); the full board opens on tap (Friends sheet, also in More)
   return (
     <button
       className="ds-card hx-friends"
       id="hx-friends"
       type="button"
-      aria-label="Friends leaderboard"
-      onClick={() => ui.open('friends')}
+      aria-label={'Friends leaderboard: ' + pts + ' points this week' + (rank ? ', ' + rank : '')}
+      data-join={c.go === 'Join' ? '1' : undefined}
+      onClick={(e) => {
+        pop(e.currentTarget);
+        haptic('tap');
+        ui.open('friends');
+      }}
     >
-      <div className="hf-top">
-        <span className="hf-lab">{c.label}</span>
-        <span className="hf-go">{c.go}</span>
-      </div>
-      <div className="hf-me">
-        {c.big}
-        <small>{c.small}</small>
-      </div>
-      {c.empty !== null ? (
-        <div className="hf-empty">{c.empty}</div>
-      ) : (
-        <div className="hf-row">
-          {c.people.map((p, i) => (
-            <div className={'hf-p' + (p.me ? ' me' : '')} key={i}>
-              <span className="hf-av" style={{ background: p.color }}>
-                {p.letter}
-              </span>
-              <div className="hf-n">
-                <b>{p.name}</b>
-                <span>{p.sub}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <span className="hf-ic" aria-hidden="true">
+        <Icon name="star" />
+      </span>
+      <span className="hf-line">
+        <b className="hf-pts">{pts}</b> points this week
+        {rank ? <span className="hf-rank"> · {rank}</span> : null}
+      </span>
+      <span className="hf-go" aria-hidden="true">
+        <Icon name="caret-right" />
+      </span>
     </button>
   );
 }

@@ -176,3 +176,161 @@ body.hx-home .hx-bell {
 body.hx-home #today-bottom-bar .bottom-inner {
   gap: var(--sp-2);
 }
+
+/* Today strip under the scene card: water, to-dos, sleep. One card, three taps, thin lines between (no card in a card). */
+#hx .hx-today {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--sp-1);
+  gap: 0;
+}
+#hx .hx-ts {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  min-height: var(--tap);
+  min-width: 0;
+  padding: var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+#hx .hx-ts + .hx-ts::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--sp-3);
+  bottom: var(--sp-3);
+  border-left: var(--line-w) solid var(--line);
+}
+#hx .hx-ts:active {
+  background: var(--surface-2);
+}
+#hx .hx-ts:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+#hx .hx-ts-ic {
+  display: inline-flex;
+  color: var(--ts-c);
+}
+#hx .hx-ts-v {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tight);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+#hx .hx-ts-l {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  line-height: var(--lh-snug);
+}
+#hx .hx-ts-bar {
+  display: block;
+  width: 100%;
+  height: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+#hx .hx-ts-bar i {
+  display: block;
+  height: 100%;
+  width: calc(var(--ts-p, 0) * 100%);
+  border-radius: var(--r-pill);
+  background: var(--ts-c);
+}
+
+/* Friends: one slim line ("451 points this week"), the board opens on tap */
+body.hx-home:not(.past-day) #hx .hx-friends {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  min-height: var(--tap);
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--text);
+}
+#hx .hx-friends .hf-ic {
+  display: inline-flex;
+  color: var(--accent);
+}
+#hx .hx-friends .hf-line {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+#hx .hx-friends .hf-pts {
+  color: var(--text);
+  font-weight: var(--fw-bold);
+}
+#hx .hx-friends .hf-go {
+  display: inline-flex;
+  color: var(--text-3);
+}
+
+/* Customise Home: a quiet button at the end, and its sheet */
+#hx .hx-custom {
+  display: flex;
+  justify-content: center;
+}
+#hx-custom-sheet .hc-hint {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  line-height: var(--lh-body);
+}
+#hx-custom-sheet .hc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#hx-custom-sheet .hc-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) 0;
+}
+#hx-custom-sheet .hc-row + .hc-row {
+  border-top: var(--line-w) solid var(--line);
+}
+#hx-custom-sheet .hc-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+#hx-custom-sheet .hc-name {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+#hx-custom-sheet .hc-sub {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+#hx-custom-sheet .hc-sw {
+  margin-left: var(--sp-2);
+}
+#hx-custom-sheet .hc-foot {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--sp-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  #hx .hx-ts {
+    transition: none;
+  }
+}

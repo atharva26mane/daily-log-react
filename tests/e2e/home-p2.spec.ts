@@ -35,12 +35,12 @@ const todoDone = (page: Page, id: string) =>
     id,
   );
 
-test('Home shows scene card, week, next up, to-dos and friends, in that order; the rest is off Home', async ({
+test('Home shows scene card, Today strip, week, next up, to-dos, friends and Customise, in that order; the rest is off Home', async ({
   page,
 }) => {
   await open(page);
   const tops = [];
-  for (const s of ['.hx-hero', '.hx-week-card', '#hx-next', '#hx-todos', '#hx-friends']) {
+  for (const s of ['.hx-hero', '#hx-today', '.hx-week-card', '#hx-next', '#hx-todos', '#hx-friends', '#hx-customise']) {
     await expect(page.locator(s)).toBeVisible();
     tops.push((await page.locator(s).boundingBox())!.y);
   }
@@ -354,4 +354,36 @@ test('Home renders under the sign-in cover; the cover lifts onto a ready Home', 
   await expect(page.locator('#hx .hx-hero')).toBeAttached({ timeout: 15000 });
   await expect(page.locator('#auth-gate')).toHaveCount(0, { timeout: 15000 });
   await expect(page.locator('#hx-todos .ds-swipe')).toHaveCount(4);
+});
+
+test('Today strip opens Water, to-dos and sleep; Customise Home hides and moves cards and saves them', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.locator('#hx-ts-water .hx-ts-l')).toHaveText('of water goal');
+  await expect(page.locator('#hx-ts-todos .hx-ts-l')).toHaveText('to-dos done');
+  for (const id of ['#hx-ts-water', '#hx-ts-todos', '#hx-ts-sleep']) {
+    const b = (await page.locator(id).boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.locator('#hx-ts-water').click();
+  await expect(page.locator('body')).toHaveClass(/hx-water/);
+  await page.locator('.tab[data-tab="home"]').click();
+  await expect(page.locator('#hx-today')).toBeVisible();
+
+  await page.locator('#hx-customise').click();
+  await expect(page.locator('#hx-custom-sheet')).toBeVisible();
+  await page.locator('#hc-list .hc-row[data-card="friends"] .ds-switch').click();
+  await page.locator('#hc-list .hc-row[data-card="next"] .hc-up').click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('daily_log_settings_v1') || '{}').homeLayout);
+  expect(saved.hidden).toEqual(['friends']);
+  expect(saved.order.slice(0, 4)).toEqual(['today', 'week', 'next', 'sleep']);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#hx-friends')).toHaveCount(0);
+  const yNext = (await page.locator('#hx-next').boundingBox())!.y;
+  const yWeek = (await page.locator('.hx-week-card').boundingBox())!.y;
+  expect(yNext).toBeGreaterThan(yWeek);
+  // Friends is still one tap away in More
+  await page.locator('.tab[data-tab="more"]').click();
+  await expect(page.locator('#more-friends')).toBeVisible();
 });
