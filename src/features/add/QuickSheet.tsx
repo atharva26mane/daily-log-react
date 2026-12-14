@@ -74,7 +74,7 @@ function act(a: string) {
   if (a === 'entry') return after(() => openEntry({}));
   const go: Record<string, [string, unknown?]> = {
     todo: ['todos'],
-    reminder: ['reminders'],
+    reminder: ['reminders', 'add'],
     checkin: ['checkin', true],
     weight: ['weight'],
     meds: ['meds'],

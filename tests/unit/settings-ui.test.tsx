@@ -86,16 +86,10 @@ describe('Settings page', () => {
     await click($('#set-adv-row'));
     for (const id of ['set-tilt-row', 'set-snd-row', 'set-wx-row', 'set-mem-row', 'set-copy-sw', 'set-hap-row'])
       expect($('#set-adv #' + id)).toBeTruthy();
-    for (const id of [
-      'acc-email',
-      'set-name',
-      'set-water-val',
-      'set-rem-row',
-      'set-theme-row',
-      'set-backup-row',
-      'set-signout-row',
-    ])
+    for (const id of ['acc-email', 'set-name', 'set-water-val', 'set-theme-row', 'set-backup-row', 'set-signout-row'])
       expect($('#' + id)).toBeTruthy();
+    // Reminders are managed from More (and added from +), not from Settings
+    expect(document.querySelector('#set-rem-row')).toBeNull();
     expect(($('#set-name') as HTMLInputElement).value).toBe('Asha Rao');
     // the Admin row only shows for an admin
     expect($('#set-admin-row')).toBeNull();

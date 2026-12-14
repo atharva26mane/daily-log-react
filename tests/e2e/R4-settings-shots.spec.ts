@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openPlanTimes, openSignedIn, toSettings } from './helpers';
+import { openReminders, openPlanTimes, openSignedIn, toSettings } from './helpers';
 import { LOCK_KEY, lockValue } from './seed-lock';
 import { seed } from './seed-settings';
 
@@ -54,11 +54,11 @@ const SCREENS: [string, Step, Record<string, unknown>?, Record<string, string>?]
   ['backup-sheet', via('#set-backup-row', '#backup-modal')],
   ['ai-settings-sheet', via('#set-ai-row', '#ai-modal')],
   ['categories-sheet', via('#set-cats-row', '#cats-modal')],
-  ['reminders-sheet', via('#set-rem-row', '#rem-modal')],
+  ['reminders-sheet', openReminders],
   [
     'reminders-edit',
     async (p) => {
-      await via('#set-rem-row', '#rem-modal')(p);
+      await openReminders(p);
       await p.locator('#rem-list [data-id="r1"]').click();
       await expect(p.locator('#re-label')).toBeVisible();
       await p.locator('#rem-list').scrollIntoViewIfNeeded();
@@ -67,7 +67,7 @@ const SCREENS: [string, Step, Record<string, unknown>?, Record<string, string>?]
   [
     'reminders-add',
     async (p) => {
-      await via('#set-rem-row', '#rem-modal')(p);
+      await openReminders(p);
       await p.locator('#rem-label').fill('Call mum');
       await p.locator('#rem-days [data-d="6"]').click();
       await p.locator('#rem-days [data-d="0"]').click();

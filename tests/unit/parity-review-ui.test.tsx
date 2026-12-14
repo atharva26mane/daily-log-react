@@ -99,10 +99,9 @@ describe('Settings page over Home', () => {
 });
 
 describe('rows that closed the old Settings page first', () => {
-  it('Lock, Reminders, Feedback and Admin close the page, then open their sheet at once', async () => {
+  it('Lock, Feedback and Admin close the page, then open their sheet at once', async () => {
     for (const [row, sheet] of [
       ['set-lock-row', 'lock'],
-      ['set-rem-row', 'reminders'],
       ['set-fb-row', 'feedback'],
       ['set-admin-row', 'admin'],
     ] as const) {

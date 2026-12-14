@@ -6,7 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { FIXED_NOW } from './parity';
-import { openFromPlus, openSignedIn, openInsightsMenu, toSettings } from './helpers';
+import { openReminders, openFromPlus, openSignedIn, openInsightsMenu, toSettings } from './helpers';
 import { LOCK_KEY, lockValue } from './seed-lock';
 import { seedFirstRun } from './seed-plans';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
@@ -68,7 +68,7 @@ const SCREENS: [string, string, (p: Page) => Promise<void>][] = [
   ),
   ['set-water-sizes', '#ws-modal .sheet', viaSettings('#set-wsz-row', '#ws-modal.open')],
   ['set-categories', '.overlay.open .sheet', viaSettings('#set-cats-row', '.overlay.open .sheet')],
-  ['set-reminders', '.overlay.open .sheet', viaSettings('#set-rem-row', '.overlay.open .sheet')],
+  ['more-reminders', '#rem-modal .sheet', openReminders],
   ['set-lock', '.overlay.open .sheet', viaSettings('#set-lock-row', '.overlay.open .sheet')],
   ['set-theme', '.overlay.open .sheet', viaSettings('#set-theme-row', '.overlay.open .sheet')],
   ['set-backup', '.overlay.open .sheet', viaSettings('#set-backup-row', '.overlay.open .sheet')],

@@ -486,19 +486,6 @@ function ChatBody({
           <Icon name="trash" />
           Clear chat
         </button>
-        <button
-          type="button"
-          role="menuitem"
-          data-v3="settings"
-          onClick={() => {
-            haptic('tap');
-            setMenu(false);
-            ui.open('ai-settings');
-          }}
-        >
-          <Icon name="settings" />
-          AI settings
-        </button>
       </div>
     </>
   );

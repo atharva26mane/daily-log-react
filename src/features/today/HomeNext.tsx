@@ -47,7 +47,6 @@ import { sipText } from '../../lib/waterPlan/v1/util';
 import { wp2On } from '../../lib/waterPlan/v2/ui';
 import { welcome } from '../../lib/welcome';
 import { showHistoryDay } from '../history/showDay';
-import { WeekCard } from '../insights';
 import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos';
 import { addQuickWater, tickFromHome } from './actions';
 import { FriendsCard } from './HomeCards';
@@ -373,15 +372,8 @@ function HomeCard({ id }: { id: HomeCardId }) {
     case 'next':
       return <NextUp />;
     case 'checkin':
-      return (
-        <>
-          <CheckinCard />
-          {/* the weekly summary card (Sunday evening) sits in the Home column (old: #wk-card moved into #hx-weekly) */}
-          <div className="hx-slot" id="hx-weekly">
-            <WeekCard />
-          </div>
-        </>
-      );
+      // the weekly summary lives in Insights only (See my week)
+      return <CheckinCard />;
     case 'todos':
       return <TodayTodos />;
     case 'friends':

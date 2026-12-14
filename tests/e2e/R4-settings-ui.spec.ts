@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn, toSettings } from './helpers';
+import { openReminders, openSignedIn, toSettings } from './helpers';
 import { LOCK_KEY, lockValue } from './seed-lock';
 import { seed } from './seed-settings';
 
@@ -132,7 +132,6 @@ for (const [theme, mode] of COMBOS) {
       ['Backup and restore', '#set-backup-row', '#backup-modal'],
       ['AI settings', '#set-ai-row', '#ai-modal'],
       ['Categories', '#set-cats-row', '#cats-modal'],
-      ['Reminders', '#set-rem-row', '#rem-modal'],
       ['Lock', '#set-lock-row', '#lock-modal'],
     ] as const) {
       test(`${name} sheet follows the rules`, async ({ page }) => {
@@ -143,6 +142,14 @@ for (const [theme, mode] of COMBOS) {
         await checkRules(page, modal + ' .sheet');
       });
     }
+
+    test('Reminders sheet (from More) follows the rules', async ({ page }) => {
+      await start(page, theme, mode);
+      await openReminders(page);
+      await expect(page.locator('#rem-modal .sheet')).toHaveClass(/r4-sheet/);
+      expect(await bg(page, '#rem-modal .sheet')).toBe(await token(page, '--bg'));
+      await checkRules(page, '#rem-modal .sheet');
+    });
 
     test('the PIN lock follows the rules', async ({ page }) => {
       await start(page, theme, mode, { [LOCK_KEY]: lockValue() });
