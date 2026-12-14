@@ -8,9 +8,11 @@ on:
     paths-ignore: ['**.md', 'docs/**', 'tests/**']
   workflow_dispatch:
 
+# main and dev pushes both publish the one release "next-latest", so builds wait for each other
+# (two at once raced on 14 Dec 2026: one deleted the release while the other created it).
 concurrency:
-  group: apk-${{ github.ref }}
-  cancel-in-progress: true
+  group: apk-next-latest
+  cancel-in-progress: false
 
 permissions:
   contents: write
