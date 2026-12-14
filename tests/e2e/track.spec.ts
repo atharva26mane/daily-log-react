@@ -54,6 +54,7 @@ test('weight saves from the + sheet and Insights shows the trend lines', async (
 test('caffeine and favourite meals log with one tap and show in History', async ({ page }) => {
   await page.locator('#tabbar [data-tab="add"]').click();
   await expect(page.locator('#qa-favs .qa-fav').first()).toHaveText('Dal rice');
+  await page.locator('.qa-t[data-qa="caffeine"]').click();
   await page.locator('.tk-caf-btn[data-caf="coffee"]').click();
   await expect(page.locator('.ds-toast, #toast').first()).toContainText('after 4 pm');
   // History opens on today already picked

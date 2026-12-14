@@ -122,3 +122,31 @@ test('AI memory sheet lists and forgets notes', async ({ page }) => {
   await page.locator('#mem-clear').click();
   await expect(page.locator('#mem-body p')).toContainText('Nothing yet.');
 });
+
+test('+ sheet Edit: pick tiles and order; it is saved and stays after a reload', async ({ page }) => {
+  await start(page);
+  await plus(page);
+  // logging only: no Plans, Snippets or Forest; Medicines, Habits and Weight wait under More
+  await expect(page.locator('#qa-tiles .qa-t')).toHaveCount(6);
+  await expect(page.locator('#qa-more-row')).toContainText('Medicines, Habits, Weight');
+  await page.locator('#qa-more-row').click();
+  await expect(page.locator('#qa-more .qa-t[data-qa="weight"]')).toBeVisible();
+  await page.locator('#qa-edit').click();
+  const row = (id: string) => page.locator(`#qa-edit-list [data-qa-ed="${id}"]`);
+  await row('weight').locator('[role="switch"]').click();
+  await row('weight').locator('.qa-ed-up').click();
+  await row('weight').locator('.qa-ed-up').click();
+  await page.locator('#qa-edit').click();
+  await expect(page.locator('#qa-tiles .qa-t[data-qa="weight"]')).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        JSON.parse(localStorage.getItem('daily_log_settings_v1') || '{}').plusTiles?.shown?.includes('weight'),
+      ),
+    )
+    .toBe(true);
+  await page.reload();
+  await plus(page);
+  await expect(page.locator('#qa-tiles .qa-t')).toHaveCount(7);
+  await expect(page.locator('#qa-more-row')).toContainText('Habits');
+});

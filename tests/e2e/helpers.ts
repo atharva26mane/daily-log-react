@@ -46,8 +46,21 @@ export async function openSignedIn(
  * app PR #15) the strips and the to-do card are off Home today; the + sheet has them, in old and new alike.
  */
 export async function openFromPlus(page: Page, tile: string) {
+  // Plans, Snippets and Forest moved to the More tab (ask "Simpler screens and More tab", part 5)
+  const more = page.locator('#tabbar [data-tab="more"]');
+  if (['plans', 'snippets', 'forest'].includes(tile) && (await more.count())) {
+    await more.click();
+    await page.locator(`#more-${tile}`).click();
+    return;
+  }
   await page.locator('#tabbar [data-tab="add"]').click();
-  await page.locator(`#qa-modal .qa-t[data-qa="${tile}"]`).click();
+  const t = page.locator(`#qa-modal .qa-t[data-qa="${tile}"]`);
+  await expect(page.locator('#qa-modal')).toHaveClass(/\bopen\b/);
+  // tiles the user has not picked sit under the + sheet's More row
+  const moreRow = page.locator('#qa-more-row');
+  if (!(await t.isVisible()) && (await moreRow.count()) && (await moreRow.getAttribute('aria-expanded')) !== 'true')
+    await moreRow.click();
+  await t.click();
 }
 
 /**

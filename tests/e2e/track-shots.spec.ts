@@ -100,6 +100,7 @@ const SCREENS: [string, (p: Page) => Promise<void>][] = [
       await home(p);
       await p.locator('#tabbar [data-tab="add"]').click();
       await expect(p.locator('#qa-modal.open')).toBeVisible();
+      await p.locator('.qa-t[data-qa="caffeine"]').click();
       await center(p, '#qa-caf');
     },
   ],

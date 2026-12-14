@@ -1,5 +1,6 @@
-// The + sheet (sheet 'add', old #qa-modal): Ask AI box with suggestions, the Track signal card, Quick tiles and
-// Log by category. Old quick-sheet script ~2540-2630, Track signal card ~13110-13112.
+// The + sheet (sheet 'add', old #qa-modal), for logging only: Ask AI box with suggestions, the Track signal card,
+// Quick tiles (the user's pick and order, the rest under More; QuickTiles.tsx), favourite meals and Log by category.
+// Old quick-sheet script ~2540-2630, Track signal card ~13110-13112.
 import { useEffect, useRef, useState } from 'react';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
@@ -10,13 +11,13 @@ import { categoryColor, categoryState, visibleCategories } from '../../lib/categ
 import { store } from '../../lib/storage/store';
 import { quickWaterEntry, quickWaterToast } from '../../lib/water/quick';
 import { nextList } from '../../lib/waterPlan/v1/today';
-import { Chip, Chips, Icon, ListRowCard, Tile, TileGrid, haptic } from '../../components/kit';
+import { Chip, Chips, Icon, ListRowCard, haptic } from '../../components/kit';
 import { AiMark } from '../ai/assets.svg';
 import { buzz } from '../ai/fx';
 import { activeDay } from '../ai/world';
 import type { EntryArg } from './EntrySheet';
-import { TILES } from './tiles';
-import { CafRow, FavRow } from '../track/QuickTrack';
+import { QuickTiles } from './QuickTiles';
+import { FavRow } from '../track/QuickTrack';
 import './add.css';
 import { setData } from '../../app/actions';
 
@@ -75,9 +76,6 @@ function act(a: string) {
     todo: ['todos'],
     reminder: ['reminders'],
     checkin: ['checkin', true],
-    plans: ['plans'],
-    snippets: ['snippets'],
-    forest: ['forest'],
     weight: ['weight'],
     meds: ['meds'],
     habits: ['habits'],
@@ -173,23 +171,8 @@ function QuickBody() {
         sub="Urine, headache, tiredness, mood, cravings. Get tips right away."
         onClick={() => after(() => ui.open('signal'))}
       />
-      <h4 className="r2-h">Quick</h4>
-      <TileGrid>
-        {TILES.map(([go, label, icon, c]) => (
-          <Tile
-            key={go}
-            className="qa-t"
-            data-qa={go}
-            icon={icon}
-            label={label}
-            color={c}
-            sub={go === 'water' ? <span id="qa-sub-water">{sip + ' ml'}</span> : undefined}
-            onClick={() => act(go)}
-          />
-        ))}
-      </TileGrid>
+      <QuickTiles sip={sip} onAct={act} onClose={close} />
       <FavRow onDone={close} />
-      <CafRow onDone={close} />
       <h4 className="r2-h">Log by category</h4>
       <Chips id="qa-cats">
         {cats.map((c) => (

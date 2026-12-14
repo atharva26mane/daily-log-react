@@ -133,6 +133,8 @@ export interface Settings {
   weather?: { on: boolean };
   /** Customise Home: card order and hidden cards (src/lib/home/layout.ts). */
   homeLayout?: { order?: string[]; hidden?: string[] };
+  /** The + sheet's tiles: order and the ones in the grid (src/lib/plus/tiles.ts). */
+  plusTiles?: { order?: string[]; shown?: string[] };
   [extra: string]: unknown;
 }
 
