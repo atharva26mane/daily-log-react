@@ -22,6 +22,7 @@ import {
   smartNote,
   sortedReminders,
   waterGap,
+  waterGuards,
   wpRowText,
   type NudgeInput,
   type SchedCtx,
@@ -163,7 +164,7 @@ describe('schedule', () => {
     ).toEqual([]);
     const plan = (h: number) =>
       Array.from({ length: 30 }, (_, k) => ({
-        at: NOW.getTime() + (k + 1) * 60000,
+        at: NOW.getTime() + (k + 1) * 15 * 60000, // 15 min apart: the water guard keeps one per 15 min
         title: 'Sip',
         body: 'x',
         tag: 'wp',
@@ -332,5 +333,52 @@ describe('nudge card', () => {
       title: 'On track',
       sub: 'Next glass around 11:10. 100 ml to go.',
     });
+  });
+});
+
+describe('water alert guards (every sip gets an alert, but never too close, too soon or at night)', () => {
+  const base = (o: Partial<SchedCtx> = {}): SchedCtx =>
+    ({
+      now: 600,
+      wake: 390,
+      bed: 1380,
+      target: 2500,
+      total: 500,
+      activity: 'moderate',
+      goals: [],
+      texts: [],
+      lastWater: null,
+      ...o,
+    }) as SchedCtx;
+  const at = (h: number, m = 0) => new Date(2026, 11, 11, h, m).getTime();
+  const nowMs = at(10);
+  const it2 = (h: number, m: number, tag: string) => ({ at: at(h, m), title: 't', body: 'b', tag });
+  it('keeps one water or bottle alert per 15 minutes, the earlier one', () => {
+    const out = waterGuards(
+      [it2(11, 0, 'water'), it2(11, 10, 'water'), it2(11, 20, 'water'), it2(11, 25, 'bp1')],
+      base(),
+      nowMs,
+    );
+    expect(out.map((x) => new Date(x.at).getMinutes())).toEqual([0, 20]);
+  });
+  it('drops a sip alert within 20 minutes of the last water log, but not a bottle step', () => {
+    const out = waterGuards(
+      [it2(10, 5, 'water'), it2(10, 10, 'bp1'), it2(10, 30, 'water')],
+      base({ lastWater: 595 }),
+      nowMs,
+    );
+    expect(out.map((x) => x.tag + new Date(x.at).getMinutes())).toEqual(['bp110', 'water30']);
+  });
+  it('no water alerts between bedtime and wake time', () => {
+    const out = waterGuards([it2(23, 30, 'water'), it2(2, 0, 'water'), it2(22, 0, 'water')], base(), nowMs);
+    expect(out.map((x) => new Date(x.at).getHours())).toEqual([22]);
+  });
+  it('never touches reminders, to-dos or medicines', () => {
+    const out = waterGuards(
+      [it2(11, 0, 'water'), it2(11, 1, 'c1'), it2(11, 2, 'td9'), it2(23, 59, 'med1')],
+      base(),
+      nowMs,
+    );
+    expect(out.length).toBe(4);
   });
 });

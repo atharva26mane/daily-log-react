@@ -346,10 +346,52 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
     if (tm < horizon + 3600000)
       out.push({ at: tm, title: 'Good morning', body: 'Start the day with a glass of water.', tag: 'water' });
   }
-  return out
-    .filter((x) => x.at > nowMs)
-    .sort((a, b) => a.at - b.at)
-    .slice(0, wpOn ? SCHED_MAX : 14);
+  return waterGuards(
+    out.filter((x) => x.at > nowMs).sort((a, b) => a.at - b.at),
+    c,
+    nowMs,
+  ).slice(0, wpOn ? SCHED_MAX : 14);
+}
+
+/** Water and bottle alerts are kept apart by at least this long (one buzz every 15 minutes at most). */
+export const WATER_MIN_GAP_MS = 15 * 60000;
+/** No sip alert this soon after water was logged. */
+export const WATER_RECENT_MS = 20 * 60000;
+
+/** Is this a water sip alert (plan / smart water) or a bottle step? The bottle's "Finished it?" note is neither. */
+export function isWaterAlert(x: Pick<ScheduleItem, 'tag'> & { wp2?: unknown }): 'water' | 'bottle' | '' {
+  const t = String(x.tag || '');
+  if (/^bp\d/.test(t)) return 'bottle';
+  if (x.wp2 || t === 'water' || t.indexOf('water') === 0 || t.indexOf('wp') === 0) return 'water';
+  return '';
+}
+
+/**
+ * Last rules for water alerts, after every kind is in the list (sorted by time):
+ * 1. no water or bottle alert between bedtime and wake time (the "Good morning" glass comes after wake time anyway);
+ * 2. no sip alert within 20 minutes after the last water log (bottle steps keep their own pace);
+ * 3. at most one water or bottle alert every 15 minutes: when two fall closer, the earlier one stays.
+ * Other alerts (reminders, to-dos, medicines) are never touched.
+ */
+export function waterGuards(list: ScheduleItem[], c: SchedCtx, nowMs: number): ScheduleItem[] {
+  const wake = Number.isFinite(c.wake) ? c.wake : 390;
+  const bed = Number.isFinite(c.bed) ? c.bed : 1380;
+  const asleep = (at: number) => {
+    const d = new Date(at);
+    const m = d.getHours() * 60 + d.getMinutes();
+    return bed > wake ? m >= bed || m < wake : m >= bed && m < wake;
+  };
+  const lastAt = c.lastWater === null || c.lastWater === undefined ? null : atMin(nowMs, 0, c.lastWater);
+  let prev = -Infinity;
+  return list.filter((x) => {
+    const k = isWaterAlert(x);
+    if (!k) return true;
+    if (asleep(x.at)) return false;
+    if (k === 'water' && lastAt !== null && lastAt <= nowMs && x.at - lastAt < WATER_RECENT_MS) return false;
+    if (x.at - prev < WATER_MIN_GAP_MS) return false;
+    prev = x.at;
+    return true;
+  });
 }
 
 /**
