@@ -49,6 +49,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run build
       - name: Pick the spec files
         id: pick
         env:
