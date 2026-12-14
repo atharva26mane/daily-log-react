@@ -1,0 +1,147 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "runs": 3,
+  "units": {
+    "dcl": "ms",
+    "load": "ms",
+    "mainVisible": "ms",
+    "appOpen": "ms",
+    "bytes": "bytes"
+  },
+  "note": "CDN (cdn.jsdelivr.net, unpkg.com, googletagmanager) and Supabase requests are blocked for BOTH apps, like shoot() does: the old app runs its offline path without the Supabase library, so its numbers leave out that download. The old app is served by python http.server (no compression), the new one by vite preview. Measured in GitHub Actions while other spec files run in parallel workers: compare old vs new, not absolute values.",
+  "median": {
+    "old": {
+      "cold": {
+        "dcl": 1321,
+        "load": 1941,
+        "mainVisible": 444,
+        "appOpen": 444,
+        "bytes": 1949582
+      },
+      "warm": {
+        "dcl": 1090,
+        "load": 1122,
+        "mainVisible": 364,
+        "appOpen": 368,
+        "bytes": 1949582
+      }
+    },
+    "new": {
+      "cold": {
+        "dcl": 537,
+        "load": 537,
+        "mainVisible": 678,
+        "appOpen": 1211,
+        "bytes": 1326179
+      },
+      "warm": {
+        "dcl": 414,
+        "load": 415,
+        "mainVisible": 463,
+        "appOpen": 1001,
+        "bytes": 1326179
+      }
+    }
+  },
+  "samples": {
+    "old": {
+      "cold": [
+        {
+          "dcl": 1018,
+          "load": 1528,
+          "mainVisible": 444,
+          "appOpen": 444,
+          "bytes": 1949582
+        },
+        {
+          "dcl": 2322,
+          "load": 2905,
+          "mainVisible": 679,
+          "appOpen": 679,
+          "bytes": 1949582
+        },
+        {
+          "dcl": 1321,
+          "load": 1941,
+          "mainVisible": 378,
+          "appOpen": 378,
+          "bytes": 1949582
+        }
+      ],
+      "warm": [
+        {
+          "dcl": 1123,
+          "load": 1131,
+          "mainVisible": 309,
+          "appOpen": 309,
+          "bytes": 1949582
+        },
+        {
+          "dcl": 1090,
+          "load": 1122,
+          "mainVisible": 368,
+          "appOpen": 368,
+          "bytes": 1949582
+        },
+        {
+          "dcl": 800,
+          "load": 840,
+          "mainVisible": 364,
+          "appOpen": 518,
+          "bytes": 1949582
+        }
+      ]
+    },
+    "new": {
+      "cold": [
+        {
+          "dcl": 610,
+          "load": 630,
+          "mainVisible": 724,
+          "appOpen": 1094,
+          "bytes": 1326179
+        },
+        {
+          "dcl": 531,
+          "load": 534,
+          "mainVisible": 678,
+          "appOpen": 1211,
+          "bytes": 1326179
+        },
+        {
+          "dcl": 537,
+          "load": 537,
+          "mainVisible": 609,
+          "appOpen": 1308,
+          "bytes": 1326179
+        }
+      ],
+      "warm": [
+        {
+          "dcl": 414,
+          "load": 415,
+          "mainVisible": 463,
+          "appOpen": 1001,
+          "bytes": 1326179
+        },
+        {
+          "dcl": 358,
+          "load": 362,
+          "mainVisible": 397,
+          "appOpen": 979,
+          "bytes": 1326179
+        },
+        {
+          "dcl": 452,
+          "load": 452,
+          "mainVisible": 507,
+          "appOpen": 1014,
+          "bytes": 1287381
+        }
+      ]
+    }
+  }
+}
