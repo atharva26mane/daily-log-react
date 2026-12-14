@@ -137,18 +137,24 @@ describe('History page', () => {
 
   it('lists all days and opens one on Home', async () => {
     const items = $$('#history-list .hist-day-row');
-    expect(items.map((b) => b.dataset.date)).toEqual([
-      '2026-12-12',
-      '2026-12-10',
-      '2026-12-08',
-      '2026-11-20',
-      '2026-10-01',
-    ]);
-    expect(items[0].querySelector('.h-day')?.textContent).toBe('Saturday (today)');
+    expect(items.map((b) => b.dataset.date)).toEqual(['2026-12-12', '2026-12-10', '2026-12-08', '2026-11-20']);
+    expect(items[0].querySelector('.hist-day-main b')?.textContent).toBe('Saturday (today)');
     expect(items[0].querySelector('.hist-day-side span:last-child')?.textContent).toBe('2 entries');
     await act(async () => items[1].click());
     expect(ui.day).toBe('2026-12-10');
     expect(ui.tab).toBe('home');
+  });
+
+  it('All days shows the last 30 days; Show more adds 30 more days and then goes away', async () => {
+    const dates = () => $$('#history-list .hist-day-row').map((b) => b.dataset.date);
+    expect(dates()).not.toContain('2026-10-01'); // 72 days ago
+    expect($('#p5-more').textContent).toBe('Show more');
+    await act(async () => $('#p5-more').click()); // 60 days: still not there
+    expect(dates()).not.toContain('2026-10-01');
+    expect($('#p5-more')).not.toBeNull();
+    await act(async () => $('#p5-more').click()); // 90 days
+    expect(dates()).toContain('2026-10-01');
+    expect($('#p5-more')).toBeNull();
   });
 
   it('marks a day older than 30 days as view only', async () => {

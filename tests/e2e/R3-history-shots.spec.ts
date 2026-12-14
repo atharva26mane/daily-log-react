@@ -41,6 +41,15 @@ for (const [th, mode] of COMBOS)
     await shot(page, 'history-mid', th, mode);
     await page.evaluate('window.scrollTo(0, 1e6)');
     await shot(page, 'history-bottom', th, mode);
+    await page.evaluate("document.querySelector('#p5-all')?.scrollIntoView({ block: 'start' })");
+    await shot(page, 'alldays-top', th, mode);
+    if (await page.locator('#p5-more').count()) {
+      await page.locator('#p5-more').scrollIntoViewIfNeeded();
+      await shot(page, 'alldays-more-button', th, mode);
+      await page.locator('#p5-more').click();
+      await page.evaluate('window.scrollTo(0, 1e6)');
+      await shot(page, 'alldays-after-more', th, mode);
+    }
     await page.evaluate('window.scrollTo(0, 0)');
     await page.locator('#p5-q, [data-testid="hist-search"] input').first().fill('banana');
     await page.waitForTimeout(400);
