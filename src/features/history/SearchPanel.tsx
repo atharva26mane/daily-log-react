@@ -1,8 +1,8 @@
-// Search all entries: text, category, dates. Same behaviour as before (150 ms wait while typing, runs at once on
+// Search all entries: text, category, dates (History's search sheet). Same behaviour as before (150 ms wait while typing, runs at once on
 // Enter or when the field loses focus, a category that no longer exists falls back to "All categories").
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useStore } from '../../app/useStore';
-import { Button, Card, SearchField } from '../../components/kit';
+import { Button, SearchField } from '../../components/kit';
 import { categoryColor, categoryName, categoryState, findCategory } from '../../lib/categories/categories';
 import { MAXRES, SEARCH_HINT, hitWhen, search, searchActive, searchCountText } from '../../lib/history';
 import { keep } from './keep';
@@ -32,7 +32,7 @@ export function SearchPanel() {
   const on = searchActive(qRun, cat, from, to);
   const r = on ? search(s.data, qRun, cat, from, to) : [];
   return (
-    <Card id="p5-search" aria-label="Search entries" title="Search">
+    <div id="p5-search" className="hist-sheet-body" role="search" aria-label="Search entries">
       <div className="hist-fields">
         <SearchField
           id="p5-q"
@@ -127,6 +127,6 @@ export function SearchPanel() {
           Clear search
         </Button>
       )}
-    </Card>
+    </div>
   );
 }

@@ -384,3 +384,37 @@ body.hx-hist .edge-blur {
     transition: none;
   }
 }
+
+/* ---- calendar first (ask "Simpler screens and More tab", part 1) ---- */
+#history-screen .ds-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+/* the picked day's timeline: swipe rows inside the day card */
+#p5-day .hist-line.ds-swipe-list {
+  box-shadow: none;
+  background: transparent;
+  border-radius: var(--r-md);
+}
+#p5-day .hist-line .ds-swipe-front {
+  background: var(--surface);
+  padding: 0;
+}
+#p5-day .hist-line .hist-row {
+  width: 100%;
+}
+.hist-hint {
+  margin-top: var(--sp-2);
+}
+/* the Search, Best and worst day, and All days sheets */
+.hist-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  font-family: var(--font);
+  color: var(--text);
+}
+.hist-sheet-body .hist-card-act {
+  margin-top: 0;
+}

@@ -1,9 +1,16 @@
-// The picked day: its logged entries (today's too, since Home no longer lists them) and the one main button.
+// The picked day: its logged entries in time order (today's too, since Home no longer lists them) and the one main
+// button. Within the edit window a line opens its edit sheet on tap or a swipe right, and a swipe left deletes it
+// with Undo; older days are view only and a line opens the day.
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useStore } from '../../app/useStore';
-import { Button, Card, enter } from '../../components/kit';
-import { categoryColor, categoryName, categoryState } from '../../lib/categories/categories';
+import { setData } from '../../app/actions';
+import { ui } from '../../app/ui';
+import { Button, Card, enter, SwipeList, SwipeRow } from '../../components/kit';
+import { categoryColor, categoryName, categoryState, type CategoryState } from '../../lib/categories/categories';
+import { removeEntry, restoreEntry, type DeletedEntry } from '../../lib/entries/entries';
 import { dayPanel, getWaterTotal } from '../../lib/history';
+import { store } from '../../lib/storage/store';
+import type { Entry } from '../../lib/storage/types';
 import { cafCutoff, cafDay, cafLine } from '../../lib/track/caffeine';
 import { habitsOn } from '../../lib/track/habits';
 import { openDay } from './openDay';
@@ -15,7 +22,7 @@ export function DayPanel({ sel }: { sel: string | null }) {
   const box = useRef<HTMLDivElement>(null);
   // a short rise when another day is picked
   useEffect(() => {
-    if (sel && box.current) enter(box.current.querySelectorAll('li'), { stagger: 20 });
+    if (sel && box.current) enter(box.current.querySelectorAll('li, .ds-swipe'), { stagger: 20 });
   }, [sel]);
   if (!sel) return <Card id="p5-day" aria-live="polite" hidden />;
   const cats = categoryState(s.settings);
@@ -27,8 +34,8 @@ export function DayPanel({ sel }: { sel: string | null }) {
         <DayExtras k={sel} />
         {p.empty ? (
           <p className="hist-note">{p.empty}</p>
-        ) : (
-          <ul className="hist-list">
+        ) : p.viewOnly ? (
+          <ul className="hist-list hist-line">
             {p.entries.map((e) => (
               <li key={e.id}>
                 <button
@@ -38,18 +45,20 @@ export function DayPanel({ sel }: { sel: string | null }) {
                   data-id={e.id}
                   onClick={() => openDay(sel, e.id)}
                 >
-                  <span className="hist-meta">
-                    {e.time ? <span>{e.time}</span> : null}
-                    <span className="hist-cat" style={cVar(categoryColor(cats, e.cat))}>
-                      <i />
-                      {categoryName(cats, e.cat)}
-                    </span>
-                  </span>
-                  <span className="hist-tx">{e.text}</span>
+                  <EntryLine e={e} cats={cats} />
                 </button>
               </li>
             ))}
           </ul>
+        ) : (
+          <>
+            <SwipeList className="hist-line" id="p5-line">
+              {p.entries.map((e) => (
+                <EntryRow key={e.id} day={sel} e={e} cats={cats} />
+              ))}
+            </SwipeList>
+            <p className="hist-note hist-hint">Tap a line to edit it. Swipe left to delete.</p>
+          </>
         )}
         {p.viewOnly && <p className="hist-note">{p.viewOnly}</p>}
         <Button variant="primary" block className="hist-card-act" data-open={sel} onClick={() => openDay(sel)}>
@@ -80,5 +89,49 @@ function DayExtras({ k }: { k: string }) {
         </p>
       )}
     </>
+  );
+}
+
+/** Time, category and text of one line. */
+function EntryLine({ e, cats }: { e: Entry; cats: CategoryState }) {
+  return (
+    <>
+      <span className="hist-meta">
+        {e.time ? <span>{e.time}</span> : null}
+        <span className="hist-cat" style={cVar(categoryColor(cats, e.cat))}>
+          <i />
+          {categoryName(cats, e.cat)}
+        </span>
+      </span>
+      <span className="hist-tx">{e.text}</span>
+    </>
+  );
+}
+
+/** One line of an editable day: tap or swipe right to edit, swipe left to delete (Undo in the toast). */
+function EntryRow({ day, e, cats }: { day: string; e: Entry; cats: CategoryState }) {
+  const undo = useRef<DeletedEntry | null>(null);
+  const edit = () => ui.open('entry', { day, id: e.id });
+  return (
+    <SwipeRow
+      rowKey={day + '/' + e.id}
+      dataId={e.id}
+      deletedText="Entry deleted"
+      onEdit={edit}
+      onDelete={() => {
+        const r = removeEntry(store.data, day, e.id);
+        if (!r) return;
+        undo.current = r.undo;
+        setData(r.data);
+      }}
+      onUndo={() => {
+        if (undo.current) setData(restoreEntry(store.data, undo.current));
+        undo.current = null;
+      }}
+    >
+      <button type="button" className="hist-row" data-id={e.id} data-edit={day} onClick={edit}>
+        <EntryLine e={e} cats={cats} />
+      </button>
+    </SwipeRow>
   );
 }

@@ -1,13 +1,14 @@
-// History tab (FEATURES section 25): calendar, the picked day (today's entries too), search, best and worst day,
-// weekly summary and the "All days" list. Built from the design kit (src/components/kit) like Home: the kit page
-// header replaces the old scene (the scene stays on Home only). Logic: src/lib/history. Same data, same behaviour.
+// History tab (FEATURES section 25), calendar first (ask "Simpler screens and More tab", part 1): the month
+// calendar with today picked, then the picked day's timeline in time order (swipe right to edit, left to delete
+// with Undo) and "View all days". Search with its filters and Best and worst day open from the small header
+// buttons as sheets. The weekly summary lives in Insights only. Built from the design kit (src/components/kit).
+// Logic: src/lib/history. Same data, same behaviour.
 import { useEffect, useState } from 'react';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
-import { Button, Card, PageHeader } from '../../components/kit';
+import { BottomSheet, Button, IconButton, PageHeader } from '../../components/kit';
 import { toggleSelected } from '../../lib/history';
 import { getTodayKey } from '../../lib/time/day';
-import { openWeekly } from '../insights/weekly';
 import { AllDays } from './AllDays';
 import { BestWorst } from './BestWorst';
 import { DayPanel } from './DayPanel';
@@ -19,6 +20,8 @@ import './history.css';
 export { openDay } from './openDay';
 export { useHistoryBackground } from './background';
 
+type HistSheet = 'search' | 'bw' | 'all' | null;
+
 /** The History tab page (#history-screen). */
 export function HistoryPage() {
   // The first time the tab opens, today is picked, so today's entries are right there (Home no longer lists them).
@@ -29,6 +32,7 @@ export function HistoryPage() {
     }
     return keep.sel;
   });
+  const [sheet, setSheet] = useState<HistSheet>(null);
   // the 4 AM day change redraws the page: a picked "today" moves on to the new day (docs/LIVE-UPDATES.md)
   useStore();
   const today = getTodayKey();
@@ -38,6 +42,11 @@ export function HistoryPage() {
     keep.sel = n;
     keep.selToday = n !== null && n === getTodayKey();
     setSel(n);
+  };
+  const close = () => {
+    // a sheet's search box goes away while focused, which fires no blur: bring the tab bar back
+    document.body.classList.remove('kb-open');
+    setSheet(null);
   };
   // The page colours follow the theme tokens (same as Home); the tab bar hides while the keyboard is up.
   useEffect(() => {
@@ -57,35 +66,44 @@ export function HistoryPage() {
       <div className="hist-in">
         <PageHeader
           title="History"
-          sub="Tap a day to open it"
           actions={
-            <Button
-              variant="ghost"
-              id="close-history-btn"
-              onClick={() => {
-                ui.setDay(null);
-                ui.setTab('home');
-                window.scrollTo(0, 0);
-              }}
-            >
-              Today
-            </Button>
+            <>
+              <IconButton
+                id="hist-open-search"
+                icon="search"
+                label="Search entries"
+                onClick={() => setSheet('search')}
+              />
+              <IconButton id="hist-open-bw" icon="star" label="Best and worst day" onClick={() => setSheet('bw')} />
+              <Button
+                variant="ghost"
+                id="close-history-btn"
+                onClick={() => {
+                  ui.setDay(null);
+                  ui.setTab('home');
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Today
+              </Button>
+            </>
           }
         />
         <MonthGrid sel={sel} onSel={pick} />
         <DayPanel sel={sel} />
-        <SearchPanel />
-        <BestWorst />
-        <Card id="wk-hist" aria-label="Weekly summary" title="Weekly summary">
-          <p className="hist-note" style={{ marginTop: 0 }}>
-            Water, days logged, your best day and badges for the week.
-          </p>
-          <Button variant="secondary" block className="hist-card-act" data-wk="open" onClick={() => openWeekly()}>
-            See my week
-          </Button>
-        </Card>
-        <AllDays />
+        <Button variant="secondary" block id="hist-all-btn" icon="list" onClick={() => setSheet('all')}>
+          View all days
+        </Button>
       </div>
+      <BottomSheet id="hist-search-sheet" open={sheet === 'search'} onClose={close} title="Search">
+        {sheet === 'search' && <SearchPanel />}
+      </BottomSheet>
+      <BottomSheet id="hist-bw-sheet" open={sheet === 'bw'} onClose={close} title="Best and worst day">
+        {sheet === 'bw' && <BestWorst />}
+      </BottomSheet>
+      <BottomSheet id="hist-all-sheet" open={sheet === 'all'} onClose={close} title="All days">
+        {sheet === 'all' && <AllDays />}
+      </BottomSheet>
     </div>
   );
 }

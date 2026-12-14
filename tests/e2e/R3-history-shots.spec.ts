@@ -3,7 +3,7 @@
 // at 390 x 844 in Forest light, Volcano dark and Himalaya light. Saved to test-results/r3/<PHASE>-<name>-<theme>-<mode>.png
 // (PHASE comes from the R3_PHASE env var, "before" or "after"). No pixel assertion.
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn, toSettings } from './helpers';
+import { histSheet, openSignedIn, openWeek, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-todos-history';
 
@@ -41,6 +41,7 @@ for (const [th, mode] of COMBOS)
     await shot(page, 'history-mid', th, mode);
     await page.evaluate('window.scrollTo(0, 1e6)');
     await shot(page, 'history-bottom', th, mode);
+    await histSheet(page, 'all');
     await page.evaluate("document.querySelector('#p5-all')?.scrollIntoView({ block: 'start' })");
     await shot(page, 'alldays-top', th, mode);
     if (await page.locator('#p5-more').count()) {
@@ -50,16 +51,20 @@ for (const [th, mode] of COMBOS)
       await page.evaluate('window.scrollTo(0, 1e6)');
       await shot(page, 'alldays-after-more', th, mode);
     }
+    await page.keyboard.press('Escape');
     await page.evaluate('window.scrollTo(0, 0)');
+    await histSheet(page, 'search');
     await page.locator('#p5-q, [data-testid="hist-search"] input').first().fill('banana');
     await page.waitForTimeout(400);
     await scrollTo(page, '#p5-search');
     await shot(page, 'history-search', th, mode);
+    await page.keyboard.press('Escape');
     await page.evaluate('window.scrollTo(0, 0)');
-    await page.locator('#wk-hist [data-wk="open"]').click();
+    await openWeek(page);
     await expect(page.locator('#wk-modal')).toHaveClass(/\bopen\b/);
     await shot(page, 'weekly-sheet', th, mode);
     await page.locator('#wk-modal [data-wk="close"]').click();
+    if (await page.locator('#insights-modal.open').count()) await page.locator('#insights-close-btn').click();
     await toSettings(page);
     await page.locator('.sq-tile[data-go="open-insights-btn"]').click();
     await expect(page.locator('#insights-modal.open #ins-stats')).toBeVisible({ timeout: 15000 });

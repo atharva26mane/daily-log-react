@@ -65,15 +65,21 @@ describe('History page', () => {
     expect($('#history-screen').className).toBe('screen active ds-body hist');
     expect($('#history-screen h1').textContent).toBe('History');
     expect($('#close-history-btn').textContent).toBe('Today');
-    expect($('#p5-all .ds-h3').textContent).toBe('All days');
-    expect($('#wk-hist button[data-wk="open"]').textContent).toBe('See my week');
+    expect($('#hist-all-btn').textContent).toBe('View all days');
+    expect($('#hist-open-search').getAttribute('aria-label')).toBe('Search entries');
+    expect($('#hist-open-bw').getAttribute('aria-label')).toBe('Best and worst day');
+    // search, best and worst day and all days wait in sheets; the weekly summary lives in Insights only
+    expect($('#p5-search')).toBeNull();
+    expect($('#p5-bwcard')).toBeNull();
+    expect($('#p5-all')).toBeNull();
+    expect($('#wk-hist')).toBeNull();
   });
 
   it('picks today on first open, so the entries logged today are listed', () => {
     expect($('[data-k="2026-12-12"]').getAttribute('aria-pressed')).toBe('true');
     expect($('#p5-day .ds-h3').textContent).toBe('Saturday 12 Dec 2026');
-    expect($$('#p5-day .hist-list button').map((b) => b.dataset.open)).toEqual(['2026-12-12', '2026-12-12']);
-    expect($('#p5-day .hist-list').textContent).toContain('poha');
+    expect($$('#p5-line .hist-row').map((b) => b.dataset.edit)).toEqual(['2026-12-12', '2026-12-12']);
+    expect($('#p5-line').textContent).toContain('poha');
   });
 
   it('draws the calendar month with goal ring, today mark and future days', () => {
@@ -99,13 +105,15 @@ describe('History page', () => {
     expect(day.hidden).toBe(false);
     expect($('#p5-day .ds-h3').textContent).toBe('Thursday 10 Dec 2026');
     expect($('#p5-day .hist-sub').textContent).toBe('2600 ml · 3 entries');
-    expect($$('#p5-day .hist-list button').length).toBe(3);
+    // in time order: 07:00 weight, 09:00 water, 13:00 dal rice
+    expect($$('#p5-line .hist-tx').map((x) => x.textContent)).toEqual(['weight 61 kg', 'water 2600ml', 'dal rice']);
     expect($('#p5-day .ds-btn--primary').textContent).toBe('Open day');
     await act(async () => $('[data-k="2026-12-10"]').click());
     expect($('#p5-day').hidden).toBe(true);
   });
 
   it('searches after 150 ms and clears', async () => {
+    await act(async () => $('#hist-open-search').click());
     expect($('#p5-count').textContent).toBe('Type a word, or pick a category or dates.');
     expect($('#p5-clear')).toBeNull();
     const q = $('#p5-q') as HTMLInputElement;
@@ -125,6 +133,7 @@ describe('History page', () => {
   });
 
   it('shows best and worst of this week', async () => {
+    await act(async () => $('#hist-open-bw').click());
     const rows = $$('#p5-bwcard .hist-bw-row');
     expect(rows.length).toBe(2);
     expect(rows[0].classList.contains('best')).toBe(true);
@@ -136,6 +145,7 @@ describe('History page', () => {
   });
 
   it('lists all days and opens one on Home', async () => {
+    await act(async () => $('#hist-all-btn').click());
     const items = $$('#history-list .hist-day-row');
     expect(items.map((b) => b.dataset.date)).toEqual(['2026-12-12', '2026-12-10', '2026-12-08', '2026-11-20']);
     expect(items[0].querySelector('.hist-day-main b')?.textContent).toBe('Saturday (today)');
@@ -146,6 +156,7 @@ describe('History page', () => {
   });
 
   it('All days shows the last 30 days; Show more adds 30 more days and then goes away', async () => {
+    await act(async () => $('#hist-all-btn').click());
     const dates = () => $$('#history-list .hist-day-row').map((b) => b.dataset.date);
     expect(dates()).not.toContain('2026-10-01'); // 72 days ago
     expect($('#p5-more').textContent).toBe('Show more');
@@ -155,6 +166,22 @@ describe('History page', () => {
     await act(async () => $('#p5-more').click()); // 90 days
     expect(dates()).toContain('2026-10-01');
     expect($('#p5-more')).toBeNull();
+  });
+
+  it('a line of the picked day opens its edit sheet', async () => {
+    const open = vi.spyOn(ui, 'open');
+    await act(async () => $$('#p5-line .hist-row')[1].click());
+    expect(open).toHaveBeenCalledWith('entry', { day: '2026-12-12', id: $$('#p5-line .hist-row')[1].dataset.id });
+    open.mockRestore();
+  });
+
+  it('an old day is view only: its lines open the day, nothing to swipe', async () => {
+    await act(async () => $('#p5-cal [data-nav="-1"]').click());
+    await act(async () => $('#p5-cal [data-nav="-1"]').click());
+    await act(async () => $('[data-k="2026-10-01"]').click());
+    expect($('#p5-line')).toBeNull();
+    expect($$('#p5-day .hist-list button').map((b) => b.dataset.open)).toEqual(['2026-10-01']);
+    expect($('#p5-day .ds-btn--primary').textContent).toBe('View day');
   });
 
   it('marks a day older than 30 days as view only', async () => {
