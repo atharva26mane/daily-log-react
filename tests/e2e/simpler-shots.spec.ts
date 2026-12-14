@@ -6,18 +6,14 @@ import { openSignedIn, toSettings } from './helpers';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
 
 // Phone-size pictures (390 x 844) of Home, History, More, Settings and the + sheet for the owner to look at
-// (ask "Simpler screens and More tab"), with how many screens tall each one is. The same spec runs on main
-// (before) and on the change (after). In CI they go to test-results/parity, which CI saves to the
+// (ask "Simpler screens and More tab"), with how many screens tall each one is. In CI they go to test-results/parity, which CI saves to the
 // parity-shots-<branch> branch. Locally: SIMPLER_DIR=/some/dir SIMPLER_TAG=after npx playwright test simpler-shots.
 const DIR = process.env.SIMPLER_DIR || (process.env.CI ? 'test-results/parity' : '');
 const TAG = process.env.SIMPLER_TAG || 'after';
 const H = 844;
 
-const COMBOS: [string, string, string][] = [
-  ['forest-light', 'forest', 'light'],
-  ['volcano-dark', 'volcano', 'dark'],
-  ['himalaya-light', 'himalaya', 'light'],
-];
+// Forest light only (fast mode): one picture per screen. Add combos here when more themes are wanted.
+const COMBOS: [string, string, string][] = [['forest-light', 'forest', 'light']];
 
 async function open(page: Page, th: string, mode: string) {
   await page.clock.setFixedTime(FIXED_NOW);
