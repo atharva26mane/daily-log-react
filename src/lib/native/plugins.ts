@@ -2,7 +2,7 @@
 // Old page: window.Capacitor.Plugins.WidgetBridge / .Wp2Bridge, only when window.__NATIVE.
 // Both getters return null on the website and on an app that does not have the plugin, so callers never call it there.
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { BACKUP_PLUGIN, SETUP_PLUGIN, WIDGET_PLUGIN, WP2_PLUGIN } from '../nativeBridge/constants';
+import { BACKUP_PLUGIN, SETUP_PLUGIN, SHARE_PLUGIN, WIDGET_PLUGIN, WP2_PLUGIN } from '../nativeBridge/constants';
 import type { BackupInfo } from '../backup/weekly';
 import type { SetupStatus } from './phoneSetup';
 import { isNative } from './platform';
@@ -63,7 +63,16 @@ export interface PhoneBackupPlugin {
   remove(o: { name: string }): Promise<void>;
 }
 
+/** SharePicturePlugin.java: names daily-log-today-*.png only; base64 is the PNG (a data: URL is fine). */
+export interface SharePicturePlugin {
+  /** Android's share sheet with the picture (WhatsApp, Instagram story, ...). */
+  share(o: { name: string; base64: string; title?: string; text?: string }): Promise<void>;
+  /** Into the gallery, Pictures/Daily Log Next. */
+  save(o: { name: string; base64: string }): Promise<{ uri?: string }>;
+}
+
 let wb: WidgetBridgePlugin | null = null;
+let sp: SharePicturePlugin | null = null;
 let pb: PhoneBackupPlugin | null = null;
 let ps: PhoneSetupPlugin | null = null;
 let wp: Wp2BridgePlugin | null = null;
@@ -102,4 +111,11 @@ export function phoneBackup(): PhoneBackupPlugin | null {
   if (!available(BACKUP_PLUGIN)) return null;
   if (!pb) pb = registerPlugin<PhoneBackupPlugin>(BACKUP_PLUGIN);
   return pb;
+}
+
+/** The SharePicture plugin, or null (website, or an app built before it). */
+export function sharePicturePlugin(): SharePicturePlugin | null {
+  if (!available(SHARE_PLUGIN)) return null;
+  if (!sp) sp = registerPlugin<SharePicturePlugin>(SHARE_PLUGIN);
+  return sp;
 }

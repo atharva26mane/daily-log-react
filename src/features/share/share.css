@@ -1,0 +1,46 @@
+/* "Share today" preview sheet. Tokens only (src/design/RULES.md). */
+.sh-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.sh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.sh-head .ds-h2 {
+  margin: 0;
+}
+/* the picture at 4:5, as big as the phone allows with the buttons still in view */
+.sh-frame {
+  align-self: center;
+  width: min(100%, calc((100dvh - 300px) * 0.8));
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background: var(--surface-2);
+  box-shadow:
+    var(--sh-1),
+    inset 0 0 0 var(--line-w) var(--card-edge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sh-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sh-acts {
+  display: flex;
+  gap: var(--sp-2);
+}
+.sh-note {
+  margin: 0;
+  text-align: center;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
