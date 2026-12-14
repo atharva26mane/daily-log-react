@@ -248,7 +248,14 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
       ? p.title || ''
       : p.cat === 'todo' || p.cat === 'reminder' || p.cat === 'plan'
         ? propLabel(p, new Date())
-        : (c ? c.name : p.cat) + ' · ' + p.time + (p.day === 'yesterday' ? ' · yesterday' : '');
+        : multi && p.drink
+          ? 'Drink · ' + p.time + ' · caffeine' + (p.day === 'yesterday' ? ' · yesterday' : '')
+          : (c ? c.name : p.cat) +
+            (multi && p.cat === 'food' ? ' · ' + MEAL_TAG_NAME[labelOf(p, s.settings)] : '') +
+            ' · ' +
+            p.time +
+            (multi && p.guess ? ' · my guess' : '') +
+            (p.day === 'yesterday' ? ' · yesterday' : '');
   const a = art(p, anim, played);
   const auto = useChat().autoDoneOf(p);
   const autoLive = !!(auto && p.status === 'added' && Date.now() < auto.until);

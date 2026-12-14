@@ -101,6 +101,10 @@ describe("the owner's chat of 14 Dec on the AI page", () => {
     expect(cards()[1].querySelector('.r2-big b')!.textContent).toBe('Adrak chai');
     expect(cards()[1].querySelector('.r2-cups-n')!.textContent).toBe('1 cup');
     expect($('#chat-log .r2-all').textContent).toBe('Add all (2)');
+    expect(cards().map((c) => c.querySelector('.r2-card-cat')!.textContent)).toEqual([
+      'Food · Dinner · 23:00',
+      'Drink · 23:00 · caffeine',
+    ]);
 
     await say('sorry 11 am as midday snack');
     expect(aiBubbles().length).toBe(2);
@@ -108,6 +112,7 @@ describe("the owner's chat of 14 Dec on the AI page", () => {
     expect(meals()).toEqual(['snack']);
     expect(cards()[0].querySelector('.r2-big small')!.textContent).toBe('11:00 am');
     expect(aiBubbles()[1].textContent).toContain('Changed to Snack at 11:00 am.');
+    expect(cards()[0].querySelector('.r2-card-cat')!.textContent).toBe('Food · Snack · 11:00');
 
     await say('not lunch but snack');
     await say('You are adding it as Lunch');
