@@ -690,7 +690,7 @@
   margin-bottom: var(--sp-1);
 }
 #settings-modal .r4-group .ds-set-row {
-  min-height: 52px;
+  min-height: var(--sp-12);
 }
 /* a row that opens the rows under it (Advanced, the water plan): the caret turns when open */
 .set-open-row .set-open-chev {
