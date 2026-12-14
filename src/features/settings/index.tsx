@@ -4,20 +4,28 @@ import { adminBadge } from '../../lib/admin/badge';
 // settings block (~5893-5918), account (~6386-6455), weather row (~7346-7352), Update app (~7362-7372),
 // polish block (vibration, copy, text size, invite, share picture ~7472-7550), water sound (~9917),
 // tilt test (~10131), wp2 box (~11481-11499) and the openers of other sheets.
-import { useEffect, useReducer, useRef, useState, useSyncExternalStore, type MouseEvent as RMouseEvent } from 'react';
+import {
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type MouseEvent as RMouseEvent,
+  type ReactNode,
+} from 'react';
 import { cloud } from '../../app/cloud';
 import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import {
   haptic,
+  Icon,
   IconButton,
   PageHeader,
   SearchField,
   SettingsGroup,
   SettingsRow,
   Switch,
-  Tile,
-  TileGrid,
   type IconName,
 } from '../../components/kit';
 import { lockCfg } from '../../lib/lock/lock';
@@ -65,7 +73,6 @@ import { meds } from '../../lib/track/meds';
 import { setSettings, setPref } from '../../app/actions';
 
 export { SettingsSheets } from './sheets';
-import { invite, sharePicture } from './shareActions';
 
 /** A sheet opened from a row (old `via` on the page: open at once, no close first). */
 const openSheet = (name: string, arg?: unknown) => () => ui.open(name, arg);
@@ -92,6 +99,48 @@ interface TiltState {
   lastX: number | null;
 }
 
+/** A row that opens and closes the rows under it (Advanced, and the times of the water plan). */
+function OpenRow({
+  id,
+  icon,
+  color,
+  label,
+  value,
+  open,
+  onToggle,
+}: {
+  id: string;
+  icon: IconName;
+  color: string;
+  label: string;
+  value: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      id={id}
+      className={'ds-set-row set-open-row' + (open ? ' is-open' : '')}
+      style={{ '--row-c': color } as CSSProperties}
+      aria-expanded={open}
+      onClick={() => {
+        haptic('tap');
+        onToggle();
+      }}
+    >
+      <span className="ds-set-ic">
+        <Icon name={icon} />
+      </span>
+      <span className="ds-set-label">{label}</span>
+      <span className="ds-set-val">{value}</span>
+      <span className="set-open-chev" aria-hidden="true">
+        <Icon name="caret-down" />
+      </span>
+    </button>
+  );
+}
+
 /** Taps on the version that open the design kit gallery, and the pause that ends a run of taps. */
 export const GALLERY_TAPS = 5;
 export const VERSION_TAP_MS = 700;
@@ -104,6 +153,8 @@ export function SettingsPage() {
   const me = cloud.me;
   const [, bump] = useReducer((x: number) => x + 1, 0);
   const [query, setQuery] = useState('');
+  const [advOpen, setAdvOpen] = useState(false);
+  const [timesOpen, setTimesOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const soTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [so, setSo] = useReducer((_: string, v: string) => v, SIGNOUT.idle);
@@ -254,43 +305,427 @@ export function SettingsPage() {
     </FormRow>
   );
 
-  const showAccount =
-    has('account email sync') ||
-    has('update app version build') ||
-    (isAdmin && has('admin')) ||
-    has('sign out log out');
-  const showWater =
-    has('daily water goal ml') ||
-    has('dynamic water plan wake sleep breakfast lunch dinner meals') ||
-    has('my water bottle size') ||
-    has('water sizes glass cup katori');
-  const showProfile = has('your name profile');
-  const appRows = [
-    has('my plan redo questions'),
-    has('what the ai remembers memory'),
-    has('categories hide rename'),
-    has('theme forest volcano himalaya colour'),
-    has('lock pin'),
-    has('weather sky'),
-    has('reminders alerts water'),
-    has('ai helper'),
-    has('send feedback'),
-    has('alerts call-like full screen lock screen'),
+  const all = !q;
+  const timeWords = 'wake sleep bed breakfast lunch dinner meal times dynamic water plan';
+
+  const rows = {
+    email: has('account email sync') && (
+      <FormRow
+        key="email"
+        icon="user"
+        color="var(--cat-mood)"
+        label={<span id="acc-email">{accountName(me && me.email)}</span>}
+      >
+        <span className="r4-val" id="acc-sync">
+          {sync}
+        </span>
+      </FormRow>
+    ),
+    admin: isAdmin && has('admin') && (
+      <SettingsRow
+        key="admin"
+        id="set-admin-row"
+        icon="star"
+        color="var(--cat-meds)"
+        label="Admin"
+        value={<span id="adm-badge">{admBadge}</span>}
+        onClick={closeThenOpen('set-admin-row', 'admin')}
+      />
+    ),
+    lock: has('lock pin') && (
+      <SettingsRow
+        key="lock"
+        id="set-lock-row"
+        icon="lock"
+        color="var(--cat-body)"
+        label="Lock"
+        value={<span id="set-lock-val">{onOff(!!lockCfg(lsGet(KEYS.lock)))}</span>}
+        onClick={closeThenOpen('set-lock-row', 'lock')}
+      />
+    ),
+    signout: has('sign out log out') && (
+      <SettingsRow
+        key="signout"
+        id="set-signout-row"
+        icon="user"
+        label="Sign out"
+        danger={so !== SIGNOUT.idle}
+        chevron={false}
+        value={
+          <span id="so-val" data-arm={so === SIGNOUT.arm ? '1' : ''}>
+            {so}
+          </span>
+        }
+        onClick={signOut}
+      />
+    ),
+    name: has('your name profile') && (
+      <FormRow key="name" icon="user" color="var(--cat-mood)" label="Your name" tap>
+        <input
+          id="set-name"
+          className="ds-input r4-input"
+          type="text"
+          maxLength={24}
+          autoComplete="off"
+          placeholder="Optional"
+          aria-label="Your name"
+          defaultValue={settings.name || ''}
+          onInput={(e) => save({ ...store.settings, name: cleanName(e.currentTarget.value) })}
+        />
+      </FormRow>
+    ),
+    plan: has('my plan redo questions goals profile') && (
+      <SettingsRow
+        key="plan"
+        id="set-plan-row"
+        icon="target"
+        color="var(--cat-move)"
+        label="My plan"
+        value="Redo questions"
+        onClick={closeThenOpen('set-plan-row', 'onboarding', 'redo')}
+      />
+    ),
+    goal: has('daily water goal ml') && (
+      <FormRow key="goal" icon="drop" color="var(--cat-water)" label="Daily water goal" sub="Changes by 250 ml a tap">
+        <GoalStepper
+          value={s.waterTarget}
+          unit="ml"
+          lessLabel="Less water"
+          moreLabel="More water"
+          ids={{ minus: 'set-water-minus', plus: 'set-water-plus', value: 'set-water-val' }}
+          onStep={(dir) => save({ ...store.settings, waterTarget: stepWater(store.waterTarget, dir) })}
+        />
+      </FormRow>
+    ),
+    wp2: has(timeWords) && (
+      <div
+        key="wp2"
+        id="wp2-set"
+        onChange={(e) => {
+          const t = e.target as HTMLInputElement;
+          if (t.type !== 'time') return;
+          save(applyWp2Time(store.settings, t.id, t.value));
+        }}
+      >
+        <OpenRow
+          id="set-times-row"
+          icon="lightning"
+          color="var(--cat-water)"
+          label="Dynamic water plan"
+          value={onOff(wp2On(settings))}
+          open={!!q || timesOpen}
+          onToggle={() => setTimesOpen(!timesOpen)}
+        />
+        {(!!q || timesOpen) && (
+          <div className="set-fold" id="set-times">
+            <FormRow icon="lightning" color="var(--cat-water)" label="Use the dynamic plan" tap>
+              <Switch
+                as="span"
+                id="wp2-sw"
+                label="Dynamic water plan"
+                checked={wp2On(settings)}
+                disabled={!wpOk}
+                onChange={(on) => save({ ...store.settings, wp2: { ...(store.settings.wp2 || {}), on } })}
+              />
+            </FormRow>
+            <Note>{wp2SetNote(wpOk, WP2C.MAX_PER_HOUR, WP2C.STOP_BEFORE_BED)}</Note>
+            {timeRow('wp2-wake', 'sun', 'Wake time', pr.wake || '')}
+            {timeRow('wp2-bed', 'moon', 'Sleep time', pr.bed || '')}
+            {timeRow('wp2-breakfast', 'coffee', 'Breakfast', mt.breakfast || '08:30')}
+            {timeRow('wp2-lunch', 'food', 'Lunch', mt.lunch || '13:00')}
+            {timeRow('wp2-dinner', 'bowl', 'Dinner', mt.dinner || '20:30')}
+          </div>
+        )}
+      </div>
+    ),
+    bottle: has('my water bottle size finished') && (
+      <SettingsRow
+        key="bottle"
+        id="set-bottle-row"
+        icon="drop"
+        color="var(--cat-water)"
+        label="My water bottle"
+        value={<span id="set-bottle-val">{bottleRowText(bottleSize(settings))}</span>}
+        onClick={closeThenOpen('set-bottle-row', 'bottle', 'size')}
+      />
+    ),
+    sizes: has('water sizes glass cup katori') && (
+      <SettingsRow
+        key="sizes"
+        id="set-wsz-row"
+        icon="bowl"
+        color="var(--cat-water)"
+        label="Water sizes"
+        value={<span id="set-wsz-val">{waterSizesLabel(settings)}</span>}
+        onClick={closeThenOpen('set-wsz-row', 'water-sizes')}
+      />
+    ),
+    rem: has('reminders water your own') && (
+      <SettingsRow
+        key="rem"
+        id="set-rem-row"
+        icon="bell"
+        color="var(--cat-meds)"
+        label="Reminders"
+        value="Water and your own"
+        onClick={closeThenOpen('set-rem-row', 'reminders')}
+      />
+    ),
+    alerts: has('alerts call-like full screen lock screen quiet') && (
+      <SettingsRow
+        key="alerts"
+        id="set-alerts-row"
+        icon="bell"
+        color="var(--cat-meds)"
+        label="Alerts"
+        value={<span id="set-alerts-val">{alertsSummary(settings)}</span>}
+        onClick={closeThenOpen('set-alerts-row', 'alerts')}
+      />
+    ),
+    meds: has('tracking medicines') && (
+      <SettingsRow
+        key="meds"
+        id="set-meds-row"
+        icon="pill"
+        color="var(--cat-meds)"
+        label="Medicines"
+        value={<span id="set-meds-val">{meds(settings).length || 'None'}</span>}
+        onClick={closeThenOpen('set-meds-row', 'meds')}
+      />
+    ),
+    habits: has('tracking habits') && (
+      <SettingsRow
+        key="habits"
+        id="set-habits-row"
+        icon="star"
+        color="var(--accent)"
+        label="Habits"
+        value={<span id="set-habits-val">{habits(settings).length || 'None'}</span>}
+        onClick={closeThenOpen('set-habits-row', 'habits')}
+      />
+    ),
+    cats: has('categories hide rename tracking') && (
+      <SettingsRow
+        key="cats"
+        id="set-cats-row"
+        icon="list"
+        color="var(--cat-food)"
+        label="Categories"
+        value={<span id="set-cats-val">{catsRowText(nCustom)}</span>}
+        onClick={closeThenOpen('set-cats-row', 'categories')}
+      />
+    ),
+    caf: has('tracking caffeine cutoff coffee chai tea cola') && (
+      <div
+        key="caf"
+        onChange={(e) => {
+          const t = e.target as HTMLInputElement;
+          if (t.id !== 'set-caf-cut' || !/^\d{2}:\d{2}$/.test(t.value)) return;
+          save({ ...store.settings, caffeine: { ...(store.settings.caffeine || {}), cutoff: t.value } });
+        }}
+      >
+        <FormRow icon="coffee" color="var(--cat-food)" label="Caffeine cutoff" sub="A gentle note after this time" tap>
+          <input
+            type="time"
+            id="set-caf-cut"
+            className="ds-input r4-time"
+            defaultValue={cafCutoff(settings)}
+            key={'set-caf-cut' + cafCutoff(settings)}
+            aria-label="Caffeine cutoff"
+          />
+        </FormRow>
+      </div>
+    ),
+    ai: has('ai helper assistant chat') && (
+      <SettingsRow
+        key="ai"
+        id="set-ai-row"
+        icon="ai"
+        label="AI helper"
+        value={<span id="set-ai-val">{onOff(cloud.aiOn())}</span>}
+        onClick={() => {
+          ui.open('ai-settings');
+          cloud.refreshAccess(true);
+        }}
+      />
+    ),
+    theme: has('theme forest volcano himalaya colour color dark light') && (
+      <SettingsRow
+        key="theme"
+        id="set-theme-row"
+        icon="palette"
+        color="var(--cat-sleep)"
+        label="Theme"
+        value={<span id="set-theme-val">{themeLabel(storedTheme(lsGet(KEYS.theme)))}</span>}
+        onClick={openSheet('theme')}
+      />
+    ),
+    size: has('text size font') && (
+      <SettingsRow
+        key="size"
+        id="set-ts-row"
+        icon="edit"
+        color="var(--cat-body)"
+        label="Text size"
+        value={<span id="set-ts-val">{sizeText}</span>}
+        chevron={false}
+        onClick={() => {
+          setPref(KEYS.textSize, nextTextSize(lsGet(KEYS.textSize)));
+          reapplyBody();
+          bump();
+        }}
+      />
+    ),
+    backup: has('backup and restore export import data') && (
+      <SettingsRow
+        key="backup"
+        id="set-backup-row"
+        icon="download"
+        color="var(--cat-body)"
+        label="Backup and restore"
+        value="Export / import"
+        onClick={openSheet('backup')}
+      />
+    ),
+    update: has('update app version build about') && (
+      <SettingsRow
+        key="update"
+        id="set-update-row"
+        icon="download"
+        color="var(--cat-body)"
+        label="Update app"
+        value={
+          <span id="app-build" onClick={tapVersion}>
+            {build}
+          </span>
+        }
+        onClick={update}
+      />
+    ),
+    fb: has('send feedback about') && (
+      <SettingsRow
+        key="fb"
+        id="set-fb-row"
+        icon="note"
+        color="var(--cat-mood)"
+        label="Send feedback"
+        value="Tell me what to fix"
+        onClick={closeThenOpen('set-fb-row', 'feedback')}
+      />
+    ),
+  };
+  const adv = {
+    tilt: has('advanced tilt test') && (
+      <SettingsRow
+        key="tilt"
+        id="set-tilt-row"
+        icon="timer"
+        color="var(--cat-sleep)"
+        label="Tilt test"
+        sub={<span id="set-tilt-val">{tilt}</span>}
+        chevron={false}
+        onClick={tiltTap}
+      />
+    ),
+    snd: has('advanced water sound plop') && (
+      <SettingsRow
+        key="snd"
+        id="set-snd-row"
+        icon="speaker"
+        color="var(--cat-water)"
+        label="Water sound"
+        value={<span id="set-snd-val">{onOff(sndOn)}</span>}
+        chevron={false}
+        onClick={() => {
+          setPref(KEYS.sound, sndOn ? 'off' : 'on');
+          bump();
+          playPlop();
+        }}
+      />
+    ),
+    wx: has('advanced weather sky') && (
+      <SettingsRow
+        key="wx"
+        id="set-wx-row"
+        icon="cloud"
+        color="var(--cat-water)"
+        label="Weather sky"
+        value={wxText}
+        chevron={false}
+        onClick={() => setWx(!wxOn())}
+      />
+    ),
+    mem: has('advanced what the ai remembers memory') && (
+      <SettingsRow
+        key="mem"
+        id="set-mem-row"
+        icon="sparkle"
+        color="var(--accent)"
+        label="What the AI remembers"
+        value={<span id="set-mem-val">{memRowText(mem)}</span>}
+        onClick={closeThenOpen('set-mem-row', 'memory')}
+      />
+    ),
+    copy: has('advanced show copy buttons home') && (
+      <FormRow
+        key="copy"
+        icon="copy"
+        color="var(--cat-food)"
+        label="Show copy buttons"
+        sub="Copy today and Last 3 days on Home"
+        tap
+      >
+        <Switch
+          as="span"
+          id="set-copy-sw"
+          label="Show copy buttons"
+          checked={copyButtonOn(lsGet(KEYS.copyBtn))}
+          onChange={(on) => {
+            setPref(KEYS.copyBtn, on ? 'on' : 'off');
+            drawCopyClass();
+            bump();
+          }}
+        />
+      </FormRow>
+    ),
+    hap: has('advanced vibration haptics test') && (
+      <SettingsRow
+        key="hap"
+        id="set-hap-row"
+        icon="vibrate"
+        color="var(--cat-move)"
+        label="Vibration"
+        value={<span id="set-hap-val">{hapText}</span>}
+        chevron={false}
+        onClick={() => {
+          const v = toggleHaptics(lsGet(KEYS.haptics));
+          setPref(KEYS.haptics, v);
+          bump();
+          if (v !== 'off') buzz(HAPTICS_ON_BUZZ);
+        }}
+      />
+    ),
+  };
+  const group = (id: string, title: string, items: ReactNode[]) => {
+    const shown = items.filter(Boolean);
+    return shown.length ? (
+      <SettingsGroup title={title} className="r4-group" key={id}>
+        {shown}
+      </SettingsGroup>
+    ) : null;
+  };
+  const advShown = Object.values(adv).filter(Boolean);
+  const groups = [
+    group('account', 'Account', [rows.email, rows.admin, rows.lock, rows.signout]),
+    group('profile', 'Profile', [rows.name, rows.plan]),
+    group('water', 'Water and meals', [rows.goal, rows.wp2, rows.bottle, rows.sizes]),
+    group('rem', 'Reminders and alerts', [rows.rem, rows.alerts]),
+    group('track', 'Tracking', [rows.meds, rows.habits, rows.cats, rows.caf, rows.ai]),
+    group('look', 'Appearance', [rows.theme, rows.size]),
+    group('data', 'Data', [rows.backup]),
+    group('about', 'About', [rows.update, rows.fb]),
   ];
-  const phoneRows = [has('text size'), has('vibration haptics'), has('tilt test'), has('water sound plop')];
-  const dataRows = [has('backup and restore export import'), has('show copy buttons home')];
-  const shareRows = [
-    has('leaderboard friends compete'),
-    has('share today as a picture streak'),
-    has('invite a friend app link'),
-  ];
-  const tiles = has('insights friends updates theme ai backup');
-  const any =
-    showAccount ||
-    showWater ||
-    showProfile ||
-    [...appRows, ...phoneRows, ...dataRows, ...shareRows].some(Boolean) ||
-    tiles;
+  const any = groups.some(Boolean) || advShown.length > 0;
 
   return (
     <div id="settings-modal" className="overlay as-page open r4-page ds-body">
@@ -316,481 +751,26 @@ export function SettingsPage() {
           className="r4-search"
         />
 
-        {!q && (
-          <div id="set-quick">
-            <TileGrid cols={3} className="r4-tiles">
-              <Tile
-                className="sq-tile"
-                icon="chart"
-                color="var(--cat-mood)"
-                label="Insights"
-                data-go="open-insights-btn"
-                onClick={openSheet('insights')}
-              />
-              <Tile
-                className="sq-tile"
-                icon="user"
-                color="var(--cat-move)"
-                label="Friends"
-                data-go="open-lb-btn"
-                onClick={openSheet('friends')}
-              />
-              <Tile
-                className="sq-tile"
-                icon="bell"
-                color="var(--cat-meds)"
-                label="Updates"
-                data-go="open-bell-btn"
-                onClick={openSheet('snippets', 'updates')}
-              />
-              <Tile
-                className="sq-tile"
-                icon="palette"
-                color="var(--cat-sleep)"
-                label="Theme"
-                data-go="open-theme-btn"
-                onClick={openSheet('theme')}
-              />
-              <Tile
-                className="sq-tile"
-                icon="ai"
-                color="var(--accent)"
-                label="AI"
-                data-go="open-ai-btn"
-                onClick={openSheet('ai-settings')}
-              />
-              <Tile
-                className="sq-tile"
-                icon="download"
-                color="var(--cat-body)"
-                label="Backup"
-                data-go="open-backup-btn"
-                onClick={openSheet('backup')}
-              />
-            </TileGrid>
-          </div>
-        )}
+        {groups}
 
-        {showAccount && (
-          <SettingsGroup title="Account" className="r4-group">
-            {has('account email sync') && (
-              <FormRow
-                icon="user"
-                color="var(--cat-mood)"
-                label={<span id="acc-email">{accountName(me && me.email)}</span>}
-              >
-                <span className="r4-val" id="acc-sync">
-                  {sync}
-                </span>
-              </FormRow>
-            )}
-            {has('update app version build') && (
-              <SettingsRow
-                id="set-update-row"
-                icon="download"
-                color="var(--cat-body)"
-                label="Update app"
-                value={
-                  <span id="app-build" onClick={tapVersion}>
-                    {build}
-                  </span>
-                }
-                onClick={update}
+        {/* Advanced: closed until tapped; a search opens it to show what matches */}
+        {advShown.length > 0 && (
+          <SettingsGroup title="Advanced" className="r4-group" key="adv">
+            {all && (
+              <OpenRow
+                id="set-adv-row"
+                icon="settings"
+                color="var(--text-2)"
+                label="Advanced"
+                value={advShown.length + ' items'}
+                open={advOpen}
+                onToggle={() => setAdvOpen(!advOpen)}
               />
             )}
-            {isAdmin && has('admin') && (
-              <SettingsRow
-                id="set-admin-row"
-                icon="star"
-                color="var(--cat-meds)"
-                label="Admin"
-                value={<span id="adm-badge">{admBadge}</span>}
-                onClick={closeThenOpen('set-admin-row', 'admin')}
-              />
-            )}
-            {has('sign out log out') && (
-              <SettingsRow
-                id="set-signout-row"
-                icon="user"
-                label="Sign out"
-                danger={so !== SIGNOUT.idle}
-                chevron={false}
-                value={
-                  <span id="so-val" data-arm={so === SIGNOUT.arm ? '1' : ''}>
-                    {so}
-                  </span>
-                }
-                onClick={signOut}
-              />
-            )}
-          </SettingsGroup>
-        )}
-
-        {showProfile && (
-          <SettingsGroup title="Profile" className="r4-group">
-            <FormRow icon="user" color="var(--cat-mood)" label="Your name" tap>
-              <input
-                id="set-name"
-                className="ds-input r4-input"
-                type="text"
-                maxLength={24}
-                autoComplete="off"
-                placeholder="Optional"
-                aria-label="Your name"
-                defaultValue={settings.name || ''}
-                onInput={(e) => save({ ...store.settings, name: cleanName(e.currentTarget.value) })}
-              />
-            </FormRow>
-          </SettingsGroup>
-        )}
-
-        {showWater && (
-          <SettingsGroup title="Water" className="r4-group">
-            {has('daily water goal ml') && (
-              <>
-                <FormRow icon="drop" color="var(--cat-water)" label="Daily water goal">
-                  <GoalStepper
-                    value={s.waterTarget}
-                    unit="ml"
-                    lessLabel="Less water"
-                    moreLabel="More water"
-                    ids={{ minus: 'set-water-minus', plus: 'set-water-plus', value: 'set-water-val' }}
-                    onStep={(dir) => save({ ...store.settings, waterTarget: stepWater(store.waterTarget, dir) })}
-                  />
-                </FormRow>
-                <Note>Goal in ml. Changes by 250 each tap.</Note>
-              </>
-            )}
-            {has('dynamic water plan wake sleep breakfast lunch dinner meals') && (
-              <div
-                id="wp2-set"
-                onChange={(e) => {
-                  const t = e.target as HTMLInputElement;
-                  if (t.type !== 'time') return;
-                  save(applyWp2Time(store.settings, t.id, t.value));
-                }}
-              >
-                <FormRow icon="lightning" color="var(--cat-water)" label="Dynamic water plan" tap>
-                  <Switch
-                    as="span"
-                    id="wp2-sw"
-                    label="Dynamic water plan"
-                    checked={wp2On(settings)}
-                    disabled={!wpOk}
-                    onChange={(on) => save({ ...store.settings, wp2: { ...(store.settings.wp2 || {}), on } })}
-                  />
-                </FormRow>
-                <Note>{wp2SetNote(wpOk, WP2C.MAX_PER_HOUR, WP2C.STOP_BEFORE_BED)}</Note>
-                {timeRow('wp2-wake', 'sun', 'Wake time', pr.wake || '')}
-                {timeRow('wp2-bed', 'moon', 'Sleep time', pr.bed || '')}
-                {timeRow('wp2-breakfast', 'coffee', 'Breakfast', mt.breakfast || '08:30')}
-                {timeRow('wp2-lunch', 'food', 'Lunch', mt.lunch || '13:00')}
-                {timeRow('wp2-dinner', 'bowl', 'Dinner', mt.dinner || '20:30')}
+            {(!all || advOpen) && (
+              <div className="set-fold" id="set-adv">
+                {advShown}
               </div>
-            )}
-            {has('my water bottle size') && (
-              <>
-                <SettingsRow
-                  id="set-bottle-row"
-                  icon="drop"
-                  color="var(--cat-water)"
-                  label="My water bottle"
-                  value={<span id="set-bottle-val">{bottleRowText(bottleSize(settings))}</span>}
-                  onClick={closeThenOpen('set-bottle-row', 'bottle', 'size')}
-                />
-                <Note>
-                  Tell the app your bottle size. Drink the whole bottle, tap Finished, and the water is spread across
-                  the time you took.
-                </Note>
-              </>
-            )}
-            {has('water sizes glass cup katori') && (
-              <>
-                <SettingsRow
-                  id="set-wsz-row"
-                  icon="bowl"
-                  color="var(--cat-water)"
-                  label="Water sizes"
-                  value={<span id="set-wsz-val">{waterSizesLabel(settings)}</span>}
-                  onClick={closeThenOpen('set-wsz-row', 'water-sizes')}
-                />
-                <Note>
-                  Used when you type or tell the AI &quot;1 glass&quot;, &quot;2 cups&quot; or &quot;1 katori&quot;. The
-                  entry is saved in ml, so old totals never change. &quot;Bottle&quot; uses My water bottle.
-                </Note>
-              </>
-            )}
-          </SettingsGroup>
-        )}
-
-        {has('tracking medicines habits caffeine cutoff coffee chai tea') && (
-          <SettingsGroup title="Tracking" className="r4-group">
-            <SettingsRow
-              id="set-meds-row"
-              icon="pill"
-              color="var(--cat-meds)"
-              label="Medicines"
-              value={<span id="set-meds-val">{meds(settings).length || 'None'}</span>}
-              onClick={closeThenOpen('set-meds-row', 'meds')}
-            />
-            <SettingsRow
-              id="set-habits-row"
-              icon="star"
-              color="var(--accent)"
-              label="Habits"
-              value={<span id="set-habits-val">{habits(settings).length || 'None'}</span>}
-              onClick={closeThenOpen('set-habits-row', 'habits')}
-            />
-            <div
-              onChange={(e) => {
-                const t = e.target as HTMLInputElement;
-                if (t.id !== 'set-caf-cut' || !/^\d{2}:\d{2}$/.test(t.value)) return;
-                save({ ...store.settings, caffeine: { ...(store.settings.caffeine || {}), cutoff: t.value } });
-              }}
-            >
-              {timeRow('set-caf-cut', 'coffee', 'Caffeine cutoff', cafCutoff(settings))}
-            </div>
-            <Note>After this time, a chai, coffee, tea or cola gets a gentle note about sleep.</Note>
-          </SettingsGroup>
-        )}
-
-        {appRows.some(Boolean) && (
-          <SettingsGroup title="App" className="r4-group">
-            {appRows[0] && (
-              <SettingsRow
-                id="set-plan-row"
-                icon="target"
-                color="var(--cat-move)"
-                label="My plan"
-                value="Redo questions"
-                onClick={closeThenOpen('set-plan-row', 'onboarding', 'redo')}
-              />
-            )}
-            {appRows[1] && (
-              <SettingsRow
-                id="set-mem-row"
-                icon="sparkle"
-                color="var(--accent)"
-                label="What the AI remembers"
-                value={<span id="set-mem-val">{memRowText(mem)}</span>}
-                onClick={closeThenOpen('set-mem-row', 'memory')}
-              />
-            )}
-            {appRows[2] && (
-              <SettingsRow
-                id="set-cats-row"
-                icon="list"
-                color="var(--cat-food)"
-                label="Categories"
-                value={<span id="set-cats-val">{catsRowText(nCustom)}</span>}
-                onClick={closeThenOpen('set-cats-row', 'categories')}
-              />
-            )}
-            {appRows[3] && (
-              <SettingsRow
-                id="set-theme-row"
-                icon="palette"
-                color="var(--cat-sleep)"
-                label="Theme"
-                value={<span id="set-theme-val">{themeLabel(storedTheme(lsGet(KEYS.theme)))}</span>}
-                onClick={openSheet('theme')}
-              />
-            )}
-            {appRows[4] && (
-              <SettingsRow
-                id="set-lock-row"
-                icon="lock"
-                color="var(--cat-body)"
-                label="Lock"
-                value={<span id="set-lock-val">{onOff(!!lockCfg(lsGet(KEYS.lock)))}</span>}
-                onClick={closeThenOpen('set-lock-row', 'lock')}
-              />
-            )}
-            {appRows[5] && (
-              <SettingsRow
-                id="set-wx-row"
-                icon="cloud"
-                color="var(--cat-water)"
-                label="Weather sky"
-                value={wxText}
-                chevron={false}
-                onClick={() => setWx(!wxOn())}
-              />
-            )}
-            {appRows[6] && (
-              <SettingsRow
-                id="set-rem-row"
-                icon="bell"
-                color="var(--cat-meds)"
-                label="Reminders"
-                value="Water and your own"
-                onClick={closeThenOpen('set-rem-row', 'reminders')}
-              />
-            )}
-            {appRows[9] && (
-              <SettingsRow
-                id="set-alerts-row"
-                icon="bell"
-                color="var(--cat-meds)"
-                label="Alerts"
-                value={<span id="set-alerts-val">{alertsSummary(settings)}</span>}
-                onClick={closeThenOpen('set-alerts-row', 'alerts')}
-              />
-            )}
-            {appRows[7] && (
-              <SettingsRow
-                id="set-ai-row"
-                icon="ai"
-                label="AI helper"
-                value={<span id="set-ai-val">{onOff(cloud.aiOn())}</span>}
-                onClick={() => {
-                  ui.open('ai-settings');
-                  cloud.refreshAccess(true);
-                }}
-              />
-            )}
-            {appRows[8] && (
-              <SettingsRow
-                id="set-fb-row"
-                icon="note"
-                color="var(--cat-mood)"
-                label="Send feedback"
-                value="Tell me what to fix"
-                onClick={closeThenOpen('set-fb-row', 'feedback')}
-              />
-            )}
-          </SettingsGroup>
-        )}
-
-        {phoneRows.some(Boolean) && (
-          <SettingsGroup title="This phone" className="r4-group">
-            {phoneRows[0] && (
-              <SettingsRow
-                id="set-ts-row"
-                icon="edit"
-                color="var(--cat-body)"
-                label="Text size"
-                value={<span id="set-ts-val">{sizeText}</span>}
-                chevron={false}
-                onClick={() => {
-                  setPref(KEYS.textSize, nextTextSize(lsGet(KEYS.textSize)));
-                  reapplyBody();
-                  bump();
-                }}
-              />
-            )}
-            {phoneRows[1] && (
-              <SettingsRow
-                id="set-hap-row"
-                icon="vibrate"
-                color="var(--cat-move)"
-                label="Vibration"
-                value={<span id="set-hap-val">{hapText}</span>}
-                chevron={false}
-                onClick={() => {
-                  const v = toggleHaptics(lsGet(KEYS.haptics));
-                  setPref(KEYS.haptics, v);
-                  bump();
-                  if (v !== 'off') buzz(HAPTICS_ON_BUZZ);
-                }}
-              />
-            )}
-            {phoneRows[2] && (
-              <SettingsRow
-                id="set-tilt-row"
-                icon="timer"
-                color="var(--cat-sleep)"
-                label="Tilt test"
-                sub={<span id="set-tilt-val">{tilt}</span>}
-                chevron={false}
-                onClick={tiltTap}
-              />
-            )}
-            {phoneRows[3] && (
-              <SettingsRow
-                id="set-snd-row"
-                icon="speaker"
-                color="var(--cat-water)"
-                label="Water sound"
-                value={<span id="set-snd-val">{onOff(sndOn)}</span>}
-                chevron={false}
-                onClick={() => {
-                  setPref(KEYS.sound, sndOn ? 'off' : 'on');
-                  bump();
-                  playPlop();
-                }}
-              />
-            )}
-          </SettingsGroup>
-        )}
-
-        {/* Data (Home restyle, old PR #15): backup moved here from App, and the copy buttons' switch (off by default) */}
-        {dataRows.some(Boolean) && (
-          <SettingsGroup title="Data" className="r4-group">
-            {dataRows[0] && (
-              <SettingsRow
-                id="set-backup-row"
-                icon="download"
-                color="var(--cat-body)"
-                label="Backup and restore"
-                value="Export / import"
-                onClick={openSheet('backup')}
-              />
-            )}
-            {dataRows[1] && (
-              <>
-                <FormRow icon="copy" color="var(--cat-food)" label="Show copy buttons" tap>
-                  <Switch
-                    as="span"
-                    id="set-copy-sw"
-                    label="Show copy buttons"
-                    checked={copyButtonOn(lsGet(KEYS.copyBtn))}
-                    onChange={(on) => {
-                      setPref(KEYS.copyBtn, on ? 'on' : 'off');
-                      drawCopyClass();
-                      bump();
-                    }}
-                  />
-                </FormRow>
-                <Note>Adds Copy today and Last 3 days to Home.</Note>
-              </>
-            )}
-          </SettingsGroup>
-        )}
-
-        {shareRows.some(Boolean) && (
-          <SettingsGroup title="Share" className="r4-group">
-            {shareRows[0] && (
-              <SettingsRow
-                id="set-lb-row"
-                icon="star"
-                color="var(--cat-meds)"
-                label="Leaderboard"
-                value="Compete with friends"
-                onClick={closeThenOpen('set-lb-row', 'friends')}
-              />
-            )}
-            {shareRows[1] && (
-              <SettingsRow
-                id="set-share-row"
-                icon="share"
-                color="var(--cat-move)"
-                label="Share today as a picture"
-                sub="Your day and streak"
-                chevron={false}
-                onClick={sharePicture}
-              />
-            )}
-            {shareRows[2] && (
-              <SettingsRow
-                id="set-invite-row"
-                icon="heart"
-                color="var(--cat-mood)"
-                label="Invite a friend"
-                sub="Send the app link"
-                chevron={false}
-                onClick={invite}
-              />
             )}
           </SettingsGroup>
         )}

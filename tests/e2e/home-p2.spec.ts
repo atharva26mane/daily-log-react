@@ -4,7 +4,7 @@
 // tests/home-next-tests.js that PR #15 changed (old repo, index.html at 87fa6e1). New app only; same seed and clock
 // as the old tests (Fri 11 Dec 2026, 10:18). The pure rules are in tests/unit/home-p2.test.ts.
 import { expect, test, type Page } from '@playwright/test';
-import { toSettings } from './helpers';
+import { openAdvanced, toSettings } from './helpers';
 import { ent, openP2, P2_DAY, p2Data, p2Settings, todo } from './seed-p2';
 
 async function open(page: Page, o: Parameters<typeof openP2>[1] = {}) {
@@ -141,15 +141,18 @@ test('a to-do as next up: its time and how long until it; Mark done; then All se
   await expect(page.locator('#hx-next')).not.toHaveClass(/hx-out/);
 });
 
-test('copy buttons: hidden by default, Settings > Data > Show copy buttons shows them (same key)', async ({ page }) => {
+test('copy buttons: hidden by default, Settings > Advanced > Show copy buttons shows them (same key)', async ({
+  page,
+}) => {
   await open(page);
   await expect(page.locator('#copy-today-btn')).toBeHidden();
   await toSettings(page);
+  await openAdvanced(page);
   const sw = page.locator('#set-copy-sw');
   await expect(sw).not.toBeChecked();
   const group = page.locator('.ds-group', { has: sw });
-  await expect(group.locator('.ds-group-title')).toHaveText('Data');
-  await expect(group.locator('.ds-set-row', { has: sw }).locator('.ds-set-label')).toHaveText('Show copy buttons');
+  await expect(group.locator('.ds-group-title')).toHaveText('Advanced');
+  await expect(group.locator('.ds-set-row', { has: sw }).locator('.ds-set-label')).toContainText('Show copy buttons');
   await sw.dispatchEvent('click');
   await expect(sw).toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('daily_log_copybtn_v1'))).toBe('on');

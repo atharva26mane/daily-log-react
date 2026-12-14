@@ -6,7 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { FIXED_NOW } from './parity';
-import { openFromPlus, openSignedIn, toSettings } from './helpers';
+import { openFromPlus, openSignedIn, openInsightsMenu, toSettings } from './helpers';
 import { LOCK_KEY, lockValue } from './seed-lock';
 import { seedFirstRun } from './seed-plans';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
@@ -74,13 +74,11 @@ const SCREENS: [string, string, (p: Page) => Promise<void>][] = [
   ['set-backup', '.overlay.open .sheet', viaSettings('#set-backup-row', '.overlay.open .sheet')],
   ['set-ai', '.overlay.open .sheet', viaSettings('#set-ai-row', '.overlay.open .sheet')],
   ['set-feedback', '.overlay.open .sheet', viaSettings('#set-fb-row', '.overlay.open .sheet')],
-  ['set-leaderboard', '.overlay.open .sheet', viaSettings('#set-lb-row', '.overlay.open .sheet')],
   [
     'insights',
     '#insights-modal .sheet',
     async (p) => {
-      await tab('settings')(p);
-      await p.locator('.sq-tile[data-go="open-insights-btn"]').click();
+      await openInsightsMenu(p);
       await expect(p.locator('#insights-modal.open #ins-stats')).toBeVisible({ timeout: 15000 });
     },
   ],

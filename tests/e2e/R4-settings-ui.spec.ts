@@ -88,14 +88,27 @@ for (const [theme, mode] of COMBOS) {
       await expect(page.locator('#settings-modal .sheet')).toHaveCount(0);
       expect(await bg(page, '#settings-modal')).toBe(await token(page, '--bg'));
       await expect(page.locator('#settings-modal h1')).toHaveText('Settings');
-      await expect(page.locator('#settings-modal .ds-tile')).toHaveCount(6);
+      // no shortcut tiles; the groups of the shorter page, Advanced closed
+      await expect(page.locator('#settings-modal .ds-tile')).toHaveCount(0);
       const titles = await page.locator('#settings-modal .ds-group-title').allTextContents();
-      expect(titles).toEqual(['Account', 'Profile', 'Water', 'Tracking', 'App', 'This phone', 'Data', 'Share']);
+      expect(titles).toEqual([
+        'Account',
+        'Profile',
+        'Water and meals',
+        'Reminders and alerts',
+        'Tracking',
+        'Appearance',
+        'Data',
+        'About',
+        'Advanced',
+      ]);
+      await expect(page.locator('#set-adv-row')).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#set-tilt-row')).toHaveCount(0);
       await checkRules(page, '#settings-modal');
       // the last row is not hidden behind the tab bar once scrolled down
-      await page.locator('#set-invite-row').scrollIntoViewIfNeeded();
+      await page.locator('#set-adv-row').scrollIntoViewIfNeeded();
       const [row, tabs] = await page.evaluate(() => [
-        (document.querySelector('#set-invite-row') as HTMLElement).getBoundingClientRect().bottom,
+        (document.querySelector('#set-adv-row') as HTMLElement).getBoundingClientRect().bottom,
         (document.querySelector('#tabbar') as HTMLElement).getBoundingClientRect().top,
       ]);
       expect(row).toBeLessThanOrEqual(tabs);

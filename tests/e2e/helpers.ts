@@ -105,3 +105,27 @@ export async function toSettings(page: Page) {
   await page.locator('#tabbar [data-tab="more"]').click();
   await page.locator('#more-settings').click();
 }
+
+/** Settings > Advanced is closed until tapped (new app); a no-op where it does not exist or is open. */
+export async function openAdvanced(page: Page) {
+  await openFold(page, '#set-adv-row');
+}
+
+/** Opens a closed fold row once Settings has drawn it (new app); a no-op where the row does not exist. */
+async function openFold(page: Page, sel: string) {
+  const b = page.locator(sel);
+  // Settings draws a moment after its tab is tapped; the old app (parity runs) has no such row
+  await page
+    .locator(`${sel}, #settings-modal .r4-group`)
+    .first()
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
+  if (!(await b.count())) return;
+  if ((await b.getAttribute('aria-expanded')) === 'false') await b.click();
+  await expect(b).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Settings > Water and meals > Dynamic water plan opens to show the switch and the times (new app). */
+export async function openPlanTimes(page: Page) {
+  await openFold(page, '#set-times-row');
+}

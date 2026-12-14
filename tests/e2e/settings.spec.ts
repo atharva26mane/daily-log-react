@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn, toSettings } from './helpers';
+import { openSignedIn, openAdvanced, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed, TODAY } from './seed-settings';
 
@@ -55,6 +55,7 @@ test('backup export downloads the old file name with the old shape', async ({ pa
 test('text size, vibration and sign-out confirm', async ({ page }) => {
   await start(page);
   await settings(page);
+  await openAdvanced(page);
   await page.locator('#set-hap-row').click();
   expect(await page.evaluate(() => localStorage.getItem('daily_log_haptics_v1'))).not.toBeNull();
   await page.locator('#set-signout-row').click();
@@ -142,4 +143,32 @@ test('check-in: a face moves on by itself, Later snoozes, the deck finishes', as
   await expect(page.locator('#ck')).toHaveCount(0);
   const s = await page.evaluate(() => JSON.parse(localStorage.getItem('daily_log_settings_v1') || '{}'));
   expect(s.checkins[TODAY].wake.sleep).toBe(0);
+});
+
+test.describe('shorter Settings', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('at most 2 screens tall, no row twice, Advanced and the water plan times open on tap', async ({ page }) => {
+    await start(page);
+    await settings(page);
+    await page.waitForTimeout(500);
+    const screens = await page.evaluate(() => {
+      const el = document.querySelector('#settings-modal .r4-scroll') as HTMLElement;
+      return el.scrollHeight / 844;
+    });
+    expect(screens).toBeLessThanOrEqual(2);
+    const ids = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('#settings-modal [id^="set-"][id$="-row"]')).map((e) => e.id),
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    await expect(page.locator('#settings-modal .ds-tile')).toHaveCount(0);
+    for (const gone of ['#set-lb-row', '#set-share-row', '#set-invite-row'])
+      await expect(page.locator(gone)).toHaveCount(0);
+    await expect(page.locator('#set-tilt-row')).toHaveCount(0);
+    await openAdvanced(page);
+    for (const id of ['#set-tilt-row', '#set-snd-row', '#set-wx-row', '#set-mem-row', '#set-copy-sw', '#set-hap-row'])
+      await expect(page.locator('#set-adv ' + id)).toHaveCount(1);
+    await page.locator('#set-times-row').click();
+    await expect(page.locator('#set-times #wp2-wake')).toBeVisible();
+    await expect(page.locator('#set-times #wp2-sw')).toHaveCount(1);
+  });
 });

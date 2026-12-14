@@ -129,17 +129,17 @@ describe('rows that closed the old Settings page first', () => {
     }
   });
 
-  it('Water sizes, Categories, My plan, AI memory, Bottle and Leaderboard open after the old short wait', async () => {
+  it('Water sizes, Categories, My plan, AI memory and Bottle open after the old short wait', async () => {
     for (const [row, sheet, wait] of [
       ['set-wsz-row', 'water-sizes', 140],
       ['set-cats-row', 'categories', 120],
       ['set-plan-row', 'onboarding', 150],
       ['set-mem-row', 'memory', 140],
       ['set-bottle-row', 'bottle', 140],
-      ['set-lb-row', 'friends', 140],
     ] as const) {
       await toSettings('water');
       await mount(<SettingsPage />);
+      if (!$('#' + row)) await click($('#set-adv-row')); // What the AI remembers is under Advanced
       await click($('#' + row));
       expect(ui.tab).toBe('more');
       expect(ui.isOpen(sheet)).toBe(false);
@@ -154,15 +154,16 @@ describe('rows that closed the old Settings page first', () => {
     }
   });
 
-  it('Theme, Backup and the quick tiles keep the Settings page under the sheet', async () => {
+  it('Theme and Backup keep the Settings page under the sheet', async () => {
     await toSettings('home');
     await mount(<SettingsPage />);
     await click($('#set-theme-row'));
     expect(ui.tab).toBe('settings');
     expect(ui.isOpen('theme')).toBe(true);
-    await click($('.ds-tile[data-go="open-lb-btn"]'));
+    await act(async () => ui.close('theme'));
+    await click($('#set-backup-row'));
     expect(ui.tab).toBe('settings');
-    expect(ui.isOpen('friends')).toBe(true);
+    expect(ui.isOpen('backup')).toBe(true);
   });
 });
 

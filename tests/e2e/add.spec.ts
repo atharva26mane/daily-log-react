@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn, toSettings } from './helpers';
+import { openSignedIn, openAdvanced, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed, TODAY } from './seed-add';
 
@@ -115,6 +115,7 @@ test('AI memory sheet lists and forgets notes', async ({ page }) => {
   await openSignedIn(page, { ...seed(), settings: { ...seed().settings, aiNotes: ['wakes at 7', 'bottle 1 litre'] } });
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
   await toSettings(page);
+  await openAdvanced(page);
   await page.locator('#set-mem-row').click();
   await expect(page.locator('#mem-modal .r2-note-row')).toHaveCount(2);
   await page.locator('#mem-clear').click();
