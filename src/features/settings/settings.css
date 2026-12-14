@@ -681,3 +681,35 @@
 .hc-card {
   margin-bottom: var(--sp-3);
 }
+
+/* Shorter Settings ("Simpler screens and More tab", part 2): groups closer, rows a little lower (still above 44 px) */
+#settings-modal .r4-group {
+  margin-bottom: var(--sp-4);
+}
+#settings-modal .r4-group .ds-group-title {
+  margin-bottom: var(--sp-1);
+}
+#settings-modal .r4-group .ds-set-row {
+  min-height: 52px;
+}
+/* a row that opens the rows under it (Advanced, the water plan): the caret turns when open */
+.set-open-row .set-open-chev {
+  display: inline-flex;
+  color: var(--text-3);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.set-open-row.is-open .set-open-chev {
+  transform: rotate(180deg);
+}
+.set-fold {
+  border-top: var(--line-w) solid var(--line);
+  background: var(--surface-2);
+}
+.set-fold .r4-note {
+  padding: var(--sp-2) var(--sp-4) 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-open-row .set-open-chev {
+    transition: none;
+  }
+}

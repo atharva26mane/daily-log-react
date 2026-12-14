@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn, toSettings } from './helpers';
+import { openPlanTimes, openSignedIn, toSettings } from './helpers';
 import { LOCK_KEY, lockValue } from './seed-lock';
 import { seed } from './seed-settings';
 
@@ -30,6 +30,7 @@ const via = (row: string, modal: string) => async (p: Page) => {
 };
 const scrollTo = (sel: string) => async (p: Page) => {
   await openSettings(p);
+  if (sel.startsWith('#wp2-')) await openPlanTimes(p);
   await p.locator(sel).scrollIntoViewIfNeeded();
 };
 const pad = async (p: Page, pin: string) => {
@@ -41,7 +42,7 @@ const SCREENS: [string, Step, Record<string, unknown>?, Record<string, string>?]
   ['settings-top', openSettings],
   ['settings-water', scrollTo('#wp2-bed')],
   ['settings-app', scrollTo('#set-fb-row')],
-  ['settings-bottom', scrollTo('#set-invite-row')],
+  ['settings-bottom', scrollTo('#set-fb-row')],
   [
     'settings-signout-armed',
     async (p) => {

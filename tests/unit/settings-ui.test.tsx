@@ -64,8 +64,29 @@ describe('Settings page', () => {
     // a page, not a sheet: no sheet handle
     expect($('#settings-modal .sheet')).toBeNull();
     expect(document.body.classList.contains('set-page')).toBe(true);
+    // no shortcut tiles any more (Insights and Friends are in More, the rest are rows here)
+    expect($('#set-quick')).toBeNull();
+    expect($$('.ds-group-title').map((x) => x.textContent)).toEqual([
+      'Account',
+      'Profile',
+      'Water and meals',
+      'Reminders and alerts',
+      'Tracking',
+      'Appearance',
+      'Data',
+      'About',
+      'Advanced',
+    ]);
+    // no row twice
+    const ids = $$('#settings-modal [id^="set-"][id$="-row"]').map((x) => x.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    // Advanced is closed until tapped
+    expect($('#set-tilt-row')).toBeNull();
+    expect($('#set-adv-row').getAttribute('aria-expanded')).toBe('false');
+    await click($('#set-adv-row'));
+    for (const id of ['set-tilt-row', 'set-snd-row', 'set-wx-row', 'set-mem-row', 'set-copy-sw', 'set-hap-row'])
+      expect($('#set-adv #' + id)).toBeTruthy();
     for (const id of [
-      'set-quick',
       'acc-email',
       'set-name',
       'set-water-val',
@@ -132,16 +153,15 @@ describe('Settings page', () => {
         <RemindersLayer />
       </>,
     );
+    const data = $('#set-backup-row').closest('.ds-group')!;
+    expect(data.querySelector('.ds-group-title')!.textContent).toBe('Data');
+    // the copy buttons' switch is under Advanced
+    await click($('#set-adv-row'));
     const sw = $('#set-copy-sw') as HTMLInputElement;
-    const g = sw.closest('.ds-group')!;
-    expect(g.querySelector('.ds-group-title')!.textContent).toBe('Data');
-    expect(g.querySelector('#set-backup-row')).toBeTruthy();
-    expect(sw.closest('.ds-set-row')!.querySelector('.ds-set-label')!.textContent).toBe('Show copy buttons');
-    expect(g.querySelector('.r4-note')!.textContent).toBe('Adds Copy today and Last 3 days to Home.');
-    // moved out of the App group
-    const app = $$('.ds-group').filter((x) => x.querySelector('.ds-group-title')?.textContent === 'App')[0];
-    expect(app.querySelector('#set-backup-row')).toBeNull();
-    expect(app.querySelector('#set-copy-sw')).toBeNull();
+    expect(sw.closest('.ds-group')!.querySelector('.ds-group-title')!.textContent).toBe('Advanced');
+    expect(sw.closest('.ds-set-row')!.querySelector('.ds-set-label')!.textContent).toBe(
+      'Show copy buttonsCopy today and Last 3 days on Home',
+    );
     expect(sw.checked).toBe(false);
     expect(document.body.classList.contains('no-copy')).toBe(true);
     await click(sw);
@@ -150,19 +170,19 @@ describe('Settings page', () => {
     expect(($('#set-copy-sw') as HTMLInputElement).checked).toBe(true);
   });
 
-  it('the search box filters the rows and hides the tiles and groups with nothing left', async () => {
+  it('the search box filters the rows and hides the groups with nothing left', async () => {
     await mount(<SettingsPage />);
-    expect($('#set-quick')).toBeTruthy();
     const box = $('.r4-search input') as HTMLInputElement;
     await act(async () => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       set.call(box, 'vibration');
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
+    // a search opens Advanced to show what matches
     expect($('#set-hap-row')).toBeTruthy();
+    expect($('#set-adv-row')).toBeNull();
     expect($('#set-theme-row')).toBeNull();
-    expect($('#set-quick')).toBeNull();
-    expect($$('.ds-group-title').map((x) => x.textContent)).toEqual(['This phone']);
+    expect($$('.ds-group-title').map((x) => x.textContent)).toEqual(['Advanced']);
     await act(async () => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       set.call(box, 'zzzz');

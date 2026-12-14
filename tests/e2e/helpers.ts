@@ -105,3 +105,27 @@ export async function toSettings(page: Page) {
   await page.locator('#tabbar [data-tab="more"]').click();
   await page.locator('#more-settings').click();
 }
+
+/** Insights: More > Insights in the new app; the old app had a Settings quick tile. */
+export async function openInsightsMenu(page: Page) {
+  const more = page.locator('#tabbar [data-tab="more"]');
+  if (await more.count()) {
+    await more.click();
+    await page.locator('#more-insights').click();
+    return;
+  }
+  await toSettings(page);
+  await page.locator('.sq-tile[data-go="open-insights-btn"]').click();
+}
+
+/** Settings > Advanced is closed until tapped (new app); a no-op where it does not exist or is open. */
+export async function openAdvanced(page: Page) {
+  const b = page.locator('#set-adv-row');
+  if ((await b.count()) && (await b.getAttribute('aria-expanded')) === 'false') await b.click();
+}
+
+/** Settings > Water and meals > Dynamic water plan opens to show the switch and the times (new app). */
+export async function openPlanTimes(page: Page) {
+  const b = page.locator('#set-times-row');
+  if ((await b.count()) && (await b.getAttribute('aria-expanded')) === 'false') await b.click();
+}

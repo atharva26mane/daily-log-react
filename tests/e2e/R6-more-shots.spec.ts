@@ -3,7 +3,7 @@
 // Forest light, Volcano dark and Himalaya light. Saved to env R6_OUT as <PHASE>-<name>-<theme>-<mode>.png.
 import { expect, test, type Page } from '@playwright/test';
 import { FIXED_NOW } from './parity';
-import { openFromPlus, openSignedIn, toSettings } from './helpers';
+import { openFromPlus, openSignedIn } from './helpers';
 import { MEMBER } from './seed-friends';
 import { seed as plansSeed } from './seed-plans';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
@@ -66,8 +66,8 @@ for (const [th, mode] of COMBOS)
     }
     await fresh();
     await open(page, th, mode, true);
-    await toSettings(page);
-    await page.locator('#set-lb-row').click();
+    await page.locator('#tabbar [data-tab="more"]').click();
+    await page.locator('#more-friends').click();
     await expect(page.locator('#lb-modal.open')).toBeVisible();
     await shot(page, 'leaderboard', th, mode);
     await fresh();

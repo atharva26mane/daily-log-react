@@ -3,7 +3,7 @@
 // at 390 x 844 in Forest light, Volcano dark and Himalaya light. Saved to test-results/r3/<PHASE>-<name>-<theme>-<mode>.png
 // (PHASE comes from the R3_PHASE env var, "before" or "after"). No pixel assertion.
 import { expect, test, type Page } from '@playwright/test';
-import { histSheet, openSignedIn, openWeek, toSettings } from './helpers';
+import { histSheet, openInsightsMenu, openSignedIn, openWeek } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-todos-history';
 
@@ -65,8 +65,7 @@ for (const [th, mode] of COMBOS)
     await shot(page, 'weekly-sheet', th, mode);
     await page.locator('#wk-modal [data-wk="close"]').click();
     if (await page.locator('#insights-modal.open').count()) await page.locator('#insights-close-btn').click();
-    await toSettings(page);
-    await page.locator('.sq-tile[data-go="open-insights-btn"]').click();
+    await openInsightsMenu(page);
     await expect(page.locator('#insights-modal.open #ins-stats')).toBeVisible({ timeout: 15000 });
     await shot(page, 'insights-top', th, mode);
     await page.evaluate(() => {

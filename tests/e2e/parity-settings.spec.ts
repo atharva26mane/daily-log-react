@@ -28,7 +28,7 @@ const states: [string, (p: Page) => Promise<void>][] = [
     'settings-page-bottom',
     async (p) => {
       await openSettings(p);
-      await p.locator('#set-invite-row').scrollIntoViewIfNeeded();
+      await p.locator('#set-invite-row, #set-fb-row').last().scrollIntoViewIfNeeded();
     },
   ],
   [
