@@ -131,6 +131,8 @@ export interface Settings {
     comeback?: { on: DayKey; n: number };
   };
   weather?: { on: boolean };
+  /** Customise Home: card order and hidden cards (src/lib/home/layout.ts). */
+  homeLayout?: { order?: string[]; hidden?: string[] };
   [extra: string]: unknown;
 }
 

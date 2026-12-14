@@ -11,7 +11,7 @@ import { TodoCard, TodoStrip } from '../todos';
 import { activeKey, onTdCheckCapture, viewingPastDay } from './actions';
 import { DayCards, UndoBar } from './DayCards';
 import { Header } from './Header';
-import { FriendsCard, HomeActions, Morning, OfflineBar, Proverb } from './HomeCards';
+import { HomeActions, Morning, OfflineBar, Proverb } from './HomeCards';
 import { HomeNext } from './HomeNext';
 import { HealthCards } from '../reminders/Health';
 import { TrackHome } from '../track/HomeTrack';
@@ -133,7 +133,6 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
             <ForestStrip past={past} />
             <HomeActions dayKey={dayKey} past={past} />
             <DayCards dayKey={dayKey} past={past} />
-            <FriendsCard />
           </div>
         </div>
 

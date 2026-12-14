@@ -1,7 +1,7 @@
 // #hx (Home view) and #hx-wtitle (Water view title). Home is built from the design kit, like the old repo's PR #15
 // ("Phase 2: Home built from the design kit", index.html at 87fa6e1: blocks home-next ~2816-2960 and home-p2):
 // scene card, week strip, morning line, (welcome card slot), next up, check-in, weekly summary, today's to-dos.
-// The friends card and the copy buttons come after it in the page (index.tsx). Rules: src/design/RULES.md.
+// Below the scene card the cards follow Customise Home (order and hidden ones, src/lib/home/layout.ts). Rules: src/design/RULES.md.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
@@ -50,6 +50,9 @@ import { showHistoryDay } from '../history/showDay';
 import { WeekCard } from '../insights';
 import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos';
 import { addQuickWater, tickFromHome } from './actions';
+import { FriendsCard } from './HomeCards';
+import { CustomiseHome, TodayStrip } from './HomeLayout';
+import { homeLayout, shownCards, type HomeCardId } from '../../lib/home/layout';
 import { useNow } from './homeBus';
 import './home.css';
 
@@ -344,6 +347,48 @@ function TodayTodos() {
   );
 }
 
+/** One customisable Home card (Customise Home: src/lib/home/layout.ts). */
+function HomeCard({ id }: { id: HomeCardId }) {
+  switch (id) {
+    case 'today':
+      return <TodayStrip />;
+    case 'week':
+      return <Week />;
+    case 'sleep':
+      return (
+        <>
+          <MorningLine />
+          <WelcomeCardSlot>
+            <ListRowCard
+              icon="moon"
+              color="var(--cat-sleep)"
+              title="Log last night's sleep"
+              sub="Two quick taps. It keeps your water plan right."
+              data-wl="card"
+              onClick={() => ui.open('welcome', 2)}
+            />
+          </WelcomeCardSlot>
+        </>
+      );
+    case 'next':
+      return <NextUp />;
+    case 'checkin':
+      return (
+        <>
+          <CheckinCard />
+          {/* the weekly summary card (Sunday evening) sits in the Home column (old: #wk-card moved into #hx-weekly) */}
+          <div className="hx-slot" id="hx-weekly">
+            <WeekCard />
+          </div>
+        </>
+      );
+    case 'todos':
+      return <TodayTodos />;
+    case 'friends':
+      return <FriendsCard />;
+  }
+}
+
 export function HomeNext({ view }: { view: 'home' | 'water' }) {
   useStore();
   useNow(HOME_REDRAW_MS);
@@ -366,25 +411,10 @@ export function HomeNext({ view }: { view: 'home' | 'water' }) {
                 <p className="hx-date">{heroDate(n)}</p>
               </div>
             </section>
-            <Week />
-            <MorningLine />
-            <WelcomeCardSlot>
-              <ListRowCard
-                icon="moon"
-                color="var(--cat-sleep)"
-                title="Log last night's sleep"
-                sub="Two quick taps. It keeps your water plan right."
-                data-wl="card"
-                onClick={() => ui.open('welcome', 2)}
-              />
-            </WelcomeCardSlot>
-            <NextUp />
-            <CheckinCard />
-            {/* the weekly summary card (Sunday evening) sits in the Home column (old: #wk-card moved into #hx-weekly) */}
-            <div className="hx-slot" id="hx-weekly">
-              <WeekCard />
-            </div>
-            <TodayTodos />
+            {shownCards(homeLayout(store.settings)).map((id) => (
+              <HomeCard key={id} id={id} />
+            ))}
+            <CustomiseHome />
           </>
         )}
       </div>

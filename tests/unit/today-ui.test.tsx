@@ -126,10 +126,60 @@ describe('today page: home view', () => {
     await mount();
     await click($('#open-chat-btn'));
     expect(ui.isOpen('ai')).toBe(true);
-    expect($('#hx-friends .hf-lab').textContent).toBe('Friends');
-    expect($('#hx-friends .hf-go').textContent).toBe('Join');
+    // one slim line: this week's points, the board opens on tap
+    expect($('#hx-friends .hf-line').textContent).toMatch(/^\d+ points this week$/);
+    expect($('#hx-friends').dataset.join).toBe('1');
     await click($('#hx-friends'));
     expect(ui.isOpen('friends')).toBe(true);
+  });
+
+  it('today strip: water % of goal, to-dos done/total, sleep; each one opens its place', async () => {
+    await mount();
+    const cards = $$('#hx > *').map((e) => e.id || e.className);
+    // the strip sits right under the scene card
+    expect(cards[0]).toContain('hx-hero');
+    expect(cards[1]).toBe('hx-today');
+    expect($('#hx-ts-water .hx-ts-v').textContent).toBe('20%'); // 500 of 2500
+    expect($('#hx-ts-water .hx-ts-l').textContent).toBe('of water goal');
+    expect($('#hx-ts-todos .hx-ts-l').textContent).toBe('to-dos done');
+    expect($('#hx-ts-sleep .hx-ts-v').textContent).toBe('Log');
+    await click($('#hx-ts-todos'));
+    expect(ui.isOpen('todos')).toBe(true);
+    ui.close('todos');
+    await click($('#hx-ts-sleep'));
+    expect(ui.isOpen('welcome')).toBe(true);
+    expect(ui.arg('welcome')).toBe(2);
+  });
+
+  it('Customise Home hides and moves cards, saved in the synced settings', async () => {
+    await mount();
+    expect($('#hx-friends')).toBeTruthy();
+    await click($('#hx-customise'));
+    const row = (id: string) => $('#hc-list .hc-row[data-card="' + id + '"]');
+    expect($$('#hc-list .hc-row').map((r) => r.dataset.card)).toEqual([
+      'today',
+      'week',
+      'sleep',
+      'next',
+      'checkin',
+      'todos',
+      'friends',
+    ]);
+    await click(row('friends').querySelector<HTMLInputElement>('input[role="switch"]')!);
+    expect(store.settings.homeLayout).toEqual({
+      order: ['today', 'week', 'sleep', 'next', 'checkin', 'todos', 'friends'],
+      hidden: ['friends'],
+    });
+    expect(document.querySelector('#hx-friends')).toBeNull();
+    await click(row('next').querySelector<HTMLButtonElement>('.hc-up')!);
+    expect(store.settings.homeLayout?.order?.slice(0, 4)).toEqual(['today', 'week', 'next', 'sleep']);
+    expect($$('#hc-list .hc-row').map((r) => r.dataset.card)[2]).toBe('next');
+    await click($('#hc-reset'));
+    expect(store.settings.homeLayout).toEqual({
+      order: ['today', 'week', 'sleep', 'next', 'checkin', 'todos', 'friends'],
+      hidden: [],
+    });
+    expect($('#hx-friends')).toBeTruthy();
   });
 
   it("next up shows a timed to-do; today's to-dos list the late one first, then the rest", async () => {

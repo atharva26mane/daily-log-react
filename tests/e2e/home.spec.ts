@@ -72,10 +72,13 @@ test('a shell opens a past day; Today goes back', async ({ page }) => {
   await expect(page.locator('#header-label')).not.toContainText('Past day');
 });
 
-test('the friends card asks to join when not on the board', async ({ page }) => {
+test("the friends row is one line with this week's points, and opens the board to join", async ({ page }) => {
   await open(page, seed());
-  await expect(page.locator('#hx-friends .hf-go')).toHaveText('Join');
-  await expect(page.locator('#hx-friends .hf-empty')).toContainText('Join the leaderboard');
+  await expect(page.locator('#hx-friends .hf-line')).toHaveText(/^\d+ points this week$/);
+  const box = (await page.locator('#hx-friends').boundingBox())!;
+  expect(box.height).toBeLessThan(80);
+  await page.locator('#hx-friends').click();
+  await expect(page.locator('#lb-body h3')).toHaveText('Compete with friends');
 });
 
 test('a past day still shows the day cards and the strips', async ({ page }) => {
