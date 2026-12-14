@@ -46,8 +46,10 @@ test('the day cards, Talk to AI / Add and the strips are off Home today, the + s
   await expect(page.locator('#today-bottom-bar')).toBeHidden(); // copy buttons are off by default
   await page.locator('#tabbar .tab-add').click();
   await expect(page.locator('#qa-modal')).toHaveClass(/\bopen\b/);
-  for (const t of ['entry', 'todo', 'plans', 'snippets', 'forest'])
+  // the + sheet is for logging; Plans, Snippets and Forest live in More
+  for (const t of ['entry', 'todo', 'reminder', 'checkin', 'caffeine'])
     await expect(page.locator(`.qa-t[data-qa="${t}"]`)).toBeVisible();
+  for (const t of ['plans', 'snippets', 'forest']) await expect(page.locator(`.qa-t[data-qa="${t}"]`)).toHaveCount(0);
 });
 
 test('an empty day: next up is the first glass and Drank it logs it', async ({ page }) => {

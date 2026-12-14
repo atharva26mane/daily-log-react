@@ -64,7 +64,7 @@ afterEach(async () => {
 });
 
 describe('+ sheet', () => {
-  it('has the Ask AI box, Track signal, 11 Quick tiles and the categories', async () => {
+  it('has the Ask AI box, Track signal, the logging tiles (the rest under More) and the categories', async () => {
     await act(async () => ui.open('add'));
     expect($('#qa-modal').classList.contains('open')).toBe(true);
     expect($('#qa-modal .sheet').className).toBe('sheet qa-sheet r2-sheet');
@@ -73,21 +73,49 @@ describe('+ sheet', () => {
     expect($('#qa-input').getAttribute('placeholder')).toBe('Tell me anything');
     expect($$('#qa-sugg button').length).toBe(5);
     expect($('#qa-sig .ds-row-title').textContent).toBe('Track signal');
-    expect($$('#qa-modal .qa-t').map((b) => b.dataset.qa)).toEqual([
+    expect($$('#qa-tiles .qa-t').map((b) => b.dataset.qa)).toEqual([
       'water',
       'entry',
       'todo',
       'reminder',
       'checkin',
-      'plans',
-      'snippets',
-      'forest',
-      'weight',
-      'meds',
-      'habits',
+      'caffeine',
     ]);
+    // Plans, Snippets and Forest are in More now, not here; no Recent row
+    for (const gone of ['plans', 'snippets', 'forest'])
+      expect(document.querySelector('[data-qa="' + gone + '"]')).toBeNull();
+    expect($('#qa-more-row').textContent).toContain('Medicines, Habits, Weight');
+    expect(document.querySelector('#qa-more')).toBeNull();
+    await click($('#qa-more-row'));
+    expect($$('#qa-more .qa-t').map((b) => b.dataset.qa)).toEqual(['meds', 'habits', 'weight']);
     expect($('#qa-sub-water').textContent).toBe('250 ml');
     expect($$('#qa-cats .qa-cat').length).toBeGreaterThan(5);
+  });
+
+  it('Caffeine opens its drinks under the tiles', async () => {
+    await act(async () => ui.open('add'));
+    expect(document.querySelector('#qa-caf')).toBeNull();
+    await click($('.qa-t[data-qa="caffeine"]'));
+    expect($$('#qa-caf .tk-caf-btn').length).toBe(4);
+  });
+
+  it('Edit picks the tiles and their order, saved in the synced settings', async () => {
+    await act(async () => ui.open('add'));
+    await click($('#qa-edit'));
+    expect($$('#qa-edit-list .qa-ed-row').length).toBe(9);
+    const row = (id: string) => $('#qa-edit-list [data-qa-ed="' + id + '"]');
+    await click(row('weight').querySelector<HTMLElement>('input[role="switch"]')!);
+    await click(row('weight').querySelector<HTMLElement>('.qa-ed-up')!);
+    expect(store.settings.plusTiles?.shown).toContain('weight');
+    expect(store.settings.plusTiles?.order?.slice(-2)).toEqual(['weight', 'habits']);
+    await click(row('todo').querySelector<HTMLElement>('input[role="switch"]')!);
+    await click($('#qa-edit'));
+    const grid = $$('#qa-tiles .qa-t').map((b) => b.dataset.qa);
+    expect(grid).toEqual(['water', 'entry', 'reminder', 'checkin', 'caffeine', 'weight']);
+    expect($('#qa-more-row').textContent).toContain('To-do');
+    await click($('#qa-edit'));
+    await click($('#qa-edit-reset'));
+    expect(store.settings.plusTiles?.shown).toEqual(['water', 'entry', 'todo', 'reminder', 'checkin', 'caffeine']);
   });
 
   it('Water adds the next sip to today and closes', async () => {
