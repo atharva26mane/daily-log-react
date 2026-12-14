@@ -1,0 +1,443 @@
+[
+ {
+  "row": "home-drank",
+  "label": "Drank it on Home (water sip)",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "home-bstep",
+  "label": "Drank it on Home (bottle step)",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "live"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "water-quick",
+  "label": "Quick +250 ml on the Water tab",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "water-bstep",
+  "label": "Bottle plan Drank it on the Water tab",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "live"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "water-plan",
+  "label": "Water plan Drank it on the Water tab",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "n/a"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "bottle-finish",
+  "label": "Finish the bottle",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "live"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "live"
+   },
+   "water.bottle": {
+    "v": "live"
+   },
+   "water.shore": {
+    "v": "live"
+   },
+   "history.day": {
+    "v": "live"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "live"
+   },
+   "badges": {
+    "v": "live"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ },
+ {
+  "row": "bottle-undo",
+  "label": "Undo a finished bottle",
+  "cells": {
+   "home.next": {
+    "v": "live"
+   },
+   "home.week": {
+    "v": "n/a"
+   },
+   "home.morning": {
+    "v": "n/a"
+   },
+   "home.todos": {
+    "v": "n/a"
+   },
+   "home.weekly": {
+    "v": "n/a"
+   },
+   "home.track": {
+    "v": "n/a"
+   },
+   "water.hero": {
+    "v": "n/a"
+   },
+   "water.plan": {
+    "v": "live"
+   },
+   "water.walk": {
+    "v": "n/a"
+   },
+   "water.bottle": {
+    "v": "live"
+   },
+   "water.shore": {
+    "v": "n/a"
+   },
+   "history.day": {
+    "v": "n/a"
+   },
+   "history.week": {
+    "v": "n/a"
+   },
+   "insights": {
+    "v": "n/a"
+   },
+   "badges": {
+    "v": "n/a"
+   },
+   "todo.list": {
+    "v": "n/a"
+   },
+   "reminders": {
+    "v": "n/a"
+   },
+   "widget": {
+    "v": "live"
+   },
+   "alarms": {
+    "v": "live"
+   }
+  }
+ }
+]
