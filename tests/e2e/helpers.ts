@@ -106,18 +106,6 @@ export async function toSettings(page: Page) {
   await page.locator('#more-settings').click();
 }
 
-/** Insights: More > Insights in the new app; the old app had a Settings quick tile. */
-export async function openInsightsMenu(page: Page) {
-  const more = page.locator('#tabbar [data-tab="more"]');
-  if (await more.count()) {
-    await more.click();
-    await page.locator('#more-insights').click();
-    return;
-  }
-  await toSettings(page);
-  await page.locator('.sq-tile[data-go="open-insights-btn"]').click();
-}
-
 /** Settings > Advanced is closed until tapped (new app); a no-op where it does not exist or is open. */
 export async function openAdvanced(page: Page) {
   await openFold(page, '#set-adv-row');
