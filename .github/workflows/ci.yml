@@ -1,9 +1,19 @@
 name: CI
 
+# Quick checks (lint, types, tokens, unit tests, build) run on every PR and on main.
+# Playwright runs only on PRs to main (or by hand). A PR can name its own spec files with a line
+#   E2E: tests/e2e/one.spec.ts tests/e2e/two.spec.ts
+# in its description; with no such line the whole suite runs.
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: 'Spec files to run (space separated). Empty runs the whole suite.'
+        required: false
+        default: ''
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -13,7 +23,7 @@ permissions:
   contents: write
 
 jobs:
-  test:
+  quick:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,17 +37,47 @@ jobs:
       - run: npm run check:tokens
       - run: npm test
       - run: npm run build
+
+  e2e:
+    needs: quick
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pick the spec files
+        id: pick
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          INPUT_SPECS: ${{ inputs.specs }}
+        run: |
+          raw="$INPUT_SPECS"
+          if [ -z "$raw" ]; then
+            raw=$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^E2E:[[:space:]]*//p' | head -1)
+          fi
+          specs=""
+          for f in $raw; do
+            if printf '%s' "$f" | grep -Eq '^tests/e2e/[A-Za-z0-9_-]+\.spec\.ts$' && [ -f "$f" ]; then
+              specs="$specs $f"
+            fi
+          done
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+          echo "Running: ${specs:-whole suite}"
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - run: sh scripts/fetch-old-app.sh old-app
-      - run: npm run test:e2e
+      - run: npx playwright test ${{ steps.pick.outputs.specs }}
         env:
           OLD_APP_DIR: old-app
-      - name: Save old-vs-new screenshots to the parity-shots branch
-        # dev pushes go to parity-shots; a same-repo PR's run goes to parity-shots-<its branch>
-        if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+      - name: Save screenshots to the parity-shots-<branch> branch
+        if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
-          SHOTS_BRANCH: ${{ github.event_name == 'pull_request' && format('parity-shots-{0}', github.head_ref) || 'parity-shots' }}
+          SHOTS_BRANCH: ${{ format('parity-shots-{0}', github.head_ref || github.ref_name) }}
         run: |
           [ -d test-results/parity ] || exit 0
           mkdir -p /tmp/shots

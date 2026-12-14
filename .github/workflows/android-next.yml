@@ -2,9 +2,10 @@ name: Build Daily Log Next APK
 
 # Builds "Daily Log Next" (com.atharva.dailylog.next). It installs next to the old Daily Log app and
 # never replaces it. The download link is the release "next-latest" in THIS repo only.
+# Runs only when something is merged to main (and by hand), not on every push.
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
     paths-ignore: ['**.md', 'docs/**', 'tests/**']
   workflow_dispatch:
 
