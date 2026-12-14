@@ -10,6 +10,8 @@ export const WP2_PLUGIN = 'Wp2Bridge';
 export const SETUP_PLUGIN = 'PhoneSetup';
 /** Weekly backups on the phone (PhoneBackupPlugin.java). */
 export const BACKUP_PLUGIN = 'PhoneBackup';
+/** SharePicturePlugin.java: the "Share today" picture to other apps and to the gallery. */
+export const SHARE_PLUGIN = 'SharePicture';
 
 /** Native level of the app this page needs (old NATIVE_NEEDED). */
 export const NATIVE_NEEDED = 4;

@@ -1,22 +1,10 @@
 // "Share today as a picture" and "Invite a friend": one copy each, used by the More page (and, until part 2 of
 // "Simpler screens" moves them, by Settings > Share). Moved out of the Settings page unchanged.
+import { ui } from '../../app/ui';
 import { toast } from '../../components/toast';
 import { copyText } from '../../lib/copy/clipboard';
-import {
-  APP_INVITE_COPIED,
-  APP_INVITE_TEXT,
-  APP_INVITE_TITLE,
-  COULD_NOT_COPY,
-  SHARE_FAILED,
-  SHARE_MAKING,
-  SHARE_PICTURE_TEXT,
-  SHARE_PICTURE_TITLE,
-  SHARE_SAVED,
-  shareFileName,
-} from '../../lib/copy/texts';
+import { APP_INVITE_COPIED, APP_INVITE_TEXT, APP_INVITE_TITLE, COULD_NOT_COPY } from '../../lib/copy/texts';
 import { isNative, share } from '../../lib/native/platform';
-import { getTodayKey } from '../../lib/time/day';
-import { makeCard } from './shareCanvas';
 
 /** Old copyText fallback: hidden textarea + execCommand('copy'). */
 export function execCopy(text: string): boolean {
@@ -56,29 +44,7 @@ export async function invite() {
   }
 }
 
-/** Share today as a picture. */
-export async function sharePicture() {
-  try {
-    toast(SHARE_MAKING);
-    const blob = await makeCard();
-    if (!blob) throw new Error('no picture');
-    const file = new File([blob], shareFileName(getTodayKey()), { type: 'image/png' });
-    if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: SHARE_PICTURE_TITLE, text: SHARE_PICTURE_TEXT });
-      } catch {
-        /* cancelled */
-      }
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast(SHARE_SAVED);
-    }
-  } catch {
-    toast(SHARE_FAILED);
-  }
+/** Share today as a picture: the preview with Share and Save to gallery (part 7 of "Simpler screens"). */
+export function sharePicture() {
+  ui.open('share');
 }
