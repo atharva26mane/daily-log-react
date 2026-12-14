@@ -3,7 +3,7 @@
 // at 390 x 844 in Forest light, Volcano dark and Himalaya light. Saved to test-results/r3/<PHASE>-<name>-<theme>-<mode>.png
 // (PHASE comes from the R3_PHASE env var, "before" or "after"). No pixel assertion.
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-todos-history';
 
@@ -60,7 +60,7 @@ for (const [th, mode] of COMBOS)
     await expect(page.locator('#wk-modal')).toHaveClass(/\bopen\b/);
     await shot(page, 'weekly-sheet', th, mode);
     await page.locator('#wk-modal [data-wk="close"]').click();
-    await page.locator('#tabbar .tab[data-tab="settings"]').click();
+    await toSettings(page);
     await page.locator('.sq-tile[data-go="open-insights-btn"]').click();
     await expect(page.locator('#insights-modal.open #ins-stats')).toBeVisible({ timeout: 15000 });
     await shot(page, 'insights-top', th, mode);

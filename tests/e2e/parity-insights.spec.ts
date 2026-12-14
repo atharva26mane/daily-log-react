@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toSettings } from './helpers';
 import { hasOld, shoot } from './parity';
 import { seed } from './seed-todos-history';
 
 // Old and new, same seed, same clock, same selectors: the Insights sheet, opened from the Settings quick tile.
 const openInsights = async (p: Page) => {
-  await p.locator('#tabbar .tab[data-tab="settings"]').click();
+  await toSettings(p);
   await p.locator('.sq-tile[data-go="open-insights-btn"]').click();
   await expect(p.locator('#insights-modal.open #ins-stats')).toBeVisible({ timeout: 15000 });
 };

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { seed } from './seed-settings';
 
 // Phone-size pictures (390 x 844) of the safe bottle catch-up, the quick urine slider, Settings > Alerts and a
@@ -40,7 +40,7 @@ const REMS = {
 const tabs = async (p: Page) => expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
 const settingsRow = async (p: Page, id: string) => {
   await tabs(p);
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await p.locator(id).scrollIntoViewIfNeeded();
   await p.locator(id).click();
 };

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { seed } from './seed-settings';
 
 // Ask E Part A on the website, with the phone's answer stood in by dl_health_test: the two-apps card saves the
@@ -51,7 +51,7 @@ test('Settings > Alerts: each check green or red, Fix on the red ones; silent ke
     dl_health_test: st({ restricted: true, maker: 'samsung', others: ['com.atharva.dailylog'] }),
     dl_alerts_from: 'here',
   });
-  await page.locator('.tab[data-tab="settings"]').click();
+  await toSettings(page);
   await page.locator('#set-alerts-row').scrollIntoViewIfNeeded();
   await page.locator('#set-alerts-row').click();
   await expect(page.locator('#al-modal')).toHaveClass(/\bopen\b/);

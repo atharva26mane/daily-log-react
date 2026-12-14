@@ -13,7 +13,7 @@ test('opens offline for a cached approved user and switches tabs', async ({ page
   await openSignedIn(page, { settings: { onboarded: 'done' } });
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#auth-gate')).toHaveCount(0);
-  for (const t of ['water', 'history', 'settings', 'home']) {
+  for (const t of ['water', 'history', 'more', 'home']) {
     await page.locator(`.tab[data-tab="${t}"]`).click();
     await expect(page.locator(`.tab[data-tab="${t}"]`)).toHaveClass(/\bon\b/);
   }

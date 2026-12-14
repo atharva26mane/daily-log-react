@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { seed } from './seed-settings';
 
 // Phone-size pictures (390 x 844) of ask E Part A for the owner to look at: Settings > Alerts > Health check, the
@@ -42,7 +42,7 @@ const BAD = { ...BASE_ST, battery: false, restricted: true, channels: CH(false) 
 
 const openAlerts = async (p: Page) => {
   await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await p.locator('#set-alerts-row').scrollIntoViewIfNeeded();
   await p.locator('#set-alerts-row').click();
   await expect(p.locator('#al-modal')).toHaveClass(/\bopen\b/);

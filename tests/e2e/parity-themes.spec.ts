@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toSettings } from './helpers';
 import { THEMES } from '../../src/lib/settings/theme';
 import { hasOld, shoot } from './parity';
 import { seed } from './seed-todos-history';
@@ -48,7 +49,7 @@ const screens: [string, (p: Page) => Promise<void>][] = [
     'settings',
     async (p) => {
       await tabbar(p);
-      await p.locator('.tab[data-tab="settings"]').click();
+      await toSettings(p);
       await expect(p.locator('#settings-modal')).toHaveClass(/\bopen\b/);
     },
   ],

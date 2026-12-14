@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { seed } from './seed-add';
 
 // The AI page, the + sheet, Add entry and What the AI remembers follow src/design/RULES.md:
@@ -129,7 +129,7 @@ test.describe('R2: + sheet, Add entry, AI page, memory', () => {
 
   test('What the AI remembers uses the theme and keeps its buttons', async ({ page }) => {
     await start(page, 'volcano', 'dark', { aiNotes: ['wakes at 7', 'bottle 1 litre'] });
-    await page.locator('.tab[data-tab="settings"]').click();
+    await toSettings(page);
     await page.locator('#set-mem-row').click();
     await expect(page.locator('#mem-modal .r2-note-row')).toHaveCount(2);
     expect(await bg(page, '#mem-modal .sheet')).toBe(await token(page, '--bg'));

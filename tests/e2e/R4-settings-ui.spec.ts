@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { LOCK_KEY, lockValue } from './seed-lock';
 import { seed } from './seed-settings';
 
@@ -23,7 +23,7 @@ async function start(page: Page, theme: string, mode: string, extra: Record<stri
 }
 const openSettings = async (p: Page) => {
   await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await expect(p.locator('#settings-modal')).toHaveClass(/\bopen\b/);
 };
 const openRow = async (p: Page, row: string, modal: string) => {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FIXED_NOW } from './parity';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { seedData, seedSettings, TODAY } from './seed-todos-history';
 
 // Functional checks of the NEW Water view and water sheets, at the fixed parity clock (Sat 12 Dec 2026, 10:18).
@@ -102,7 +102,7 @@ test('the older water plan: make a plan from the card, then turn it off', async 
 
 test('Water sizes refuses a bad size', async ({ page }) => {
   await open(page);
-  await page.locator('.tab[data-tab="settings"]').click();
+  await toSettings(page);
   await page.locator('#set-wsz-row').click();
   await expect(page.locator('#ws-modal.open .sheet-title')).toHaveText('Water sizes');
   await page.locator('#ws-body input[data-k="cup"]').fill('5');

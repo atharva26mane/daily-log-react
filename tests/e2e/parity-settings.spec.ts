@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toSettings } from './helpers';
 import { hasOld, shoot } from './parity';
 import { seed } from './seed-settings';
 
 // Old and new, same seed, same clock, same selectors: the Settings page (top and bottom) and its sheets.
 const openSettings = async (p: Page) => {
   await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await expect(p.locator('#settings-modal')).toHaveClass(/\bopen\b/);
 };
 const sheet = (row: string, modal: string) => async (p: Page) => {

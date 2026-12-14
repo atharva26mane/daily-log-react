@@ -10,6 +10,7 @@ import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import {
   haptic,
+  IconButton,
   PageHeader,
   SearchField,
   SettingsGroup,
@@ -19,22 +20,7 @@ import {
   TileGrid,
   type IconName,
 } from '../../components/kit';
-import { toast } from '../../components/toast';
-import { copyText } from '../../lib/copy/clipboard';
-import {
-  APP_INVITE_COPIED,
-  APP_INVITE_TEXT,
-  APP_INVITE_TITLE,
-  COULD_NOT_COPY,
-  SHARE_FAILED,
-  SHARE_MAKING,
-  SHARE_PICTURE_TEXT,
-  SHARE_PICTURE_TITLE,
-  SHARE_SAVED,
-  shareFileName,
-} from '../../lib/copy/texts';
 import { lockCfg } from '../../lib/lock/lock';
-import { isNative, share } from '../../lib/native/platform';
 import {
   accountName,
   APP_BUILD,
@@ -71,7 +57,6 @@ import { C as WP2C } from '../../lib/waterPlan/v2/engine';
 import { wakeBedOk, wp2On } from '../../lib/waterPlan/v2/ui';
 import { buzz, drawCopyClass, readWx, reapplyBody, setWx, wxOn } from './effects';
 import { FormRow, GoalStepper, Note } from '../../components/kit';
-import { makeCard } from './shareCanvas';
 import { playPlop } from './sound';
 import { alertsSummary } from '../../lib/reminders/alerts';
 import { cafCutoff } from '../../lib/track/caffeine';
@@ -80,30 +65,7 @@ import { meds } from '../../lib/track/meds';
 import { setSettings, setPref } from '../../app/actions';
 
 export { SettingsSheets } from './sheets';
-
-/** Old copyText fallback: hidden textarea + execCommand('copy'). */
-function execCopy(text: string): boolean {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } catch {
-    ok = false;
-  }
-  ta.remove();
-  return ok;
-}
-const copy = (t: string) =>
-  copyText(t, {
-    writeText: navigator.clipboard ? (x: string) => navigator.clipboard.writeText(x) : null,
-    execCopy,
-  });
+import { invite, sharePicture } from './shareActions';
 
 /** A sheet opened from a row (old `via` on the page: open at once, no close first). */
 const openSheet = (name: string, arg?: unknown) => () => ui.open(name, arg);
@@ -243,45 +205,6 @@ export function SettingsPage() {
     }, VERSION_TAP_MS);
   };
 
-  const invite = async () => {
-    if ('share' in navigator || isNative()) {
-      try {
-        await share({ title: APP_INVITE_TITLE, text: APP_INVITE_TEXT });
-      } catch {
-        /* cancelled */
-      }
-    } else {
-      const ok = await copy(APP_INVITE_TEXT);
-      toast(ok ? APP_INVITE_COPIED : COULD_NOT_COPY);
-    }
-  };
-
-  const sharePicture = async () => {
-    try {
-      toast(SHARE_MAKING);
-      const blob = await makeCard();
-      if (!blob) throw new Error('no picture');
-      const file = new File([blob], shareFileName(getTodayKey()), { type: 'image/png' });
-      if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: SHARE_PICTURE_TITLE, text: SHARE_PICTURE_TEXT });
-        } catch {
-          /* cancelled */
-        }
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast(SHARE_SAVED);
-      }
-    } catch {
-      toast(SHARE_FAILED);
-    }
-  };
-
   const tiltTap = () => {
     tiltOn.current = !tiltOn.current;
     if (!tiltOn.current) {
@@ -372,7 +295,19 @@ export function SettingsPage() {
   return (
     <div id="settings-modal" className="overlay as-page open r4-page ds-body">
       <main className="r4-scroll" aria-label="Settings" ref={sheetRef}>
-        <PageHeader title="Settings" className="r4-title" />
+        <PageHeader
+          title="Settings"
+          className="r4-title"
+          actions={
+            <IconButton
+              id="set-back-more"
+              icon="x"
+              label="Close settings"
+              variant="plain"
+              onClick={() => ui.leaveSettings()}
+            />
+          }
+        />
         <SearchField
           label="Search settings"
           placeholder="Search settings"

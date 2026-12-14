@@ -231,7 +231,7 @@ describe('home next', () => {
 
 describe('tabs', () => {
   it('tab order and Settings tiles (old home-tabs / home-next tests)', () => {
-    expect(TABS.join()).toBe('home,water,add,history,settings');
+    expect(TABS.join()).toBe('home,water,add,history,more');
     expect(SETTINGS_QUICK.map((t) => t.go).join()).toBe(
       'open-insights-btn,open-lb-btn,open-bell-btn,open-theme-btn,open-ai-btn,open-backup-btn',
     );
@@ -244,7 +244,8 @@ describe('tabs', () => {
     expect(litTab({ ...base, mode: 'water' })).toBe('water');
     expect(litTab({ ...base, mode: 'water', pastDay: true })).toBe('home'); // past day: Home is lit
     expect(litTab({ ...base, onHistory: true })).toBe('history');
-    expect(litTab({ ...base, settingsOpen: true, onHistory: true })).toBe('settings');
+    expect(litTab({ ...base, settingsOpen: true, onHistory: true })).toBe('more'); // Settings opens from More
+    expect(litTab({ ...base, onMain: false, onMore: true })).toBe('more');
     expect(litTab({ ...base, onMain: false })).toBeNull();
   });
 

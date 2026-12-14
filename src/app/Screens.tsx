@@ -13,6 +13,8 @@ const loadHistory = () => import('../features/history');
 const loadSettings = () => import('../features/settings');
 const HistoryPage = lazy(() => loadHistory().then((m) => ({ default: m.HistoryPage })));
 const SettingsPage = lazy(() => loadSettings().then((m) => ({ default: m.SettingsPage })));
+const loadMore = () => import('../features/more');
+const MorePage = lazy(() => loadMore().then((m) => ({ default: m.MorePage })));
 
 /** Every feature's sheets, in the same order as always (closed sheets show nothing). */
 const LAYERS: Array<[string, ComponentType]> = [
@@ -104,6 +106,7 @@ export function Screens({ open = true }: { open?: boolean }) {
     // app is open, so they do not slow down sign-in under the cover)
     loadHistory().catch(() => {});
     loadSettings().catch(() => {});
+    loadMore().catch(() => {});
     loadGsap().catch(() => {});
   }, [later, open]);
   return (
@@ -111,6 +114,10 @@ export function Screens({ open = true }: { open?: boolean }) {
       {tab === 'history' ? (
         <Page>
           <HistoryPage />
+        </Page>
+      ) : tab === 'more' ? (
+        <Page>
+          <MorePage />
         </Page>
       ) : tab === 'settings' ? (
         <Page>

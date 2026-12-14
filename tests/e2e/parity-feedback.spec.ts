@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { toSettings } from './helpers';
 import { FIXED_NOW, hasOld, shoot } from './parity';
 import { seed } from './seed-settings';
 
@@ -75,7 +76,7 @@ async function mockRest(p: Page) {
 }
 const openSettings = async (p: Page) => {
   await expect(p.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await p.locator('.tab[data-tab="settings"]').click();
+  await toSettings(p);
   await expect(p.locator('#settings-modal')).toHaveClass(/\bopen\b/);
 };
 const feedback = async (p: Page) => {

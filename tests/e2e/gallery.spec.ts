@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-settings';
 
@@ -13,7 +13,7 @@ async function openGallery(page: Page) {
   await page.clock.setFixedTime(FIXED_NOW);
   await openSignedIn(page, seed());
   await expect(page.locator('#tabbar')).toBeVisible({ timeout: 15000 });
-  await page.locator('.tab[data-tab="settings"]').click();
+  await toSettings(page);
   await expect(page.locator('#settings-modal')).toHaveClass(/\bopen\b/);
   const ver = page.locator('#app-build');
   await ver.scrollIntoViewIfNeeded();

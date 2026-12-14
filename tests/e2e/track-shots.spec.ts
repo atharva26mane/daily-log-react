@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFromPlus, openSignedIn } from './helpers';
+import { openFromPlus, openSignedIn, toSettings } from './helpers';
 import { NOW, trackSeed } from './track-seed';
 
 // Phone-size pictures (390 x 844) of ask E Part B for the owner to look at: the Home cards (weekly review, habits,
@@ -27,7 +27,7 @@ const center = async (p: Page, sel: string) => {
 };
 const openInsights = async (p: Page) => {
   await home(p);
-  await p.locator('#tabbar .tab[data-tab="settings"]').click();
+  await toSettings(p);
   await p.locator('.sq-tile[data-go="open-insights-btn"]').click();
   await expect(p.locator('#insights-modal.open #ins-stats')).toBeVisible({ timeout: 15000 });
 };
@@ -131,7 +131,7 @@ const SCREENS: [string, (p: Page) => Promise<void>][] = [
     'settings-tracking',
     async (p) => {
       await home(p);
-      await p.locator('#tabbar .tab[data-tab="settings"]').click();
+      await toSettings(p);
       await center(p, '#set-habits-row');
     },
   ],
@@ -139,7 +139,7 @@ const SCREENS: [string, (p: Page) => Promise<void>][] = [
     'backup',
     async (p) => {
       await home(p);
-      await p.locator('#tabbar .tab[data-tab="settings"]').click();
+      await toSettings(p);
       await p.locator('[data-go="open-backup-btn"]').first().click();
       await expect(p.locator('#backup-modal.open #wb-list .wb-row')).toHaveCount(4);
       await p.locator('#wb').evaluate((e) => e.scrollIntoView({ block: 'end' }));

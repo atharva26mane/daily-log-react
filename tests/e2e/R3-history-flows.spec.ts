@@ -2,7 +2,7 @@
 // History and Insights built from the kit: the design rules (src/design/RULES.md) checked in the page, and the
 // flows of the Insights sheet and the weekly sheet. Same seed and clock as history.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn } from './helpers';
+import { openSignedIn, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed } from './seed-todos-history';
 
@@ -94,7 +94,7 @@ test('a tap on a day while the calendar is open picks it, a second tap hides the
 
 test('Insights sheet: stats, trend switch, a bar opens its day, copy gives a toast', async ({ page }) => {
   await open(page);
-  await page.locator('#tabbar .tab[data-tab="settings"]').click();
+  await toSettings(page);
   await page.locator('.sq-tile[data-go="open-insights-btn"]').click();
   await expect(page.locator('#insights-modal.open #ins-stats .ix-stat')).toHaveCount(4);
   await expect(page.locator('#ins-chart .ix-col')).toHaveCount(7);
