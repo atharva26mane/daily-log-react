@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { toast } from '../../components/toast';
 import { sendChat as libSendChat, type ChatDeps } from '../../lib/ai/chat';
 import { addProposal } from '../../lib/ai/proposals';
+import { setCups } from '../../lib/ai/meals';
 import { toTomorrow } from '../../lib/ai/context';
 import { REMSUG_SKIP_KEY, remSkip, remSuggest, remSuggestMessage, type SkipMap } from '../../lib/ai/reminders';
 import {
@@ -71,6 +72,9 @@ const autoMsgs = new WeakSet<ChatMsg>();
 const handled = new WeakSet<ChatMsg>();
 // read replies aloud (v2)
 let spoken = -1;
+// the last message sent, so a double Enter does not send it twice
+export const SAME_SEND_MS = 1500;
+const lastSent = { text: '', at: 0 };
 
 export const chat = {
   subscribe(l: Listener) {
@@ -310,6 +314,13 @@ export async function sendChat(textIn: string): Promise<boolean> {
   if (st.busy) return false;
   const text = textIn.trim();
   if (!text) return false;
+  // Ask G: one send = one reply. The phone keyboard can fire Enter twice, and a tap can land while the first
+  // send is still starting: the second one is dropped (busy is set at once, and the same text within 1.5 s).
+  const t0 = Date.now();
+  if (text === lastSent.text && t0 - lastSent.at < SAME_SEND_MS) return false;
+  lastSent.text = text;
+  lastSent.at = t0;
+  st.busy = true;
   const now = new Date();
   let turn: Awaited<ReturnType<typeof libSendChat>> | null = null;
   const start: AiWorld = getWorld();
@@ -375,6 +386,14 @@ export function editCardText(mi: number, pi: number, v: string) {
   if (!pr) return;
   const t = v.trim();
   if (t) pr.text = t;
+  emit();
+}
+
+/** The cups stepper on a drink card (Ask G). */
+export function cardCups(mi: number, pi: number, delta: number) {
+  const pr = st.history[mi] && st.history[mi].proposals && st.history[mi].proposals![pi];
+  if (!pr || pr.status !== 'pending' || !pr.drink) return;
+  setCups(pr, (pr.cups || 1) + delta);
   emit();
 }
 
@@ -460,5 +479,7 @@ export function _resetChat() {
   st.undoBatch = [];
   st.undoShow = false;
   spoken = -1;
+  lastSent.text = '';
+  lastSent.at = 0;
   emit();
 }

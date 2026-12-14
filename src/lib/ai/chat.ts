@@ -16,6 +16,8 @@ import { OPEN_TARGETS, REPEAT_ENUM, TODO_WHEN_ENUM, chatRequest, type ChatPrompt
 import { addAllPending, addedToast, replacePending, type ProposalEnv } from './proposals';
 import type { AiWorld, ChatMsg, Proposal } from './types';
 import { aiMealLink, mealPlannedHHMM, stripMeal } from '../reminders/meal';
+import { ASK_WHAT_MSG, KEPT_MSG, askedBefore, understandFix } from './fix';
+import { COMPLAINT_RE, drinkOf, drinkText, looksLikeComplaint, mealParse, tagCard } from './meals';
 
 export const YES_RE = /^(yes|yeah|yep|ok|okay|add it|add|confirm|haan|ha)[.! ]*$/i;
 export const NO_AI_MSG = 'AI is not switched on for your account yet. Ask the admin to switch it on.';
@@ -80,6 +82,14 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
       return res;
     }
   }
+  // Ask G: a correction or complaint about the cards just shown changes them (never a new entry)
+  const fx = understandFix(text, history, res.world);
+  if (fx) {
+    res.world = fx.world;
+    res.undos.push(...fx.undos);
+    history.push({ role: 'model', text: fx.reply, debug: 'correction, no AI call' });
+    return res;
+  }
   // common change requests are handled here with no AI call
   const lcmd = localCommand(text, res.world, d);
   if (lcmd) {
@@ -91,9 +101,21 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
   }
   // common lines are handled here with no AI call
   const st = categoryState(res.world.settings);
-  const lp = localParse(fixTypos(text), { st, settings: res.world.settings, now: d.now });
+  // Ask G: food and drink lines, one card per thing, meal from the user's words, drinks 1 cup unless said
+  // a sentence about the app ("you are adding it as lunch") is never made into a card here
+  const aboutApp = COMPLAINT_RE.test(text);
+  const mp = aboutApp ? null : mealParse(fixTypos(text), st, res.world.settings, d.now);
+  if (mp) {
+    replacePending(history);
+    history.push({ role: 'model', text: mp.reply, proposals: mp.items, debug: 'meal parser, no AI call' });
+    return res;
+  }
+  const lp: ReturnType<typeof localParse> = aboutApp
+    ? { sure: false, why: 'a sentence about the app', ask: '' }
+    : localParse(fixTypos(text), { st, settings: res.world.settings, now: d.now });
   if (lp.sure) {
     replacePending(history);
+    lp.items.forEach((p) => tagCard(p, text, res.world.settings));
     history.push({ role: 'model', text: lp.reply, proposals: lp.items, debug: 'local parser, no AI call' });
     return res;
   }
@@ -148,13 +170,16 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     history.push({
       role: 'model',
       local: true,
-      text: chk.ask,
+      text: askedBefore(history, chk.ask) ? KEPT_MSG : chk.ask,
       debug: client.routeInfo() + ' | check: ' + (chk.debug || 'asked'),
     });
     return res;
   }
   const o = out as ChatOut;
-  const entries = chk.entries;
+  // Ask G: the user's own sentence about the app (a complaint, a correction) is never saved as an entry
+  const said = chk.entries.filter((e) => !looksLikeComplaint(e.text, text));
+  const dropped = said.length < chk.entries.length;
+  const entries = said;
   const act: CheckedActions =
     o.action === 'add_pending'
       ? { cards: [], timeCards: [], refused: [] }
@@ -225,6 +250,20 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
   // Nothing to show as a card: say only the plain reason (no "I will ... Okay?", no Open button).
   let replyText = o.reply;
   const nothing = !act.cards.length && !entries.length && !todoProps.length && !remProps.length && !planProps.length;
+  if (nothing && dropped) {
+    history.push({
+      role: 'model',
+      local: true,
+      text: askedBefore(history, ASK_WHAT_MSG) ? KEPT_MSG : ASK_WHAT_MSG,
+      debug: client.routeInfo() + ' | a complaint was not saved as an entry',
+    });
+    return res;
+  }
+  // a question the AI already asked is not asked again: the default stays
+  if (nothing && o.action !== 'add_pending' && /\?\s*$/.test(String(o.reply || '')) && askedBefore(history, o.reply)) {
+    history.push({ role: 'model', local: true, text: KEPT_MSG, debug: client.routeInfo() + ' | same question again' });
+    return res;
+  }
   const refused = Array.from(new Set(act.refused)).join(' ');
   if (nothing && act.refused.length) replyText = 'I did not change anything. ' + refused;
   else if (nothing && LOGCHG_RE.test(text)) replyText = NOT_FOUND_MSG;
@@ -255,13 +294,21 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     act.cards.length > 0
   ) {
     replacePending(history);
-    const entryProps: Proposal[] = entries.map((e) => ({
-      text: e.text.trim(),
-      cat: e.category,
-      time: fixHHMM(e.time) || getCurrentHHMM(d.now),
-      day: e.day === 'yesterday' ? 'yesterday' : 'today',
-      status: 'pending',
-    }));
+    const entryProps: Proposal[] = entries.map((e) =>
+      tagCard(
+        {
+          text: e.text.trim(),
+          cat: e.category,
+          time: fixHHMM(e.time) || getCurrentHHMM(d.now),
+          day: e.day === 'yesterday' ? 'yesterday' : 'today',
+          status: 'pending',
+        },
+        text,
+        res.world.settings,
+      ),
+    );
+    // every drink the user named becomes a card (1 cup), even when the AI left it out to ask
+    if (entryProps.length) missingDrinks(text, entryProps).forEach((p) => entryProps.push(p));
     history.push({
       role: 'model',
       text: replyText,
@@ -274,4 +321,33 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     history.push({ role: 'model', text: replyText, ...extra });
   }
   return res;
+}
+
+/** Caffeine drinks the user named that no card has yet: a 1 cup card each, at the time of the other cards. */
+export function missingDrinks(text: string, cards: readonly Proposal[]): Proposal[] {
+  const out: Proposal[] = [];
+  const parts = String(text || '').split(/\s*(?:,|&|\+|;|\band\b|\balso\b|\baur\b|\bplus\b)\s*/i);
+  const have = cards.map((p) => (p.drink || p.text).toLowerCase());
+  parts.forEach((part) => {
+    const m =
+      /\b((?:adrak|masala|kadak|cutting|ginger|elaichi|black|filter|cold|hot|iced|green)?\s*(?:chai|coffee|tea|latte|cappuccino|espresso))\b/i.exec(
+        part,
+      );
+    if (!m) return;
+    const d = drinkOf(m[1].trim());
+    if (!d || have.some((h) => h.includes(d.name.toLowerCase()))) return;
+    const t = cards[0];
+    out.push({
+      cat: 'food',
+      text: drinkText(d.name, 1),
+      time: t.time,
+      day: t.day,
+      status: 'pending',
+      drink: d.name,
+      caf: d.caf,
+      cups: 1,
+    });
+    have.push(d.name.toLowerCase());
+  });
+  return out;
 }

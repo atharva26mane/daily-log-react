@@ -1011,3 +1011,28 @@ body.ai-open #ai-undo span {
   color: var(--text);
   font-size: var(--fs-sm);
 }
+
+/* Ask G: cups stepper on a drink card (1 cup unless the user said a number) */
+.r2-cups {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.r2-cups-btn {
+  width: 32px;
+  height: 32px;
+}
+.r2-cups-btn:disabled {
+  opacity: 0.4;
+}
+.r2-cups-n {
+  min-width: 52px;
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}

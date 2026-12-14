@@ -6,9 +6,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { categoryState, findCategory } from '../../lib/categories/categories';
 import { PASSED_ASK, propLabel, timePassed } from '../../lib/ai/context';
 import { notedText, openLabel } from '../../lib/ai/memory';
-import { chips, meal, propListHint, propStateLabel, propTextParts, t12, START } from '../../lib/ai/page';
+import { chips, propListHint, propStateLabel, propTextParts, t12, START } from '../../lib/ai/page';
 import { emptyChatHint } from '../../lib/ai/tone';
 import type { ChatMsg, Proposal } from '../../lib/ai/types';
+import { labelOf } from '../../lib/ai/fix';
+import { MEAL_TAG_NAME } from '../../lib/ai/meals';
 import { extractWaterMl } from '../../lib/ai/water';
 import { store } from '../../lib/storage/store';
 import { getDayEntries } from '../../lib/entries/entries';
@@ -16,7 +18,7 @@ import { useStore } from '../../app/useStore';
 import { Button, Icon } from '../../components/kit';
 import { Clock, Glass, Pill, RingSvg, START_IC } from './assets.svg';
 import { catColor } from '../../design/catColor';
-import { autoUndo, cardAct, cardTomorrow, editCardMeal, editCardText, useChat } from './chatStore';
+import { autoUndo, cardAct, cardCups, cardTomorrow, editCardMeal, editCardText, useChat } from './chatStore';
 import { MealPick } from '../reminders/MealPick';
 import { calm } from './fx';
 import './ai.css';
@@ -117,6 +119,22 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
       ),
     };
   }
+  const guess = p.guess ? ' · my guess' : '';
+  if (cat === 'food' && p.drink)
+    return {
+      sr: true,
+      after: (
+        <div className="r2-art is-drink">
+          <span className="r2-art-ic">
+            <Icon name="coffee" />
+          </span>
+          <div className="r2-big">
+            <b>{p.drink.charAt(0).toUpperCase() + p.drink.slice(1)}</b>
+            <small>{(t12(p.time) || 'now') + guess + yday + ' · caffeine'}</small>
+          </div>
+        </div>
+      ),
+    };
   if (cat === 'food')
     return {
       sr: true,
@@ -127,8 +145,8 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
               <Icon name="bowl" />
             </span>
             <div className="r2-big">
-              <b>{meal(p.time, new Date())}</b>
-              <small>{(t12(p.time) || 'now') + yday}</small>
+              <b data-meal={labelOf(p, store.settings)}>{MEAL_TAG_NAME[labelOf(p, store.settings)]}</b>
+              <small>{(t12(p.time) || 'now') + guess + yday}</small>
             </div>
           </div>
           <div className="r2-meal-chips">
@@ -346,6 +364,33 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
           <MealPick id={'r2-meal-' + mi + '-' + pi} link={p.meal} onChange={(l) => editCardMeal(mi, pi, l)} />
         ) : null}
         {a.after}
+        {p.drink && pending ? (
+          <div className="r2-cups" role="group" aria-label="Cups">
+            <button
+              type="button"
+              className="ds-icon-btn r2-cups-btn"
+              aria-label="One cup less"
+              data-cups="-1"
+              disabled={(p.cups || 1) <= 1}
+              onClick={() => cardCups(mi, pi, -1)}
+            >
+              <Icon name="minus" size="sm" />
+            </button>
+            <span className="r2-cups-n" aria-live="polite">
+              {(p.cups || 1) + ((p.cups || 1) === 1 ? ' cup' : ' cups')}
+            </span>
+            <button
+              type="button"
+              className="ds-icon-btn r2-cups-btn"
+              aria-label="One cup more"
+              data-cups="1"
+              disabled={(p.cups || 1) >= 9}
+              onClick={() => cardCups(mi, pi, 1)}
+            >
+              <Icon name="plus" size="sm" />
+            </button>
+          </div>
+        ) : null}
       </div>
       <div className="r2-card-actions">{right}</div>
     </div>

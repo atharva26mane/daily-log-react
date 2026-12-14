@@ -10,6 +10,7 @@ import { planAdd } from './plans';
 import { remAdd } from './reminders';
 import { todoAdd } from './todoAdd';
 import type { AiEnv, AiWorld, Proposal } from './types';
+import type { Entry } from '../storage/types';
 
 export interface ProposalEnv extends AiEnv {
   /** The day open in the app (old activeDateKey). */
@@ -55,8 +56,13 @@ export function addProposal(p: Proposal, w: AiWorld, env: ProposalEnv): ApplyRes
   const dateKey = p.day === 'yesterday' ? shiftDateKey(env.dayKey, -1) : env.dayKey;
   const nowMs = env.now.getTime();
   const list = Array.isArray(w.data[dateKey]) ? w.data[dateKey] : [];
-  const entry = { id: newEntryId(nowMs, env.rand), text: p.text, cat, time, createdAt: nowMs };
+  const entry: Entry = { id: newEntryId(nowMs, env.rand), text: p.text, cat, time, createdAt: nowMs };
+  // Ask G: a caffeine drink keeps its drink id, a food card its meal (Snack included)
+  if (p.caf) entry.caf = p.caf;
+  if (p.mealTag && cat === 'food') entry.meal = p.mealTag;
   p.status = 'added';
+  p.entryId = entry.id;
+  p.entryKey = dateKey;
   return { world: { ...w, data: { ...w.data, [dateKey]: list.concat([entry]) } } };
 }
 

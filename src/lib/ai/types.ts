@@ -59,6 +59,18 @@ export interface Proposal {
   meal?: { meal: 'breakfast' | 'lunch' | 'dinner'; rel: 'before' | 'after'; gap: number };
   /** Habit-spotting offer key (old __remSkip). */
   suggest?: string;
+  // food and drinks (Ask G)
+  /** Food card: the meal it is, from the user's words first, else their meal times. */
+  mealTag?: 'breakfast' | 'lunch' | 'snack' | 'dinner';
+  /** Caffeine drink card: the drink's own words ("adrak chai"), its caffeine id and cups (1 unless said). */
+  drink?: string;
+  caf?: string;
+  cups?: number;
+  /** The time was a guess ("at 4" taken as 4 pm). */
+  guess?: boolean;
+  /** The saved entry of an added card, so a correction can change it (with undo). */
+  entryId?: string;
+  entryKey?: DayKey;
   // plan
   plan?: CleanPlan;
   // action
