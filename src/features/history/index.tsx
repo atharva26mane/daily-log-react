@@ -43,7 +43,11 @@ export function HistoryPage() {
     keep.selToday = n !== null && n === getTodayKey();
     setSel(n);
   };
-  const close = () => setSheet(null);
+  const close = () => {
+    // a sheet's search box goes away while focused, which fires no blur: bring the tab bar back
+    document.body.classList.remove('kb-open');
+    setSheet(null);
+  };
   // The page colours follow the theme tokens (same as Home); the tab bar hides while the keyboard is up.
   useEffect(() => {
     document.body.classList.add('hx-hist');

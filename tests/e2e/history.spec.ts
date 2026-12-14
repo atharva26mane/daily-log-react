@@ -114,6 +114,6 @@ test('a line of the picked day: tap edits it, Delete removes it with Undo', asyn
   await rows.first().locator('.ds-swipe-front').focus();
   await page.keyboard.press('Delete');
   await expect(rows).toHaveCount(1);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.locator('.ds-toast-act', { hasText: 'Undo' }).click();
   await expect(rows).toHaveCount(2);
 });

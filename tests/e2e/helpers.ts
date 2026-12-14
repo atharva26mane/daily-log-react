@@ -66,9 +66,20 @@ export async function histSheet(page: Page, which: 'search' | 'bw' | 'all') {
 export async function openWeek(page: Page) {
   const old = page.locator('#wk-hist [data-wk="open"]');
   if (await old.count()) return old.click();
-  await page.locator('#tabbar [data-tab="home"]').click();
-  await page.locator('#open-insights-btn').click();
+  await openInsightsMenu(page);
   await page.locator('#ins-see-week').click();
+}
+
+/** Opens Insights: More > Insights in the new app, the Settings tile where there is no More tab. */
+export async function openInsightsMenu(page: Page) {
+  const more = page.locator('#tabbar [data-tab="more"]');
+  if (await more.count()) {
+    await more.click();
+    await page.locator('#more-insights').click();
+    return;
+  }
+  await toSettings(page);
+  await page.locator('.sq-tile[data-go="open-insights-btn"]').click();
 }
 
 /**
