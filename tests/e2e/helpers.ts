@@ -83,6 +83,22 @@ export async function openWeek(page: Page) {
   await page.locator('#ins-see-week').click();
 }
 
+/**
+ * Opens the Reminders sheet to manage reminders: More > Reminders in the new app (ask "Simpler screens and More tab",
+ * part 6: reminders are added from + and managed from More); the Settings row in the old app.
+ */
+export async function openReminders(page: Page) {
+  const more = page.locator('#tabbar [data-tab="more"]');
+  if (await more.count()) {
+    await more.click();
+    await page.locator('#more-reminders').click();
+  } else {
+    await toSettings(page);
+    await page.locator('#set-rem-row').click();
+  }
+  await expect(page.locator('#rem-modal')).toHaveClass(/\bopen\b/);
+}
+
 /** Opens Insights: More > Insights in the new app, the Settings tile where there is no More tab. */
 export async function openInsightsMenu(page: Page) {
   const more = page.locator('#tabbar [data-tab="more"]');

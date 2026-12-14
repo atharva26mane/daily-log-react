@@ -407,6 +407,16 @@ function RemindersBody() {
   );
   const labelRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
+  // opened from + (ui.open('reminders', 'add')): go straight to the add form; from More it opens at the top
+  const addFirst = ui.arg('reminders') === 'add';
+  useEffect(() => {
+    if (!addFirst) return;
+    const t = setTimeout(() => {
+      labelRef.current?.scrollIntoView({ block: 'center' });
+      labelRef.current?.focus({ preventScroll: true });
+    }, 320);
+    return () => clearTimeout(t);
+  }, [addFirst]);
   // "vitamin D after lunch": linked to a meal, picked below instead of a clock time
   const [link, setLink] = useState<MealLink | null>(null);
   const [linkFrom, setLinkFrom] = useState('');

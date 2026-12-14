@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn, openAdvanced, toSettings } from './helpers';
+import { openReminders, openSignedIn, openAdvanced, toSettings } from './helpers';
 import { FIXED_NOW } from './parity';
 import { seed, TODAY } from './seed-settings';
 
@@ -76,9 +76,7 @@ test('text size, vibration and sign-out confirm', async ({ page }) => {
 
 test('reminders: add, edit and delete an own reminder', async ({ page }) => {
   await start(page);
-  await settings(page);
-  await page.locator('#set-rem-row').click();
-  await expect(page.locator('#rem-modal')).toHaveClass(/\bopen\b/);
+  await openReminders(page);
   await expect(page.locator('#rem-list .r4-rem')).toHaveCount(2);
   await page.locator('#rem-label').fill('Call mum');
   await page.locator('#rem-time').fill('19:00');

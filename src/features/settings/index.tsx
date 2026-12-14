@@ -460,17 +460,6 @@ export function SettingsPage() {
         onClick={closeThenOpen('set-wsz-row', 'water-sizes')}
       />
     ),
-    rem: has('reminders water your own') && (
-      <SettingsRow
-        key="rem"
-        id="set-rem-row"
-        icon="bell"
-        color="var(--cat-meds)"
-        label="Reminders"
-        value="Water and your own"
-        onClick={closeThenOpen('set-rem-row', 'reminders')}
-      />
-    ),
     alerts: has('alerts call-like full screen lock screen quiet') && (
       <SettingsRow
         key="alerts"
@@ -719,7 +708,7 @@ export function SettingsPage() {
     group('account', 'Account', [rows.email, rows.admin, rows.lock, rows.signout]),
     group('profile', 'Profile', [rows.name, rows.plan]),
     group('water', 'Water and meals', [rows.goal, rows.wp2, rows.bottle, rows.sizes]),
-    group('rem', 'Reminders and alerts', [rows.rem, rows.alerts]),
+    group('rem', 'Reminders and alerts', [rows.alerts]),
     group('track', 'Tracking', [rows.meds, rows.habits, rows.cats, rows.caf, rows.ai]),
     group('look', 'Appearance', [rows.theme, rows.size]),
     group('data', 'Data', [rows.backup]),

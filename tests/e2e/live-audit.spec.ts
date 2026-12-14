@@ -33,7 +33,6 @@ export const VIEWS: View[] = [
   { id: 'home.week', label: 'Home: week rings', tab: 'home', sel: '#hx-week' },
   { id: 'home.morning', label: 'Home: sleep line', tab: 'home', sel: '#hx-morning' },
   { id: 'home.todos', label: 'Home: to-dos', tab: 'home', sel: '#hx-todos' },
-  { id: 'home.weekly', label: 'Home: weekly summary', tab: 'home', sel: '#hx-weekly' },
   { id: 'home.track', label: 'Home: medicines, habits, review', tab: 'home', sel: '#tk-meds, #tk-habits, #tk-review' },
   { id: 'water.hero', label: 'Water: hero number', tab: 'water', sel: '#tank-ml, #tank-sub' },
   { id: 'water.plan', label: 'Water: plan card', tab: 'water', sel: '#wp2-plan' },

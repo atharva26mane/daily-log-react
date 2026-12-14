@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSignedIn, toSettings } from './helpers';
+import { openReminders, openSignedIn, toSettings } from './helpers';
 import { seed } from './seed-settings';
 
 // Phone-size pictures (390 x 844) of the safe bottle catch-up, the quick urine slider, Settings > Alerts and a
@@ -92,8 +92,8 @@ const SCREENS: [string, Step, Record<string, unknown>, boolean][] = [
   [
     'reminder-alert-pick',
     async (p) => {
-      await settingsRow(p, '#set-rem-row');
-      await expect(p.locator('#rem-modal')).toHaveClass(/\bopen\b/);
+      await tabs(p);
+      await openReminders(p);
       await p.locator('.r4-rem b').first().click();
       await expect(p.locator('#re-alert')).toBeVisible();
       await p.locator('#re-alert').evaluate((e) => e.scrollIntoView({ block: 'center' }));
