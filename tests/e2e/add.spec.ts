@@ -133,7 +133,7 @@ test('+ sheet Edit: pick tiles and order; it is saved and stays after a reload',
   await expect(page.locator('#qa-more .qa-t[data-qa="weight"]')).toBeVisible();
   await page.locator('#qa-edit').click();
   const row = (id: string) => page.locator(`#qa-edit-list [data-qa-ed="${id}"]`);
-  await row('weight').locator('[role="switch"]').click();
+  await row('weight').locator('.ds-switch').click();
   await row('weight').locator('.qa-ed-up').click();
   await row('weight').locator('.qa-ed-up').click();
   await page.locator('#qa-edit').click();
