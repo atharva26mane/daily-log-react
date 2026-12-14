@@ -49,3 +49,14 @@ export async function openFromPlus(page: Page, tile: string) {
   await page.locator('#tabbar [data-tab="add"]').click();
   await page.locator(`#qa-modal .qa-t[data-qa="${tile}"]`).click();
 }
+
+/**
+ * Opens the Settings page. The new app has a More tab with Settings at its bottom (ask "Simpler screens and More
+ * tab", part 4); the old app (parity runs) still has a Settings tab.
+ */
+export async function toSettings(page: Page) {
+  const old = page.locator('#tabbar [data-tab="settings"]');
+  if (await old.count()) return old.click();
+  await page.locator('#tabbar [data-tab="more"]').click();
+  await page.locator('#more-settings').click();
+}
