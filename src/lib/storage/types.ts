@@ -98,7 +98,14 @@ export interface Settings {
   catCustom?: CustomCategory[];
   waterSizes?: { glass?: number; cup?: number; katori?: number };
   bottle?: { size: number };
-  bottleOpen?: { start: number; size: number } | null;
+  bottleOpen?: {
+    start: number;
+    size: number;
+    by?: number;
+    byAuto?: boolean;
+    done?: number;
+    mix?: 'in' | 'apart';
+  } | null;
   bottleLast?: { key: DayKey; ids: string[]; ml: number; n: number; at: number } | null;
   quickMl?: number[];
   reminders?: { water?: { on: boolean; mode: string }; custom?: CustomReminder[] };
