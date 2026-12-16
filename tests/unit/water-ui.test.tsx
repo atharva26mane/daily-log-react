@@ -94,11 +94,11 @@ describe('water view', () => {
     expect($('#wr').classList.contains('hx-water-only')).toBe(true);
     expect(Array.from($('#wr').children).map((c) => c.id)).toEqual([
       'tank',
+      'wt-card',
       'wp2-plan',
       'wp-card',
       'tank-bottle',
       'bt-pace',
-      'wt-card',
       'wp-tl',
     ]);
     expect(document.getElementById('nudge')).toBeNull();

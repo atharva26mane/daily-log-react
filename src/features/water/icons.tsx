@@ -120,3 +120,64 @@ export function PaceBottle({ frac }: { frac: number }) {
     </svg>
   );
 }
+
+/**
+ * The big bottle on the bottle plan card: the water drains as you drink, with two slow waves on top and a mark
+ * every 100 ml (a number every 200 ml). `frac` = what is left (0 to 1), `size` = the bottle in ml.
+ */
+export function BigBottle({ frac, size }: { frac: number; size: number }) {
+  const f = Math.max(0, Math.min(1, frac));
+  const y = 288 - f * 218;
+  const marks: number[] = [];
+  for (let m = 100; m < size; m += 100) marks.push(m);
+  const bodyPath =
+    'M58 18 L82 18 L82 48 C82 70 118 78 118 108 L118 270 Q118 288 100 288 L40 288 Q22 288 22 270 L22 108 C22 78 58 70 58 48 Z';
+  return (
+    <svg viewBox="-6 0 170 300" aria-hidden="true">
+      <defs>
+        <clipPath id="bbClip">
+          <path d={bodyPath} />
+        </clipPath>
+      </defs>
+      <rect
+        x="22"
+        y="60"
+        width="96"
+        height="228"
+        clipPath="url(#bbClip)"
+        style={{ fill: 'var(--water-soft)' }}
+        opacity=".35"
+      />
+      <g clipPath="url(#bbClip)">
+        <g className="bb-level" style={{ transform: 'translateY(' + y.toFixed(1) + 'px)' }}>
+          <g className="bb-wave bb-w2">
+            <path
+              d="M-140 0 q35 -8 70 0 t70 0 t70 0 t70 0 t70 0 t70 0 V320 H-140Z"
+              style={{ fill: 'var(--water-soft)' }}
+              opacity=".8"
+            />
+          </g>
+          <g className="bb-wave">
+            <path d="M-140 4 q35 8 70 0 t70 0 t70 0 t70 0 t70 0 t70 0 V320 H-140Z" style={{ fill: 'var(--water)' }} />
+          </g>
+        </g>
+      </g>
+      <path d={bodyPath} fill="none" style={{ stroke: 'var(--text-2)' }} strokeWidth="3" strokeLinejoin="round" />
+      <rect x="52" y="4" width="36" height="14" rx="4" style={{ fill: 'var(--text-2)' }} />
+      {marks.map((m) => {
+        const my = 288 - (m / size) * 218;
+        const long = (m / 100) % 2 === 0;
+        return (
+          <g key={m}>
+            <line x1="122" x2={long ? 134 : 128} y1={my} y2={my} style={{ stroke: 'var(--text-3)' }} strokeWidth="2" />
+            {long ? (
+              <text x="137" y={my + 4} fontSize="11" style={{ fill: 'var(--text-3)' }}>
+                {m}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
