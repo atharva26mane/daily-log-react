@@ -73,7 +73,7 @@ export function bottleDrunk(data: AllData, o: BottleOpen, nowMs: number): number
     const list: Entry[] = Array.isArray(data[k]) ? data[k] : [];
     list.forEach((e) => {
       const at = Number(e.createdAt) || 0;
-      if (e.cat === 'water' && at >= o.start && at <= nowMs + 60000) sum += extractWaterMl(e.text) || 0;
+      if (e.cat === 'water' && !e.apart && at >= o.start && at <= nowMs + 60000) sum += extractWaterMl(e.text) || 0;
     });
   });
   return sum;

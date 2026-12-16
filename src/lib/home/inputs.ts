@@ -114,12 +114,13 @@ export function bottleStepDone(
   target: number,
   now: Date,
   rand: () => number = Math.random,
+  mlOverride?: number,
 ): BottleStepResult | null {
   const L = bottleLive(data, settings, target, now);
   const b = L && L.b;
   if (!L || !bottleDrives(b) || !b.next) return null;
   const nowMs = now.getTime();
-  const ml = b.next.ml;
+  const ml = mlOverride && mlOverride > 0 ? Math.round(mlOverride) : b.next.ml;
   const entry = bottleStepEntry(ml, nowMs, rand);
   const key = getTodayKey(now);
   const finished = b.drunk + ml >= b.size;
@@ -201,4 +202,13 @@ export function planFirstMl(plan: CrabPlan | null): number | null {
 /** Today's water total. */
 export function todayWater(data: AllData, now: Date): number {
   return getWaterTotal(dayEntries(data, getTodayKey(now)));
+}
+
+/** Why "Drank it" has nothing to log: no bottle open, the bottle is too old, or every sip is done. */
+export function bottleNothing(data: AllData, settings: Settings, target: number, now: Date): 'none' | 'old' | 'done' {
+  const o = settings.bottleOpen;
+  if (!o || !o.start) return 'none';
+  if (!paceOpen(o, now.getTime())) return 'old';
+  const L = bottleLive(data, settings, target, now);
+  return L ? 'done' : 'old';
 }

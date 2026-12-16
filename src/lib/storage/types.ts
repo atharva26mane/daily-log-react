@@ -8,6 +8,8 @@ export interface Entry {
   time: HHMM;
   createdAt: number;
   bottle?: true;
+  /** Water added during an open bottle that the person kept apart from it (not counted in the bottle). */
+  apart?: true;
   signal?: true;
   [extra: string]: unknown;
 }

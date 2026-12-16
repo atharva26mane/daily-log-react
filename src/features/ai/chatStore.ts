@@ -25,7 +25,17 @@ import { KEYS } from '../../lib/storage/keys';
 import { lsJson } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { mealPlannedHHMM, type MealLink } from '../../lib/reminders/meal';
-import { bottleChat, bottleCtx, bottleLog, finishBottle, finishToast, startBottle } from '../../lib/water/bottle';
+import {
+  BOTTLE_ALREADY_TOAST_TEXT,
+  bottleChat,
+  bottleCtx,
+  bottleLog,
+  bottleRestToLog,
+  finishBottle,
+  finishToast,
+  startBottle,
+} from '../../lib/water/bottle';
+import { bottleDrunk } from '../../lib/water/bottleSteps';
 import { summary as wpSummary } from '../../lib/waterPlan/v1/today';
 import { planToday } from '../../lib/waterPlan/v2/ui';
 import { activeDay, aiClient, aiWhy, applyWorld, getWorld, proposalEnv, viewingPastDay } from './world';
@@ -258,14 +268,23 @@ function bottleAnswer(text: string): string | null {
   } else if (r.act && r.act.type === 'finish') {
     const f = finishBottle(store.settings, now.getTime(), r.act.ml);
     if (f) {
-      const lg = bottleLog(f.total, f.from, null, now);
-      const list = Array.isArray(store.data[lg.key]) ? store.data[lg.key] : [];
-      setDataAndSettings(
-        { ...store.data, [lg.key]: list.concat(lg.entries) },
-        { ...store.settings, bottleOpen: null, bottleLast: lg.last },
-      );
-      buzz(15);
-      toast(finishToast(f.total, lg.n));
+      // water already logged since the bottle was started counts toward it (same as the Finish button)
+      const open = store.settings.bottleOpen;
+      const had = open && open.start ? bottleDrunk(store.data, open, now.getTime()) : 0;
+      const rest = bottleRestToLog(f.total, had);
+      if (!rest) {
+        setSettings({ ...store.settings, bottleOpen: null });
+        toast(BOTTLE_ALREADY_TOAST_TEXT);
+      } else {
+        const lg = bottleLog(rest, f.from, null, now);
+        const list = Array.isArray(store.data[lg.key]) ? store.data[lg.key] : [];
+        setDataAndSettings(
+          { ...store.data, [lg.key]: list.concat(lg.entries) },
+          { ...store.settings, bottleOpen: null, bottleLast: lg.last },
+        );
+        buzz(15);
+        toast(finishToast(rest, lg.n));
+      }
     }
   }
   return r.reply;
