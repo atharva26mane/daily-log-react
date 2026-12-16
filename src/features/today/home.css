@@ -334,3 +334,31 @@ body.hx-home:not(.past-day) #hx .hx-friends {
     transition: none;
   }
 }
+
+/* ---- The 3D shore under the week strip (Forest only): a short strip whose top edge fades into the page ---- */
+.hx-shore {
+  position: relative;
+  margin: var(--sp-2) calc(var(--sp-4) * -1) 0;
+}
+.hx-shore-view {
+  width: 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 34%);
+  mask-image: linear-gradient(to bottom, transparent 0, black 34%);
+}
+.hx-shore-view canvas {
+  touch-action: pan-y;
+}
+.hx-shore-play {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sp-3);
+  transform: translateX(-50%);
+  padding: var(--sp-2) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-1);
+}

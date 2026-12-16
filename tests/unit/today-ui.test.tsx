@@ -64,7 +64,7 @@ afterEach(async () => {
 });
 
 describe('today page: home view', () => {
-  it('draws the old page structure: header, hero, proverb, cards, shore', async () => {
+  it('draws the old page structure: header, hero, proverb, cards', async () => {
     await mount();
     expect($('#main-screen.screen.active')).toBeTruthy();
     expect($('.hm-bg .hm-top').querySelectorAll('.hm-star').length).toBe(16);
@@ -95,8 +95,7 @@ describe('today page: home view', () => {
     expect($('#cards-container .card-total').textContent).toBe('500 ml');
     expect($$('#cards-container .entry-item').length).toBe(2);
     expect($('#cards-container .more .more-title').textContent).toBe('Add to another category');
-    expect($$('#shells .shell').length).toBe(7);
-    expect($('#shells .shell.sel').dataset.date).toBe('2026-12-12');
+    expect(document.getElementById('shore')).toBeNull();
     expect($('#today-bottom-bar').style.display).toBe('block');
     expect($('#past-bottom-bar').style.display).toBe('none');
   });
@@ -299,9 +298,9 @@ describe('today page: past days', () => {
     expect(ui.isOpen('entry')).toBe(false);
   });
 
-  it('tapping a shell opens that day', async () => {
+  it('tapping a day in the week strip opens that day', async () => {
     await mount();
-    await click($('#shells .shell[data-date="2026-12-10"]'));
-    expect(ui.day).toBe('2026-12-10');
+    await click($('#hx-week .ds-day[data-key="2026-12-10"]'));
+    expect(ui.tab).toBe('history');
   });
 });

@@ -17,7 +17,6 @@ import { HealthCards } from '../reminders/Health';
 import { TrackHome } from '../track/HomeTrack';
 import { useNow } from './homeBus';
 import { GroundFx, HomeBg, SkyFx, ThemeBg, TreeScene, useMood } from './Scene';
-import { Shore } from './Shore';
 import { ForestStrip, PlanStrip, SnippetsStrip } from './Strips';
 
 export { homeBus } from './homeBus';
@@ -136,7 +135,6 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
           </div>
         </div>
 
-        <Shore dayKey={dayKey} />
         <div className="theme-end" aria-hidden="true"></div>
 
         <div className="edge-blur" aria-hidden="true">

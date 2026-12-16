@@ -38,7 +38,6 @@ export const VIEWS: View[] = [
   { id: 'water.plan', label: 'Water: plan card', tab: 'water', sel: '#wp2-plan' },
   { id: 'water.walk', label: 'Water: plan timeline', tab: 'water', sel: '#wt-card' },
   { id: 'water.bottle', label: 'Water: bottle card and bottle plan', tab: 'water', sel: '#tank-bottle, #bt-pace' },
-  { id: 'water.shore', label: 'Water: shore', tab: 'water', sel: '#shore' },
   { id: 'history.day', label: 'History: today', tab: 'history', sel: '#p5-day' },
   { id: 'insights', label: 'Insights', sheet: 'insights', sheetId: 'insights-modal', sel: '#ins-stats, #ins-heat' },
   {

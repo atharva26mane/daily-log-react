@@ -299,6 +299,7 @@ export function SettingsPage() {
   const sizeText = textSizeLabel(lsGet(KEYS.textSize));
   const hapText = hapticsLabel(lsGet(KEYS.haptics));
   const sndOn = soundOn(lsGet(KEYS.sound));
+  const shoreOn = lsGet(KEYS.shoreAnim) !== 'off';
   const timeRow = (id: string, icon: IconName, label: string, val: string) => (
     <FormRow key={id} icon={icon} label={label} tap>
       <input type="time" id={id} className="ds-input r4-time" defaultValue={val} key={id + val} aria-label={label} />
@@ -629,6 +630,22 @@ export function SettingsPage() {
           setPref(KEYS.sound, sndOn ? 'off' : 'on');
           bump();
           playPlop();
+        }}
+      />
+    ),
+    shore: has('advanced shore animation sea waves crab home') && (
+      <SettingsRow
+        key="shore"
+        id="set-shore-row"
+        icon="drop"
+        color="var(--cat-water)"
+        label="Shore animation"
+        sub="The moving sea on Home (Forest theme)"
+        value={<span id="set-shore-val">{onOff(shoreOn)}</span>}
+        chevron={false}
+        onClick={() => {
+          setPref(KEYS.shoreAnim, shoreOn ? 'off' : 'on');
+          bump();
         }}
       />
     ),
