@@ -19,6 +19,7 @@ import {
 import { heroDate, heroPart, heroScene } from '../../lib/home/hero';
 import { crabPlan, homeItemsInput, todayWater } from '../../lib/home/inputs';
 import { bottleStepDrank } from '../water/actions';
+import { useHold } from '../water/hold';
 import { homeItems } from '../../lib/home/next';
 import {
   ALL_SET_P2,
@@ -93,6 +94,8 @@ function NextBtn({
   onAct: (b: NextButton, el: HTMLButtonElement) => void;
 }) {
   const strong = b.act === 'log' || b.act === 'done' || b.act === 'bstep';
+  const hold = useHold(() => ui.open('bottle', { mode: 'step', ml: b.ml || 100 }));
+  const holdOn = b.act === 'bstep' ? hold.props : {};
   return (
     <Button
       variant={primary ? 'primary' : 'ghost'}
@@ -101,7 +104,11 @@ function NextBtn({
       data-hx={b.act}
       data-ml={b.act === 'log' ? b.ml : undefined}
       data-id={b.act === 'done' ? b.id : undefined}
-      onClick={(e) => onAct(b, e.currentTarget)}
+      onClick={(e) => {
+        if (b.act === 'bstep' && hold.took()) return;
+        onAct(b, e.currentTarget);
+      }}
+      {...holdOn}
     >
       {b.label}
     </Button>

@@ -34,6 +34,7 @@ import {
   logWater,
   patchSettings,
 } from './actions';
+import { useHold } from './hold';
 import { bottleStepLabel, bottleStepSub, bottleStepText } from '../../lib/water/bottleSteps';
 import { bottleLive, bottleRate } from '../../lib/home/inputs';
 import { buzz, calm, countUp, glimmer, pour, splashTap } from './fx';
@@ -332,6 +333,10 @@ export function BottleStrip({ w }: { w: WaterNow }) {
  * "Drink to mark 2 by 11:30 am", or catch-up steps when you are behind. "Drank it" logs that water now.
  */
 export function BottlePace({ w }: { w: WaterNow }) {
+  const hold = useHold(() => {
+    const cur = bottleLive(store.data, store.settings, store.waterTarget, new Date());
+    ui.open('bottle', { mode: 'step', ml: cur && cur.b && cur.b.next ? cur.b.next.ml : 100 });
+  });
   const L = w.past ? null : bottleLive(store.data, store.settings, store.waterTarget, w.now);
   useEffect(() => {
     if (L && L.changed) patchSettings({ bottleOpen: L.o });
@@ -343,6 +348,7 @@ export function BottlePace({ w }: { w: WaterNow }) {
   const rate = () => bottleRate(store.data, store.settings, store.waterTarget, new Date());
   const tick = (ev: MouseEvent<HTMLButtonElement>) => {
     const btn = ev.currentTarget;
+    if (hold.took()) return;
     if (!bottleStepDrank()) return;
     const rr = btn.getBoundingClientRect();
     glimmer(rr.left + rr.width / 2, rr.top + rr.height / 2, { n: 10, spread: 40 });
@@ -395,6 +401,7 @@ export function BottlePace({ w }: { w: WaterNow }) {
                 data-bp="tick"
                 aria-label={'Drank it: ' + n.ml + ' ml'}
                 onClick={tick}
+                {...hold.props}
               >
                 Drank it
               </Button>

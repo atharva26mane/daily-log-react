@@ -8,6 +8,8 @@ export interface Entry {
   time: HHMM;
   createdAt: number;
   bottle?: true;
+  /** Water added during an open bottle that the person kept apart from it (not counted in the bottle). */
+  apart?: true;
   signal?: true;
   [extra: string]: unknown;
 }
@@ -96,7 +98,14 @@ export interface Settings {
   catCustom?: CustomCategory[];
   waterSizes?: { glass?: number; cup?: number; katori?: number };
   bottle?: { size: number };
-  bottleOpen?: { start: number; size: number } | null;
+  bottleOpen?: {
+    start: number;
+    size: number;
+    by?: number;
+    byAuto?: boolean;
+    done?: number;
+    mix?: 'in' | 'apart';
+  } | null;
   bottleLast?: { key: DayKey; ids: string[]; ml: number; n: number; at: number } | null;
   quickMl?: number[];
   reminders?: { water?: { on: boolean; mode: string }; custom?: CustomReminder[] };

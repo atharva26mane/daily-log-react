@@ -32,7 +32,7 @@ import {
   stepQuick,
   validateWaterSizes,
 } from '../../lib/water/quick';
-import { bottleFinish, bottleStart, patchSettings } from './actions';
+import { bottleFinish, bottleStart, bottleStepDrank, patchSettings } from './actions';
 import { WaterOverlay } from './WaterOverlay';
 import './sheets.css';
 
@@ -175,15 +175,17 @@ function QuickBody() {
 // ---------- My water bottle / Finish bottle ----------
 
 export interface BottleArg {
-  mode?: 'size' | 'finish';
+  mode?: 'size' | 'finish' | 'step';
   after?: boolean;
+  /** The step's planned amount ('step' mode). */
+  ml?: number;
 }
 
 export function BottleSheet() {
   const { open, arg } = useSheet<BottleArg | 'size' | 'finish' | true>('bottle');
   // { mode, after } from the water view; 'size' / 'finish' from Settings > My water bottle and others
   const a: BottleArg = arg && typeof arg === 'object' ? arg : arg === 'size' || arg === 'finish' ? { mode: arg } : {};
-  const [mode, setMode] = useState<{ m: 'size' | 'finish'; after: boolean; arg: unknown }>({
+  const [mode, setMode] = useState<{ m: 'size' | 'finish' | 'step'; after: boolean; arg: unknown }>({
     m: a.mode || 'size',
     after: !!a.after,
     arg,
@@ -199,18 +201,66 @@ export function BottleSheet() {
     <WaterOverlay name="bottle" id="bt-modal" label="Water bottle" sheetClass="r5-sheet">
       <div id="bt-body" className="r5-stack">
         <SheetHead
-          title={cur.m === 'size' ? 'My water bottle' : 'Finish bottle'}
+          title={cur.m === 'size' ? 'My water bottle' : cur.m === 'step' ? 'How much did you drink?' : 'Finish bottle'}
           titleId="bt-title"
           closeId="bt-close"
           onClose={close}
         />
         {cur.m === 'size' ? (
           <BottleSize after={cur.after} />
+        ) : cur.m === 'step' ? (
+          <BottleStepAmount ml={a.ml || 100} />
         ) : (
           <BottleFinish toSize={() => setMode({ m: 'size', after: false, arg })} />
         )}
       </div>
     </WaterOverlay>
+  );
+}
+
+function BottleStepAmount({ ml }: { ml: number }) {
+  const [v, setV] = useState(String(ml));
+  const opts = Array.from(new Set([Math.max(5, Math.round(ml / 2 / 5) * 5), ml, Math.round((ml * 1.5) / 5) * 5]));
+  const n = Math.round(+v);
+  return (
+    <>
+      <p className="r5-note">The plan said {ml} ml. Pick what you really drank.</p>
+      <Chips>
+        {opts.map((o) => (
+          <Chip
+            key={o}
+            variant="amount"
+            className={+v === o ? 'on' : ''}
+            selected={+v === o}
+            onClick={() => setV(String(o))}
+          >
+            {o} ml
+          </Chip>
+        ))}
+      </Chips>
+      <Field
+        label="Or type it"
+        id="bs-ml"
+        type="number"
+        inputMode="numeric"
+        min="5"
+        max="1500"
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+      />
+      <Button
+        variant="primary"
+        block
+        id="bs-log"
+        disabled={!(n >= 5 && n <= 1500)}
+        onClick={() => {
+          ui.close('bottle');
+          bottleStepDrank(n);
+        }}
+      >
+        Log {n >= 5 ? n : ''} ml
+      </Button>
+    </>
   );
 }
 

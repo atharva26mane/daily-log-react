@@ -15,6 +15,8 @@ export interface BottleOpen {
   by?: number;
   byAuto?: boolean;
   done?: number;
+  /** Quick water added while this bottle is open: counted in the bottle ('in', default) or kept apart ('apart'). Asked once per bottle. */
+  mix?: 'in' | 'apart';
 }
 export interface BottleLast {
   key: DayKey;
@@ -321,3 +323,10 @@ export function timeToMsToday(hhmm: string | null | undefined, now: Date): numbe
   d.setHours(+p[0], +p[1], 0, 0);
   return d.getTime();
 }
+
+/** What is still to log when a bottle is finished: its size, minus the water already logged for it (0 when under 5 ml). */
+export function bottleRestToLog(total: number, had: number): number {
+  const rest = Math.round(total - had);
+  return rest >= 5 ? rest : 0;
+}
+export const BOTTLE_ALREADY_TOAST_TEXT = 'Bottle finished. Its water is already logged';
