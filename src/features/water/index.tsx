@@ -46,15 +46,15 @@ export function WaterView() {
   // an open bottle drives the next step: the plan's own "next" and the timeline wait meanwhile
   const L = w.past ? null : bottleLive(store.data, store.settings, store.waterTarget, w.now);
   const bottle = bottleDrives(L && L.b);
-  // one column of cards, top to bottom: the hero, the plan (card, or a row to set it up), the bottle, the walk, the timeline
+  // one column of cards, top to bottom: the hero, the walk, the plan (card, or a row to set it up), the bottle, the timeline
   return (
     <div className="wr hx-water-only" id="wr">
       <Tank w={w} />
+      <WalkCard w={w} P={P} />
       <Wp2Plan P={P} bottle={bottle && L && L.b ? L.b : null} />
       <WpCard w={w} />
       <BottleStrip w={w} />
       <BottlePace w={w} />
-      <WalkCard w={w} P={P} />
       {!bottle && <WpTimeline w={w} />}
     </div>
   );

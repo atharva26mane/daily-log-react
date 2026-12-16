@@ -38,7 +38,7 @@ import { useHold } from './hold';
 import { bottleStepLabel, bottleStepSub, bottleStepText } from '../../lib/water/bottleSteps';
 import { bottleLive, bottleRate } from '../../lib/home/inputs';
 import { buzz, calm, countUp, glimmer, pour, splashTap } from './fx';
-import { BottleIcon, PaceBottle, PalCrab, TankWaves } from './icons';
+import { BigBottle, BottleIcon, PalCrab, TankWaves } from './icons';
 import { startLiveWater, startTilt } from './liveWater';
 import { crabPlanOf, mlOf, v1Today, type WaterNow } from './model';
 import { useTick, useWaterState, waterState } from './state';
@@ -369,44 +369,50 @@ export function BottlePace({ w }: { w: WaterNow }) {
       <section className="ds-card wr-pace" role="region" aria-label="Bottle plan">
         <div className="wr-pace-top">
           <div className="wr-pace-bottle">
-            <PaceBottle frac={b.left / b.size} />
+            <BigBottle frac={b.left / b.size} size={b.size} />
           </div>
-          {!n ? (
-            <div className="wr-pace-main">
-              <p className="wr-pace-lab">Bottle plan</p>
-              <p className="wr-pace-now">All sips done</p>
-              <p className="wr-pace-sub">
-                Tap <b>Finish</b> above to close the bottle.
-              </p>
-            </div>
-          ) : (
-            <>
+          <div className="wr-pace-side">
+            <p className="wr-pace-left">
+              <b>{b.left}</b> ml left
+              <small> of {b.size} ml</small>
+            </p>
+            {!n ? (
               <div className="wr-pace-main">
-                <p className="wr-pace-lab">{bottleStepLabel(b)}</p>
-                <p className="wr-pace-now">{bottleStepText(n, nowMs)}</p>
+                <p className="wr-pace-lab">Bottle plan</p>
+                <p className="wr-pace-now">All sips done</p>
                 <p className="wr-pace-sub">
-                  {b.catchUp || b.short ? (
-                    bottleStepSub(b, n)
-                  ) : (
-                    <>
-                      {n.ml} ml · finish by <b>{clock12(b.end)}</b> · {b.left} ml left
-                    </>
-                  )}
+                  Tap <b>Finish</b> above to close the bottle.
                 </p>
-                {b.catchUp && L.why ? <p className="wr-pace-why">{L.why}</p> : null}
               </div>
-              <Button
-                variant="secondary"
-                className={cx('wr-pace-go', b.due && 'due')}
-                data-bp="tick"
-                aria-label={'Drank it: ' + n.ml + ' ml'}
-                onClick={tick}
-                {...hold.props}
-              >
-                Drank it
-              </Button>
-            </>
-          )}
+            ) : (
+              <>
+                <div className="wr-pace-main">
+                  <p className="wr-pace-lab">{bottleStepLabel(b)}</p>
+                  <p className="wr-pace-now">{bottleStepText(n, nowMs)}</p>
+                  <p className="wr-pace-sub">
+                    {b.catchUp || b.short ? (
+                      bottleStepSub(b, n)
+                    ) : (
+                      <>
+                        {n.ml} ml · finish by <b>{clock12(b.end)}</b> · {b.left} ml left
+                      </>
+                    )}
+                  </p>
+                  {b.catchUp && L.why ? <p className="wr-pace-why">{L.why}</p> : null}
+                </div>
+                <Button
+                  variant="secondary"
+                  className={cx('wr-pace-go', b.due && 'due')}
+                  data-bp="tick"
+                  aria-label={'Drank it: ' + n.ml + ' ml'}
+                  onClick={tick}
+                  {...hold.props}
+                >
+                  Drank it
+                </Button>
+              </>
+            )}
+          </div>
         </div>
         <div className="wr-pace-dots" aria-hidden="true">
           {dots.map((d, i) => (

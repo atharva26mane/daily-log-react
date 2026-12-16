@@ -219,8 +219,68 @@ html:has(> body.hx-water) {
 .wr .wr-pace-bottle {
   position: relative;
   flex: none;
-  width: 34px;
-  height: 64px;
+  width: 112px;
+  height: 206px;
+}
+.wr .wr-pace-side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.wr .wr-pace-left {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.wr .wr-pace-left b {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-heavy);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.wr .wr-pace-left small {
+  color: var(--text-3);
+}
+.wr .bb-level {
+  transition: transform 1s var(--ease-out);
+}
+.wr .bb-wave {
+  animation: bb-drift 3s linear infinite;
+}
+.wr .bb-w2 {
+  animation-duration: 4.6s;
+  animation-direction: reverse;
+}
+@keyframes bb-drift {
+  to {
+    transform: translateX(-140px);
+  }
+}
+.wr .wr2-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--fw-bold);
+  text-align: left;
+  cursor: pointer;
+}
+.wr .wr2-fold small {
+  margin-left: var(--sp-2);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.wr .wr2-fold svg {
+  transition: transform var(--dur-med) var(--ease-out);
+}
+.wr .wr2-fold[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 .wr .wr-pace-bottle svg {
   position: absolute;
@@ -820,8 +880,12 @@ body.hx-water #shore .shell.met .sh-rib {
   .wr .wr-pace-go.due {
     animation: none;
   }
-  .wr .wr-pace-bottle .bp-fill {
+  .wr .wr-pace-bottle .bp-fill,
+  .wr .bb-level {
     transition: none;
+  }
+  .wr .bb-wave {
+    animation: none;
   }
 }
 .wr .wr-tl .wp-open::after,
@@ -1030,4 +1094,14 @@ body.hx-water #shore .shell.met .sh-rib {
   font-size: var(--fs-xs);
   line-height: var(--lh-snug);
   color: var(--text-3);
+}
+
+.wr .wr2-bstate {
+  font-size: var(--fs-lg);
+}
+.wr .wr2-bnow {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
 }
