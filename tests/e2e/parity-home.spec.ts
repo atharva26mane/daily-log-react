@@ -80,21 +80,12 @@ const states: [string, () => ReturnType<typeof seed>, (p: Page) => Promise<void>
     },
   ],
   [
-    'water-view-shore',
-    seed,
-    async (p) => {
-      await home(p);
-      await p.locator('.tab[data-tab="water"]').click();
-      await p.locator('#shells').scrollIntoViewIfNeeded();
-    },
-  ],
-  [
     'past-day-top',
     seed,
     async (p) => {
       await home(p);
-      await p.locator('.tab[data-tab="water"]').click();
-      await p.locator('#shells .shell').nth(3).click();
+      await p.locator('#hx-week .ds-day').nth(3).click();
+      await p.locator('.hist-card-act[data-open]').click();
       await expect(p.locator('#past-actions')).toBeVisible();
       await toTop(p);
     },
@@ -104,8 +95,8 @@ const states: [string, () => ReturnType<typeof seed>, (p: Page) => Promise<void>
     seed,
     async (p) => {
       await home(p);
-      await p.locator('.tab[data-tab="water"]').click();
-      await p.locator('#shells .shell').nth(3).click();
+      await p.locator('#hx-week .ds-day').nth(3).click();
+      await p.locator('.hist-card-act[data-open]').click();
       await expect(p.locator('#past-actions')).toBeVisible();
       await p.locator('#cards-container').scrollIntoViewIfNeeded();
     },

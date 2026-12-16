@@ -65,8 +65,8 @@ test('an empty day: next up is the first glass and Drank it logs it', async ({ p
 
 test('a shell opens a past day; Today goes back', async ({ page }) => {
   await open(page, seed());
-  await page.locator('.tab[data-tab="water"]').click();
-  await page.locator('#shells .shell[data-date="2026-12-10"]').click();
+  await page.locator('#hx-week .ds-day[data-key="2026-12-10"]').click();
+  await page.locator('.hist-card-act[data-open]').click();
   await expect(page.locator('#header-label')).toContainText('Past day');
   await expect(page.locator('body')).toHaveClass(/hx-past/);
   await expect(page.locator('#copy-viewed-day-btn')).toBeVisible();
@@ -85,8 +85,8 @@ test("the friends row is one line with this week's points, and opens the board t
 
 test('a past day still shows the day cards and the strips', async ({ page }) => {
   await open(page, seed());
-  await page.locator('.tab[data-tab="water"]').click();
-  await page.locator('#shells .shell[data-date="2026-12-10"]').click();
+  await page.locator('#hx-week .ds-day[data-key="2026-12-10"]').click();
+  await page.locator('.hist-card-act[data-open]').click();
   await expect(page.locator('#cards-container .entry-item').first()).toBeVisible();
   await expect(page.locator('#hx-friends')).toBeHidden();
 });

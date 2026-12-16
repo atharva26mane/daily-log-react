@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 const PALETTES = ['src/design/palette.css', 'src/design/palette-extra.css', 'src/design/jsPalette.ts'];
 // Files that may hold raw colours (their var(--c-*) uses are still checked).
-const RAW_OK = [...PALETTES, 'src/design/tokens.css'];
+// The 3D shore scene paints its own sand, sea and shell colours.
+const RAW_OK = [...PALETTES, 'src/design/tokens.css', 'src/features/today/shore3d/scene.ts'];
 const COLOR = /#[0-9a-fA-F]{8}(?![\w-])|#[0-9a-fA-F]{6}(?![\w-])|#[0-9a-fA-F]{3,4}(?![\w-])|rgba?\(\s*\d/g;
 function walk(d, out = []) {
   for (const f of readdirSync(d)) {

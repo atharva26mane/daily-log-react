@@ -74,7 +74,7 @@ for (const [th, mode] of COMBOS)
     await open(page, th, mode);
     await page.locator('.tab[data-tab="water"]').click();
     await page.waitForTimeout(800);
-    const el = page.locator('#shore');
+    const el = page.locator('#wp-tl');
     await el.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await shot(page, 'water-bottom', th, mode);

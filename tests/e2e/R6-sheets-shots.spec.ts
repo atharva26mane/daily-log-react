@@ -89,7 +89,7 @@ for (const [th, mode] of COMBOS)
     // Water tab: the week on the shore
     await water(page);
     await page.evaluate(() => {
-      const y = (document.querySelector('#shore') as HTMLElement | null)?.getBoundingClientRect().top ?? 0;
+      const y = (document.querySelector('#wp-tl') as HTMLElement | null)?.getBoundingClientRect().top ?? 0;
       const all = [document.scrollingElement, ...Array.from(document.querySelectorAll('#main-screen, .screen'))];
       for (const e of all) if (e) e.scrollTop += y - 120;
       window.scrollBy(0, y - 120);

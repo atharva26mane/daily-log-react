@@ -53,8 +53,8 @@ test('edit an entry from a past day, then delete it with Undo', async ({ page })
   // the entry cards are off Home today since the Home restyle (old PR #15); a past day still shows them
   const DAY = '2026-12-11';
   await start(page);
-  await page.locator('.tab[data-tab="water"]').click();
-  await page.locator(`#shells .shell[data-date="${DAY}"]`).click();
+  await page.locator(`#hx-week .ds-day[data-key="${DAY}"]`).click();
+  await page.locator('.hist-card-act[data-open]').click();
   await page.locator('.entry-item[data-id="b1"]').click();
   await expect(page.locator('#modal-title')).toHaveText('Edit entry');
   await expect(page.locator('#entry-text-input')).toHaveValue('idli 3 sambar');

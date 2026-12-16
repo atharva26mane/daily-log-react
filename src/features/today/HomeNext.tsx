@@ -17,6 +17,7 @@ import {
   WeekStrip,
 } from '../../components/kit';
 import { heroDate, heroPart, heroScene } from '../../lib/home/hero';
+import { ShoreScene } from './ShoreScene';
 import { crabPlan, homeItemsInput, todayWater } from '../../lib/home/inputs';
 import { bottleStepDrank } from '../water/actions';
 import { useHold } from '../water/hold';
@@ -200,19 +201,22 @@ function Week() {
   const now = new Date();
   const days = weekDays(store.data, now, store.waterTarget);
   return (
-    <section className="ds-card hx-week-card" aria-label="This week">
-      <WeekStrip
-        id="hx-week"
-        key={getTodayKey(now)}
-        days={days.map((d) => ({ ...d, dayKey: d.key }))}
-        onPick={(_i, d) => {
-          if (!d.dayKey) return;
-          const btn = document.querySelector<HTMLElement>('#hx-week .ds-day[data-key="' + d.dayKey + '"]');
-          if (btn) pop(btn);
-          showHistoryDay(d.dayKey);
-        }}
-      />
-    </section>
+    <>
+      <section className="ds-card hx-week-card" aria-label="This week">
+        <WeekStrip
+          id="hx-week"
+          key={getTodayKey(now)}
+          days={days.map((d) => ({ ...d, dayKey: d.key }))}
+          onPick={(_i, d) => {
+            if (!d.dayKey) return;
+            const btn = document.querySelector<HTMLElement>('#hx-week .ds-day[data-key="' + d.dayKey + '"]');
+            if (btn) pop(btn);
+            showHistoryDay(d.dayKey);
+          }}
+        />
+      </section>
+      {bodyTheme() === 'forest' && <ShoreScene onPick={showHistoryDay} />}
+    </>
   );
 }
 
