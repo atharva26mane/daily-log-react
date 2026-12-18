@@ -182,12 +182,6 @@ configurations.all {
 '''
     write(gp, g)
 
-# 4c) the updater plugin's Google library needs Android 6 (API 23) or newer; Capacitor's default is 22
-vp = os.path.join(root, 'android', 'variables.gradle')
-v = read(vp)
-v = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 23', v)
-write(vp, v)
-
 # 5) safety: never build with the old app id
 assert 'applicationId "%s"' % APP_ID in g, 'wrong application id'
 print('patched OK, build', run)
