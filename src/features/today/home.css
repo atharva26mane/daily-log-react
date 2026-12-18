@@ -362,3 +362,12 @@ body.hx-home:not(.past-day) #hx .hx-friends {
   font-size: var(--fs-sm);
   box-shadow: var(--shadow-1);
 }
+
+.hx-shore-off {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
