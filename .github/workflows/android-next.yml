@@ -35,6 +35,12 @@ jobs:
         run: bash tests/native/run.sh
       - run: npm ci
       - run: npm run build
+      - name: Pack the website as an in-app update
+        run: |
+          (cd dist && zip -qr ../web-bundle.zip . -x '*.map')
+          V=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "{\"version\":\"$V\",\"url\":\"https://github.com/${{ github.repository }}/releases/download/next-latest/web-bundle.zip\"}" > update.json
+          cat update.json
       - name: Create the Android project
         run: npx cap add android
       - name: Apply icon, splash, permissions, link, widgets, alarms, plugins, version
@@ -66,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete next-latest --yes --cleanup-tag || true
-          gh release create next-latest DailyLogNext.apk \
+          gh release create next-latest DailyLogNext.apk web-bundle.zip update.json \
             --title "Daily Log Next (build ${{ github.run_number }})" \
             --notes "Test app. Installs next to the normal Daily Log app and does not replace it. The website is bundled inside the app. Built from ${{ github.ref_name }} at ${{ github.sha }}." \
             --prerelease --target "${{ github.sha }}"
