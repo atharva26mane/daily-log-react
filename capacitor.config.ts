@@ -6,18 +6,14 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // Why: the existing Edge Function `ai` (which we must not change) only answers two origins:
 // the old live site and https://localhost (the Capacitor app). A bundled app runs on
 // https://localhost, so AI works in the new APK with no server change. A shell loading
-// daily-log-next.onrender.com would have its AI calls refused. Website changes reach the phone as a
-// small in-app update (src/lib/native/updates.ts); the APK only needs reinstalling for phone-side changes.
+// daily-log-next.onrender.com would have its AI calls refused. Cost: a website change needs a
+// new APK build, which the GitHub workflow makes automatically.
 const config: CapacitorConfig = {
   appId: 'com.atharva.dailylog.next',
   appName: 'Daily Log Next',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-  },
-  plugins: {
-    // We drive updates ourselves (src/lib/native/updates.ts): the zip comes from this repo's release, no outside service.
-    CapacitorUpdater: { autoUpdate: false, resetWhenUpdate: true },
   },
   android: {
     backgroundColor: '#FDF8E3',
