@@ -21,6 +21,7 @@ export function showHistoryDay(k: string) {
   // the History tab may still be loading (its own file): wait for the day panel, then bring it into view
   let tries = 0;
   const look = () => {
+    if (typeof document === 'undefined') return;
     const box = document.getElementById('p5-day');
     if (box && !box.hidden) {
       try {
