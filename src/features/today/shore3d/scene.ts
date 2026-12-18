@@ -11,6 +11,7 @@ export interface ShoreOpts {
   animated: boolean;
   onPick: (i: number) => void;
   onFail: () => void;
+  onError: (message: string) => void;
 }
 export interface ShoreHandle {
   setTide: (f: number) => void;
@@ -531,6 +532,14 @@ export function mountShore(host: HTMLElement, opts: ShoreOpts): ShoreHandle | nu
   }
   function frame(now) {
     if (dead) return;
+    try {
+      frame2(now);
+    } catch (e) {
+      dead = true;
+      opts.onError(String((e && e.message) || e).slice(0, 120));
+    }
+  }
+  function frame2(now) {
     raf = requestAnimationFrame(frame);
     if (!onscreen || document.hidden) {
       last = now;

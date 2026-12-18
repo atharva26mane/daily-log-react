@@ -19,7 +19,7 @@ export function ShoreScene({ onPick }: { onPick: (dayKey: string) => void }) {
   const handle = useRef<ShoreHandle | null>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const [forcePlay, setForcePlay] = useState(false);
 
   const todayKey = getTodayKey();
@@ -50,7 +50,8 @@ export function ShoreScene({ onPick }: { onPick: (dayKey: string) => void }) {
             const s = live.current.list[i];
             if (s) pick.current(s.key);
           },
-          onFail: () => setFailed(true),
+          onFail: () => setFailed('This phone could not start 3D graphics (WebGL).'),
+          onError: (m) => setFailed('The shore stopped: ' + m),
         });
         handle.current = h;
         if (h) {
@@ -58,7 +59,9 @@ export function ShoreScene({ onPick }: { onPick: (dayKey: string) => void }) {
           h.setMet(live.current.list.map((s) => s.met));
         }
       })
-      .catch(() => setFailed(true));
+      .catch((e: unknown) =>
+        setFailed('The shore could not load: ' + String((e as Error)?.message ?? e).slice(0, 120)),
+      );
     return () => {
       dead = true;
       handle.current?.dispose();
@@ -72,7 +75,12 @@ export function ShoreScene({ onPick }: { onPick: (dayKey: string) => void }) {
     handle.current?.setAnimated(animated);
   });
 
-  if (failed) return null;
+  if (failed)
+    return (
+      <section className="hx-shore hx-shore-off" aria-label="Your week on the shore">
+        {failed}
+      </section>
+    );
   return (
     <section className="hx-shore" aria-label="Your week on the shore">
       <div ref={host} className="hx-shore-view" style={{ height: HEIGHT }} />
