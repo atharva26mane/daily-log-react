@@ -25,12 +25,9 @@ import {
   SearchField,
   SettingsGroup,
   SettingsRow,
-  showToast,
   Switch,
   type IconName,
 } from '../../components/kit';
-import { isNative } from '../../lib/native/platform';
-import { applyUpdate, BUILD_ID, checkForUpdate } from '../../lib/native/updates';
 import { lockCfg } from '../../lib/lock/lock';
 import {
   accountName,
@@ -649,27 +646,6 @@ export function SettingsPage() {
         onClick={() => {
           setPref(KEYS.shoreAnim, shoreOn ? 'off' : 'on');
           bump();
-        }}
-      />
-    ),
-    upd: isNative() && has('advanced update version app check') && (
-      <SettingsRow
-        key="upd"
-        id="set-update-row"
-        icon="download"
-        color="var(--cat-water)"
-        label="App update"
-        sub="Tap to check for a new version"
-        value={<span id="set-update-val">{BUILD_ID}</span>}
-        chevron={false}
-        onClick={() => {
-          showToast('Checking for an update...');
-          void checkForUpdate().then((r) => {
-            if (r === 'ready')
-              showToast('Update ready', { action: 'Restart', duration: 30000, onAction: () => void applyUpdate() });
-            else
-              showToast(r === 'none' ? 'You have the latest version' : 'Could not check right now. Try again later.');
-          });
         }}
       />
     ),
