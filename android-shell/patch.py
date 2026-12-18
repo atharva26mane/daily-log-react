@@ -165,6 +165,23 @@ g = re.sub(r'versionCode\s+\d+', 'versionCode ' + run, g)
 g = re.sub(r'versionName\s+"[^"]*"', 'versionName "0.1.' + run + '"', g)
 write(gp, g)
 
+# 4b) the in-app updater plugin asks for newer AndroidX libraries (work 2.10, lifecycle 2.10) that need
+#     compileSdk 35; this project compiles against 34, so use the last versions that work with 34
+g = read(gp)
+if 'daily-log: pin androidx for compileSdk 34' not in g:
+    g += '''
+// daily-log: pin androidx for compileSdk 34 (the updater plugin wants newer ones)
+configurations.all {
+    resolutionStrategy {
+        force 'androidx.work:work-runtime:2.9.1'
+        force 'androidx.lifecycle:lifecycle-process:2.8.7'
+        force 'androidx.lifecycle:lifecycle-runtime:2.8.7'
+        force 'androidx.lifecycle:lifecycle-common:2.8.7'
+    }
+}
+'''
+    write(gp, g)
+
 # 5) safety: never build with the old app id
 assert 'applicationId "%s"' % APP_ID in g, 'wrong application id'
 print('patched OK, build', run)
