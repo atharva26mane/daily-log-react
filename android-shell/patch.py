@@ -165,6 +165,21 @@ g = re.sub(r'versionCode\s+\d+', 'versionCode ' + run, g)
 g = re.sub(r'versionName\s+"[^"]*"', 'versionName "0.1.' + run + '"', g)
 write(gp, g)
 
+# 4b) the in-app updater plugin (@capgo/capacitor-updater) is built against newer AndroidX libraries that need
+#     compileSdk 35 and Android 6+ (API 23). Raise those (targetSdk stays as it is). Never force its libraries to
+#     older versions: that builds fine but crashes when the app opens.
+vp = os.path.join(root, 'android', 'variables.gradle')
+v = read(vp)
+v = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 23', v)
+v = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', v)
+write(vp, v)
+assert 'compileSdkVersion = 35' in v and 'minSdkVersion = 23' in v, 'sdk levels not set'
+pp = os.path.join(root, 'android', 'gradle.properties')
+p = read(pp)
+if 'android.suppressUnsupportedCompileSdk' not in p:
+    write(pp, p.rstrip('\n') + '\nandroid.suppressUnsupportedCompileSdk=35\n')
+assert 'force \'androidx' not in read(gp), 'do not force androidx versions'
+
 # 5) safety: never build with the old app id
 assert 'applicationId "%s"' % APP_ID in g, 'wrong application id'
 print('patched OK, build', run)

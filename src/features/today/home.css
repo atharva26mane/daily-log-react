@@ -342,8 +342,27 @@ body.hx-home:not(.past-day) #hx .hx-friends {
 }
 .hx-shore-view {
   width: 100%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 34%);
-  mask-image: linear-gradient(to bottom, transparent 0, black 34%);
+}
+/* soft top edge: a page-coloured fade laid over the canvas (a CSS mask on a 3D canvas can blank it on Android) */
+.hx-shore::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34%;
+  background: linear-gradient(to bottom, var(--bg), transparent);
+  pointer-events: none;
+}
+.hx-shore-off::after {
+  display: none;
+}
+.hx-shore-wait {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--sp-4);
+  text-align: center;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
 }
 .hx-shore-view canvas {
   touch-action: pan-y;

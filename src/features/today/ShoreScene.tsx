@@ -1,7 +1,7 @@
 // The 3D shore on Home (Forest theme only), a short strip under the week strip. The sea rises with today's water,
 // seven shells stand for the last seven days (tap one: History opens that day), a crab digs up and dances.
 // three.js is loaded only when this strip is on screen, so the app starts as fast as before.
-import { useEffect, useRef, useState } from 'react';
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../../app/useStore';
 import { store } from '../../lib/storage/store';
 import { KEYS } from '../../lib/storage/keys';
@@ -13,7 +13,32 @@ import type { ShoreHandle } from './shore3d/scene';
 
 const HEIGHT = 250;
 
-export function ShoreScene({ onPick }: { onPick: (dayKey: string) => void }) {
+/** The shore must never take Home down: any error inside it shows a short message in its place. */
+class ShoreGuard extends Component<{ children: ReactNode }, { msg: string }> {
+  state = { msg: '' };
+  static getDerivedStateFromError(e: unknown) {
+    return { msg: String((e as Error)?.message ?? e).slice(0, 120) || 'unknown error' };
+  }
+  render() {
+    if (this.state.msg)
+      return (
+        <section className="hx-shore hx-shore-off" aria-label="Your week on the shore">
+          The shore stopped: {this.state.msg}
+        </section>
+      );
+    return this.props.children;
+  }
+}
+
+export function ShoreScene(props: { onPick: (dayKey: string) => void }) {
+  return (
+    <ShoreGuard>
+      <ShoreInner {...props} />
+    </ShoreGuard>
+  );
+}
+
+function ShoreInner({ onPick }: { onPick: (dayKey: string) => void }) {
   useStore();
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<ShoreHandle | null>(null);
@@ -21,6 +46,7 @@ export function ShoreScene({ onPick }: { onPick: (dayKey: string) => void }) {
   pick.current = onPick;
   const [failed, setFailed] = useState('');
   const [forcePlay, setForcePlay] = useState(false);
+  const [ready, setReady] = useState(false);
 
   const todayKey = getTodayKey();
   const list = shells(store.data, todayKey, todayKey, store.waterTarget);
@@ -55,6 +81,12 @@ export function ShoreScene({ onPick }: { onPick: (dayKey: string) => void }) {
         });
         handle.current = h;
         if (h) {
+          setReady(true);
+          const cv = el.querySelector('canvas');
+          cv?.addEventListener('webglcontextlost', () =>
+            setFailed('The phone stopped the 3D graphics (context lost).'),
+          );
+          if (cv && (cv.width === 0 || cv.height === 0)) setFailed('The shore has no size on this screen.');
           h.setTide(live.current.frac);
           h.setMet(live.current.list.map((s) => s.met));
         }
@@ -84,6 +116,7 @@ export function ShoreScene({ onPick }: { onPick: (dayKey: string) => void }) {
   return (
     <section className="hx-shore" aria-label="Your week on the shore">
       <div ref={host} className="hx-shore-view" style={{ height: HEIGHT }} />
+      {!ready && <div className="hx-shore-wait">Loading the shore...</div>}
       {calm && !forcePlay && lsGet(KEYS.shoreAnim) !== 'off' && (
         <button type="button" className="hx-shore-play" onClick={() => setForcePlay(true)}>
           Play the shore animation
