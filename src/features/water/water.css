@@ -260,6 +260,7 @@ html:has(> body.hx-water) {
 }
 .wr .wr2-fold {
   display: flex;
+  min-height: 44px;
   align-items: center;
   justify-content: space-between;
   width: 100%;

@@ -6,15 +6,6 @@ export const TABS = ['home', 'water', 'add', 'history', 'more'] as const;
 /** A page the app can show: a tab, or the Settings page (opened from More, which stays lit). */
 export type TabName = (typeof TABS)[number] | 'settings';
 
-export const TAB_LABELS: Record<TabName, string> = {
-  home: 'Home',
-  water: 'Water',
-  add: 'Add',
-  history: 'History',
-  more: 'More',
-  settings: 'Settings',
-};
-
 export interface ScreenState {
   settingsOpen: boolean;
   /** The More page shows. */
@@ -82,7 +73,6 @@ export function bellRings(last: number, now: number): boolean {
   return now > last && last >= 0;
 }
 
-export const BELL_POLL_MS = 2000;
 export const HOME_REDRAW_MS = 30000;
 export const HOME_ENTER_ANIM_MS = 800;
 

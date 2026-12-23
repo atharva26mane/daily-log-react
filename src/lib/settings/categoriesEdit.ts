@@ -1,6 +1,5 @@
 // Settings > Categories sheet: rename, hide, delete your own, add one. Ports the categories modal handlers
 // (old index.html ~5978-6033). Pure: each returns the new SETTINGS (and data for delete); the caller saves.
-import { CUSTOM_COLORS } from '../categories/base';
 import { categoryState } from '../categories/categories';
 import type { AllData, Settings } from '../storage/types';
 
@@ -68,5 +67,3 @@ export function addCat(
     toast: 'Added ' + name,
   };
 }
-
-export const FIRST_CUSTOM_COLOR = CUSTOM_COLORS[0];

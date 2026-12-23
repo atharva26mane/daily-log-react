@@ -19,5 +19,4 @@ Last update: 2026-12-12.
 
 ## Notes for the next session
 - Old repo read-only clone: `git clone https://github.com/atharva26mane/daily-log` (HEAD 54e5791 when started).
-- Regenerate old CSS: `node scripts/extract-legacy-css.mjs <old index.html>`.
 - Browser tests run only in GitHub Actions (no local browser here).

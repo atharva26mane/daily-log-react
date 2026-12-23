@@ -7,7 +7,7 @@
 // later ("New finish 5:10 pm"); never bigger gulps. No steps in the last 2 hours before bedtime: when the bottle
 // cannot be finished before then, the steps stop there and the card says so.
 import type { AllData, Entry, Settings } from '../storage/types';
-import { getTodayKey, shiftDateKey, type DayKey } from '../time/day';
+import { getTodayKey, shiftDateKey } from '../time/day';
 import { extractWaterMl } from './amount';
 import { hmOfMs, type BottleOpen, type ScheduleItem } from './bottle';
 import { clock12, paceSteps } from './bottlePace';
@@ -299,9 +299,4 @@ export function bottleWidget(b: BottleNow, o: BottleOpen): BottleWidget {
     end: b.end,
     steps: b.steps.map((s) => [s.at, s.level, s.mark || 0]),
   };
-}
-
-/** The day key a bottle step entry goes into. */
-export function stepDayKey(nowMs: number): DayKey {
-  return getTodayKey(new Date(nowMs));
 }

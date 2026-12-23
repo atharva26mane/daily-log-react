@@ -14,6 +14,8 @@ export const KEYS = {
   sound: 'daily_log_sound_v1',
   /** this phone only: 'off' stops the moving 3D shore on Home (it then stands still) */
   shoreAnim: 'daily_log_shore_anim_v1',
+  /** this phone only: the app version last switched to, until it has started well */
+  updateTried: 'daily_log_update_tried_v1',
   weather: 'daily_log_wx_v1',
   textSize: 'daily_log_ts_v1',
   copyBtn: 'daily_log_copybtn_v1',

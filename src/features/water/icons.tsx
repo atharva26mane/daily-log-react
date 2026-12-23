@@ -1,12 +1,6 @@
 // SVG pictures of the water screens, copied from the old app as JSX.
 import { WC } from './palette.svg';
 
-/** Water plan v1 icons (old IC_DROP, IC_FORK, IC_ACT, IC_BUSY). */
-export const IcDrop = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 3.5c3.2 4 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.8-6.6 6-10.6z" />
-  </svg>
-);
 export const IcFork = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 1.5-3 4-3 7h3" />
@@ -21,13 +15,6 @@ export const IcBusy = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="8" />
     <path d="M12 8v4l2.5 2" />
-  </svg>
-);
-
-/** wp2 card drop (old DROP of the wp2 block). */
-export const Wp2Drop = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 3c3.2 4 6 7 6 10.5A6 6 0 0 1 6 13.5C6 10 8.8 7 12 3z" />
   </svg>
 );
 
@@ -87,39 +74,6 @@ export const PalCrab = () => (
     </text>
   </svg>
 );
-
-/** Bottle pace picture: filled by the amount left (old bottleSvg). */
-export function PaceBottle({ frac }: { frac: number }) {
-  const h = 50 * Math.max(0, Math.min(1, frac));
-  const y = 60 - h;
-  return (
-    <svg viewBox="0 0 34 64" aria-hidden="true">
-      <defs>
-        <clipPath id="bpClip">
-          <path d="M12 2h10v6l5 5v47a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V13l5-5z" />
-        </clipPath>
-      </defs>
-      <g clipPath="url(#bpClip)">
-        <rect x="0" y="0" width="34" height="64" style={{ fill: 'var(--water-soft)' }} />
-        <rect
-          className="bp-fill"
-          x="0"
-          y={y.toFixed(1)}
-          width="34"
-          height={(h + 4).toFixed(1)}
-          style={{ fill: 'var(--water)' }}
-        />
-      </g>
-      <path
-        d="M12 2h10v6l5 5v47a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V13l5-5z"
-        fill="none"
-        style={{ stroke: 'var(--text-3)' }}
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 /**
  * The big bottle on the bottle plan card: the water drains as you drink, with two slow waves on top and a mark

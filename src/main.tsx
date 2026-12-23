@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './design/global.css';
 import { App } from './app/App';
+import { CrashGuard } from './app/CrashGuard';
 import { bootBody } from './app/body';
 import { startPWA } from './app/pwa';
 import { showToast } from './components/kit';
@@ -12,7 +13,9 @@ bootBody();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashGuard>
+      <App />
+    </CrashGuard>
   </StrictMode>,
 );
 

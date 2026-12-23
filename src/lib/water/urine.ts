@@ -24,8 +24,6 @@ export const FREQ_VISITS = 3;
 export const FREQ_WINDOW_MS = 120 * 60000;
 /** "Few visits": none in this long (while there is urine data today). */
 export const FEW_VISITS_MS = 4 * 60 * 60000;
-export const GAP_DARK_MIN = 15;
-export const GAP_LIGHT_MIN = 20;
 /** Dark urine: the next sip moves this much sooner, and the goal goes up this much. */
 export const SOONER_MIN = 15;
 export const DARK_GOAL_PCT = 5;

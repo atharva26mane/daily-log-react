@@ -13,7 +13,6 @@ import { findTimes } from '../nlp/times';
 import type { Proposal } from './types';
 
 export type MealTag = 'breakfast' | 'lunch' | 'snack' | 'dinner';
-export const MEAL_TAGS: readonly MealTag[] = ['breakfast', 'lunch', 'snack', 'dinner'];
 export const MEAL_TAG_NAME: Record<MealTag, string> = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',

@@ -1,6 +1,5 @@
 // Snippets icons and the Polaroid camera, copied from the old IC object (index.html ~8673-8682) and the viewer
 // stickers (~2105-2108). Colours are the old drawing's own (icons.tsx is an asset file for check-tokens).
-import type { CSSProperties } from 'react';
 
 export function Cam() {
   return (
@@ -96,10 +95,3 @@ export function Camera() {
     </svg>
   );
 }
-
-/** Old inline style of "Delete snippet" (drawMine). */
-export const DELETE_STYLE: CSSProperties = {
-  background: 'transparent',
-  color: '#B3402B',
-  border: '1px solid rgba(179,64,43,.5)',
-};

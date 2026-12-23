@@ -782,11 +782,6 @@ export async function nativeTestAlert(): Promise<void> {
   await active.testAlert();
 }
 
-/** For tests: use a controller made with createNative as the running instance. */
-export function setActiveNativeForTest(api: NativeApi | null): void {
-  active = api;
-}
-
 // ---------- website alerts (web push schedule) ----------
 
 let web: WebSchedule | null = null;

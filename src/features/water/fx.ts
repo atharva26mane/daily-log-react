@@ -237,9 +237,6 @@ let sim: Sim | null = null;
 export function setSim(s: Sim | null): void {
   sim = s;
 }
-export function getSim(): Sim | null {
-  return sim;
-}
 /** The forest sways once (old `wind`). */
 export function wind(): void {
   const f = document.querySelector('.forest');

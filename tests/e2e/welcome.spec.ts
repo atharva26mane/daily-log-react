@@ -39,7 +39,12 @@ async function open(
   await openSignedIn(pg, {
     data: {},
     settings: SET,
-    extra: { dl_welcome_test: '1', ...(o.ciSkip === false ? {} : { dl_wp2_ci_skip: DAY }) },
+    // these tests run a minute of the clock in one go: the moving shore would draw every frame of it
+    extra: {
+      dl_welcome_test: '1',
+      daily_log_shore_anim_v1: 'off',
+      ...(o.ciSkip === false ? {} : { dl_wp2_ci_skip: DAY }),
+    },
   });
   await expect(pg.locator('#tabbar')).toBeVisible({ timeout: 15000 });
   // the sheets (and the welcome) come in right after the first screen

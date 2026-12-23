@@ -57,6 +57,14 @@ describe('bottle logic', () => {
     expect(total()).toBe(1300); // 200 + 100 apart, plus the whole 1000 bottle
   });
 
+  it('Home, the Water tab and the + sheet use the same quick water, so apart works from all of them', async () => {
+    const shared = (await import('../../src/app/quickWater')).addQuickWater;
+    expect((await import('../../src/features/water/actions')).addQuickWater).toBe(shared);
+    expect((await import('../../src/features/today/actions')).addQuickWater).toBe(shared);
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('src/features/add/QuickSheet.tsx', 'utf8')).toContain("from '../../app/quickWater'");
+  });
+
   it('Drank it with another amount logs that amount', () => {
     vi.useFakeTimers();
     at(9, 0);

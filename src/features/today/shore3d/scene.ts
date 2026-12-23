@@ -12,6 +12,8 @@ export interface ShoreOpts {
   onPick: (i: number) => void;
   onFail: () => void;
   onError: (message: string) => void;
+  /** True while something covers Home (a sheet, the welcome, a check-in): nothing is drawn. */
+  covered: () => boolean;
 }
 export interface ShoreHandle {
   setTide: (f: number) => void;
@@ -541,7 +543,9 @@ export function mountShore(host: HTMLElement, opts: ShoreOpts): ShoreHandle | nu
   }
   function frame2(now) {
     raf = requestAnimationFrame(frame);
-    if (!onscreen || document.hidden) {
+    // 30 pictures a second is enough for slow waves, and half the battery of 60
+    if (now - last < 30 && !dirty) return;
+    if (!onscreen || document.hidden || opts.covered()) {
       last = now;
       return;
     }
@@ -730,6 +734,7 @@ export function mountShore(host: HTMLElement, opts: ShoreOpts): ShoreHandle | nu
         }
       });
       renderer.dispose();
+      renderer.forceContextLoss();
       if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
     },
   };

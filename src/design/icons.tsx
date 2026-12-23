@@ -4,33 +4,6 @@ import type { SVGProps } from 'react';
 type P = SVGProps<SVGSVGElement>;
 const base = { viewBox: '0 0 24 24', 'aria-hidden': true } as const;
 
-export const IconHome = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />
-  </svg>
-);
-export const IconDrop = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M12 3.5s-6 6.6-6 10.9A6 6 0 0 0 18 14.4C18 10.1 12 3.5 12 3.5z" />
-  </svg>
-);
-export const IconPlus = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
-export const IconHistory = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4.5V9H8" />
-    <path d="M12 7.5V12l3 2" />
-  </svg>
-);
-export const IconSettings = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
 export const IconGoogle = (p: P) => (
   <svg {...base} {...p}>
     <path

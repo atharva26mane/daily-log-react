@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
-import { Card, Icon, Tick, haptic } from '../../components/kit';
+import { Card, Icon, Tick } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { store } from '../../lib/storage/store';
 import { getCurrentHHMM, getTodayKey, mondayOf } from '../../lib/time/day';
@@ -207,9 +207,3 @@ export function TrackHome({ past }: { past: boolean }) {
     </>
   );
 }
-
-/** Press feedback for rows that open a sheet. */
-export const tapOpen = (name: string) => () => {
-  haptic('tap');
-  ui.open(name);
-};

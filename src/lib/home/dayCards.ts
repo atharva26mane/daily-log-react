@@ -104,4 +104,3 @@ export function swipeClamp(dx: number): number {
 export function swipeAction(dx: number): 'del' | 'edit' | null {
   return Math.abs(dx) > SWIPE_ARM ? (dx < 0 ? 'del' : 'edit') : null;
 }
-export const UNDO_MS = 5000;

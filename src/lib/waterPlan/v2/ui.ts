@@ -353,7 +353,6 @@ export const ROWS: readonly SigRow[] = [
   ['headache', 'Headache', ['No', 'Yes']],
   ['tired', 'Tiredness', ['No', 'Yes']],
 ];
-export const URINE_STEPS: readonly string[] = ['Whitish', 'Light', 'Yellow', 'Dark'];
 
 export interface SigRowModel {
   kind: SignalKind;
@@ -522,9 +521,6 @@ export const Q: readonly CheckinQuestion[] = [
     ],
   },
 ];
-export const CHECKIN_SUMMARY_TITLE = 'Your plan for today';
-export const CHECKIN_SUMMARY_WHY = 'Why we ask: your answers set where today starts. Body signals can still adjust it.';
-export const CHECKIN_OFF_TOAST = 'Turn on Dynamic water plan in Settings first';
 
 /** "1 of 4" under the progress bar; "" on the summary. Skip button reads "Close" on the summary. */
 export function checkinStepText(step: number): { step: string; skip: string; pct: number; back: boolean } {
@@ -588,24 +584,6 @@ export function settingsNote(ok: boolean): string {
         C.STOP_BEFORE_BED / 60 +
         ' hours before bed. Off brings back the old plan.'
     : 'Set your wake and sleep times below to turn this on.';
-}
-/** The times shown in Settings (meals fall back to their defaults). */
-export function settingsTimes(settings: Settings): {
-  wake: string;
-  bed: string;
-  breakfast: string;
-  lunch: string;
-  dinner: string;
-} {
-  const mt = settings.mealTimes || {};
-  const p = pr(settings);
-  return {
-    wake: p.wake || '',
-    bed: p.bed || '',
-    breakfast: mt.breakfast || '08:30',
-    lunch: mt.lunch || '13:00',
-    dinner: mt.dinner || '20:30',
-  };
 }
 
 // ---------- reminders ----------

@@ -17,7 +17,6 @@ export const SN_BADGE_MS = 30000;
 export const SN_BOOT_TRIES = 40;
 export const SN_BOOT_EVERY_MS = 1500;
 export const SN_NOTE_MAX = 24;
-export const SN_GROUP_NAME_MAX = 24;
 export const SN_DELETE_SURE_MS = 3000;
 
 /** The feed error looks like "the SQL was never run". */
