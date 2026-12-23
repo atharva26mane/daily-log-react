@@ -80,7 +80,8 @@ test('snippets: strip text, empty tray from +, groups needs a nickname, Updates 
   await expect(page.locator('#sn-modal')).not.toHaveClass(/\bopen\b/);
   await expect(page.locator('#lb-modal')).toHaveClass(/\bopen\b/);
   await page.locator('#lb-close').click();
-  // The bell counts the reminder due in 32 minutes.
+  // The bell (on Home; Snippets was opened from More) counts the reminder due in 32 minutes.
+  await page.locator('#tabbar [data-tab="home"]').click();
   await page.locator('#open-bell-btn').dispatchEvent('click');
   await expect(page.locator('#sn-up')).toHaveClass(/\bopen\b/);
   await expect(page.locator('#sn-up-body .sn-up-h')).toHaveText(['Reminders today']);

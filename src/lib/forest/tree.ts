@@ -153,4 +153,3 @@ export const VIEWER_HINT = 'Tap anywhere to close';
 /** Home tray (bell/actions): closes by itself after 8 s, 150 ms after an action; the dot copies the bell badge. */
 export const TRAY_AUTO_CLOSE_MS = 8000;
 export const TRAY_AFTER_ACTION_MS = 150;
-export const TRAY_DOT_SYNC_MS = 1500;

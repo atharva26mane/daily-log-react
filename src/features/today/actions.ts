@@ -8,7 +8,6 @@ import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
 import { tickEffects, type TodoItem } from '../../lib/todos';
 import { tickTodo as todosTick } from '../todos';
-import { quickWaterEntry, quickWaterToast } from '../../lib/water/quick';
 import { cheer, glimmer } from './effects';
 import { buzz } from './homeBus';
 
@@ -22,14 +21,7 @@ export function viewingPastDay(now: Date = new Date()): boolean {
   return !!d && d !== getTodayKey(now);
 }
 
-/** Old `addQuickWater(ml)`: a water entry on the day shown, toast "Added N ml". */
-export function addQuickWater(ml: number): void {
-  const now = new Date();
-  const key = activeKey(now);
-  const list = Array.isArray(store.data[key]) ? store.data[key] : [];
-  store.commit({ data: { ...store.data, [key]: [...list, quickWaterEntry(ml, now)] } });
-  toast(quickWaterToast(ml));
-}
+export { addQuickWater } from '../../app/quickWater';
 
 /** Old openAddModal(cat): view-only days refuse. */
 export function openAdd(cat: string | null): void {

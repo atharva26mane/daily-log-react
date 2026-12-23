@@ -14,7 +14,6 @@ export const DAY_BUTTONS: readonly (readonly [number, string])[] = [
   [6, 'S'],
   [0, 'S'],
 ];
-export const LABEL_MAX = 40;
 
 /** "in 25 min", "in 2h 5m", "today", "tomorrow", "Wed", or "" (nothing in the next 8 days). */
 export function nextFire(x: Pick<CustomReminder, 'time' | 'days'>, now: Date = new Date()): string {

@@ -668,7 +668,13 @@ export function SettingsPage() {
             if (r === 'ready')
               showToast('Update ready', { action: 'Restart', duration: 30000, onAction: () => void applyUpdate() });
             else
-              showToast(r === 'none' ? 'You have the latest version' : 'Could not check right now. Try again later.');
+              showToast(
+                r === 'none'
+                  ? 'You have the latest version'
+                  : r === 'broken'
+                    ? 'The newest version did not start on this phone. The next one will be offered.'
+                    : 'Could not check right now. Try again later.',
+              );
           });
         }}
       />

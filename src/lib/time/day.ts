@@ -83,10 +83,6 @@ export function dayMinutes(hhmm: string): number {
   return (h || 0) < NEW_DAY_HOUR ? v + 1440 : v;
 }
 
-export function nowDayMinutes(now: Date = new Date()): number {
-  return dayMinutes(getCurrentHHMM(now));
-}
-
 /** Monday key of the week that contains `key` (used by weekly summary / leaderboard). */
 export function mondayOf(key: DayKey): DayKey {
   const d = keyToDate(key);

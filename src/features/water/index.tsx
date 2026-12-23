@@ -34,7 +34,7 @@ export const POUR_TIP = 'New: hold the water card and drag up to pour. Hold a + 
 
 export { addQuickWater, bottleFinish, bottleStart, logWater } from './actions';
 export { crabCelebrate } from './state';
-export { celebrate as waterCelebrate, glimmer } from './fx';
+export { glimmer } from './fx';
 
 /** The Water view (#tank, #wp-card, #tank-bottle, #wp2-plan, #wt-card, #wp-tl). The old "No water yet today" banner (#nudge) is gone. */
 export function WaterView() {

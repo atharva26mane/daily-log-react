@@ -44,9 +44,6 @@ export interface ShareCard {
   days: string;
 }
 
-export const CARD_W = 1080;
-export const CARD_H = 1350;
-
 export function shareCard(input: {
   name: string | undefined;
   entries: readonly Entry[];

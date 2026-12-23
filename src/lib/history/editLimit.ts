@@ -10,8 +10,3 @@ export function canEdit(key: unknown, now: Date = new Date()): boolean {
   const d = dayDiff(key, getTodayKey(now));
   return d >= 0 && d <= EDIT_DAYS;
 }
-
-/** Old banner text on a view-only day (renderMain wrap). */
-export const VIEW_ONLY_BANNER = 'View only. This day is older than ' + EDIT_DAYS + ' days.';
-/** Old toast for Add/Edit on a view-only day. */
-export const VIEW_ONLY_TOAST = 'Older than 30 days: view only';

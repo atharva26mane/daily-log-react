@@ -115,6 +115,3 @@ export function switchLock(on: boolean, hasCrypto: boolean, lock: LockState | nu
   if (on) return hasCrypto ? pinStart('set1', T_SET1) : null;
   return lock ? pinStart('old-off', T_OLD_OFF) : null;
 }
-export function changePinStart(): PinState {
-  return pinStart('old-change', T_OLD_CHANGE);
-}

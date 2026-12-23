@@ -5,11 +5,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
 import { ui } from '../../app/ui';
+import { addQuickWater } from '../../app/quickWater';
 import { useStore } from '../../app/useStore';
 import { canEdit, VIEW_ONLY_MSG } from '../../lib/entries/entries';
 import { categoryColor, categoryState, visibleCategories } from '../../lib/categories/categories';
 import { store } from '../../lib/storage/store';
-import { quickWaterEntry, quickWaterToast } from '../../lib/water/quick';
 import { nextList } from '../../lib/waterPlan/v1/today';
 import { Chip, Chips, Icon, ListRowCard, haptic } from '../../components/kit';
 import { AiMark } from '../ai/assets.svg';
@@ -19,7 +19,6 @@ import type { EntryArg } from './EntrySheet';
 import { QuickTiles } from './QuickTiles';
 import { FavRow } from '../track/QuickTrack';
 import './add.css';
-import { setData } from '../../app/actions';
 
 export const SUGG = [
   'Drank 500 ml water',
@@ -38,15 +37,6 @@ export function nextSip(now: Date = new Date()): number {
     /* ignore */
   }
   return 250;
-}
-
-/** Old addQuickWater(ml): "water N ml" now, on the day shown. */
-function addQuickWater(ml: number) {
-  const now = new Date();
-  const key = activeDay(now);
-  const list = Array.isArray(store.data[key]) ? store.data[key] : [];
-  setData({ ...store.data, [key]: [...list, quickWaterEntry(ml, now)] });
-  toast(quickWaterToast(ml));
 }
 
 const close = () => ui.close('add');

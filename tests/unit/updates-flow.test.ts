@@ -1,0 +1,75 @@
+// The update flow on the phone, with the plugin faked: a broken version must not be reported as started (so the
+// phone goes back by itself), and is not offered for ever.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const URL = 'https://github.com/atharva26mane/daily-log-react/releases/download/next-latest/web-bundle.zip';
+const plugin = {
+  notifyAppReady: vi.fn(async () => ({})),
+  list: vi.fn(async () => ({ bundles: [] as { id: string; version: string; status: string }[] })),
+  download: vi.fn(async (o: { version: string }) => ({ id: 'new', version: o.version })),
+  set: vi.fn(async () => {}),
+};
+const get = vi.fn(async () => ({ status: 200, data: { version: 'abcdef1', url: URL } }));
+
+async function load() {
+  vi.resetModules();
+  vi.stubGlobal('__BUILD_ID__', '1111111');
+  vi.doMock('../../src/lib/native/platform', () => ({ isNative: () => true }));
+  vi.doMock('@capgo/capacitor-updater', () => ({ CapacitorUpdater: plugin }));
+  vi.doMock('@capacitor/core', () => ({ CapacitorHttp: { get } }));
+  vi.doMock('@capacitor/app', () => ({ App: { addListener: vi.fn(async () => ({})) } }));
+  return import('../../src/lib/native/updates');
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  document.body.innerHTML = '<div id="root"></div>';
+  Object.values(plugin).forEach((f) => f.mockClear());
+  vi.useFakeTimers();
+});
+
+describe('in-app update flow', () => {
+  it('reports "started" only once the first screen is there', async () => {
+    const u = await load();
+    const p = u.startUpdates();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(plugin.notifyAppReady).not.toHaveBeenCalled();
+    document.getElementById('root')!.innerHTML = '<main></main>';
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    expect(plugin.notifyAppReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('never reports a white page or a crash as started', async () => {
+    const white = await load();
+    const p1 = white.startUpdates();
+    await vi.advanceTimersByTimeAsync(12000);
+    await p1;
+    document.getElementById('root')!.innerHTML = '<main id="app-crash"></main>';
+    const crash = await load();
+    crash.markCrashed();
+    const p2 = crash.startUpdates();
+    await vi.advanceTimersByTimeAsync(12000);
+    await p2;
+    expect(plugin.notifyAppReady).not.toHaveBeenCalled();
+  });
+
+  it('uses a version that is already on the phone instead of downloading it again', async () => {
+    plugin.list.mockResolvedValueOnce({ bundles: [{ id: 'old', version: 'abcdef1', status: 'pending' }] });
+    const u = await load();
+    expect(await u.checkForUpdate()).toBe('ready');
+    expect(plugin.download).not.toHaveBeenCalled();
+    await u.applyUpdate();
+    expect(plugin.set).toHaveBeenCalledWith({ id: 'old' });
+  });
+
+  it('stops offering a version that did not start twice', async () => {
+    for (let i = 0; i < 2; i++) {
+      const u = await load(); // the phone went back to 1111111
+      expect(await u.checkForUpdate()).toBe('ready');
+      await u.applyUpdate();
+    }
+    const u = await load();
+    expect(await u.checkForUpdate()).toBe('broken');
+  });
+});

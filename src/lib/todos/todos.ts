@@ -85,8 +85,6 @@ export function pruneDone(todos: TodoItem[], nowMs: number): TodoItem[] {
 /** "every day" / "daily" / "roz" in the words makes it a daily to-do. */
 export const DAILY_RE =
   /\s*[,.(-]?\s*\b(every ?day|daily|each day|roz|every morning|every night|every evening)\b\s*[).]?\s*/i;
-/** The same words without the surrounding punctuation (used by the AI card label). */
-export const DAILY_WORDS_RE = /\b(every ?day|daily|each day|roz|every morning|every night|every evening)\b/i;
 
 const TIME_RE = /^\d{1,2}:\d{2}$/;
 const cleanTime = (time: string | undefined | null) =>

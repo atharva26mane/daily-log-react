@@ -121,7 +121,7 @@ test.describe('R2: + sheet, Add entry, AI page, memory', () => {
       await expect(page.locator('#chat-log .r2-state')).toHaveAttribute('data-v3', 'Saved');
       await page.locator('#ai-menu-btn').click();
       await expect(page.locator('#ai-menu.open')).toBeVisible();
-      await expect(page.locator('#ai-menu button')).toHaveCount(3);
+      await expect(page.locator('#ai-menu button')).toHaveCount(2); // Plan mode, Clear chat
       await page.waitForTimeout(500); // the menu scales in; measure it at full size
       await checkRules(page, '#ai-menu');
     });

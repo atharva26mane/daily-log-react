@@ -1,13 +1,13 @@
 // What the water screens write. Every change goes through src/lib and the store's one path (store.commit), like the
 // old handlers (addQuickWater, the bottle block, the plan sheet). Screens call these, never the store.
 import { schedSoon } from '../../app/native';
+import { addQuickWater } from '../../app/quickWater';
 import { ui } from '../../app/ui';
 import { toast } from '../../components/toast';
 import { showToast } from '../../components/kit';
 import { store } from '../../lib/storage/store';
 import type { Entry, Settings } from '../../lib/storage/types';
 import { getTodayKey, type DayKey } from '../../lib/time/day';
-import { quickWaterEntry, quickWaterToast } from '../../lib/water/quick';
 import {
   BOTTLE_ALREADY_TOAST_TEXT,
   BOTTLE_UNDO_TOAST,
@@ -22,7 +22,6 @@ import {
 } from '../../lib/water/bottle';
 import { bottleDrunk } from '../../lib/water/bottleSteps';
 import { bottleNothing, bottleStepDone } from '../../lib/home/inputs';
-import { paceOpen } from '../../lib/water/bottlePace';
 import { buzz, pour } from './fx';
 
 /** The day the today page shows (old activeDateKey). */
@@ -50,39 +49,7 @@ export function patchSettings(patch: Partial<Settings>): void {
   saveSettingsWith({ ...store.settings, ...patch });
 }
 
-/** Old `addQuickWater(ml)`: "water N ml" now, on the day shown; toast "Added N ml". */
-export function addQuickWater(ml: number): void {
-  const now = new Date();
-  const key = activeKey(now);
-  const e = quickWaterEntry(ml, now);
-  // a bottle is open: this water counts in it, unless the person kept it apart (asked once per bottle)
-  const open = isPast(now) ? null : paceOpen(store.settings.bottleOpen, now.getTime());
-  const apart = !!open && open.mix === 'apart';
-  if (apart) e.apart = true;
-  addEntries(key, [e]);
-  if (open && !open.mix && store.settings.bottleOpen) {
-    saveSettingsWith({ ...store.settings, bottleOpen: { ...store.settings.bottleOpen, mix: 'in' } });
-    showToast('Added ' + ml + ' ml, counted in your bottle', {
-      action: 'Keep it apart',
-      duration: 6000,
-      onAction: () => keepApart(key, e.id),
-    });
-    return;
-  }
-  toast(apart ? 'Added ' + ml + ' ml (apart from your bottle)' : quickWaterToast(ml));
-}
-
-/** "Keep it apart": this water and the rest of this bottle's quick water no longer count in the bottle. */
-function keepApart(key: DayKey, id: string): void {
-  const list = Array.isArray(store.data[key]) ? store.data[key] : [];
-  const o = store.settings.bottleOpen;
-  store.commit({
-    data: { ...store.data, [key]: list.map((x) => (x.id === id ? { ...x, apart: true as const } : x)) },
-    ...(o ? { settings: { ...store.settings, bottleOpen: { ...o, mix: 'apart' as const } } } : {}),
-  });
-  schedSoon();
-  toast('Kept apart from your bottle');
-}
+export { addQuickWater };
 
 /** Old logWater of the plan cards: splash from the button, then add. */
 export function logWater(ml: number, from?: Element | null): void {

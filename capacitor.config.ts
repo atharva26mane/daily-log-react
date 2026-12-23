@@ -17,7 +17,8 @@ const config: CapacitorConfig = {
   },
   plugins: {
     // We drive updates ourselves (src/lib/native/updates.ts): the zip comes from this repo's release, no outside service.
-    CapacitorUpdater: { autoUpdate: false, resetWhenUpdate: true },
+    // statsUrl and channelUrl are emptied because the plugin otherwise reports to its maker's server (capgo.app).
+    CapacitorUpdater: { autoUpdate: false, resetWhenUpdate: true, statsUrl: '', channelUrl: '' },
   },
   android: {
     backgroundColor: '#FDF8E3',

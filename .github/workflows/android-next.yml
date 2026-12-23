@@ -41,6 +41,8 @@ jobs:
           V=$(echo "${{ github.sha }}" | cut -c1-7)
           echo "{\"version\":\"$V\",\"url\":\"https://github.com/${{ github.repository }}/releases/download/next-latest/web-bundle.zip\"}" > update.json
           cat update.json
+      - name: Leave the debug maps out of the APK (they are only for a developer's browser)
+        run: find dist -name '*.map' -delete
       - name: Create the Android project
         run: npx cap add android
       - name: Apply icon, splash, permissions, link, widgets, alarms, plugins, version

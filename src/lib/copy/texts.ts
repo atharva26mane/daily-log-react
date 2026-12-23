@@ -4,8 +4,6 @@
 
 /** The old site. Invite links and share texts point here (same as the old app). */
 export const SITE = 'https://daily-log-5jbg.onrender.com';
-/** Printed at the bottom of the share picture. */
-export const SITE_SHORT = 'daily-log-5jbg.onrender.com';
 
 /** Settings > Invite friends. */
 export const APP_INVITE_TEXT =
@@ -38,9 +36,6 @@ export const GROUP_INVITE_COPIED = 'Invite copied';
 export const SHARE_PICTURE_TITLE = 'My day on Daily Log';
 export const SHARE_PICTURE_TEXT = 'My day on Daily Log: ' + SITE;
 export const shareFileName = (dayKey: string) => 'daily-log-' + dayKey + '.png';
-export const SHARE_MAKING = 'Making your picture…';
-export const SHARE_SAVED = 'Picture saved';
-export const SHARE_FAILED = 'Could not make the picture';
 
 /** Copy buttons. */
 export const COPY_TODAY_OK = 'Copied today!';

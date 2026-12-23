@@ -121,21 +121,6 @@ export const START_IC: Record<string, ReactNode> = {
   ),
 };
 
-/** Chat input icons (static markup of #chat-modal). */
-export const MicIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 19v3" />
-    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-    <rect x="9" y="2" width="6" height="13" rx="3" />
-  </svg>
-);
-export const SendIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" />
-    <path d="M6 12h16" />
-  </svg>
-);
-
 /** Card colour by category (old COL). */
 export const COL: Record<string, string> = {
   water: '#5bb8ff',

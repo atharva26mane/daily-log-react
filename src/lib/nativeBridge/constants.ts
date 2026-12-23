@@ -36,7 +36,6 @@ export const SIGNAL_OPTS: Record<SignalKind, readonly string[]> = {
 
 /** Intent actions, renamed to the new package (NATIVE.md 7.2). */
 export const ACTION_ADD_WATER = NATIVE_SCHEME + '.ADD_WATER';
-export const ACTION_WIDGET_TICK = NATIVE_SCHEME + '.WIDGET_TICK';
 
 /** Deep link a widget opens: `<scheme>://go/<target>` (WidgetUtil.open). */
 export function widgetLink(target: string): string {

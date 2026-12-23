@@ -253,8 +253,3 @@ export function askAiMessage(w: readonly string[], note: string): string {
     '. What should I do in the next hour? Keep it short.'
   );
 }
-
-export const SHEET_CARD = {
-  title: 'Track signal',
-  sub: 'Urine, headache, tiredness, mood, cravings. Get tips right away.',
-} as const;

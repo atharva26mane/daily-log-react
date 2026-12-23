@@ -27,9 +27,6 @@ export const CALL_LENGTHS: readonly { secs: number; label: string }[] = [
 export const CALL_SECS_DEFAULT = 120;
 /** First app level whose phone side has call-like alerts, bottle step buttons and the Urine widget. */
 export const CALLS_LEVEL = 5;
-/** Snooze lengths the phone uses (ReminderCore.snoozeMin). */
-export const SNOOZE_SIP_MIN = 10;
-export const SNOOZE_OTHER_MIN = 10;
 
 export function callSecs(s: Settings): number {
   const v = s.callSecs;

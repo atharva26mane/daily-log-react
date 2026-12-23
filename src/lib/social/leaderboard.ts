@@ -4,7 +4,7 @@
 // the messages/toasts. RPC calls are in ./rpc.ts; drawing stays in Phase 4.
 import { C } from '../../design/jsPalette';
 import type { AllData, Entry, Todo } from '../storage/types';
-import { getTodayKey, keyToDate, mondayOf, shiftDateKey } from '../time/day';
+import { keyToDate, mondayOf, shiftDateKey } from '../time/day';
 import { isMissingFn, type LbMe, type LbRow } from './rpc';
 
 export const LB_SUBMIT_DEBOUNCE_MS = 6000;
@@ -22,7 +22,6 @@ export const AVATAR_COLORS: readonly string[] = [
   C.c_2f7d7a,
   C.c_7a6a2a,
 ];
-export const ANON_COLOR = C.c_6b6c70;
 
 /** English ordinal suffix: 1 -> 'st', 11 -> 'th', 22 -> 'nd' (old `ord`). */
 export function ord(n: number): string {
@@ -129,10 +128,6 @@ export function weekScore(todayKey: string, ctx: ScoreCtx): WeekScore {
 /** Upload signature; the score is sent only when it changed (old `submitNow`). */
 export function submitSig(w: WeekScore): string {
   return w.week + ':' + w.daily.join(',');
-}
-
-export function weekScoreNow(now: Date, ctx: ScoreCtx): WeekScore {
-  return weekScore(getTodayKey(now), ctx);
 }
 
 // ---------- board ----------

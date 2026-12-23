@@ -4,7 +4,12 @@ name: Alerts on an Android emulator
 # the full-screen alert, the volume keys, a restart. Runs on pull requests that change the phone code.
 on:
   pull_request:
-    paths: ['android-shell/**', 'tests/device/**', '.github/workflows/android-device.yml']
+    paths:
+      - 'android-shell/**'
+      - 'tests/device/**'
+      - 'capacitor.config.ts'
+      - 'package-lock.json' # a new or changed phone plugin can stop the app from opening
+      - '.github/workflows/android-device.yml'
   workflow_dispatch:
 
 concurrency:

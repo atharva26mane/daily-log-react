@@ -84,8 +84,7 @@ const states: [string, () => ReturnType<typeof seed>, (p: Page) => Promise<void>
     seed,
     async (p) => {
       await home(p);
-      await p.locator('#hx-week .ds-day').nth(3).click();
-      await p.locator('.hist-card-act[data-open]').click();
+      await pastDay(p);
       await expect(p.locator('#past-actions')).toBeVisible();
       await toTop(p);
     },
@@ -95,13 +94,23 @@ const states: [string, () => ReturnType<typeof seed>, (p: Page) => Promise<void>
     seed,
     async (p) => {
       await home(p);
-      await p.locator('#hx-week .ds-day').nth(3).click();
-      await p.locator('.hist-card-act[data-open]').click();
+      await pastDay(p);
       await expect(p.locator('#past-actions')).toBeVisible();
       await p.locator('#cards-container').scrollIntoViewIfNeeded();
     },
   ],
 ];
+
+/** The past-day page: from a shell on the old app's Water tab; from the week strip and History in the new app. */
+async function pastDay(p: Page) {
+  if (await p.locator('#shells .shell').count()) {
+    await p.locator('.tab[data-tab="water"]').click();
+    await p.locator('#shells .shell').nth(3).click();
+    return;
+  }
+  await p.locator('#hx-week .ds-day').nth(3).click();
+  await p.locator('.hist-card-act[data-open]').click();
+}
 
 for (const [name, make, act] of states) {
   for (const which of ['old', 'new'] as const) {
