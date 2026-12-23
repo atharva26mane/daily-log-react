@@ -64,6 +64,7 @@ def write_state(state):
     uid = sh('stat -c %u /data/data/' + PKG).strip()
     sh('chown %s:%s %s' % (uid, uid, path))
     sh('chmod 660 ' + path)
+    time.sleep(3)  # Android clears a force-stopped app's notifications a moment later: not the one we show next
 
 
 def read_state():

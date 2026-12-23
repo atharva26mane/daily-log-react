@@ -94,7 +94,7 @@ public class WaterReminders {
     /** A fresh plan. Snoozed reminders are not touched. */
     static void set(Context c, JSONArray items) { set(c, items, null); }
     /** live: every reminder that exists now ("<tag>:<version>"); snoozes of deleted or changed ones go. null = not sent (older page). */
-    static void set(Context c, JSONArray items, JSONArray live) {
+    static synchronized void set(Context c, JSONArray items, JSONArray live) {
         List<ReminderCore.Item> fresh = new ArrayList<ReminderCore.Item>();
         for (int k = 0; items != null && k < items.length(); k++) { JSONObject o = items.optJSONObject(k); if (o != null && o.optLong("at") > 0) fresh.add(itemFrom(o)); }
         List<String> lv = null;
@@ -106,13 +106,13 @@ public class WaterReminders {
     /** How many reminders the phone holds (planned and snoozed), and when the app last sent them. For the health check. */
     static long[] counts(Context c) { ReminderCore.State s = load(c); return new long[] { s.list.size(), s.snoozes.size(), prefs(c).getLong("setAt", 0), ReminderCore.nextAt(s, System.currentTimeMillis()) }; }
     /** The clock or the time zone changed: repeating reminders go back to their local time, then the alarm is set again. */
-    static void onTimeChange(Context c) {
+    static synchronized void onTimeChange(Context c) {
         save(c, ReminderCore.retime(load(c), System.currentTimeMillis(), java.util.TimeZone.getDefault()));
         arm(c);
     }
 
     // ---------- alarm rang / snooze tapped / phone restarted ----------
-    static void onFire(Context c) {
+    static synchronized void onFire(Context c) {
         long now = System.currentTimeMillis();
         JSONObject p = plan2(c);
         ReminderCore.Fired f = ReminderCore.fire(load(c), now, logs(c, p), p.optLong("pushedAt", 0));
@@ -133,7 +133,7 @@ public class WaterReminders {
     }
     static void cancel(Context c, int id) { try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id); } catch (Exception e) { } }
 
-    static void onSnooze(Context c, Intent in) {
+    static synchronized void onSnooze(Context c, Intent in) {
         ReminderCore.Item shown = shownItem(in);
         CallAlert.stop(c);
         save(c, ReminderCore.snooze(load(c), shown, System.currentTimeMillis()));
@@ -141,7 +141,7 @@ public class WaterReminders {
         arm(c);
     }
     /** "Drank it": the water is logged without opening the app (saved by the app when it opens), the alert goes. */
-    static void onDrank(Context c, Intent in) {
+    static synchronized void onDrank(Context c, Intent in) {
         ReminderCore.Item shown = shownItem(in);
         CallAlert.stop(c);
         cancel(c, shown.id);
@@ -151,14 +151,14 @@ public class WaterReminders {
         Wp2Widgets.refresh(c);
     }
     /** "Done" on a reminder or to-do alert, or the alert was swiped away: stop the buzz and close it. */
-    static void onDone(Context c, Intent in) {
+    static synchronized void onDone(Context c, Intent in) {
         ReminderCore.Item shown = shownItem(in);
         CallAlert.stop(c);
         cancel(c, shown.id);
         save(c, ReminderCore.done(load(c), shown.id));
         arm(c);
     }
-    static void onBoot(Context c) {
+    static synchronized void onBoot(Context c) {
         save(c, ReminderCore.boot(load(c), System.currentTimeMillis()));
         arm(c);
         Wp2Widgets.refresh(c);
@@ -215,12 +215,12 @@ public class WaterReminders {
             nm.notify(it.id, b.build());
             if (show == ReminderCore.SHOW_CALL) CallAlert.start(c, it.secs);       // vibration only, also on silent
             else if (show == ReminderCore.SHOW_NORMAL) Buzz.ifSilent(c);
-        } catch (Exception e) { }
+        } catch (Exception e) { android.util.Log.e("DailyLogNext", "alert not shown: " + it.id, e); }
     }
 
     // ---------- the Urine widget ----------
     /** A visit logged on the widget: the next water sip and bottle step move (darker: sooner; very light and often: later). */
-    static String onUrine(Context c, int level, long now) {
+    static synchronized String onUrine(Context c, int level, long now) {
         int recent = ReminderCore.recentVisits(visitTimes(c), now);
         save(c, ReminderCore.urineShift(load(c), level, recent, now));
         arm(c);

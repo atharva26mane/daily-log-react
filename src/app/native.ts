@@ -74,7 +74,7 @@ import { sleepHours } from '../lib/insights/trends';
 import { todoStat, type TodoItem } from '../lib/todos';
 import { dayEntries, getWaterTotal } from '../lib/water/amount';
 import { bottleLive } from '../lib/home/inputs';
-import { bottleDrives, bottleStepAlerts, bottleWidget } from '../lib/water/bottleSteps';
+import { bottleDrives, bottleLastDrink, bottleStepAlerts, bottleWidget } from '../lib/water/bottleSteps';
 import { wpIsOn } from '../lib/waterPlan/v1/diary';
 import { reminders as wp1Reminders, widgetPlan } from '../lib/waterPlan/v1/today';
 import {
@@ -196,7 +196,9 @@ function bottlePaceAlerts(now: Date, horizon: number): ScheduleItem[] {
   if (L.changed) {
     store.patchSettings({ bottleOpen: L.o });
   }
-  return L.b && !L.b.finished ? (bottleStepAlerts(L.b, now.getTime(), horizon) as ScheduleItem[]) : [];
+  return L.b && !L.b.finished
+    ? (bottleStepAlerts(L.b, now.getTime(), horizon, bottleLastDrink(store.data, L.o, now.getTime())) as ScheduleItem[])
+    : [];
 }
 
 /**
@@ -435,7 +437,9 @@ export function createNative(d: NativeDeps): NativeApi {
       const o: { json: string; live?: string } = { json: s.toPhone };
       // level 6: say which reminders still exist, so the phone drops snoozes of deleted or changed ones
       if (all) o.live = JSON.stringify(liveSources(store.settings));
-      d.wp2.setReminders(o).catch(() => {});
+      d.wp2.setReminders(o).catch(() => {
+        lastSig = ''; // not saved on the phone: send again at the next change or resume
+      });
     }
     return s.rest.filter((x): x is SchedItem => !!x) as ScheduleItem[];
   }
@@ -475,9 +479,13 @@ export function createNative(d: NativeDeps): NativeApi {
     const n = d.notes;
     if (!n) return;
     try {
-      const p = await n.getPending();
-      if (p && p.notifications && p.notifications.length)
-        await n.cancel({ notifications: p.notifications.map((x) => ({ id: x.id })) });
+      try {
+        const p = await n.getPending();
+        if (p && p.notifications && p.notifications.length)
+          await n.cancel({ notifications: p.notifications.map((x) => ({ id: x.id })) });
+      } catch {
+        lastSig = ''; // try again at the next change; the phone's own alerts below still go out
+      }
       if (!alertsHere()) {
         wp2Clear();
         setBuzz([]);
@@ -501,7 +509,7 @@ export function createNative(d: NativeDeps): NativeApi {
         })),
       });
     } catch {
-      /* ignore, like the old code */
+      lastSig = ''; // send again at the next change or resume
     }
   }
   async function pushSchedule(): Promise<void> {

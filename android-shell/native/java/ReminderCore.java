@@ -139,8 +139,10 @@ final class ReminderCore {
             if (now >= i.end) continue;                          // stale: that slot has passed
             if (i.once.length() > 0 && n.onceFired.contains(i.once)) continue; // shown already today
             if (!i.sip()) { f.post.add(i); remember(n, i); continue; } // reminders and to-dos: each one is shown
-            if (covered(i, logs, now, pushedAt)) { remember(n, i); continue; } // already drunk
             boolean b = "bottle".equals(i.kind);
+            // already drunk. Not for bottle steps: they are 15 or 20 min apart, so a "Drank it" tapped a few minutes late
+            // for one step would also count for the next one and silence it
+            if (!b && covered(i, logs, now, pushedAt)) { remember(n, i); continue; }
             Item cur = b ? latestB : latest;
             if (cur == null || i.at > cur.at) { if (cur != null) remember(n, cur); if (b) latestB = i; else latest = i; } else remember(n, i);
         }

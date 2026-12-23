@@ -262,10 +262,30 @@ export function bottleStepEntry(ml: number, nowMs: number, rand: () => number = 
   };
 }
 
-/** Reminders: one per step still to come (the next one too when it is not due yet). */
-export function bottleStepAlerts(b: BottleNow, nowMs: number, horizon: number): ScheduleItem[] {
-  return b.steps
-    .filter((s) => s.at > nowMs + 60000 && s.at <= horizon)
+/** A step this close is still sent: leaving it out would take it off the phone just before it rings. */
+export const ALERT_SOON_MS = 5000;
+/** No catch-up alert this soon after water was logged for the bottle. */
+export const AFTER_DRINK_MS = 10 * 60000;
+
+/**
+ * Reminders: one per step still to come. When you are behind, the screen says "now", but an alert needs a moment in
+ * the future that does not move each time the app is opened (it would be pushed away for ever). So catch-up alerts
+ * ring on a fixed clock: the bottle's start plus whole gaps of 15 or 20 min. The same when only a step whose time has
+ * passed is left: it rings again at the next of those times.
+ * `lastDrinkAt`: when water was last logged (ms), 0 = not known.
+ */
+export function bottleStepAlerts(b: BottleNow, nowMs: number, horizon: number, lastDrinkAt = 0): ScheduleItem[] {
+  if (b.finished) return [];
+  let steps = b.steps.filter((s) => s.at > nowMs + ALERT_SOON_MS);
+  if (b.steps.length && (b.catchUp || !steps.length)) {
+    const gap = b.gapMin * 60000;
+    const start = b.marks.length ? b.marks[0].at : nowMs;
+    const from = Math.max(nowMs + ALERT_SOON_MS, lastDrinkAt ? lastDrinkAt + AFTER_DRINK_MS : 0);
+    const first = start + (Math.floor((from - start) / gap) + 1) * gap;
+    steps = b.steps.map((s, i) => ({ ...s, at: first + i * gap })).filter((s) => s.at <= b.cutoff);
+  }
+  return steps
+    .filter((s) => s.at <= horizon)
     .map((s, i) => ({
       at: s.at,
       title: 'Your water bottle',
@@ -274,6 +294,19 @@ export function bottleStepAlerts(b: BottleNow, nowMs: number, horizon: number): 
       // for the phone's "Drank it" button (logs this step) and its text
       bstep: { ml: s.ml, mark: s.mark },
     }));
+}
+
+/** When water was last logged since the bottle was started (ms), 0 = not yet. */
+export function bottleLastDrink(data: AllData, o: BottleOpen, nowMs: number): number {
+  const key = getTodayKey(new Date(nowMs));
+  let last = 0;
+  [shiftDateKey(key, -1), key].forEach((k) => {
+    (Array.isArray(data[k]) ? data[k] : []).forEach((e) => {
+      const at = Number(e.createdAt) || 0;
+      if (e.cat === 'water' && at >= o.start && at <= nowMs && at > last) last = at;
+    });
+  });
+  return last;
 }
 
 /** The notification line: "Drink to mark 3 (250 ml)" or "Drink 150 ml". */
