@@ -280,6 +280,21 @@ public class ReminderCoreTest {
         java.util.Calendar nc = java.util.Calendar.getInstance(NY); nc.setTimeInMillis(n2);
         t("22c daylight saving: still 9:00 local after the change (23 h apart, not 24)", n2 - n1 == 23 * H && nc.get(java.util.Calendar.HOUR_OF_DAY) == 9);
 
+        // 23. Bottle steps with the app closed: a late "Drank it" never silences the next step
+        for (int gap : new int[] { 15, 20 }) for (int late : new int[] { 1, 6, 10 }) {
+            List<ReminderCore.Item> steps = new ArrayList<ReminderCore.Item>();
+            for (int k = 1; k <= 7; k++) { ReminderCore.Item s1 = item(1000 + k, T0 + k * gap * MIN, 100); s1.kind = "bottle"; s1.end = s1.at + 30 * MIN; steps.add(s1); }
+            ReminderCore.State qs = ReminderCore.setList(new ReminderCore.State(), steps, T0);
+            List<ReminderCore.Log> qd = new ArrayList<ReminderCore.Log>(); int rang = 0;
+            for (int k = 1; k <= 7; k++) {
+                long qt = T0 + k * gap * MIN;
+                ReminderCore.Fired qf = ReminderCore.fire(qs, qt, qd, T0); qs = qf.state;
+                rang += qf.post.size();
+                qd.add(new ReminderCore.Log(qt + late * MIN, 100));
+            }
+            t("23 bottle steps " + gap + " min apart, drunk " + late + " min late: all 7 ring", rang == 7);
+        }
+
         System.out.println(bad == 0 ? "ALL PASSED" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }

@@ -6,6 +6,7 @@ import type { AllData, CustomReminder, Settings } from '../storage/types';
 import { getTodayKey, keyToDate, shiftDateKey, sortEntries } from '../time/day';
 import { todoDays } from '../todos/dates';
 import { getWaterTotal, extractWaterMl } from '../history/water';
+import { BOTTLE_OPEN_MS } from '../water/bottlePace';
 import { mealFire, mealOf, mealReason } from './meal';
 import { modeGap, type GapCtx } from './waterGap';
 
@@ -286,9 +287,10 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
   } catch {
     /* as the old code: a broken to-do list skips the to-do alerts */
   }
-  // an open bottle: one nudge to log it, and no water reminders while you are drinking it
+  // an open bottle: one nudge to log it, and no water reminders while you are drinking it. They come back after its
+  // last step: this list is all the phone has until the app is opened again.
   const bo = i.settings.bottleOpen;
-  const bottleOn = !!(bo && bo.start && nowMs - bo.start < 6 * 3600000);
+  const bottleOn = !!(bo && bo.start && nowMs - bo.start < BOTTLE_OPEN_MS);
   if (bottleOn && bo) {
     const nb = bo.start + 3 * 3600000;
     if (nb > nowMs + 60000 && nb <= horizon)
@@ -301,18 +303,20 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
       /* ignored as before */
     }
   }
+  const lastStep = out.reduce((m, x) => (isWaterAlert(x) === 'bottle' ? Math.max(m, x.at) : m), 0);
+  const waterFrom = bottleOn && lastStep ? lastStep : 0;
+  const sips = (list: ScheduleItem[]) => list.filter((x) => x.at > waterFrom);
   // water plan (when it is on) or the older smart water reminders
   const wp2On = !!i.wp2On;
   const wpOn = !!i.wpOn || wp2On;
   if (wpOn) {
-    if (!bottleOn) {
-      try {
-        if (i.planReminders) out = out.concat(i.planReminders(horizon));
-      } catch {
-        /* ignored as before */
-      }
+    try {
+      if (i.planReminders) out = out.concat(sips(i.planReminders(horizon)));
+    } catch {
+      /* ignored as before */
     }
-  } else if (r.water.on !== false && c.total < c.target && !bottleOn) {
+  } else if (r.water.on !== false && c.total < c.target) {
+    const water: ScheduleItem[] = [];
     const plan = modeGap(c, r.water.mode);
     const gap = plan.gap;
     const amt = Math.min(300, Math.max(150, Math.round((c.target - c.total) / 6 / 50) * 50));
@@ -326,7 +330,7 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
       const mt = meals.filter((m) => t > m - 35 && t < m)[0];
       if (mt !== undefined) t = mt + 30;
       if (t >= c.bed) break;
-      out.push({
+      water.push({
         at: A(0, t),
         title: last === null && n === 0 ? 'No water yet today' : 'Time for water',
         body:
@@ -344,7 +348,8 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
     // tomorrow morning
     const tm = A(1, c.wake + 30);
     if (tm < horizon + 3600000)
-      out.push({ at: tm, title: 'Good morning', body: 'Start the day with a glass of water.', tag: 'water' });
+      water.push({ at: tm, title: 'Good morning', body: 'Start the day with a glass of water.', tag: 'water' });
+    out = out.concat(sips(water));
   }
   return waterGuards(
     out.filter((x) => x.at > nowMs).sort((a, b) => a.at - b.at),
@@ -368,7 +373,8 @@ export function isWaterAlert(x: Pick<ScheduleItem, 'tag'> & { wp2?: unknown }): 
 
 /**
  * Last rules for water alerts, after every kind is in the list (sorted by time):
- * 1. no water or bottle alert between bedtime and wake time (the "Good morning" glass comes after wake time anyway);
+ * 1. no water alert between bedtime and wake time. Bottle steps are not held back by the wake time (you opened the
+ *    bottle, so you are up) and stop by themselves 2 hours before bed;
  * 2. no sip alert within 20 minutes after the last water log (bottle steps keep their own pace);
  * 3. at most one water or bottle alert every 15 minutes: when two fall closer, the earlier one stays.
  * Other alerts (reminders, to-dos, medicines) are never touched.
@@ -385,8 +391,8 @@ export function waterGuards(list: ScheduleItem[], c: SchedCtx, nowMs: number): S
   let prev = -Infinity;
   return list.filter((x) => {
     const k = isWaterAlert(x);
-    if (!k) return true;
-    if (asleep(x.at)) return false;
+    if (!k) return x.tag !== 'bottle' || !asleep(x.at); // no "Finished it?" in the night
+    if (k !== 'bottle' && asleep(x.at)) return false;
     if (k === 'water' && lastAt !== null && lastAt <= nowMs && x.at - lastAt < WATER_RECENT_MS) return false;
     if (x.at - prev < WATER_MIN_GAP_MS) return false;
     prev = x.at;

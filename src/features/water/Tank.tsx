@@ -12,7 +12,13 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react';
-import { schedSoon } from '../../app/native';
+import { nativeAlertsOn, schedSoon } from '../../app/native';
+import { setPref } from '../../app/actions';
+import { isNative } from '../../lib/native/platform';
+import { alertsFromHere } from '../../lib/reminders/health';
+import { subscribedHere } from '../../lib/reminders/push';
+import { KEYS } from '../../lib/storage/keys';
+import { lsGet } from '../../lib/storage/local';
 import { ui } from '../../app/ui';
 import { Button, cx, Icon, haptic } from '../../components/kit';
 import { store } from '../../lib/storage/store';
@@ -332,6 +338,30 @@ export function BottleStrip({ w }: { w: WaterNow }) {
  * Bottle plan card under the strip (old #bt-pace). Shows the same next step as Home and the Next sip widget:
  * "Drink to mark 2 by 11:30 am", or catch-up steps when you are behind. "Drank it" logs that water now.
  */
+/** In the app, when this phone sends no alerts at all: the open bottle says so, with the way to turn them on. */
+function BottleAlertsOff() {
+  if (!isNative()) return null;
+  const off = !subscribedHere(lsGet(KEYS.push));
+  if (!off && alertsFromHere(lsGet(KEYS.alertsFrom))) return null;
+  const on = () => {
+    setPref(KEYS.alertsFrom, 'here');
+    if (off) void nativeAlertsOn();
+    else schedSoon();
+  };
+  return (
+    <div className="wr-pace-off" role="status">
+      <p>
+        {off
+          ? 'Alerts are off on this phone, so your bottle cannot remind you.'
+          : 'Another app sends your alerts, so this one stays silent.'}
+      </p>
+      <Button variant="secondary" onClick={on}>
+        {off ? 'Turn on' : 'Use this app'}
+      </Button>
+    </div>
+  );
+}
+
 export function BottlePace({ w }: { w: WaterNow }) {
   const hold = useHold(() => {
     const cur = bottleLive(store.data, store.settings, store.waterTarget, new Date());
@@ -367,6 +397,7 @@ export function BottlePace({ w }: { w: WaterNow }) {
   return (
     <div id="bt-pace" className="wr-pace-wrap">
       <section className="ds-card wr-pace" role="region" aria-label="Bottle plan">
+        <BottleAlertsOff />
         <div className="wr-pace-top">
           <div className="wr-pace-bottle">
             <BigBottle frac={b.left / b.size} size={b.size} />

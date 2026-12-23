@@ -1106,3 +1106,19 @@ body.hx-water #shore .shell.met .sh-rib {
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
+
+/* The open bottle, when this phone sends no alerts */
+.wr .wr-pace-off {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.wr .wr-pace-off p {
+  margin: 0;
+}

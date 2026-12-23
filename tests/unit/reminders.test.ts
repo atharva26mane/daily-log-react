@@ -179,9 +179,9 @@ describe('schedule', () => {
       ctx: ctx(),
       wpOn: true,
       planReminders: () => [{ at: NOW.getTime() + 5, title: 'p', body: '', tag: 'wp' }],
-      bottleAlerts: () => [{ at: NOW.getTime() + 9, title: 'b', body: '', tag: 'bp' }],
+      bottleAlerts: () => [{ at: NOW.getTime() + 9, title: 'b', body: '', tag: 'bp1' }],
     });
-    expect(out.map((x) => x.tag)).toEqual(['bp', 'bottle']);
+    expect(out.map((x) => x.tag)).toEqual(['bp1', 'bottle']);
     expect(out[1].at).toBe(NOW.getTime() + 2 * 3600000);
   });
   it('without a plan, at most 14', () => {

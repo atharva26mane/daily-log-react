@@ -16,10 +16,13 @@ export function clock12(ms: number): string {
   return (h % 12 || 12) + ':' + pad2(m) + ' ' + (h < 12 ? 'am' : 'pm');
 }
 
+/** An open bottle counts this long after it was started; then it is taken as forgotten. */
+export const BOTTLE_OPEN_MS = 8 * 3600000;
+
 /** The open bottle counts here only when it was started less than 8 h ago. */
 export function paceOpen(bottleOpen: BottleOpen | null | undefined, nowMs: number): BottleOpen | null {
   const o = bottleOpen;
-  return o && o.start && nowMs - o.start < 8 * 3600000 ? o : null;
+  return o && o.start && nowMs - o.start < BOTTLE_OPEN_MS ? o : null;
 }
 
 /** "1 to 2 sips" for 25 ml or less, else "N to N+1 sips" (N = ml / 30, at least 1). */
