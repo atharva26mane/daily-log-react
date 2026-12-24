@@ -9,18 +9,26 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
 import org.json.JSONObject;
 
 /**
- * A call-like alert: full screen, also over the lock screen, with big "Drank it" (or "Done") and "Snooze" buttons.
+ * A call-like alert: full screen, also over the lock screen, with "Drank it" (or "Done"), "Snooze" and a red "Reject".
  * The phone vibrates (CallAlert) until the chosen length runs out or you tap anywhere here. Never a sound.
  */
 public class CallAlertActivity extends Activity {
@@ -31,63 +39,138 @@ public class CallAlertActivity extends Activity {
         return i;
     }
 
+    /** The alert page on screen (it lives in the same copy of the app as the buttons' receiver). */
+    private static CallAlertActivity open;
+    /** Alerts you left with Back: they wait in the notifications and do not come on screen by themselves again. */
+    private static final List<Integer> aside = new ArrayList<Integer>();
+
     private ReminderCore.Item item;
+    private long shownAt;
+    private final Handler clock = new Handler(Looper.getMainLooper());
+    private final Runnable dim = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+    /** This alert was answered (here or on its notification): its page closes, or shows the other alert still waiting. */
+    static void over(int id) {
+        CallAlertActivity a = open;
+        if (a != null) a.runOnUiThread(() -> { if (a.item != null && a.item.id == id) a.next(id); });
+    }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        open = this;
         if (Build.VERSION.SDK_INT >= 27) {
             // over the lock screen, like an alarm clock: no unlock is asked, so the buttons work at once on a phone with a PIN
             setShowWhenLocked(true); setTurnScreenOn(true);
         } else {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         }
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         show(getIntent());
     }
 
     @Override
-    protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); show(i); }
+    protected void onNewIntent(Intent i) { super.onNewIntent(i); show(i); }
+
+    @Override
+    protected void onDestroy() {
+        clock.removeCallbacks(dim);
+        if (open == this) open = null;
+        super.onDestroy();
+    }
 
     private void show(Intent in) {
-        try { item = WaterReminders.itemFrom(new JSONObject(in.getStringExtra("item"))); } catch (Exception e) { item = null; }
-        if (item == null) { finish(); return; }
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        ReminderCore.Item it;
+        try { it = WaterReminders.itemFrom(new JSONObject(in.getStringExtra("item"))); } catch (Exception e) { finish(); return; }
+        // the phone can open an old page again after it closed the app: an answered alert must not show a second time
+        if (WaterReminders.over(this, it)) next(it.id); else show(it);
+    }
+
+    /** The other call-like alert that still waits for an answer takes the page; with none left the page closes. */
+    private void next(int answered) {
+        List<Integer> skip = new ArrayList<Integer>(aside);
+        skip.add(answered);
+        ReminderCore.Item w = ReminderCore.nextWaiting(WaterReminders.showing(this), skip, System.currentTimeMillis());
+        if (w == null || WaterReminders.over(this, w)) { item = null; finish(); } else show(w);
+    }
+
+    private void show(ReminderCore.Item it) {
+        item = it;
+        shownAt = SystemClock.elapsedRealtime();
+        aside.remove(Integer.valueOf(it.id));
+        setIntent(intent(this, it));
+        // the screen stays on while it buzzes, then it may go dark; the alert stays until you answer it
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        clock.removeCallbacks(dim);
+        int secs = ReminderCore.callSecs(it.secs);
+        clock.postDelayed(dim, (secs == 0 ? 600 : secs) * 1000L);
+
+        Configuration cf = getResources().getConfiguration();
+        boolean night = (cf.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         // the app's Forest colours; in dark mode a deep green page with light text
         int bg = night ? Color.rgb(24, 32, 22) : Color.rgb(253, 248, 227);
         int fg = night ? Color.rgb(241, 238, 220) : Color.rgb(64, 81, 59);
-        int sub = night ? Color.rgb(190, 200, 182) : Color.rgb(107, 122, 100);
+        int sub = night ? Color.rgb(190, 200, 182) : Color.rgb(90, 104, 84);
         int primary = night ? Color.rgb(157, 192, 139) : Color.rgb(64, 81, 59);
         int onPrimary = night ? Color.rgb(24, 32, 22) : Color.rgb(253, 248, 227);
+        int red = night ? Color.rgb(236, 133, 119) : Color.rgb(168, 57, 47);      // Forest --bad
+        int onRed = night ? Color.rgb(24, 32, 22) : Color.rgb(253, 248, 227);
         float d = getResources().getDisplayMetrics().density;
+        // a short window (phone on its side, split screen): text on the left, buttons on the right
+        boolean side = cf.screenHeightDp < 480, small = cf.screenHeightDp < 640;
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setBackgroundColor(bg);
-        root.setPadding((int) (28 * d), (int) (96 * d), (int) (28 * d), (int) (48 * d));
-
-        TextView kicker = text(item.sip() ? "Daily Log Next · water" : "Daily Log Next · reminder", 14, sub, false);
-        TextView title = text(item.title, 30, fg, true);
+        // the text scrolls when it is long or the font is large; the buttons are outside it, so they are always there
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setGravity(small ? Gravity.CENTER : Gravity.CENTER_HORIZONTAL);
+        words.setPadding(0, small ? 0 : (int) (72 * d), 0, (int) (16 * d));
+        TextView kicker = text(it.sip() ? "Daily Log Next · water" : "Daily Log Next · reminder", 14, sub, false);
+        TextView title = text(it.title, small ? 26 : 30, fg, true);
         title.setPadding(0, (int) (12 * d), 0, 0);
-        TextView body = text(item.body, 20, fg, false);
+        TextView body = text(it.body, 20, fg, false);
         body.setPadding(0, (int) (16 * d), 0, 0);
-        root.addView(kicker); root.addView(title); root.addView(body);
+        words.addView(kicker); words.addView(title); words.addView(body);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(words, new ScrollView.LayoutParams(MATCH, WRAP));
 
-        View gap = new View(this);
-        root.addView(gap, new LinearLayout.LayoutParams(1, 0, 1f));
-
-        boolean drinks = WaterReminders.drinks(item);
+        boolean drinks = WaterReminders.drinks(it);
         Button main = button(drinks ? "Drank it" : "Done", primary, onPrimary, 0, d);
-        Button snooze = button(WaterReminders.snoozeText(item), Color.TRANSPARENT, fg, fg, d);
+        Button snooze = button(WaterReminders.snoozeText(it), Color.TRANSPARENT, fg, fg, d);
+        Button reject = button("Reject", red, onRed, 0, d);
+        main.setContentDescription(drinks ? "Drank it. Logs " + it.ml + " millilitres" : "Done");
+        snooze.setContentDescription(WaterReminders.snoozeText(it) + "utes");
+        reject.setContentDescription("Reject. Closes this alert, nothing is logged");
         main.setOnClickListener(v -> send(drinks ? WaterReminders.ACT_DRANK : WaterReminders.ACT_DONE));
         snooze.setOnClickListener(v -> send(WaterReminders.ACT_SNOOZE));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int) (72 * d));
-        root.addView(main, lp);
-        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int) (64 * d));
-        lp2.topMargin = (int) (14 * d);
-        root.addView(snooze, lp2);
-        setContentView(root);
+        reject.setOnClickListener(v -> send(WaterReminders.ACT_REJECT));
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.VERTICAL);
+        add(buttons, main, 72, 0, d);
+        add(buttons, snooze, 64, 14, d);
+        add(buttons, reject, 64, 28, d);   // twice the space of the others: not hit by mistake
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(side ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = (int) ((small ? 20 : 28) * d);
+        root.setPadding(pad, (int) (16 * d), pad, (int) ((small ? 16 : 36) * d));
+        LinearLayout.LayoutParams sp = side ? new LinearLayout.LayoutParams(0, MATCH, 1f) : new LinearLayout.LayoutParams(MATCH, 0, 1f);
+        LinearLayout.LayoutParams bp = side ? new LinearLayout.LayoutParams(0, WRAP, 1f) : new LinearLayout.LayoutParams(MATCH, WRAP);
+        if (side) bp.leftMargin = pad;
+        root.addView(scroll, sp);
+        root.addView(buttons, bp);
+        FrameLayout page = new FrameLayout(this);
+        page.setBackgroundColor(bg);
+        page.setFitsSystemWindows(true);   // clear of the status bar, the camera hole and the navigation bar
+        page.addView(root, new FrameLayout.LayoutParams(MATCH, MATCH));
+        setContentView(page);
+    }
+
+    private static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT, WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
+    private static void add(LinearLayout to, Button b, int high, int above, float d) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, (int) Math.ceil(high * d));
+        lp.topMargin = (int) (above * d);
+        to.addView(b, lp);
     }
 
     private TextView text(String s, int sp, int color, boolean bold) {
@@ -99,11 +182,25 @@ public class CallAlertActivity extends Activity {
     private Button button(String s, int fill, int color, int stroke, float d) {
         Button btn = new Button(this);
         btn.setText(s); btn.setAllCaps(false); btn.setTextSize(22); btn.setTextColor(color); btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setMaxLines(1);
+        // with a very large font the words shrink to fit the button instead of being cut
+        if (Build.VERSION.SDK_INT >= 26) btn.setAutoSizeTextTypeUniformWithConfiguration(14, Math.max(15, Math.min(44, Math.round(22 * getResources().getConfiguration().fontScale))), 1, TypedValue.COMPLEX_UNIT_DIP);
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill); g.setCornerRadius(36 * d);
         if (stroke != 0) g.setStroke((int) (2 * d), stroke);
         btn.setBackground(g);
         return btn;
+    }
+
+    /**
+     * Back is not an answer: the buzz stops and the page closes, but the alert waits in the notifications with its three
+     * buttons, so a sip or a reminder is never lost by a wrong swipe. Nothing is logged and nothing is snoozed.
+     */
+    @Override
+    public void onBackPressed() {
+        CallAlert.stop(this);
+        if (item != null && !aside.contains(item.id)) aside.add(item.id);
+        finish();
     }
 
     /** A tap anywhere stops the vibration; the alert stays until you pick a button. */
@@ -126,9 +223,11 @@ public class CallAlertActivity extends Activity {
     }
 
     private void send(String act) {
+        ReminderCore.Item it = item;
+        if (it == null || !ReminderCore.tapCounts(shownAt, SystemClock.elapsedRealtime())) return; // a double tap never answers the next alert too
         Intent i = new Intent(this, WaterAlarmReceiver.class); i.setAction(act);
-        try { i.putExtra("item", WaterReminders.itemJson(item).toString()); } catch (Exception e) { }
+        try { i.putExtra("item", WaterReminders.itemJson(it).toString()); } catch (Exception e) { }
         sendBroadcast(i);
-        finish();
+        next(it.id);
     }
 }

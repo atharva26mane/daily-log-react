@@ -21,9 +21,10 @@ import org.json.JSONObject;
 public class WaterReminders {
     static final String PREFS = "dl_wp2", CH = "water_plan";
     static final String ACT_FIRE = "com.atharva.dailylog.next.WP2_FIRE", ACT_SNOOZE = "com.atharva.dailylog.next.WP2_SNOOZE";
-    static final String ACT_DRANK = "com.atharva.dailylog.next.WP2_DRANK", ACT_DONE = "com.atharva.dailylog.next.WP2_DONE", ACT_STOP = "com.atharva.dailylog.next.WP2_STOP";
+    static final String ACT_DRANK = "com.atharva.dailylog.next.WP2_DRANK", ACT_DONE = "com.atharva.dailylog.next.WP2_DONE", ACT_STOP = "com.atharva.dailylog.next.WP2_STOP", ACT_REJECT = "com.atharva.dailylog.next.WP2_REJECT";
     static final String CH_REM = "reminders_phone", CH_CALL = "call_alerts", CH_QUIET = "quiet_alerts";
     static final int ALARM_CODE = 7001;
+    static final String EXTRA_ITEM = "dl_item";
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
@@ -46,7 +47,8 @@ public class WaterReminders {
         ReminderCore.State s = new ReminderCore.State();
         try {
             JSONObject o = new JSONObject(prefs(c).getString("state", "{}"));
-            JSONArray a = o.optJSONArray("list"), b = o.optJSONArray("snoozes"), f = o.optJSONArray("fired"), on = o.optJSONArray("once");
+            JSONArray a = o.optJSONArray("list"), b = o.optJSONArray("snoozes"), f = o.optJSONArray("fired"), on = o.optJSONArray("once"), an = o.optJSONArray("answered");
+            for (int k = 0; an != null && k < an.length(); k++) { JSONArray e = an.getJSONArray(k); s.answered.add(new long[]{e.getLong(0), e.getLong(1), e.getLong(2), e.getLong(3)}); }
             for (int k = 0; on != null && k < on.length(); k++) s.onceFired.add(on.getString(k));
             for (int k = 0; a != null && k < a.length(); k++) s.list.add(itemFrom(a.getJSONObject(k)));
             for (int k = 0; b != null && k < b.length(); k++) s.snoozes.add(itemFrom(b.getJSONObject(k)));
@@ -62,6 +64,8 @@ public class WaterReminders {
             for (long[] e : s.fired) { JSONArray x = new JSONArray(); x.put(e[0]); x.put(e[1]); f.put(x); }
             JSONArray on = new JSONArray(); for (String k : s.onceFired) on.put(k);
             o.put("list", a); o.put("snoozes", b); o.put("fired", f); o.put("once", on);
+            JSONArray an = new JSONArray(); for (long[] e : s.answered) { JSONArray x = new JSONArray(); for (long v : e) x.put(v); an.put(x); }
+            o.put("answered", an);
             prefs(c).edit().putString("state", o.toString()).apply();
         } catch (Exception e) { }
     }
@@ -139,15 +143,41 @@ public class WaterReminders {
         save(c, ReminderCore.snooze(load(c), shown, System.currentTimeMillis()));
         cancel(c, shown.id);
         arm(c);
+        CallAlertActivity.over(shown.id);
+    }
+    /** "Reject", like declining a call: the buzz stops, the alert and its notification go, nothing is logged, it does not come back. */
+    static synchronized void onReject(Context c, Intent in) {
+        ReminderCore.Item shown = shownItem(in);
+        CallAlert.stop(c);
+        cancel(c, shown.id);
+        save(c, ReminderCore.reject(load(c), shown, System.currentTimeMillis()));
+        arm(c);
+        CallAlertActivity.over(shown.id);
+    }
+    /** Is this showing of the alert over (rejected, done, drunk)? The phone can open an old alert page again after it closed the app. */
+    static boolean over(Context c, ReminderCore.Item it) { return ReminderCore.answered(load(c), it); }
+    /** Call-like alerts whose notification still waits for an answer. */
+    static List<ReminderCore.Item> showing(Context c) {
+        List<ReminderCore.Item> l = new ArrayList<ReminderCore.Item>();
+        try {
+            for (android.service.notification.StatusBarNotification s : ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getActiveNotifications()) {
+                String j = s.getNotification().extras.getString(EXTRA_ITEM);
+                if (j != null) l.add(itemFrom(new JSONObject(j)));
+            }
+        } catch (Exception e) { }
+        return l;
     }
     /** "Drank it": the water is logged without opening the app (saved by the app when it opens), the alert goes. */
     static synchronized void onDrank(Context c, Intent in) {
         ReminderCore.Item shown = shownItem(in);
         CallAlert.stop(c);
         cancel(c, shown.id);
-        save(c, ReminderCore.done(load(c), shown.id));
-        if (shown.ml > 0) WidgetUtil.addWater(c, shown.ml);
+        ReminderCore.State s = load(c);
+        boolean again = ReminderCore.answered(s, shown);  // a double tap logs the water once
+        save(c, ReminderCore.done(s, shown, System.currentTimeMillis()));
+        if (shown.ml > 0 && !again) WidgetUtil.addWater(c, shown.ml);
         arm(c);
+        CallAlertActivity.over(shown.id);
         Wp2Widgets.refresh(c);
     }
     /** "Done" on a reminder or to-do alert, or the alert was swiped away: stop the buzz and close it. */
@@ -155,8 +185,9 @@ public class WaterReminders {
         ReminderCore.Item shown = shownItem(in);
         CallAlert.stop(c);
         cancel(c, shown.id);
-        save(c, ReminderCore.done(load(c), shown.id));
+        save(c, ReminderCore.done(load(c), shown, System.currentTimeMillis()));
         arm(c);
+        CallAlertActivity.over(shown.id);
     }
     static synchronized void onBoot(Context c) {
         save(c, ReminderCore.boot(load(c), System.currentTimeMillis()));
@@ -205,11 +236,14 @@ public class WaterReminders {
                 .setDeleteIntent(action(c, ACT_STOP, it, 3));
             if (drinks(it)) b.addAction(0, "Drank it", action(c, ACT_DRANK, it, 1)); else b.addAction(0, "Done", action(c, ACT_DONE, it, 2));
             b.addAction(0, snoozeText(it), action(c, ACT_SNOOZE, it, 0));
+            if (it.call) b.addAction(0, "Reject", action(c, ACT_REJECT, it, 5)); // Android shows three buttons
+            android.os.Bundle x = new android.os.Bundle(); x.putString(EXTRA_ITEM, itemJson(it).toString()); b.addExtras(x);
             if (show == ReminderCore.SHOW_SILENT) b.setOnlyAlertOnce(true);
             if (show == ReminderCore.SHOW_CALL) {
                 Intent full = CallAlertActivity.intent(c, it);
                 PendingIntent fp = PendingIntent.getActivity(c, it.id * 8 + 4, full, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                b.setCategory(android.app.Notification.CATEGORY_ALARM).setFullScreenIntent(fp, true).setContentIntent(fp);
+                b.setCategory(android.app.Notification.CATEGORY_ALARM).setFullScreenIntent(fp, true).setContentIntent(fp)
+                    .setAutoCancel(false);  // a tap opens the alert page; the notification stays until you answer it there
                 if (Build.VERSION.SDK_INT < 26) b.setPriority(android.app.Notification.PRIORITY_MAX);
             }
             nm.notify(it.id, b.build());

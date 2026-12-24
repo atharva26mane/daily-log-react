@@ -295,6 +295,70 @@ public class ReminderCoreTest {
             t("23 bottle steps " + gap + " min apart, drunk " + late + " min late: all 7 ring", rang == 7);
         }
 
+        // 24. Reject: like declining a call. Over at once, nothing logged, no snooze, never back; everything else stays
+        boolean gone = true, others = true, twice = true, kept = true;
+        for (String k : kinds) {
+            ReminderCore.Item a1 = item(2000, T0, "water".equals(k) || "bottle".equals(k) ? 200 : 0), a2 = item(2001, T0 + 60 * MIN, a1.ml);
+            a1.kind = a2.kind = k; a1.call = a2.call = true; a1.end = T0 + 3 * H; a1.src = "x1:v1"; a2.src = "x2:v1";
+            ReminderCore.Fired fr = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(a1, a2), T0 - MIN), T0 + 1000, logs(), 0);
+            ReminderCore.Item rj = fr.post.get(0); rj.postedAt = T0 + 1000;
+            ReminderCore.State r = ReminderCore.reject(fr.state, rj, T0 + 2 * MIN);
+            if (!r.snoozes.isEmpty() || !ReminderCore.answered(r, rj)) gone = false;
+            // the app opens and sends the same plan again, five times, then the phone restarts
+            for (int n = 0; n < 5; n++) r = ReminderCore.setList(r, L(a1, a2), T0 + (3 + n) * MIN);
+            r = ReminderCore.boot(r, T0 + 10 * MIN);
+            if (!ReminderCore.fire(r, T0 + 50 * MIN, logs(), 0).post.isEmpty()) gone = false;
+            if (ReminderCore.nextAt(r, T0 + 10 * MIN) != T0 + 60 * MIN) others = false;
+            ReminderCore.Fired f2 = ReminderCore.fire(r, T0 + 60 * MIN, logs(), 0);
+            if (f2.post.size() != 1 || f2.post.get(0).id != 2001) others = false;
+            ReminderCore.State rr2 = ReminderCore.reject(r, rj, T0 + 11 * MIN);
+            if (rr2 != r || rr2.list.size() != 1) twice = false;
+            if (!ReminderCore.snooze(r, rj, T0 + 11 * MIN).snoozes.isEmpty()) kept = false;
+        }
+        t("24a rejected: no snooze, not back after the app sends the plan again or after a restart (every kind)", gone);
+        t("24b the next planned alert stays and rings", others);
+        t("24c a second tap changes nothing", twice);
+        t("24d a late Snooze tap does not bring a rejected alert back", kept);
+        ReminderCore.Item o1 = item(2010, T0, 0), o2 = item(2011, T0, 0); o1.kind = o2.kind = "reminder"; o1.call = o2.call = true;
+        o1.src = "o1:v1"; o2.src = "o2:v1"; o1.end = o2.end = T0 + 3 * H;
+        ReminderCore.Fired of = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(o1, o2), T0 - MIN), T0, logs(), 0);
+        ReminderCore.Item p1 = of.post.get(0), p2 = of.post.get(1); p1.postedAt = p2.postedAt = T0;
+        ReminderCore.State os = ReminderCore.snooze(of.state, p2, T0 + MIN);
+        os = ReminderCore.reject(os, p1, T0 + MIN);
+        t("24e two alerts at once: rejecting one keeps the other's snooze", os.snoozes.size() == 1 && os.snoozes.get(0).id == 2011 && !ReminderCore.answered(os, p2));
+        ReminderCore.State bk = ReminderCore.fire(os, T0 + 11 * MIN, logs(), 0).state;
+        ReminderCore.Item again2 = p2.copy();
+        t("24f snoozed, back, then rejected: over", !ReminderCore.answered(bk, again2) && ReminderCore.answered(ReminderCore.reject(bk, again2, T0 + 12 * MIN), again2)
+            && ReminderCore.nextAt(ReminderCore.reject(bk, again2, T0 + 12 * MIN), T0 + 12 * MIN) == 0);
+        t("24g rejecting an alert that was snoozed meanwhile drops that snooze", ReminderCore.reject(os, p2, T0 + 2 * MIN).snoozes.isEmpty());
+        ReminderCore.Fired dr = ReminderCore.fire(d0, mon9 + 1000, logs(), 0, IST);
+        ReminderCore.Item dp1 = dr.post.get(0); dp1.postedAt = mon9 + 1000;
+        t("24h a daily reminder rejected today rings tomorrow", ReminderCore.nextAt(ReminderCore.reject(dr.state, dp1, mon9 + MIN), mon9 + MIN) == mon9 + 24 * H);
+        t("24i rejected long after it timed out: still only this one goes", ReminderCore.nextAt(ReminderCore.reject(dr.state, dp1, mon9 + 5 * H), mon9 + 5 * H) == mon9 + 24 * H);
+        t("24j Drank it tapped twice counts once", ReminderCore.answered(ReminderCore.done(of.state, p1, T0 + MIN), p1) && !ReminderCore.answered(of.state, p1));
+
+        // 25. After a rejected sip the app opens: a plan that is behind wants a sip "in 5 minutes"
+        ReminderCore.Item s1r = item(2100, T0, 200), later = item(2101, T0 + 90 * MIN, 200), soon = item(2102, T0 + 6 * MIN, 200);
+        ReminderCore.Fired sf = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(s1r, later), T0 - MIN), T0, logs(), 0);
+        ReminderCore.Item sr = sf.post.get(0); sr.postedAt = T0;
+        ReminderCore.State rs1 = ReminderCore.setList(ReminderCore.reject(sf.state, sr, T0), L(soon, later), T0 + MIN);
+        t("25a the new sip waits until 20 min after the Reject, the later one stays", ReminderCore.nextAt(rs1, T0 + MIN) == T0 + 20 * MIN && rs1.list.size() == 2 && rs1.list.get(1).at == T0 + 90 * MIN);
+        ReminderCore.Item near = item(2103, T0 + 12 * MIN, 200);
+        ReminderCore.Fired sf2 = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(s1r, near), T0 - MIN), T0, logs(), 0);
+        t("25b a sip that was planned before the Reject keeps its time", ReminderCore.nextAt(ReminderCore.setList(ReminderCore.reject(sf2.state, sr, T0), L(near), T0 + MIN), T0 + MIN) == T0 + 12 * MIN);
+        ReminderCore.Item bst = item(2104, T0 + 6 * MIN, 200); bst.kind = "bottle";
+        t("25c a bottle step is not held back", ReminderCore.nextAt(ReminderCore.setList(ReminderCore.reject(sf.state, sr, T0), L(bst), T0 + MIN), T0 + MIN) == T0 + 6 * MIN);
+        t("25d without a Reject nothing moves", ReminderCore.nextAt(ReminderCore.setList(sf.state, L(soon), T0 + MIN), T0 + MIN) == T0 + 6 * MIN);
+
+        // 26. Two alerts on one page
+        java.util.List<Integer> none1 = java.util.Arrays.asList(2010);
+        t("26a the other alert comes on screen after one was answered", ReminderCore.nextWaiting(L(p1, p2), none1, T0 + MIN) == p2);
+        ReminderCore.Item ncl = p2.copy(); ncl.call = false; ReminderCore.Item qt = p2.copy(); qt.quietEnd = T0 + H;
+        t("26b not a normal or quiet one, not one you left with Back, not an old one", ReminderCore.nextWaiting(L(p1, ncl), none1, T0 + MIN) == null
+            && ReminderCore.nextWaiting(L(p1, qt), none1, T0 + MIN) == null && ReminderCore.nextWaiting(L(p1, p2), java.util.Arrays.asList(2010, 2011), T0 + MIN) == null
+            && ReminderCore.nextWaiting(L(p1, p2), none1, T0 + 31 * MIN) == null);
+        t("26c the second tap of a double tap does not answer the next alert", !ReminderCore.tapCounts(1000, 1300) && ReminderCore.tapCounts(1000, 1600));
+
         System.out.println(bad == 0 ? "ALL PASSED" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }

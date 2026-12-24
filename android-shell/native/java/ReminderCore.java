@@ -22,6 +22,9 @@ final class ReminderCore {
     static final long ALERT_KEEP_MS = 3 * 3600000L; // same as src/lib/nativeBridge/wp2.ts ALERT_KEEP_MS
     static final int DAY_START_MIN = 240;      // the app day starts at 4 AM (src/lib/time/day.ts)
     static final int KEEP_ONCE = 60;
+    static final int REJECT_CALM_MIN = 20;     // after Reject on a water sip: a sip the app newly adds waits this long (planned ones stay)
+    static final int WAITING_MIN = 30;         // an unanswered call-like alert this new comes on screen when the one over it is answered
+    static final long TAP_GUARD_MS = 600;      // a new alert on screen ignores taps this long (the second tap of a double tap)
 
     static final class Item {
         int id; long at; long end; int ml; String title = "", body = "";
@@ -52,8 +55,10 @@ final class ReminderCore {
         List<Item> snoozes = new ArrayList<Item>();   // snoozed reminders (never touched by a rebuild)
         List<long[]> fired = new ArrayList<long[]>(); // {id, at} of reminders already shown
         List<String> onceFired = new ArrayList<String>(); // once keys already shown
+        List<long[]> answered = new ArrayList<long[]>();  // {id, postedAt, when, DONE or REJECT or REJECT_SIP}: alerts that are over
         State copy() {
             State s = new State();
+            for (long[] f : answered) s.answered.add(f.clone());
             for (Item i : list) s.list.add(i.copy());
             for (Item i : snoozes) s.snoozes.add(i.copy());
             for (long[] f : fired) s.fired.add(new long[]{f[0], f[1]});
@@ -82,6 +87,7 @@ final class ReminderCore {
             ids.add(i.id);
             n.list.add(i.copy());
         }
+        calm(s, n, now);
         if (live != null) {
             List<Item> sn = new ArrayList<Item>();
             for (Item i : n.snoozes) if (i.src.length() == 0 || live.contains(i.src)) sn.add(i);
@@ -160,6 +166,7 @@ final class ReminderCore {
             f.post.add(i.copy());
         }
         n.snoozes = sn;
+        for (Item i : f.post) reopen(n, i.id);
         return f;
     }
     private static void remember(State n, Item i) {
@@ -241,6 +248,7 @@ final class ReminderCore {
     /** The user tapped Snooze on a shown reminder. */
     static State snooze(State s, Item shown, long now) {
         State n = s.copy();
+        if (answered(n, shown)) return n; // rejected or done already: a late second tap does not bring it back
         for (int k = n.snoozes.size() - 1; k >= 0; k--) if (n.snoozes.get(k).id == shown.id) n.snoozes.remove(k);
         Item i = shown.copy(); i.at = now + snoozeMin(shown.kind) * 60000L; i.end = Long.MAX_VALUE;
         if (i.postedAt <= 0) i.postedAt = now;
@@ -290,6 +298,65 @@ final class ReminderCore {
         for (int k = n.list.size() - 1; k >= 0; k--) if (n.list.get(k).id == id) { remember(n, n.list.get(k)); n.list.remove(k); }
         return n;
     }
+
+    // ---------- Reject, and alerts that are over ----------
+    static final int DONE = 1, REJECT = 2, REJECT_SIP = 3;
+    static final int KEEP_ANSWERED = 40;
+    /** Was this showing of the alert already rejected, done or drunk? (Snooze is not an answer: it comes back.) */
+    static boolean answered(State s, Item shown) {
+        for (long[] a : s.answered) if (a[0] == shown.id && a[1] == shown.postedAt) return true;
+        return false;
+    }
+    private static void reopen(State n, int id) {
+        for (int k = n.answered.size() - 1; k >= 0; k--) if (n.answered.get(k)[0] == id) n.answered.remove(k);
+    }
+    private static State answer(State s, Item shown, long now, int how) {
+        State n = done(s, shown.id);
+        reopen(n, shown.id);
+        n.answered.add(new long[] { shown.id, shown.postedAt, now, how });
+        while (n.answered.size() > KEEP_ANSWERED) n.answered.remove(0);
+        if (!has(n.fired, shown.id)) remember(n, shown);
+        return n;
+    }
+    /** "Drank it" or "Done": this alert is over. */
+    static State done(State s, Item shown, long now) { return answered(s, shown) ? s : answer(s, shown, now, DONE); }
+    /**
+     * "Reject", like declining a call: this one alert is over. It has no snooze, never comes back (not after a restart,
+     * not when the app sends its plan again) and logs nothing. Every other planned or snoozed alert stays, also the next
+     * time of a daily reminder. A second tap changes nothing.
+     */
+    static State reject(State s, Item shown, long now) {
+        if (answered(s, shown)) return s;
+        return answer(s, shown, now, "water".equals(shown.kind) ? REJECT_SIP : REJECT);
+    }
+    /**
+     * You rejected a sip and then opened the app: a plan that is behind can put its next sip a few minutes from now, which
+     * is the same alert again. Such a new sip waits until 20 min after the Reject. Sips that were planned before stay.
+     */
+    private static void calm(State old, State n, long now) {
+        long rej = 0;
+        for (long[] a : old.answered) if (a[3] == REJECT_SIP && a[2] <= now) rej = Math.max(rej, a[2]);
+        long until = rej + REJECT_CALM_MIN * 60000L;
+        if (rej == 0 || now >= until) return;
+        for (Item i : n.list) {
+            if (!"water".equals(i.kind) || i.at >= until) continue;
+            boolean planned = false;
+            for (Item o : old.list) if (o.id == i.id && o.at == i.at) planned = true;
+            if (planned) continue;
+            i.at = until; i.end = Math.max(i.end, until + 30 * 60000L);
+        }
+    }
+    /** Two alerts at once: the one to put on screen after the other was answered (the newest still waiting), or null. */
+    static Item nextWaiting(List<Item> showing, List<Integer> skip, long now) {
+        Item best = null;
+        for (Item i : showing) {
+            if (!i.call || skip.contains(i.id) || now < i.quietEnd || now - i.postedAt > WAITING_MIN * 60000L) continue;
+            if (best == null || i.postedAt > best.postedAt || (i.postedAt == best.postedAt && i.at > best.at)) best = i;
+        }
+        return best;
+    }
+    /** A tap on the alert page counts only when that alert has been on screen for a moment. */
+    static boolean tapCounts(long shownAt, long now) { return now - shownAt >= TAP_GUARD_MS; }
 
     // ---------- call-like alerts ----------
     /** How an alert shows. filter: NotificationManager interruption filter (1 = all allowed, else Do not disturb). */
