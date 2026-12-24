@@ -116,7 +116,7 @@
 [data-part='dawn'] .oc-sun { left: 60px; top: 116px; background: radial-gradient(circle, #fff6dc 0 22%, rgba(255, 214, 160, 0.7) 32%, rgba(255, 190, 150, 0) 70%); }
 [data-part='dusk'] .oc-sun { left: 24px; top: 112px; width: 150px; height: 150px; background: radial-gradient(circle, #ffe9b0 0 20%, #ff9d5c 27%, rgba(255, 140, 90, 0.45) 36%, rgba(255, 140, 90, 0) 70%); }
 [data-part='night'] .oc-sun {
-  left: 252px; top: 84px; width: 58px; height: 58px;
+  left: 316px; top: 98px; width: 58px; height: 58px;
   background:
     radial-gradient(circle at 34% 36%, rgba(150, 160, 178, 0.6) 0 9%, transparent 13%), radial-gradient(circle at 62% 28%, rgba(150, 160, 178, 0.5) 0 6%, transparent 9%),
     radial-gradient(circle at 58% 62%, rgba(150, 160, 178, 0.55) 0 12%, transparent 17%), radial-gradient(circle at 30% 68%, rgba(150, 160, 178, 0.4) 0 6%, transparent 9%),
@@ -148,6 +148,7 @@
   mask: radial-gradient(50% 62% at 50% 0, #000000, transparent);
 }
 [data-part='day'] .oc-glint { opacity: 0; animation: none; }
+[data-part='night'] .oc-glint { left: 300px; }
 [data-part='dawn'] .oc-glint { left: 66px; width: 110px; background: repeating-linear-gradient(180deg, rgba(255, 236, 200, 0.75) 0 1.6px, transparent 1.6px 6px); }
 [data-part='dusk'] .oc-glint { left: 30px; width: 140px; background: repeating-linear-gradient(180deg, rgba(255, 178, 110, 0.85) 0 1.8px, transparent 1.8px 6px); }
 .wd-ocean[data-weather] .oc-glint { animation: none; opacity: 0; }
