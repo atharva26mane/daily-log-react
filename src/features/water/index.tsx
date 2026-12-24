@@ -4,6 +4,7 @@
 // mounted once by the app and holds the sheets, the pull-down day panel and the watchers that ran on every
 // old renderMain (goal celebration ~3149-3166, plop ~10254-10260, crab pal ~9836-9841, wp2-on ~11389).
 import { useEffect } from 'react';
+import { readLook } from '../../app/body';
 import { useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { showToast } from '../../components/kit';
@@ -25,12 +26,15 @@ import { useTick, waterState } from './state';
 import { BottlePace, BottleStrip, Tank, WpCard } from './Tank';
 import { WalkCard, WalkSheet } from './WaterWalk';
 import './water.css';
+import './worlds.css';
 import { WaterPlanSheet } from './WaterPlanSheet';
 import { Wp2Plan } from './Wp2Plan';
 import { WpTimeline } from './WpViews';
 import { setPref } from '../../app/actions';
 
 export const POUR_TIP = 'New: hold the water card and drag up to pour. Hold a + button to change it.';
+/** The living worlds have no water card: the whole scene pours. */
+export const POUR_TIP_WORLDS = 'Hold the water and drag up to pour. Hold a + button to change it.';
 
 export { addQuickWater, bottleFinish, bottleStart, logWater } from './actions';
 export { crabCelebrate } from './state';
@@ -102,7 +106,7 @@ function useWatchers() {
     const t = setTimeout(() => {
       if (isPast() || lsGet(KEYS.tipPour)) return;
       setPref(KEYS.tipPour, '1');
-      showToast(POUR_TIP, { icon: 'info', duration: 5000 });
+      showToast(readLook() === 'worlds' ? POUR_TIP_WORLDS : POUR_TIP, { icon: 'info', duration: 5000 });
     }, 3500);
     return () => clearTimeout(t);
   }, []);

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { schedSoon } from '../../app/native';
 import { Button, Icon, IconButton, MoodShape } from '../../components/kit';
+import { readLook } from '../../app/body';
 import { ui } from '../../app/ui';
 import { store } from '../../lib/storage/store';
 import {
@@ -35,6 +36,10 @@ import { DropSvg, SIC, TS_CARD, TS_GLIM } from './signal.svg';
 import { UrineQuick } from './UrineQuick';
 import { WaterOverlay } from './WaterOverlay';
 
+/** Living worlds: the form is one short part at a time (the previous design shows all parts under each other). */
+const PARTS = ['Urine', 'Body', 'Mood', 'Note'] as const;
+type Part = (typeof PARTS)[number];
+
 export function SignalSheet() {
   return (
     <WaterOverlay name="signal" id="ts-modal" labelledBy="ts-title" sheetClass="ts-page" backdrop={false}>
@@ -48,6 +53,17 @@ function SignalBody() {
   const [view, setView] = useState<'form' | 'done'>('form');
   const [last, setLast] = useState<{ words: string[]; note: string } | null>(null);
   const body = useRef<HTMLDivElement>(null);
+  const parts = readLook() === 'worlds';
+  const [part, setPart] = useState<Part>('Urine');
+  const off = (p: Part) => parts && part !== p;
+  /** Something is picked in this part. */
+  const has = (p: Part) => {
+    const on = (k: string) => A[k as keyof SignalAnswers] !== undefined && A[k as keyof SignalAnswers] !== null;
+    if (p === 'Urine') return on('urine');
+    if (p === 'Body') return BODY.some((r) => on(r[0]));
+    if (p === 'Mood') return on('mood') || MIND.some((r) => on(r[0]));
+    return !!A.note;
+  };
   const close = () => ui.close('signal');
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0;
@@ -154,13 +170,33 @@ function SignalBody() {
         ) : (
           <>
             <p className="ts-lead">{SIGNAL_LEAD}</p>
-            <section className="ds-card ts-card" style={TS_CARD.water} id="ts-quick">
+            {parts && (
+              <div className="ts-parts" role="tablist" aria-label="Parts of the signal">
+                {PARTS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    role="tab"
+                    data-part-tab={p}
+                    aria-selected={part === p}
+                    onClick={() => {
+                      buzz(6);
+                      setPart(p);
+                    }}
+                  >
+                    {p}
+                    {has(p) && <i aria-label="answered" />}
+                  </button>
+                ))}
+              </div>
+            )}
+            <section className="ds-card ts-card" style={TS_CARD.water} id="ts-quick" hidden={off('Urine')}>
               <h3>
                 <i>{SIC.drop}</i>Quick log
               </h3>
               <UrineQuick />
             </section>
-            <section className="ds-card ts-card" style={TS_CARD.water}>
+            <section className="ds-card ts-card" style={TS_CARD.water} hidden={off('Urine')}>
               <h3>
                 <i>{SIC.drop}</i>Urine colour
               </h3>
@@ -189,13 +225,13 @@ function SignalBody() {
                 {'bold' in un ? <b>{un.bold}</b> : un.text}
               </p>
             </section>
-            <section className="ds-card ts-card" style={TS_CARD.body}>
+            <section className="ds-card ts-card" style={TS_CARD.body} hidden={off('Body')}>
               <h3>
                 <i>{SIC.body}</i>Body
               </h3>
               {BODY.map(row)}
             </section>
-            <section className="ds-card ts-card" style={TS_CARD.mind}>
+            <section className="ds-card ts-card" style={TS_CARD.mind} hidden={off('Mood')}>
               <h3>
                 <i>{SIC.mind}</i>Mood and cravings
               </h3>
@@ -223,7 +259,7 @@ function SignalBody() {
               </div>
               {MIND.map(row)}
             </section>
-            <section className="ds-card ts-card">
+            <section className="ds-card ts-card" hidden={off('Note')}>
               <h3>
                 <i>{SIC.note}</i>Anything else
               </h3>

@@ -50,7 +50,7 @@ import { crabPlanOf, mlOf, v1Today, type WaterNow } from './model';
 import { useTick, useWaterState, waterState } from './state';
 
 /** "Since last water 00:12:03", redrawn every second (old tickClock -> updateSince). */
-function Since({ past, todayKey }: { past: boolean; todayKey: string }) {
+export function Since({ past, todayKey }: { past: boolean; todayKey: string }) {
   useTick(1000);
   const t = sinceText(dayEntries(store.data, todayKey), todayKey, new Date(), past);
   return (
@@ -127,7 +127,7 @@ function Pal({ w }: { w: WaterNow }) {
 }
 
 /** Ghost race line ("Ahead of best you by 200 ml"). */
-function Ghost({ w }: { w: WaterNow }) {
+export function Ghost({ w }: { w: WaterNow }) {
   const g = w.past
     ? null
     : ghostView(

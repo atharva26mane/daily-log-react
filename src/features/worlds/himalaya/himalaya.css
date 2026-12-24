@@ -1,0 +1,207 @@
+/* Stars to Rooftop. Colours a to h are the sky and mist behind the art, from the mountains down to the roofs. */
+.wd-himalaya {
+  isolation: isolate;
+  --a: #a8c7d2; --b: #b4ced3; --c: #a9c6bd; --d: #7fa58a; --e: #87ab98; --f: #9cc4dc; --g: #cfe0dc; --h: #f6dcb8;
+  --ink: #16233f; --glow: rgba(255, 255, 255, 0.95);
+  --dim: rgba(8, 14, 38, 0); --light: brightness(1); --sky: brightness(1); --lit: 0;
+  background: var(--c);
+  color: var(--ink);
+}
+.wd-himalaya[data-weather] { --a: #93a9b3; --b: #9db0b5; --c: #9ab0ac; --d: #6f8f7c; --e: #7f9c90; --f: #9bb0bc; --g: #b8c4c5; --h: #d3d0c4; --sky: brightness(0.86) saturate(0.8); }
+.wd-himalaya[data-part='dawn'] { --a: #c9b9c4; --b: #e3c3bd; --c: #d0bfae; --d: #8d9c84; --e: #9aa99b; --f: #b3c0db; --g: #e9c9c4; --h: #ffd3a0; --dim: rgba(255, 170, 130, 0.22); --light: brightness(0.94) saturate(0.95) sepia(0.14); }
+.wd-himalaya[data-part='dawn'][data-weather] { --a: #a9a7b2; --b: #b7b0b5; --c: #aeb0a9; --d: #7a8f7c; --e: #8d9c92; --f: #a9b2c2; --g: #c6bfc1; --h: #dfc9ae; }
+.wd-himalaya[data-part='dusk'], .wd-himalaya[data-part='night'], .wd-himalaya[data-weather='storm'] { --ink: #ffffff; --glow: rgba(8, 12, 34, 0.9); }
+.wd-himalaya[data-weather='storm'] { --a: #51606d; --b: #4f5e6a; --c: #4b5c5e; --d: #3f5549; --e: #41564e; --f: #465564; --g: #63717b; --h: #848c8b; --dim: rgba(30, 40, 54, 0.5); --sky: brightness(0.66) saturate(0.7); }
+.wd-himalaya[data-part='dusk'] { --a: #5e5578; --b: #6d597a; --c: #68606c; --d: #4c5b4e; --e: #4a5a56; --f: #45477a; --g: #94587a; --h: #f0a068; --dim: rgba(70, 40, 90, 0.5); --light: brightness(0.7) saturate(0.95) sepia(0.2); --lit: 0.75; }
+.wd-himalaya[data-part='dusk'][data-weather] { --a: #4b4c62; --b: #525166; --c: #505660; --d: #3f4d45; --e: #3e4c4a; --f: #3c4060; --g: #66566f; --h: #a07c74; }
+.wd-himalaya[data-part='night'] { --a: #17233f; --b: #1a2a46; --c: #1b2e40; --d: #162a2b; --e: #16292e; --f: #101a3a; --g: #1c2b52; --h: #3a4468; --dim: rgba(8, 14, 38, 0.6); --light: brightness(0.4) saturate(0.75); --lit: 1; }
+.wd-himalaya[data-part='night'][data-weather] { --g: #1b2744; --h: #2c3550; }
+
+.wd-himalaya .him-art { filter: var(--light) var(--sky); }
+.wd-himalaya .him-lit { opacity: var(--lit); transition: opacity 1.5s; }
+.wd-himalaya .him-cloud { opacity: 0.8; animation: him-cl 120s linear infinite; filter: var(--light) var(--sky); }
+.wd-himalaya[data-part='dusk'] .him-cloud, .wd-himalaya[data-part='night'] .him-cloud { opacity: 0.45; }
+.wd-himalaya :is(.him-hello, .wd-bell, .him-week, .him-space, .him-sign, .him-rock p, .him-todos, .him-ghat > :is(h2, .him-stone), .wd-say, .him-num, .him-reel, .wd-foot) { z-index: 3; }
+.wd-himalaya :where(.him-flag, .him-astro, #wd-next-go, #wd-next-more, #wd-todos-all, .td-check, .him-cloth-text, .him-stone, #wd-undo, .him-reel) { border: 0; background: none; padding: 0; text-align: inherit; }
+
+/* space and mountains */
+.him-sky { position: relative; height: calc(645px + var(--safe-top)); padding-top: var(--safe-top); background: linear-gradient(180deg, #0d1722 0, #0d1722 calc(200px + var(--safe-top)), var(--a) calc(600px + var(--safe-top))); }
+.him-sky-in { position: relative; height: 645px; }
+.him-py { position: absolute; left: 0; top: 0; width: 390px; height: 645px; }
+@supports (animation-timeline: scroll()) {
+  .him-py { animation: him-py linear both; animation-timeline: scroll(); animation-range: 0 620px; }
+}
+.him-aurora { position: absolute; left: 205px; top: 8px; width: 170px; height: 170px; }
+.him-aurora i { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(90, 255, 180, 0.32), rgba(90, 255, 180, 0)); transform-origin: 50% 100%; }
+.wd-himalaya .him-stars { position: absolute; left: 0; top: 0; width: 390px; height: 330px; }
+.him-orbit { position: absolute; left: 0; top: 176px; animation: him-orb 58s linear -21s infinite; }
+.him-dim { position: absolute; left: 0; top: 290px; width: 390px; height: 355px; background: linear-gradient(180deg, transparent 0, var(--dim) 32%, var(--dim) 66%, var(--a) 97%); }
+.him-plane { position: absolute; left: 0; top: 344px; animation: him-pln 34s linear -9s infinite; }
+.him-plane i { position: absolute; left: -250px; top: 19px; width: 268px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7)); }
+.him-space { position: absolute; left: 0; top: 196px; width: 390px; }
+.him-astro { position: absolute; left: 262px; top: 0; width: 80px; height: 105px; }
+.him-astro span { display: block; width: 80px; height: 105px; overflow: hidden; animation: him-flo 15s ease-in-out infinite; }
+.him-astro span::before { content: ''; display: block; width: 800px; height: 105px; background: url(../../../assets/worlds/himalaya/w3_astro.webp) 0 0/800px 104.6px no-repeat; animation: him-ast 1.7s steps(10) infinite; }
+.him-bubble { position: absolute; right: 122px; top: -6px; width: 200px; padding: 9px 14px; border-radius: 18px 18px 4px 18px; background: #fff; color: #16233f; font-size: 16px; line-height: 1.3; font-weight: 700; }
+.him-bubble[hidden] { display: none; }
+.him-hello { position: absolute; left: 22px; top: 48px; width: 300px; color: #fff; }
+.him-hello h1 { font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -0.01em; text-shadow: 0 1px 8px rgba(6, 12, 26, 0.8); }
+.him-hello h1.is-long span { display: block; max-height: 2.3em; overflow: hidden; font-size: 24px; overflow-wrap: anywhere; }
+.him-hello p { margin-top: 4px; font-size: 16px; font-weight: 600; text-shadow: 0 1px 6px rgba(6, 12, 26, 0.9); }
+.wd-himalaya .him-sky .wd-bell { position: absolute; right: 10px; top: 8px; color: #fff; }
+.wd-himalaya .him-sky .wd-bell button { color: #fff; min-width: 48px; min-height: 48px; }
+.him-week { position: absolute; left: 0; top: 0; width: 390px; height: 0; }
+.wd-himalaya .him-week svg { position: absolute; left: 0; top: 0; width: 390px; height: 640px; stroke: #4a3a2a; pointer-events: none; }
+.wd-himalaya .him-flag { position: absolute; width: 51px; height: 86px; }
+.him-flag b { position: absolute; left: 3px; top: 60px; width: 45px; text-align: center; font-size: 15px; line-height: 22px; font-weight: 800; color: var(--ink); text-shadow: 0 0 6px var(--glow), 0 0 3px var(--glow), 0 0 2px var(--glow); }
+.him-flag.is-today b { color: #fff; background: #16233f; border-radius: 11px; text-shadow: none; }
+.wd-himalaya:is([data-part='dusk'], [data-part='night'], [data-weather='storm']) .him-flag.is-today b { background: #f6bd1c; color: #17140c; }
+.him-fly { position: absolute; left: 0; top: 0; width: 51px; height: 60px; overflow: hidden; }
+.him-fly::before { content: ''; display: block; width: 612px; height: 60px; background-size: 612px 60px; animation: him-fg 1.1s steps(12) infinite; animation-delay: inherit; }
+.wd-hidden .him-fly::before, .wd-off .him-fly::before, .wd-hidden .him-astro span::before, .wd-off .him-astro span::before { animation-play-state: paused; }
+.him-blue::before { background-image: url(../../../assets/worlds/himalaya/w3_flag_blue.webp); }
+.him-white::before { background-image: url(../../../assets/worlds/himalaya/w3_flag_white.webp); }
+.him-red::before { background-image: url(../../../assets/worlds/himalaya/w3_flag_red.webp); }
+.him-green::before { background-image: url(../../../assets/worlds/himalaya/w3_flag_green.webp); }
+.him-limp { position: absolute; left: 12px; top: 0; width: 26px; height: 58px; transform-origin: 50% 0; animation: him-hng 4.4s ease-in-out infinite; }
+.him-knot { position: absolute; left: 24px; top: -2px; width: 3px; height: 26px; border-radius: 2px; background: #6b563f; }
+.him-knot::after { content: ''; position: absolute; left: -3px; top: 20px; width: 9px; height: 9px; border-radius: 50%; background: #8a6f50; }
+
+/* road board on the ledge */
+.him-ledge { position: relative; margin-top: -39px; background: linear-gradient(180deg, var(--a), var(--b)) no-repeat 0 39px; }
+.him-ledge:not([data-week]) { margin-top: -100px; background-position: 0 100px; }
+.him-sign { position: relative; margin: 0 16px; }
+.wd-himalaya .him-post { top: auto !important; bottom: -52px; }
+.him-board { position: relative; min-height: 140px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 24px 20px 24px 28px; color: #17140c; background: url(../../../assets/worlds/himalaya/w3_board.webp) 0 0/100% 100%; }
+.him-board-text { min-width: 0; flex: 1; }
+.him-when, .him-sub { font-size: 16px; line-height: 1.25; font-weight: 700; }
+.him-board h2 { font-size: 27px; line-height: 1.12; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; margin: 2px 0 4px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.him-board h2.is-long { font-size: 20px; line-height: 1.15; }
+.him-board-act { flex: none; width: 122px; display: flex; flex-direction: column; gap: 4px; }
+.wd-himalaya #wd-next-go { height: 56px; border-radius: 12px; background: #17140c; color: #f6bd1c; font-size: 18px; font-weight: 800; text-align: center; }
+.wd-himalaya #wd-next-more { min-height: 48px; color: #17140c; font-size: 16px; font-weight: 800; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+.him-rock { position: relative; height: 172px; margin-top: -24px; }
+.him-rock p { position: absolute; left: 50px; top: 88px; width: 290px; padding: 6px 12px; border-radius: 14px; background: radial-gradient(closest-side, rgba(24, 18, 12, 0.62), rgba(24, 18, 12, 0.4) 70%, transparent); text-align: center; font-size: 16px; line-height: 1.35; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(20, 14, 8, 0.95), 0 0 2px rgba(20, 14, 8, 0.9); }
+.him-ledge:not([data-week]) .him-rock { height: 150px; }
+
+/* village and washing lines */
+.him-vill { position: relative; margin-top: -26px; padding: 14px 0 186px; background: linear-gradient(180deg, transparent, var(--b) 26px, var(--c) calc(100% - 200px), var(--d)); }
+.him-vill.is-bare { padding-bottom: 278px; }
+.him-vill-art { position: absolute; left: 0; bottom: 0; width: 390px; height: 278px; }
+.him-smoke i { position: absolute; left: 0; top: 0; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0)); animation: him-smk 5.4s linear infinite; }
+.him-smoke { position: absolute; }
+.wd-himalaya[data-part='night'] .him-smoke { opacity: 0.4; }
+.wd-himalaya[data-part='night'] .him-birds { display: none; }
+.him-birds { position: absolute; left: 0; top: 110px; }
+.wd-himalaya .him-birds svg { position: absolute; left: 0; width: 16px; height: 8px; }
+.him-todos { position: relative; }
+.him-head { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 22px; min-height: 50px; }
+.him-head h2 { font-size: 27px; line-height: 1.2; font-weight: 800; }
+.wd-himalaya #wd-todos-all { min-width: 48px; min-height: 48px; padding: 0 10px; font-size: 16px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.him-line { position: relative; list-style: none; margin: 0 0 14px; padding: 9px 10px 0; display: flex; align-items: flex-start; gap: 8px; }
+.wd-himalaya .him-rope { position: absolute; left: 0; top: 0; width: 390px; height: 40px; fill: none; stroke: #f4efe2; stroke-width: 2.2; }
+.him-cloth { position: relative; width: 181px; min-height: 94px; display: flex; align-items: center; padding: 8px 10px 8px 6px; color: #16233f; }
+.him-sheet { position: absolute; inset: 0; background: 0 0/100% 100%; transform-origin: 50% 0; animation: him-hng 5s ease-in-out infinite; }
+.him-cloth > button { position: relative; }
+.him-cloth.is-wide { width: 370px; }
+.him-pin { position: absolute; left: 22px; top: -9px; width: 11px; height: 26px; }
+.him-pin.is-2 { left: auto; right: 22px; }
+.wd-himalaya .him-cloth .td-check::before, .wd-himalaya .him-cloth .td-check::after { content: none; }
+.wd-himalaya .him-cloth .td-check { flex: none; width: 48px; height: 48px; display: grid; place-items: center; }
+.him-cloth .td-check span { width: 28px; height: 28px; border-radius: 8px; border: 2.5px solid #16233f; display: grid; place-items: center; }
+.him-cloth.is-done .td-check span { background: #1f7a40; border-color: #1f7a40; color: #fff; }
+.wd-himalaya .him-cloth .td-check svg { position: static; width: 20px; height: 20px; fill: currentColor; stroke: none; }
+.wd-himalaya .him-cloth-text { flex: 1; min-width: 0; min-height: 48px; padding: 6px 0 2px; }
+.him-cloth-text b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; }
+.him-cloth-text span { display: block; font-size: 15px; line-height: 1.25; font-weight: 600; }
+.him-cloth.is-done .him-cloth-text { opacity: 0.8; }
+.him-cloth.is-done .him-cloth-text b { text-decoration: line-through; }
+.him-cloth > .him-cloth-text { padding-left: 20px; }
+.him-cloth .td-check + .him-cloth-text { padding-left: 0; }
+
+/* the ghat road */
+.him-road { position: relative; margin-top: -36px; background: linear-gradient(180deg, transparent, var(--d) 36px, var(--e)); }
+.him-ghat { position: relative; }
+.him-ghat h2 { position: absolute; left: 22px; top: 8px; font-size: 27px; line-height: 1.2; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(4, 24, 14, 0.95), 0 0 14px rgba(4, 24, 14, 0.8); }
+.him-bus { position: absolute; left: 0; top: 0; width: 34px; height: 23px; }
+.wd-himalaya .him-stone { position: absolute; width: 246px; height: 68px; display: flex; align-items: center; gap: 6px; }
+.him-mile { flex: none; position: relative; width: 56px; height: 64px; background: 0 0/100% 100%; color: #17140c; text-align: center; }
+.him-mile b { position: absolute; left: 0; top: 13px; width: 55px; font-size: 15.5px; line-height: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.him-mile i { position: absolute; left: 0; top: 37px; width: 55px; font: 700 13px/16px var(--font); }
+.him-what { flex: 1; min-width: 0; }
+.him-what span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 18px; line-height: 1.18; font-weight: 700; color: #fff; overflow-wrap: anywhere; text-shadow: 0 1px 3px rgba(4, 24, 14, 0.95), 0 0 8px rgba(4, 24, 14, 0.9), 0 0 14px rgba(4, 24, 14, 0.7); }
+.him-what.is-long span { -webkit-line-clamp: 4; font-size: 15.5px; line-height: 1.2; }
+.him-say { position: relative; padding: 6px 16px 34px; }
+.him-road > .him-say:first-child { padding-top: 150px; }
+.him-road > .him-say:first-child .him-trees { top: 156px; }
+.him-trees { position: absolute; left: 0; top: 46px; }
+.him-tree { transform-origin: 50% 100%; animation: him-sw 7.5s ease-in-out infinite; }
+.wd-himalaya .wd-say { position: relative; height: 62px; border-radius: 14px; background: #fffdf4; border: 3px solid #17140c; color: #17140c; padding: 0 5px 0 17px; }
+.wd-himalaya .wd-say input { font-size: 18px; }
+.wd-himalaya .wd-say input::placeholder { color: #5a5140; }
+.wd-himalaya .wd-say-btn { width: 48px; height: 48px; border-radius: 10px; background: #f6bd1c; color: #17140c !important; }
+.him-calm { position: relative; z-index: 3; }
+
+/* a bare line of text in the extras needs its own paper */
+.him-calm .hx-morning { padding: 12px 16px; border-radius: var(--r-md); background: var(--surface); color: var(--text); }
+
+/* the rooftop */
+.him-roof { position: relative; margin-top: -1px; background: linear-gradient(180deg, var(--e) 0, var(--f) 60px, var(--g) 200px, var(--h) 330px, #3a3428 700px); }
+.him-calm { color: var(--text); background: var(--e); margin-top: -1px; }
+.him-calm .wd-extras { padding-top: 10px; padding-bottom: 26px; }
+.him-roof-sky { position: absolute; left: 0; top: 0; width: 390px; height: 400px; overflow: clip; }
+.wd-himalaya[data-part='night'] .him-roof-sky { background: radial-gradient(1.4px 1.4px at 40px 36px, #fff, transparent), radial-gradient(1px 1px at 120px 190px, #fff, transparent), radial-gradient(1.3px 1.3px at 250px 60px, #fff, transparent), radial-gradient(1px 1px at 330px 24px, #fff, transparent), radial-gradient(1.3px 1.3px at 210px 230px, #fff, transparent), radial-gradient(1px 1px at 370px 180px, #fff, transparent); }
+.him-small { transform-origin: 50% 200%; animation: him-kt 6s ease-in-out infinite; }
+.him-thread { position: absolute; width: 110px; height: 500px; transform-origin: 0 100%; transition: transform 1.8s cubic-bezier(0.35, 0.9, 0.4, 1); }
+.wd-himalaya .him-thread svg { display: block; width: 110px; height: 500px; overflow: visible; fill: none; stroke: #fff; stroke-width: 1.6; }
+.him-kite { position: absolute; width: 112px; height: 134px; pointer-events: none; transition: transform 1.8s cubic-bezier(0.35, 0.9, 0.4, 1); }
+.him-kite div { transform-origin: 50% 46%; animation: him-kt 7s ease-in-out infinite; }
+.him-kite img { display: block; width: 112px; height: 134px; }
+.him-pole { position: absolute; left: 172px; top: 392px; width: 3px; height: 62px; border-radius: 2px; background: #5b4a38; }
+.him-pole span { left: -46px; top: 1px; transform: scale(0.8); transform-origin: 100% 0; }
+.him-num { position: absolute; left: 22px; top: 22px; width: 232px; }
+.him-num h2 { font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
+.him-num p { margin-top: 2px; width: 208px; font-size: 18px; line-height: 1.3; font-weight: 700; text-shadow: 0 0 6px var(--glow); }
+.wd-himalaya #wd-undo { margin-top: 12px; height: 48px; padding: 0 16px 0 12px; border-radius: 24px; background: #16233f; color: #fff; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+.wd-himalaya #wd-undo:disabled { opacity: 0.55; }
+.wd-himalaya:is([data-part='dusk'], [data-part='night']) #wd-undo { background: #33437a; }
+.wd-himalaya #wd-undo svg { width: 20px; height: 20px; }
+.him-wall { position: relative; margin-top: 608px; padding-top: 112px; background: linear-gradient(180deg, transparent 60px, #38322a 60px); }
+.him-roof::before { content: ''; display: table; }
+.him-wall > .wd-pic { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.wd-himalaya .him-reel { position: absolute; top: -24px; height: 106px; }
+.him-reel img { position: absolute; left: 0; bottom: 52px; }
+.him-reel b { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 22px; line-height: 1.2; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(30, 18, 6, 0.95), 0 0 6px rgba(30, 18, 6, 0.8); }
+.wd-himalaya .wd-foot button { color: #fff; min-height: 48px; }
+
+/* weather, below space */
+.him-weather { position: absolute; left: 0; top: 380px; bottom: 0; width: 390px; pointer-events: none; z-index: 2; }
+.him-weather > div { position: sticky; top: 0; height: 112vh; overflow: hidden; }
+.him-weather i { position: absolute; left: 0; }
+.him-rain, .him-snow { top: -260px; width: 390px; height: calc(100% + 260px); }
+.him-rain { opacity: 0.6; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='260' stroke='%23e6f1fa' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M20 12l-3 24M74 40l-3 26M112 96l-3 22M42 120l-3 26M88 160l-3 24M14 206l-3 22M118 226l-3 24' opacity='.8'/%3E%3C/svg%3E"); animation: him-fall 0.75s linear infinite; }
+.him-rain.is-2 { opacity: 0.4; background-position: 57px 0; animation-duration: 1.05s; }
+.him-snow { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='260' fill='%23fff'%3E%3Ccircle cx='20' cy='22' r='2.4'/%3E%3Ccircle cx='82' cy='58' r='1.7'/%3E%3Ccircle cx='48' cy='118' r='2.8'/%3E%3Ccircle cx='110' cy='150' r='2'/%3E%3Ccircle cx='28' cy='196' r='1.6'/%3E%3Ccircle cx='90' cy='232' r='2.4'/%3E%3C/svg%3E"); animation: him-fall 7s linear infinite; }
+.him-snow.is-2 { opacity: 0.7; background-position: 40px 90px; animation-duration: 11s; }
+.him-flash { inset: 0; background: #e8f0ff; opacity: 0; animation: him-flash 9s linear infinite; }
+.him-fog { opacity: 0.9; animation: him-fog 26s ease-in-out infinite alternate; }
+.him-fog.is-2 { animation-duration: 34s; animation-direction: alternate-reverse; }
+
+@keyframes him-sw { 0%, 100% { transform: skewX(-0.8deg); } 50% { transform: skewX(0.9deg); } }
+@keyframes him-cl { from { transform: translateX(-380px); } to { transform: translateX(440px); } }
+@keyframes him-ast { to { transform: translateX(-800px); } }
+@keyframes him-flo { 0%, 100% { transform: translate(0, 0) rotate(-7deg); } 35% { transform: translate(-16px, -12px) rotate(5deg); } 70% { transform: translate(9px, 12px) rotate(-3deg); } }
+@keyframes him-orb { from { transform: translate(-150px, 64px) rotate(-6deg); } to { transform: translate(430px, -52px) rotate(9deg); } }
+@keyframes him-pln { 0% { transform: translate(-360px, 26px); } 70%, 100% { transform: translate(470px, -22px); } }
+@keyframes him-tw { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes him-aur { 0%, 100% { transform: skewX(-8deg) scaleY(0.9); opacity: 0.45; } 50% { transform: skewX(6deg) scaleY(1.12); opacity: 1; } }
+@keyframes him-fg { to { transform: translateX(-612px); } }
+@keyframes him-hng { 0%, 100% { transform: rotate(-1.1deg) skewX(-1deg); } 50% { transform: rotate(1.2deg) skewX(1.4deg); } }
+@keyframes him-smk { 0% { transform: translate(0, 0) scale(0.4); opacity: 0; } 18% { opacity: 0.8; } 100% { transform: translate(17px, -58px) scale(1.9); opacity: 0; } }
+@keyframes him-kt { 0%, 100% { transform: translateX(-8px) rotate(-9deg); } 30% { transform: translateX(7px) rotate(8deg); } 62% { transform: translateX(-3px) rotate(-3deg); } 80% { transform: translateX(10px) rotate(12deg); } }
+@keyframes him-fly { from { transform: translate(430px, 30px); } 50% { transform: translate(170px, -14px); } to { transform: translate(-90px, 18px); } }
+@keyframes him-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.55); } }
+@keyframes him-py { to { transform: translateY(var(--p)); } }
+@keyframes him-fall { to { transform: translateY(260px); } }
+@keyframes him-fog { from { transform: translateX(-120px); } to { transform: translateX(120px); } }
+@keyframes him-flash { 0%, 91%, 94%, 100% { opacity: 0; } 92%, 95% { opacity: 0.45; } }
