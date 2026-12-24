@@ -760,7 +760,7 @@ describe('Gallery screen', () => {
     await tick(VERSION_TAP_MS + 10);
     expect($('#app-build').textContent).toBe(UPDATING);
     await act(async () => {
-      await vi.runAllTimersAsync();
+      await vi.advanceTimersByTimeAsync(3000);
     });
     err.mockRestore();
   });
