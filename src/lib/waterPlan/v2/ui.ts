@@ -630,7 +630,7 @@ export function remindersFor(
   P.slots.forEach((s) => {
     if (s.state === 'past' || !(s.planned > 0)) return;
     const at = base + Math.round(s.start * 60000);
-    if (at <= nowMs + 60000 || at > horizon) return;
+    if (at <= nowMs + 5000 || at > horizon) return;
     if (first && covered(data, at, s.planned, key, nowMs)) return; // already drunk for this slot: no reminder
     let w = sipText(s.planned);
     w = w ? capFirst(w) + '.' : '';

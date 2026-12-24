@@ -282,6 +282,27 @@ Each line has a short reason under it. A tap opens Android's own screen for just
 169. [ ] **Website and phone:** with the app open on the phone, add water on the website. Within a few seconds of the sync (or when you come back to the app) Home, Water and the widget show it.
 170. [ ] **4 AM with the app open:** leave the app open on Home over 4:00 AM (or change the phone's time across 4:00 AM). Within half a minute Home, Water, History today and the widget show the new day.
 
+## 26. Reject on call-like alerts (Samsung S23, Android 16 / 17)
+
+171. [ ] Settings > Alerts > **Try a call-like alert**, lock the phone. The page shows **Done**, **Snooze 10 min** and, further down, a red **Reject**. Tap Reject: the vibration stops at once, the page and the notification go.
+172. [ ] When a **water sip** comes, tap **Reject**: the Water tab and the widgets show the same total as before. The sip does not come back. The next planned sip comes at its time.
+173. [ ] Open the app right after a Reject: no new water alert in the next 20 minutes, unless one was already planned.
+174. [ ] Swipe the app away. When an alert comes, tap **Reject** on the notification (open it with the small arrow if the buttons are hidden): it closes, nothing is logged.
+175. [ ] Set two reminders for the same minute and lock the phone. Reject the one on screen: the other one comes on screen. Tap Reject twice quickly: only one goes.
+176. [ ] Press **Back** on an alert: the vibration stops, and the alert waits in the notifications with its three buttons.
+177. [ ] Leave an alert until the vibration ends, then tap **Reject**: it closes. The screen may go dark after the vibration ends.
+178. [ ] Reject a daily reminder: it rings again tomorrow. Reject one, then restart the phone: it does not come back.
+179. [ ] Settings > Display > Font size at the largest, dark mode on: all three buttons are readable and on screen. Turn the phone on its side: text left, buttons right.
+
+## 27. Alerts follow their source
+
+180. [ ] On Thursday set a reminder only for Monday, and do not open the app until then: it rings on Monday.
+181. [ ] Add a to-do with a time 3 days ahead and do not open the app: it rings.
+182. [ ] Open the app about 30 seconds before a reminder is due: it still rings.
+183. [ ] Let a to-do alert come, then tick the to-do in the app: its notification goes within a few seconds.
+184. [ ] Snooze an alert, then turn **Alerts on this phone** off: it does not come back.
+185. [ ] App closed: reach the water goal with the widget. No more water sips today; reminders still come.
+
 ---
 
 **If a step fails:** note the step number, the time, and what you expected. For widgets and reminders, also note whether the app was open, in the background or fully closed.
