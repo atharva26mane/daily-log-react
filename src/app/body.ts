@@ -2,6 +2,7 @@
 // kit's <html data-theme data-mode> (old index.html at 87fa6e1: the head script and home-p2 `syncTheme`).
 import { KEYS } from '../lib/storage/keys';
 import { copyButtonOn } from '../lib/settings/settings';
+import { lookOf, worldOf, type Look } from '../lib/settings/look';
 import { lsGet } from '../lib/storage/local';
 import { getTodayKey } from '../lib/time/day';
 
@@ -12,8 +13,31 @@ export function readTheme(): ThemeName {
   return t === 'volcano' || t === 'himalaya' ? t : 'forest';
 }
 
+/** Set when a world crashed: the previous design shows until the app is opened again. */
+let crashed = false;
+export function lookCrashed(): boolean {
+  return crashed;
+}
+export function setLookCrashed(on: boolean): void {
+  crashed = on;
+  applyLook();
+}
+/** The look on show now: the saved choice, or the previous design after a crash. */
+export function readLook(): Look {
+  return crashed ? 'classic' : lookOf(lsGet(KEYS.look));
+}
+/** <html data-look data-world>: every living-worlds style hangs on these two, so the previous design is untouched. */
+export function applyLook(): void {
+  const h = document.documentElement;
+  const look = readLook();
+  h.setAttribute('data-look', look);
+  if (look === 'worlds') h.setAttribute('data-world', worldOf(lsGet(KEYS.theme)));
+  else h.removeAttribute('data-world');
+}
+
 export function applyBodyClasses(opts: { theme: ThemeName; view: 'home' | 'water' | null }) {
   const b = document.body;
+  applyLook();
   b.classList.add('has-tabs');
   ['theme-forest', 'theme-volcano', 'theme-himalaya'].forEach((c) => b.classList.remove(c));
   if (opts.theme !== 'forest') b.classList.add('theme-' + opts.theme);
@@ -63,6 +87,7 @@ export function startKitRoot() {
   const h = document.documentElement;
   h.setAttribute('data-theme', readTheme());
   h.setAttribute('data-mode', kitMode());
+  applyLook();
   if (kitStarted) return;
   kitStarted = true;
   const sync = () => {

@@ -3,6 +3,7 @@
 @import './palette-extra.css';
 @import './tokens.css';
 @import './legacy/index.css';
+@import './worlds/skin.css';
 
 /* Inline style from the old gate's second line (style="margin-top:-8px;font-size:14px"). */
 .auth-sub-small {

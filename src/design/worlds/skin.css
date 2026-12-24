@@ -1,0 +1,27 @@
+/* The living worlds' colours for every screen that is not scenery (sheets, Water, History, Settings, More, AI...).
+   Same roles as tokens.css, so any kit screen follows the world and light / dark. Hangs on <html data-look="worlds"
+   data-world="...">: with the previous design chosen nothing here applies. */
+html[data-look='worlds'][data-world='forest'] {
+  --l-bg: #eaf0dd; --l-surface: #fbfdf4; --l-surface-2: #dfe9d2; --l-surface-press: #d3dfc4; --l-text: #10302a; --l-text-2: #48645a; --l-text-3: #6d857b; --l-accent: #1f5f3f; --l-on-accent: #ffffff; --l-accent-press: #174a31; --l-accent-soft: #d5e8cf; --l-line: #cfdcc5; --l-water: #17708c; --l-water-soft: #d5e9ee;
+  --d-bg: #0b1f1c; --d-surface: #14302a; --d-surface-2: #1d3e36; --d-surface-press: #264b42; --d-text: #eef6e4; --d-text-2: #b3c9b7; --d-text-3: #86a08e; --d-accent: #cfe28a; --d-on-accent: #14301f; --d-accent-press: #bcd172; --d-accent-soft: #28493a; --d-line: #2a4a40; --d-water: #6fc6dc; --d-water-soft: #143a45;
+}
+html[data-look='worlds'][data-world='volcano'] {
+  --l-bg: #f4e7dc; --l-surface: #fff8f1; --l-surface-2: #ecd8c8; --l-surface-press: #e2c9b5; --l-text: #2b1511; --l-text-2: #6d473a; --l-text-3: #93705f; --l-accent: #b8420c; --l-on-accent: #ffffff; --l-accent-press: #97350a; --l-accent-soft: #fbd9c2; --l-line: #e2cbb9; --l-water: #22749a; --l-water-soft: #d6e9f1;
+  --d-bg: #140b0c; --d-surface: #241615; --d-surface-2: #33211d; --d-surface-press: #402a24; --d-text: #ffeadb; --d-text-2: #dcb8a2; --d-text-3: #a5836f; --d-accent: #ff8f3d; --d-on-accent: #2a1008; --d-accent-press: #ee7a26; --d-accent-soft: #46261a; --d-line: #432d26; --d-water: #6cc9ec; --d-water-soft: #143441;
+}
+html[data-look='worlds'][data-world='himalaya'] {
+  --l-bg: #e6eef6; --l-surface: #fffdf6; --l-surface-2: #d8e4ef; --l-surface-press: #c9d8e6; --l-text: #16213f; --l-text-2: #46567a; --l-text-3: #6d7c9a; --l-accent: #16213f; --l-on-accent: #ffffff; --l-accent-press: #0e1730; --l-accent-soft: #ffe7a3; --l-line: #cbd8e5; --l-water: #1c6fa3; --l-water-soft: #d5e7f3;
+  --d-bg: #0a1024; --d-surface: #151e3a; --d-surface-2: #1f2b4d; --d-surface-press: #293860; --d-text: #f2f5ff; --d-text-2: #b4c1de; --d-text-3: #8492b5; --d-accent: #ffc629; --d-on-accent: #1c1a10; --d-accent-press: #edb20e; --d-accent-soft: #3b3a2c; --d-line: #2b385d; --d-water: #7bc8f2; --d-water-soft: #14324e;
+}
+html[data-look='worlds'][data-world='ocean'] {
+  --l-bg: #e0f1f7; --l-surface: #f8feff; --l-surface-2: #cde6ef; --l-surface-press: #bcdae6; --l-text: #06304a; --l-text-2: #375d74; --l-text-3: #5f8297; --l-accent: #c94a22; --l-on-accent: #ffffff; --l-accent-press: #a93c1a; --l-accent-soft: #ffdccd; --l-line: #bcd9e4; --l-water: #0f6f9c; --l-water-soft: #cce7f2;
+  --d-bg: #031a2e; --d-surface: #0b2d47; --d-surface-2: #143c5a; --d-surface-press: #1c4a6c; --d-text: #ecfaff; --d-text-2: #a9cbdc; --d-text-3: #7ba2b7; --d-accent: #ff8a5c; --d-on-accent: #3a1204; --d-accent-press: #f27443; --d-accent-soft: #493031; --d-line: #1f4a68; --d-water: #6bd0f0; --d-water-soft: #0c3e5a;
+}
+html[data-look='worlds'][data-world='monsoon'] {
+  --l-bg: #e4eee6; --l-surface: #fbfefa; --l-surface-2: #d3e3d7; --l-surface-press: #c4d8ca; --l-text: #10261f; --l-text-2: #42604f; --l-text-3: #668272; --l-accent: #c2243c; --l-on-accent: #ffffff; --l-accent-press: #a01b30; --l-accent-soft: #fbd9dc; --l-line: #c5d7ca; --l-water: #19706f; --l-water-soft: #d0e8e5;
+  --d-bg: #0c1b17; --d-surface: #142a24; --d-surface-2: #1e3830; --d-surface-press: #28463c; --d-text: #ecf7ee; --d-text-2: #aecabb; --d-text-3: #82a091; --d-accent: #ff7d8b; --d-on-accent: #3a0711; --d-accent-press: #f26373; --d-accent-soft: #48272d; --d-line: #294a3f; --d-water: #74d2c9; --d-water-soft: #123f3c;
+}
+html[data-look='worlds'] {
+  --r-lg: 24px;
+  --r-md: 18px;
+}

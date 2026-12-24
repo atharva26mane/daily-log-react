@@ -8,7 +8,7 @@ import { getLaunchUrl, onAppUrl } from '../lib/native/platform';
 import { KEYS } from '../lib/storage/keys';
 import { bootStorage } from '../lib/storage/persist';
 import { store } from '../lib/storage/store';
-import { applyBodyClasses, bodyView, readTheme } from './body';
+import { applyBodyClasses, applyLook, bodyView, readTheme } from './body';
 import { cloud } from './cloud';
 import { LockLayer } from '../features/lock';
 import { startGo } from '../features/friends/start';
@@ -85,7 +85,10 @@ export function App() {
     const offWeb = startWebAlerts();
     // Back in the app, another tab, the 4 AM day turn: every screen redraws from the saved data.
     const offLive = startLive();
+    // the look or the world changed (Settings, the AI, another tab): the page's <html> follows at once
+    const offLook = store.subscribe(applyLook);
     return () => {
+      offLook();
       offLive();
       offWeb();
       offNative();

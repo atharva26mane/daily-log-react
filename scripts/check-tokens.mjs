@@ -8,6 +8,8 @@ const PALETTES = ['src/design/palette.css', 'src/design/palette-extra.css', 'src
 // Files that may hold raw colours (their var(--c-*) uses are still checked).
 // The 3D shore scene paints its own sand, sea and shell colours.
 const RAW_OK = [...PALETTES, 'src/design/tokens.css', 'src/features/today/shore3d/scene.ts'];
+// The living worlds paint scenery: their own folder and palettes hold raw colours.
+const RAW_OK_DIRS = ['src/features/worlds/', 'src/design/worlds/'];
 const COLOR = /#[0-9a-fA-F]{8}(?![\w-])|#[0-9a-fA-F]{6}(?![\w-])|#[0-9a-fA-F]{3,4}(?![\w-])|rgba?\(\s*\d/g;
 function walk(d, out = []) {
   for (const f of readdirSync(d)) {
@@ -35,7 +37,7 @@ for (const f of walk('src')) {
           )
         : raw0
       : null;
-  if (raw && !RAW_OK.includes(rel) && !/\.svg\.tsx$|icons\.tsx$/.test(f)) {
+  if (raw && !RAW_OK.includes(rel) && !RAW_OK_DIRS.some((d) => rel.startsWith(d)) && !/\.svg\.tsx$|icons\.tsx$/.test(f)) {
     console.log(`raw colour in ${f}: ${[...new Set(raw)].slice(0, 5).join(' ')}`);
     bad++;
   }

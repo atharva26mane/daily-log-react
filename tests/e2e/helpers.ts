@@ -34,6 +34,9 @@ export async function openSignedIn(
     // The one-time "hold the water card" tip toast comes 3.5 s after start in both apps and would cover
     // the toast a test is waiting for, so it is marked as already shown (a seed's `extra` can undo this).
     localStorage.setItem('daily_log_tip_pour', '1');
+    // Every spec written before the living worlds checks the previous design, which stays as the way back.
+    // A worlds spec seeds extra: { daily_log_look_v1: 'worlds' }.
+    localStorage.setItem('daily_log_look_v1', 'classic');
     if (s.data) localStorage.setItem('daily_log_data_v1', JSON.stringify(s.data));
     if (s.settings) localStorage.setItem('daily_log_settings_v1', JSON.stringify(s.settings));
     for (const [k, v] of Object.entries(s.extra || {})) localStorage.setItem(k, v);

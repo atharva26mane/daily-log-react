@@ -3,6 +3,7 @@
 // Home today is built from the design kit (HomeNext, old repo PR #15): the morning card, Talk to AI / Add, the entry
 // cards, the strips and the to-do card stay in the page but are hidden on Home today (home.css), as in the old page.
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { readLook } from '../../app/body';
 import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
@@ -29,6 +30,9 @@ export { homeBus } from './homeBus';
 const WaterView = lazy(() =>
   Promise.all([import('../water'), ui.sheetsIn()]).then(([m]) => ({ default: m.WaterView })),
 );
+
+/** The living worlds (src/features/worlds): Home and Water as one tall moving scene. The previous design stays below. */
+const WorldPage = lazy(() => import('../worlds').then((m) => ({ default: m.WorldPage })));
 
 /** Past-day body classes. App sets hx-home / hx-water in its own effect, which runs after ours, so apply again. */
 function usePastClasses(past: boolean, view: 'home' | 'water') {
@@ -98,6 +102,17 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
     document.addEventListener('click', onTdCheckCapture, true);
     return () => document.removeEventListener('click', onTdCheckCapture, true);
   }, []);
+
+  if (readLook() === 'worlds' && !past)
+    return (
+      <>
+        <Suspense fallback={<div className="wd-wait" />}>
+          <WorldPage view={view} />
+        </Suspense>
+        <UndoBar />
+        <OfflineBar />
+      </>
+    );
 
   return (
     <>
