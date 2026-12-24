@@ -1,3 +1,113 @@
-.wb { position: relative; overflow: hidden; min-height: 168px; display: flex; flex-direction: column; justify-content: flex-end; padding: calc(var(--safe-top) + 20px) 20px 20px; }
-.wb-art { position: absolute; inset: 0; background: linear-gradient(180deg, var(--accent-soft), var(--bg)); }
-.wb-text { position: relative; }
+/* The scenery band behind the page title (band.tsx). The page it stands on may have side padding: on phones the band
+   reaches both edges of the screen by itself. Title on top over the sky, scenery under it, a soft end into the page. */
+.wband {
+  --w-ink: #ffffff; --w-scrim: 9, 34, 48;
+  position: relative; isolation: isolate; box-sizing: border-box; overflow: hidden;
+  min-height: calc(188px + var(--safe-top));
+  margin: 0 calc(50% - 50vw) var(--sp-2);
+  padding: calc(var(--safe-top) + var(--sp-2)) max(var(--sp-4), calc(50vw - var(--page-max) / 2 + var(--sp-4))) 104px;
+  background: var(--bg); color: var(--w-ink);
+}
+.wband[data-band='forest'] { --w-scrim: 9, 42, 46; }
+.wband[data-band='volcano'] { --w-scrim: 22, 12, 22; }
+.wband[data-band='himalaya'] { --w-scrim: 12, 26, 58; }
+.wband[data-band='ocean'] { --w-scrim: 2, 34, 58; }
+.wband[data-band='monsoon'] { --w-scrim: 10, 28, 30; }
+/* a computer: the page is a column in a wide window, so the band is a picture in that column */
+@media (min-width: 600px) {
+  .wband { margin: 0 0 var(--sp-2); padding-left: var(--sp-5); padding-right: var(--sp-5); border-radius: 0 0 var(--r-lg) var(--r-lg); }
+}
+
+/* ---------- text over the sky ---------- */
+.wband-text { position: relative; pointer-events: none; }
+.wband-text > * { pointer-events: auto; }
+/* the darker sky behind the text: as tall as the text, so a long title or a second line is covered too */
+.wband-text::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: calc(-1 * var(--safe-top) - var(--sp-3)) -100vw -44px;
+  background: linear-gradient(180deg, rgba(var(--w-scrim), 0.74), rgba(var(--w-scrim), 0.62) calc(100% - 62px), rgba(var(--w-scrim), 0));
+}
+.wband-text :is(h1, h2, .ds-title, .ds-h2) { color: var(--w-ink); text-shadow: 0 1px 8px rgba(var(--w-scrim), 0.55); }
+.wband-text :is(.ds-header, .ds-header-main) > :is(p, .ds-text-2), .wband-text > :is(p, .ds-text-2) { color: var(--w-ink); }
+.wband-text :is(.ds-header, .ds-header-actions) > .ds-btn--ghost { color: var(--w-ink); }
+.wband-text .ds-header-actions > .ds-icon-btn { background: rgba(var(--w-scrim), 0.5); color: var(--w-ink); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
+.wband-text .ds-header-actions > :is(.ds-icon-btn, .ds-btn--ghost):active { background: rgba(var(--w-scrim), 0.8); }
+.wband-text .ds-header-actions > :focus-visible { box-shadow: 0 0 0 3px #ffd36b; }
+
+/* ---------- the board ---------- */
+.wband-art { position: absolute; z-index: -2; inset: 0; overflow: hidden; background: linear-gradient(180deg, var(--s0), var(--s1) calc(100% - 100px), var(--s2) calc(100% - 40px)); }
+.wband-in { position: absolute; left: 0; bottom: 0; width: 390px; height: 200px; animation: wb-in 0.5s ease-out; }
+.wband-in[data-flip] { scale: -1 1; }
+.wband-in :is(img, span, svg) { position: absolute; display: block; max-width: none; pointer-events: none; user-select: none; }
+.wband-in svg, .wband-in svg * { position: static; stroke: none; }
+.wband-in > svg { position: absolute; }
+.wband-in svg[stroke] path { stroke: #4a3a2a; stroke-width: 1.6; }
+.wband-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(180deg, transparent, var(--bg) 92%); pointer-events: none; }
+.wband-off * { animation-play-state: paused !important; }
+
+/* ---------- sky for each part of the day ---------- */
+.wband[data-band='forest'] { --s0: #5fa9cf; --s1: #bfe0de; --s2: #eef0d2; }
+.wband[data-band='volcano'] { --s0: #54628c; --s1: #b58a8c; --s2: #ffc07e; }
+.wband[data-band='himalaya'] { --s0: #5c9fd6; --s1: #b4d8ee; --s2: #eaf3f4; }
+.wband[data-band='ocean'] { --s0: #6fbfe2; --s1: #c5e8ee; --s2: #e4f3ee; }
+.wband[data-band='monsoon'] { --s0: #6d8792; --s1: #a9babd; --s2: #c4d1d0; }
+.wband .wband-art[data-part='dawn'] { --s0: #6d7fae; --s1: #e7b2a4; --s2: #ffe0b0; }
+.wband .wband-art[data-part='dusk'] { --s0: #45507f; --s1: #c47d6c; --s2: #ffc484; }
+.wband .wband-art[data-part='night'] { --s0: #071431; --s1: #14305a; --s2: #2c5a70; }
+.wband[data-band='volcano'] .wband-art[data-part='dusk'] { --s0: #2a2145; --s1: #8f4a5c; --s2: #ffa45e; }
+.wband[data-band='volcano'] .wband-art[data-part='night'] { --s0: #100b1c; --s1: #38203a; --s2: #8a3b32; }
+.wband[data-band='monsoon'] .wband-art[data-part='night'] { --s0: #0a1620; --s1: #1b3038; --s2: #2b4a4a; }
+.wband .wband-art:is([data-weather='cloud'], [data-weather='fog'], [data-weather='snow']):not([data-part='night']) { --s0: #8496a1; --s1: #b9c4c6; --s2: #dde2dc; }
+.wband .wband-art[data-weather='rain']:not([data-part='night']) { --s0: #657883; --s1: #93a4aa; --s2: #bcc7c5; }
+.wband .wband-art[data-weather='storm']:not([data-part='night']) { --s0: #434f5b; --s1: #6b7983; --s2: #98a4a5; }
+
+/* the light of that hour over the scenery */
+.wband-tint { opacity: 0; }
+[data-part='dawn'] .wband-tint { opacity: 1; background: linear-gradient(180deg, rgba(255, 190, 150, 0.1), rgba(255, 170, 120, 0.22)); }
+[data-part='dusk'] .wband-tint { opacity: 1; background: linear-gradient(180deg, rgba(70, 40, 90, 0.3), rgba(225, 100, 50, 0.26)); }
+[data-part='night'] .wband-tint { opacity: 1; background: linear-gradient(180deg, rgba(5, 14, 40, 0.5), rgba(5, 16, 40, 0.62)); }
+.wband-art:is([data-weather='rain'], [data-weather='storm']):not([data-part='night']) .wband-tint { opacity: 1; background: rgba(40, 56, 66, 0.3); }
+
+/* ---------- shared things in the sky ---------- */
+.wband-light { border-radius: 50%; }
+.wband-light-day { background: #fffbe9; box-shadow: 0 0 44px 24px rgba(255, 244, 200, 0.75); }
+.wband-light-dawn { background: #fff0cf; box-shadow: 0 0 50px 30px rgba(255, 214, 160, 0.7); }
+.wband-light-dusk { background: #ffdca0; box-shadow: 0 0 54px 34px rgba(255, 170, 100, 0.65); }
+.wband-light-night { background: radial-gradient(closest-side, rgba(251, 243, 214, 0.28), transparent); }
+.wband-stars { fill: #ffffff; }
+.wband-twinkle { animation: wb-twinkle 4.6s ease-in-out infinite; }
+.wband-bird svg { transform-origin: 9px 6px; animation: wb-flap 0.5s ease-in-out infinite; }
+.wband-firefly { border-radius: 50%; background: #fff3a8; box-shadow: 0 0 8px 3px rgba(255, 226, 110, 0.75); }
+.wband-ember { border-radius: 50%; background: #ffc36a; box-shadow: 0 0 7px 2px rgba(255, 130, 40, 0.75); }
+.wband-lavaglow { background: radial-gradient(closest-side, rgba(255, 130, 60, 0.42), rgba(255, 130, 60, 0)); animation: wb-glow 5s ease-in-out infinite; }
+.wband-rain {
+  background-image: repeating-linear-gradient(102deg, transparent 0 19px, rgba(236, 247, 255, 0.5) 19px 20px, transparent 20px 45px);
+  -webkit-mask: repeating-linear-gradient(180deg, #000 0 30px, transparent 30px 60px); mask: repeating-linear-gradient(180deg, #000 0 30px, transparent 30px 60px);
+  animation: wb-rain 0.62s linear infinite;
+}
+.wband-flash { background: #eef4ff; opacity: 0; animation: wb-flash 9s linear infinite; }
+.wband-fog { background: radial-gradient(closest-side, rgba(238, 243, 242, 0.92), rgba(238, 243, 242, 0)) 0 0 / 320px 100%; animation: wb-mist 24s ease-in-out infinite; }
+
+@keyframes wb-in { from { opacity: 0; } }
+@keyframes wb-sway { 0%, 100% { transform: skewX(-1deg); } 50% { transform: skewX(1.2deg); } }
+@keyframes wb-fern { 0%, 100% { transform: rotate(-1.8deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes wb-cloud { from { transform: translateX(-380px); } to { transform: translateX(440px); } }
+@keyframes wb-mist { 0%, 100% { transform: translateX(-60px); } 50% { transform: translateX(20px); } }
+@keyframes wb-drift { 0%, 100% { transform: translate(-8px, 0); } 50% { transform: translate(8px, 6px); } }
+@keyframes wb-tide { 0%, 100% { transform: translate(-14px, 16px); opacity: 0.25; } 50% { transform: translate(6px, 0); opacity: 0.9; } }
+@keyframes wb-twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@keyframes wb-fly { from { transform: translate(430px, 30px); } 50% { transform: translate(170px, -14px); } to { transform: translate(-90px, 18px); } }
+@keyframes wb-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.55); } }
+@keyframes wb-leaf { 0% { transform: translate(40px, -60px) rotate(0); opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(-120px, 170px) rotate(430deg); opacity: 0; } }
+@keyframes wb-firefly { 0%, 100% { opacity: 0.1; transform: translate(0, 0); } 40% { opacity: 1; } 60% { transform: translate(16px, -18px); opacity: 0.9; } }
+@keyframes wb-smoke { 0% { transform: translate(0, 24px) scale(0.2) rotate(0); opacity: 0; } 9% { opacity: 1; } 70% { opacity: 0.95; } 100% { transform: translate(96px, -130px) scale(1.2) rotate(46deg); opacity: 0; } }
+@keyframes wb-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes wb-ember { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 80% { opacity: 0.8; } 100% { transform: translate(var(--x), -96px); opacity: 0; } }
+@keyframes wb-rain { to { transform: translate(-64px, 300px); } }
+@keyframes wb-flash { 0%, 91%, 93.5%, 96%, 100% { opacity: 0; } 92%, 94.5% { opacity: 0.6; } }
+@keyframes wb-snow { from { transform: translate(0, -200px); } to { transform: translate(-24px, 200px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wband *, .wband *::before { animation: none !important; transition: none !important; }
+  .wband-ember, .wband-flash, .wb-bubble { display: none !important; }
+}

@@ -1,0 +1,10 @@
+.wb-flag { background-size: 612px 60px; scale: 0.8; transform-origin: 50% 0; animation: wb-flag 1.1s steps(12) infinite; }
+.wb-flag-blue { background-image: url('../../../assets/worlds/himalaya/w3_flag_blue.webp'); }
+.wb-flag-white { background-image: url('../../../assets/worlds/himalaya/w3_flag_white.webp'); }
+.wb-flag-red { background-image: url('../../../assets/worlds/himalaya/w3_flag_red.webp'); }
+.wb-flag-green { background-image: url('../../../assets/worlds/himalaya/w3_flag_green.webp'); }
+.wb-plane i { position: absolute; left: -200px; top: 11px; width: 210px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.75)); }
+.wb-lamps { background: radial-gradient(circle, #ffd98a 0 1.200px, rgba(255, 190, 90, 0.25) 2px, transparent 4px) 0 0 / 47px 29px, radial-gradient(circle, #ffe7b0 0 1px, transparent 2.500px) 19px 12px / 61px 37px; }
+@keyframes wb-flag { to { background-position: -612px 0; } }
+@keyframes wb-plane { 0% { transform: translate(-360px, 16px); } 70%, 100% { transform: translate(620px, -12px); } }
+@keyframes wb-kite { 0%, 100% { transform: translate(-6px, 2px) rotate(-9deg); } 30% { transform: translate(8px, -7px) rotate(8deg); } 62% { transform: translate(-2px, 4px) rotate(-3deg); } 80% { transform: translate(11px, -4px) rotate(12deg); } }
