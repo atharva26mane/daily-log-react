@@ -34,12 +34,7 @@ export function Dam({ m, a }: WorldProps) {
     a.addWater(n);
     animateAll(stage.current, `.mg-cloud[data-add="${n}"]`, (c) =>
       c.animate(
-        [
-          { scale: '1 1' },
-          { scale: '1.12 .84', offset: 0.2 },
-          { scale: '.95 1.08', offset: 0.5 },
-          { scale: '1 1' },
-        ],
+        [{ scale: '1 1' }, { scale: '1.12 .84', offset: 0.2 }, { scale: '.95 1.08', offset: 0.5 }, { scale: '1 1' }],
         { duration: 900, easing: 'ease-out' },
       ),
     );
@@ -132,7 +127,12 @@ export function Dam({ m, a }: WorldProps) {
         const y = CREST - 118 + Math.floor((118 - w) / 3);
         return (
           <div key={n}>
-            <div className="mg-pour" data-pour={n} aria-hidden="true" style={{ left: x + 12, top: y + h - 14, width: w - 22 }}>
+            <div
+              className="mg-pour"
+              data-pour={n}
+              aria-hidden="true"
+              style={{ left: x + 12, top: y + h - 14, width: w - 22 }}
+            >
               <i />
             </div>
             <div className="mg-bob" style={{ left: x, top: y, width: w, height: h, animationDelay: -i * 1.3 + 's' }}>
