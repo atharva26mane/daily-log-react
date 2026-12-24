@@ -10,7 +10,11 @@ import { WHEN, rowTags, timeChipLabel, todoSheet, type TodoItem } from '../../li
 import { IcCheck, IcClock } from './icons';
 import { Button, Icon, haptic } from '../../components/kit';
 import { SheetHead } from '../../components/kit';
+import { useWorldLook } from '../add/world/look';
+import { WorldScene } from '../add/world/Scene';
+import { useSwipe } from './TodoCard';
 import './todos.css';
+import './worlds.css';
 import {
   addFromSheet,
   deleteFromSheet,
@@ -19,6 +23,7 @@ import {
   moveFromSheet,
   setShowDone,
   shownTodos,
+  swipeDelete,
   tickTodo,
   useTodoView,
   vibrate,
@@ -34,6 +39,7 @@ function SheetRow({
   today,
   open,
   pop,
+  world,
   onText,
   onMove,
   onDel,
@@ -42,6 +48,8 @@ function SheetRow({
   today: string;
   open: boolean;
   pop: boolean;
+  /** the living worlds: a real checkbox for screen readers */
+  world: boolean;
   onText: () => void;
   onMove: (to: string) => void;
   onDel: () => void;
@@ -53,7 +61,9 @@ function SheetRow({
         <button
           className="td-check"
           type="button"
-          aria-label={t.done ? 'Mark not done' : 'Mark done'}
+          aria-label={world ? t.text : t.done ? 'Mark not done' : 'Mark done'}
+          role={world ? 'checkbox' : undefined}
+          aria-checked={world ? drawnDone(t) : undefined}
           onClick={() => {
             haptic(t.done ? 'tap' : 'success');
             tickTodo(t.id);
@@ -97,6 +107,8 @@ function SheetRow({
 function SheetBody() {
   useStore();
   useTodoView();
+  const world = useWorldLook();
+  const list = useRef<HTMLDivElement>(null);
   const arg = ui.arg<TodosArg>('todos');
   const [seen, setSeen] = useState(arg);
   const [whenSel, setWhen] = useState('today');
@@ -111,6 +123,11 @@ function SheetBody() {
     setTime('');
     setOpenId(arg && typeof arg === 'object' ? arg.edit || null : null);
   }
+
+  useSwipe(list, world ? '.td-row[data-id]' : '.wa-none', (id) => {
+    setPop(null);
+    setOpenId(id);
+  });
 
   const now = new Date();
   const today = getTodayKey(now);
@@ -140,6 +157,7 @@ function SheetBody() {
       today={today}
       open={openId === x.id}
       pop={popId === x.id}
+      world={!!world}
       onText={() => {
         setPop(null);
         setOpenId(openId === x.id ? null : x.id);
@@ -152,13 +170,16 @@ function SheetBody() {
       onDel={() => {
         setPop(null);
         setOpenId(null);
-        deleteFromSheet(x.id);
+        // the living worlds: the same Undo bar as a swipe
+        if (world) swipeDelete(x.id);
+        else deleteFromSheet(x.id);
       }}
     />
   );
 
   return (
     <>
+      {world && <WorldScene world={world} kind="strip" />}
       <SheetHead title="To-do" closeId="td-close" closeLabel="Done" onClose={close} />
       <form id="td-form" className="td-form" autoComplete="off" onSubmit={submit}>
         <div className="td-inputrow">
@@ -226,7 +247,7 @@ function SheetBody() {
           </button>
         </div>
       </form>
-      <div id="td-list" className="td-sections">
+      <div id="td-list" className="td-sections" ref={list}>
         {v.emptyText ? (
           <div className="td-empty">{v.emptyText}</div>
         ) : (

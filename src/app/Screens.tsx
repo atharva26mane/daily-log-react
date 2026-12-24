@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { TodayPage } from '../features/today';
 import { loadGsap } from '../lib/lazyGsap';
+import { AiGate } from '../features/ai/Gate';
 import { LoadBoundary } from './LoadBoundary';
 import { PageSkeleton } from './PageSkeleton';
 import { ui as uiState, useUi } from './ui';
@@ -69,9 +70,9 @@ function SheetsReady() {
 /** One Suspense for all sheets: they come into the page together, in their usual order, like before. */
 function Layers() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AiGate state="loading" />}>
       {LAYERS.map(([k, Layer]) => (
-        <LoadBoundary key={k}>
+        <LoadBoundary key={k} fallback={k === 'ai' ? <AiGate state="failed" /> : undefined}>
           <Layer />
         </LoadBoundary>
       ))}

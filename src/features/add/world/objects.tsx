@@ -109,7 +109,17 @@ export const OBJECTS: Record<WorldId, Record<PlusTileId, string>> = {
 };
 
 /** One thing of the world with its icon medal (decoration only: the button around it has the words). */
-export function WorldObject({ world, id, icon, color }: { world: WorldId; id: PlusTileId; icon: IconName; color?: string }) {
+export function WorldObject({
+  world,
+  id,
+  icon,
+  color,
+}: {
+  world: WorldId;
+  id: PlusTileId;
+  icon: IconName;
+  color?: string;
+}) {
   return (
     <span className="wa-obj" aria-hidden="true" style={color ? ({ '--tile-c': color } as CSSProperties) : undefined}>
       <img src={OBJECTS[world][id]} alt="" draggable={false} decoding="async" />

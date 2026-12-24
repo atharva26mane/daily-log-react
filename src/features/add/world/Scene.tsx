@@ -204,7 +204,9 @@ function One({ l }: { l: Layer }) {
     ...(l.t ? { animationDuration: l.t + 's' } : {}),
     ...(l.d ? { animationDelay: l.d + 's' } : {}),
   };
-  const cls = ['wa-l', l.move ? 'wa-' + l.move : '', l.only ? 'wa-only-' + l.only : '', l.cls || ''].filter(Boolean).join(' ');
+  const cls = ['wa-l', l.move ? 'wa-' + l.move : '', l.only ? 'wa-only-' + l.only : '', l.cls || '']
+    .filter(Boolean)
+    .join(' ');
   if (l.frames)
     return (
       <span className={cls + ' wa-frames'} style={st}>

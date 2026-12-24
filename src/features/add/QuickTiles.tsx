@@ -17,6 +17,8 @@ import {
   type PlusTileId,
 } from '../../lib/plus/tiles';
 import { CafRow } from '../track/QuickTrack';
+import { useWorldLook } from './world/look';
+import { ObjectTile } from './world/objects';
 
 function save(l: PlusLayout) {
   patchSettings({ plusTiles: { order: l.order.slice(), shown: l.shown.slice() } });
@@ -58,6 +60,7 @@ function EditRow({ id, l, i }: { id: PlusTileId; l: PlusLayout; i: number }) {
 
 export function QuickTiles({ sip, onAct, onClose }: { sip: number; onAct: (a: string) => void; onClose: () => void }) {
   const { settings } = useStore();
+  const world = useWorldLook();
   const [editing, setEditing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [cafOpen, setCafOpen] = useState(false);
@@ -74,6 +77,20 @@ export function QuickTiles({ sip, onAct, onClose }: { sip: number; onAct: (a: st
   };
   const tile = (id: PlusTileId) => {
     const [label, icon, color] = PLUS_TILE_LOOK[id];
+    if (world)
+      return (
+        <ObjectTile
+          key={id}
+          world={world}
+          id={id}
+          icon={icon}
+          color={color}
+          label={label}
+          expanded={id === 'caffeine' ? cafOpen : undefined}
+          sub={id === 'water' ? <span id="qa-sub-water">{sip + ' ml'}</span> : undefined}
+          onClick={() => tap(id)}
+        />
+      );
     return (
       <Tile
         key={id}
@@ -123,7 +140,7 @@ export function QuickTiles({ sip, onAct, onClose }: { sip: number; onAct: (a: st
         <>
           {grid.length > 0 && (
             <div id="qa-tiles">
-              <TileGrid>{grid.map(tile)}</TileGrid>
+              <TileGrid cols={world ? 3 : 4}>{grid.map(tile)}</TileGrid>
             </div>
           )}
           {more.length > 0 && (
@@ -144,7 +161,7 @@ export function QuickTiles({ sip, onAct, onClose }: { sip: number; onAct: (a: st
           )}
           {moreOpen && more.length > 0 && (
             <div id="qa-more">
-              <TileGrid>{more.map(tile)}</TileGrid>
+              <TileGrid cols={world ? 3 : 4}>{more.map(tile)}</TileGrid>
             </div>
           )}
           {cafOpen && <CafRow onDone={onClose} />}
