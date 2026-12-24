@@ -1,0 +1,186 @@
+/* The living worlds, on the entry and care screens (sign-in, first questions, morning welcome, check-in cards, PIN lock,
+   reminders, alerts, medicines, habits, weight). This file: each world's own small set for them (--fl-...), and what
+   those screens share. Each screen's own rules sit in its folder (*.worlds.css). Everything hangs on
+   <html data-look="worlds">, so the previous design is untouched. */
+html[data-look='worlds'] {
+  /* the shape of a main button in this world, the object that stands on its sheets, the morning light */
+  --fl-r: 28px;
+  --fl-row-r: 18px;
+  --fl-obj: url('../../assets/worlds/forest/w1_fernA.webp');
+  --fl-obj-w: 104px;
+  --fl-obj-h: 84px;
+  --fl-dawn: rgba(255, 196, 112, 0.72);
+  --fl-dawn-2: rgba(255, 150, 96, 0.34);
+}
+html[data-look='worlds'][data-world='volcano'] {
+  --fl-r: 12px;
+  --fl-row-r: 12px;
+  --fl-obj: url('../../assets/worlds/volcano/w2_gear.webp');
+  --fl-obj-w: 84px;
+  --fl-obj-h: 84px;
+  --fl-dawn: rgba(255, 158, 84, 0.7);
+  --fl-dawn-2: rgba(226, 84, 44, 0.36);
+}
+html[data-look='worlds'][data-world='himalaya'] {
+  --fl-r: 12px;
+  --fl-row-r: 12px;
+  --fl-obj: url('../../assets/worlds/himalaya/w3_kite.webp');
+  --fl-obj-w: 74px;
+  --fl-obj-h: 88px;
+  --fl-dawn: rgba(255, 204, 140, 0.72);
+  --fl-dawn-2: rgba(255, 146, 150, 0.36);
+}
+html[data-look='worlds'][data-world='ocean'] {
+  --fl-r: 28px;
+  --fl-row-r: 24px;
+  --fl-obj: url('../../assets/worlds/ocean/w4_coralA.webp');
+  --fl-obj-w: 118px;
+  --fl-obj-h: 80px;
+  --fl-dawn: rgba(255, 206, 142, 0.72);
+  --fl-dawn-2: rgba(255, 140, 104, 0.34);
+}
+html[data-look='worlds'][data-world='monsoon'] {
+  --fl-r: 11px;
+  --fl-row-r: 11px;
+  --fl-obj: url('../../assets/worlds/monsoon/w5_umb.webp');
+  --fl-obj-w: 82px;
+  --fl-obj-h: 82px;
+  --fl-dawn: rgba(255, 214, 158, 0.66);
+  --fl-dawn-2: rgba(255, 160, 128, 0.3);
+}
+
+/* ---------- the sheets of these screens ---------- */
+html[data-look='worlds'] :is(#rem-modal, #al-modal, #fs-ask, #lock-modal, #tk-weight, #tk-meds-sheet, #tk-habits-sheet) {
+  & .sheet.r4-sheet {
+    gap: 20px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  & .r4-head {
+    position: relative;
+    align-items: center;
+    min-height: 88px;
+    padding: 0 6px;
+    background: var(--fl-obj) no-repeat right 78px bottom / var(--fl-obj-w) var(--fl-obj-h);
+  }
+  & .r4-head .ds-title {
+    max-width: calc(100% - var(--fl-obj-w) + 8px);
+    font-size: 29px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  & .ds-group-title {
+    margin: 0 8px 10px;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  & .ds-group-body {
+    border-radius: 24px;
+  }
+  /* plain lines must be readable: the faint grey is too weak for text this small */
+  & .ds-set-label small,
+  & .r4-note,
+  & .tk-note,
+  & .tk-main small,
+  & .r4-rem-main small,
+  & .r4-text {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--text-2);
+  }
+  & .ds-set-row {
+    min-height: 64px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  & .ds-set-label small {
+    margin-top: 2px;
+  }
+  & .ds-set-ic {
+    width: 36px;
+    height: 36px;
+    border-radius: min(var(--fl-row-r), 18px);
+  }
+  & .r4-add,
+  & .r4-edit {
+    gap: 14px;
+    padding: 18px 16px;
+  }
+  & .r4-add .r4-h3,
+  & .r4-alert .r4-h3 {
+    margin: 0;
+    font-size: 15px;
+    color: var(--text);
+  }
+  & .r4-add .r4-note,
+  & .r4-edit .r4-note {
+    padding: 0;
+  }
+  & .ds-btn--primary,
+  & .ds-btn--secondary,
+  & .ds-btn--outline {
+    min-height: 52px;
+    border-radius: var(--fl-r);
+  }
+  & .ds-input {
+    border-radius: min(var(--fl-row-r), 18px);
+  }
+  & .ds-seg,
+  & .ds-seg-thumb,
+  & .ds-seg button {
+    border-radius: min(var(--fl-r), 24px);
+  }
+  & .ds-chip {
+    border-radius: min(var(--fl-r), 22px);
+  }
+}
+
+/* nothing here yet: the world's own object over one plain line */
+html[data-look='worlds'] .fl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 20px;
+  text-align: center;
+}
+html[data-look='worlds'] .fl-empty::before {
+  content: '';
+  width: calc(var(--fl-obj-w) * 1.2);
+  height: calc(var(--fl-obj-h) * 1.2);
+  background: var(--fl-obj) no-repeat center / contain;
+}
+html[data-look='worlds'] .fl-empty p {
+  margin: 0;
+  max-width: 280px;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* one plain line under a choice, saying what it does */
+html[data-look='worlds'] .fl-why {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+html[data-look='worlds'] .fl-why--warn {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  color: var(--text);
+}
+html[data-look='worlds'] .fl-why--warn .ds-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--warn);
+}
