@@ -2,7 +2,9 @@
 // Categories ('categories'). Ports the old modals #theme-modal (~2179, JS ~5844-5866), #backup-modal (~2026,
 // JS ~5535-5596 and ~5719-5745), #ai-modal (~2041, JS ~5784-5795, ~6364-6384 and the ai-v2 settings ~12256-12290)
 // and #cats-modal (~2271, JS ~5976-6035). Always mounted (from the reminders layer), so any feature can open them.
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { readLook } from '../../app/body';
+import { LoadBoundary } from '../../app/LoadBoundary';
 import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
@@ -33,17 +35,18 @@ import {
   type AiSwitchRow,
   type DiagLine,
 } from '../../lib/settings/settings';
-import { THEME_OPTIONS, storedTheme } from '../../lib/settings/theme';
+import { WORLD_OPTIONS, worldOf, type WorldId } from '../../lib/settings/look';
+import { effectiveTheme, keptWorld, storedTheme, THEME_OPTIONS } from '../../lib/settings/theme';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
-import { reapplyBody } from './effects';
+import { switchWorld } from '../worlds/picker/switch';
 import { backupNow, backupPlugin, readBackupFile, refreshBackups, useBackups } from '../../app/backup';
 import { backupLabel, backupSize, WEEKLY_TEXTS } from '../../lib/backup/weekly';
 import { DoneHead as SheetHead, Field } from '../../components/kit';
-import { setData, setSettings, setNote, redraw } from '../../app/actions';
+import { setData, setSettings } from '../../app/actions';
 
 const saveSettings = (next: Settings) => {
   setSettings(next);
@@ -51,41 +54,92 @@ const saveSettings = (next: Settings) => {
 
 // ---------- Theme ----------
 
+/** The five moving bands (new look). Its pictures and code come only when the sheet opens. */
+const WorldPicker = lazy(() => import('../worlds/picker'));
+
+/** One row per theme (previous design), or per world when the picker itself could not load. */
+function ThemeRows({
+  options,
+  cur,
+  onPick,
+}: {
+  options: ReadonlyArray<{ id: WorldId; name: string; sub: string }>;
+  cur: WorldId;
+  onPick: (id: WorldId) => void;
+}) {
+  return (
+    <div className="r4-stack">
+      {options.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={'r4-theme-opt' + (cur === t.id ? ' on' : '')}
+          data-theme={t.id}
+          aria-pressed={cur === t.id}
+          onClick={() => onPick(t.id)}
+        >
+          <span className="r4-dot" data-theme={t.id}></span>
+          <span>
+            <b>{t.name}</b>
+            <small>{t.sub}</small>
+          </span>
+          <span className="r4-pick">
+            <Icon name="check-circle" fill />
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function ThemeSheet() {
   useSheet('theme');
-  const cur = storedTheme(lsGet(KEYS.theme));
+  useStore();
+  const saved = storedTheme(lsGet(KEYS.theme));
+  const worlds = readLook() === 'worlds';
+  const cur = worlds ? worldOf(saved) : effectiveTheme(saved);
+  const kept = worlds ? '' : keptWorld(saved);
+  const close = () => ui.close('theme');
+  const pick = (id: WorldId) => {
+    haptic('success');
+    close();
+    // in the previous design a tap on the theme already showing never drops a kept Ocean or Monsoon
+    if (id !== cur) switchWorld(id);
+    window.scrollTo(0, 0);
+  };
+  const head = <SheetHead title="Theme" doneId="theme-close-btn" doneLabel="Close" onDone={close} />;
   return (
-    <Overlay name="theme" id="theme-modal" label="Choose theme" sheetClass="r4-sheet">
-      <SheetHead title="Theme" doneId="theme-close-btn" doneLabel="Close" onDone={() => ui.close('theme')} />
-      <div className="r4-stack">
-        {THEME_OPTIONS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={'r4-theme-opt' + (cur === t.id ? ' on' : '')}
-            data-theme={t.id}
-            aria-pressed={cur === t.id}
-            onClick={() => {
-              haptic('success');
-              setNote(KEYS.theme, t.id);
-              reapplyBody();
-              ui.close('theme');
-              window.scrollTo(0, 0);
-              // other screens (shore title, scenes) read the theme from the page: redraw them now it is set
-              redraw(KEYS.theme);
-            }}
-          >
-            <span className="r4-dot" data-theme={t.id}></span>
-            <span>
-              <b>{t.name}</b>
-              <small>{t.sub}</small>
-            </span>
-            <span className="r4-pick">
-              <Icon name="check-circle" fill />
-            </span>
-          </button>
-        ))}
-      </div>
+    <Overlay
+      name="theme"
+      id="theme-modal"
+      label="Choose theme"
+      sheetClass={worlds ? 'r4-sheet wpk-sheet' : 'r4-sheet'}
+      overlayClass={worlds ? 'wpk-overlay' : ''}
+    >
+      {worlds ? (
+        <LoadBoundary
+          fallback={
+            <div className="wpk-plain">
+              {head}
+              <ThemeRows options={WORLD_OPTIONS} cur={cur} onPick={pick} />
+            </div>
+          }
+        >
+          <Suspense fallback={<div className="wpk-wait" />}>
+            <WorldPicker cur={cur} onPick={pick} onClose={close} />
+          </Suspense>
+        </LoadBoundary>
+      ) : (
+        <>
+          {head}
+          <ThemeRows options={THEME_OPTIONS} cur={cur} onPick={pick} />
+          {kept && (
+            <p className="r4-text" id="theme-kept">
+              Your world {kept} is saved. It shows when you use the new worlds.
+            </p>
+          )}
+        </>
+      )}
     </Overlay>
   );
 }
@@ -131,7 +185,7 @@ function WeeklyBackups({ open }: { open: boolean }) {
   }, [open, has]);
   if (!has) return null;
   return (
-    <section className="r4-block wb" id="wb">
+    <section className="r4-block wkb" id="wb">
       <h3 className="r4-h3 wb-h">{WEEKLY_TEXTS.title}</h3>
       <p className="r4-text">{WEEKLY_TEXTS.about}</p>
       {list && list.length ? (

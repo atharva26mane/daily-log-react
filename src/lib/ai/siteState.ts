@@ -51,6 +51,8 @@ export function buildSiteState(w: AiWorld, now: Date, wp2Plan?: () => Wp2PlanInf
   L.push(
     '- display: theme ' +
       w.ui.theme +
+      ', design ' +
+      w.ui.design +
       ', text size ' +
       w.ui.text_size +
       ', vibration ' +

@@ -6,6 +6,8 @@ export const KEYS = {
   theme: 'daily_log_theme_v1',
   /** this phone only: 'classic' = the design before the living worlds (lib/settings/look.ts) */
   look: 'daily_log_look_v1',
+  /** this phone only: '1' = the one-time "New look" notice was shown */
+  lookSeen: 'daily_log_look_seen_v1',
   auth: 'daily_log_auth_v1',
   uid: 'daily_log_uid_v1',
   sync: 'daily_log_sync_v1',
