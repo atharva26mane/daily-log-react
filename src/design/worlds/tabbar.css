@@ -1,0 +1,51 @@
+/* The app's tab bar in the living worlds: same bar, ids and behaviour (kit TabBar.tsx), each world's own material and
+   + button. The bar carries its own colours, so it reads the same over any scenery, by day and night. Every bar and
+   the gap under it is 76 px + the safe area. */
+html[data-look='worlds'] .ds-tabbar-in { background: var(--tb-bg); box-shadow: var(--tb-sh); }
+html[data-look='worlds'] .ds-tab { color: var(--tb-ink); font-weight: var(--fw-bold); }
+html[data-look='worlds'] .ds-tab[aria-current='page'] { color: var(--tb-on); }
+html[data-look='worlds'] .ds-tab:focus-visible { box-shadow: inset 0 0 0 3px var(--tb-on); }
+html[data-look='worlds'] .ds-tabbar .ds-fab { width: 56px; height: 56px; }
+html[data-look='worlds'] .ds-tabbar .ds-fab:focus-visible { outline: 3px solid var(--tb-on); outline-offset: 3px; }
+
+/* ---------- Forest: a smooth pale board, the + is a leaf ---------- */
+html[data-look='worlds'][data-world='forest'] {
+  --tb-bg: var(--surface); --tb-ink: var(--text-2); --tb-on: var(--accent);
+  --tb-sh: 0 12px 30px rgba(6, 22, 20, 0.34), inset 0 0 0 1px var(--card-edge);
+}
+html[data-look='worlds'][data-world='forest'] .ds-tabbar-in { border-radius: 34px; }
+html[data-look='worlds'][data-world='forest'] .ds-tabbar .ds-fab { border-radius: 28px 28px 28px 10px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), 0 6px 14px rgba(6, 22, 20, 0.3); }
+
+/* ---------- Volcano: a riveted iron plate, the + is a hot ingot ---------- */
+html[data-look='worlds'][data-world='volcano'] { --tb-bg: url('../../assets/worlds/volcano/w2_nav.webp') 0 0 / 100% 100%; --tb-sh: none; --tb-ink: #e8d5c3; --tb-on: #ffab4d; }
+html[data-look='worlds'][data-world='volcano'] .ds-tabbar-in { position: relative; border-radius: 14px; background-color: transparent; padding: 0 12px; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5)); }
+html[data-look='worlds'][data-world='volcano'] .ds-tabbar .ds-fab { height: 50px; border-radius: 12px; background: var(--hot); color: #2b0f03; box-shadow: 0 0 20px rgba(255, 140, 40, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+
+/* ---------- Himalaya: a paper strip with an ink line, the + is a kite ---------- */
+html[data-look='worlds'][data-world='himalaya'] { --tb-bg: #fffdf4; --tb-sh: 0 -4px 0 #17140c, 0 -10px 24px rgba(10, 24, 40, 0.22); --tb-ink: #3a3428; --tb-on: #a83a08; }
+html[data-look='worlds'][data-world='himalaya'][data-mode='dark'] { --tb-bg: #121a35; --tb-sh: 0 -3px 0 #ffc629, 0 -10px 24px rgba(0, 0, 0, 0.4); --tb-ink: #cdd7ee; --tb-on: #ffc629; }
+@media (prefers-color-scheme: dark) {
+  html[data-look='worlds'][data-world='himalaya'][data-mode='device'] { --tb-bg: #121a35; --tb-sh: 0 -3px 0 #ffc629, 0 -10px 24px rgba(0, 0, 0, 0.4); --tb-ink: #cdd7ee; --tb-on: #ffc629; }
+}
+html[data-look='worlds'][data-world='himalaya'] .ds-tabbar .ds-fab { position: relative; margin-top: -26px; background: none; box-shadow: none; color: #17140c; }
+html[data-look='worlds'][data-world='himalaya'] .ds-tabbar .ds-fab::before { content: ''; position: absolute; z-index: 0; inset: 5px; rotate: 45deg; border: 3.5px solid #17140c; border-radius: 9px; background: linear-gradient(135deg, #ffd84f 50%, #f6bd1c 50%); }
+html[data-look='worlds'][data-world='himalaya'] .ds-tabbar .ds-fab .ds-icon { position: relative; z-index: 1; }
+
+/* ---------- Ocean: a glass capsule, the + is a coral bubble ---------- */
+html[data-look='worlds'][data-world='ocean'] {
+  --tb-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.03) 45%), rgba(3, 38, 62, 0.98); --tb-ink: #d6f1f9; --tb-on: #ffffff;
+  --tb-sh: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5), inset 0 3px 0 rgba(255, 255, 255, 0.28), 0 14px 30px rgba(0, 28, 48, 0.35);
+}
+html[data-look='worlds'][data-world='ocean'] .ds-tabbar-in { border-radius: 35px; }
+html[data-look='worlds'][data-world='ocean'] .ds-tab[aria-current='page']::after { content: ''; position: absolute; bottom: 5px; width: 18px; height: 3px; border-radius: 2px; background: #ff8a5c; }
+html[data-look='worlds'][data-world='ocean'] .ds-tabbar .ds-fab { background: radial-gradient(circle at 32% 26%, #ffe3d3 0 7%, #ff8a5c 26%, #ff7a4a 70%); color: #06283d; box-shadow: 0 6px 16px rgba(0, 20, 34, 0.45); }
+
+/* ---------- Monsoon: a dark enamel band with a green line, the + is an umbrella from above ---------- */
+html[data-look='worlds'][data-world='monsoon'] { --tb-bg: #10231f; --tb-sh: 0 -3px 0 #7fbf45, 0 -8px 22px rgba(4, 12, 10, 0.35); --tb-ink: #d5e6dd; --tb-on: #b6ec7a; }
+html[data-look='worlds'][data-world='monsoon'] .ds-tabbar .ds-fab { width: 68px; height: 68px; margin-top: -24px; background: url('../../assets/worlds/monsoon/w5_umb.webp') 0 0 / 100% 100%; color: #ffffff; box-shadow: none; filter: drop-shadow(0 6px 10px rgba(0, 10, 8, 0.5)); }
+/* white on the red cloth needs a darker middle */
+html[data-look='worlds'][data-world='monsoon'] .ds-tabbar .ds-fab .ds-icon { padding: 5px; width: 38px; height: 38px; border-radius: 50%; background: rgba(150, 14, 34, 0.88); }
+
+/* the two bars that stand on the lower edge of the screen */
+html[data-look='worlds']:is([data-world='himalaya'], [data-world='monsoon']) .ds-tabbar:not(.ds-tabbar--static) { padding: 0; }
+html[data-look='worlds']:is([data-world='himalaya'], [data-world='monsoon']) .ds-tabbar-in { max-width: none; height: calc(76px + var(--safe-bottom)); border-radius: 0; padding: 0 max(8px, calc(50% - var(--page-max) / 2)) var(--safe-bottom); }

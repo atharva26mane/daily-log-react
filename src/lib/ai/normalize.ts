@@ -1,5 +1,6 @@
 // Tidy the AI's action names and arguments (never widens what is allowed). Ported 1:1 from the old
 // index.html (~4128-4162): `ACTION_ALIAS`, `TIME_FIELDS`, `first`, `normalizeAction`.
+import { designFromWords, worldFromWords } from '../settings/look';
 import type { ActionArgs } from './types';
 
 export const ACTION_ALIAS: Readonly<Record<string, readonly [string, string]>> = {
@@ -100,7 +101,12 @@ export function normalizeAction(a: RawAction | null | undefined): { name: string
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '_');
     const val = first(args.value, args.val, args.to, args.time);
-    if (has(TIME_FIELDS, key)) {
+    // "theme: classic" and "look: old" both mean the design switch; "world: ocean" is the theme
+    const design = /^(app_)?(design|look|style)$/.test(key) || (key === 'theme' && designFromWords(val) !== null);
+    if (design || key === 'world') {
+      args.key = design ? (worldFromWords(val) ? 'theme' : 'design') : 'theme';
+      args.value = val;
+    } else if (has(TIME_FIELDS, key)) {
       name = 'set_times';
       args = { [TIME_FIELDS[key]]: val };
     } else if (key === 'water_goal' || key === 'daily_water_goal') {

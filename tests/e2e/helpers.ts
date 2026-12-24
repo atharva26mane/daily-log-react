@@ -37,6 +37,8 @@ export async function openSignedIn(
     // Every spec written before the living worlds checks the previous design, which stays as the way back.
     // A worlds spec seeds extra: { daily_log_look_v1: 'worlds' }.
     localStorage.setItem('daily_log_look_v1', 'classic');
+    // the one-time "New look" notice (worlds look only); its own spec seeds this empty
+    localStorage.setItem('daily_log_look_seen_v1', '1');
     if (s.data) localStorage.setItem('daily_log_data_v1', JSON.stringify(s.data));
     if (s.settings) localStorage.setItem('daily_log_settings_v1', JSON.stringify(s.settings));
     for (const [k, v] of Object.entries(s.extra || {})) localStorage.setItem(k, v);

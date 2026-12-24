@@ -7,6 +7,8 @@ import { categoryState, visibleIds } from '../categories/categories';
 import { CUSTOM_COLORS, MAX_CUSTOM_CATEGORIES } from '../categories/base';
 import { canEdit as canEdit30 } from '../entries/entries';
 import { waterTargetOf } from '../storage/store';
+import { designFromWords, WORLD_IDS, worldFromWords } from '../settings/look';
+import { keptWorld } from '../settings/theme';
 import type { AllData, CustomReminder, Entry, Settings, Todo } from '../storage/types';
 import { getTodayKey, type DayKey, type HHMM } from '../time/day';
 import { clock, hmMin, isHHMM } from '../nlp/clock';
@@ -49,7 +51,8 @@ const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 
 /** Display settings the AI may change (old UI_SET: name + allowed values). */
 export const UI_SET: Readonly<Record<UiKey, { name: string; vals: readonly string[] }>> = {
-  theme: { name: 'Theme', vals: ['forest', 'volcano', 'himalaya'] },
+  theme: { name: 'Theme', vals: WORLD_IDS },
+  design: { name: 'Design', vals: ['new', 'previous'] },
   text_size: { name: 'Text size', vals: ['normal', 'large', 'xlarge'] },
   vibration: { name: 'Vibration', vals: ['on', 'off'] },
   copy_button: { name: 'Show Copy button', vals: ['on', 'off'] },
@@ -72,11 +75,13 @@ const ONOFF: Readonly<Record<string, 'on' | 'off'>> = {
 
 /** Old uiValue: the AI's value for a display setting, or null. */
 export function uiValue(k: UiKey, v: unknown): string | null {
+  if (k === 'theme') return worldFromWords(v);
+  if (k === 'design') return designFromWords(v);
   let s = String(v == null ? '' : v)
     .toLowerCase()
     .replace(/[\s_-]+/g, '');
   if (k === 'text_size') s = s === 'extralarge' ? 'xlarge' : s === 'big' ? 'large' : s === 'default' ? 'normal' : s;
-  else if (k !== 'theme') s = has(ONOFF, s) ? ONOFF[s] : s;
+  else s = has(ONOFF, s) ? ONOFF[s] : s;
   return UI_SET[k].vals.includes(s) ? s : null;
 }
 
@@ -525,7 +530,14 @@ export const AI_ACTIONS: Readonly<Record<string, ActionDef>> = {
         const setUi = (x: AiWorld, val: string): AiWorld => ({ ...x, ui: { ...x.ui, [uk]: val } as UiPrefs });
         return {
           title: UI_SET[uk].name,
-          detail: cur + ' → ' + v,
+          detail:
+            cur +
+            ' → ' +
+            v +
+            // the previous design has no Ocean or Monsoon: say so, the choice is kept
+            (uk === 'theme' && w.ui.design === 'previous' && keptWorld(v)
+              ? ' (shows when you use the new design)'
+              : ''),
           run: (w0) => ({ world: setUi(w0, v), undo: (w1) => setUi(w1, cur) }),
         };
       }

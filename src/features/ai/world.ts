@@ -2,6 +2,7 @@
 // the "world" the actions read, saving a changed world, and the one AI client.
 // Old globals: activeDateKey, viewingPastDay, allData, SETTINGS, getAiKey, aiGenerate, window.__aiWhy.
 import { schedSoon } from '../../app/native';
+import { readLook } from '../../app/body';
 import { ui } from '../../app/ui';
 import { cloud } from '../../app/cloud';
 import { AiClient, aiWhyText } from '../../lib/ai/client';
@@ -9,12 +10,14 @@ import type { ProposalEnv } from '../../lib/ai/proposals';
 import type { AiWorld, UiPrefs } from '../../lib/ai/types';
 import { canEdit } from '../../lib/entries/entries';
 import { isNative } from '../../lib/native/platform';
+import { worldOf } from '../../lib/settings/look';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { getTodayKey, type DayKey } from '../../lib/time/day';
 import { setSignal } from '../../lib/waterPlan/v2/ui';
 import { setData, setSettings, setPref, redraw } from '../../app/actions';
+import { switchLook, switchWorld } from '../worlds/picker/switch';
 
 /** The day open in the app (old activeDateKey). */
 export function activeDay(now: Date = new Date()): DayKey {
@@ -41,9 +44,9 @@ const TS_OUT: Record<UiPrefs['text_size'], string> = { normal: '', large: 'l', x
 
 export function readUi(): UiPrefs {
   const b = typeof document !== 'undefined' ? document.body : null;
-  const theme = lsGet(KEYS.theme);
   return {
-    theme: theme === 'volcano' || theme === 'himalaya' ? theme : 'forest',
+    theme: worldOf(lsGet(KEYS.theme)),
+    design: readLook() === 'classic' ? 'previous' : 'new',
     text_size: TS_IN[lsGet(KEYS.textSize) || ''] || 'normal',
     vibration: lsGet(KEYS.haptics) === 'off' ? 'off' : 'on',
     copy_button: b && b.classList.contains('no-copy') ? 'off' : lsGet(KEYS.copyBtn) === 'off' ? 'off' : 'on',
@@ -54,10 +57,9 @@ export function readUi(): UiPrefs {
 function writeUi(next: UiPrefs, cur: UiPrefs): void {
   const b = document.body;
   if (next.theme !== cur.theme) {
-    setPref(KEYS.theme, next.theme);
-    ['theme-forest', 'theme-volcano', 'theme-himalaya'].forEach((c) => b.classList.remove(c));
-    if (next.theme !== 'forest') b.classList.add('theme-' + next.theme);
+    switchWorld(next.theme);
   }
+  if (next.design !== cur.design) switchLook(next.design === 'previous' ? 'classic' : 'worlds');
   if (next.text_size !== cur.text_size) {
     const v = TS_OUT[next.text_size];
     setPref(KEYS.textSize, v);

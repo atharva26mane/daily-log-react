@@ -42,12 +42,12 @@ export function chatNeeds(history: readonly ChatMsg[], planMode: boolean): ChatN
       us,
     ),
     plan: !!planMode || /\bplan\b|goal|habit|gain |lose |in a year|in \d+ (weeks?|months?)/.test(us),
-    app: /\b(how|where|which|open|show|find|setting|button|screen|feature|leaderboard|snippet|backup|theme|what is)\b/.test(
+    app: /\b(how|where|which|open|show|find|setting|button|screen|feature|leaderboard|snippet|backup|theme|design|what is)\b/.test(
       us,
     ),
     history: /yesterday|last (night|week)|week|days|average|trend|so far|compare|usually/.test(us),
     gudlax: /gudlax|syrup|laxative/.test(us),
-    act: /\b(change|edit|set|turn|switch|move|update|delete|remove|rename|correct|cancel|hide|enable|disable|undo|fix)\b|\b(wake|sleep|bed|breakfast|lunch|dinner)\s*(time|goal)|goal|signal|thirst|dark urine|settings?|theme|copy button|text size|vibration|sound|dynamic|water plan|my name|bottle|katori|glass size|categor/.test(
+    act: /\b(change|edit|set|turn|switch|move|update|delete|remove|rename|correct|cancel|hide|enable|disable|undo|fix)\b|\b(wake|sleep|bed|breakfast|lunch|dinner)\s*(time|goal)|goal|signal|thirst|dark urine|settings?|theme|design|(old|new|classic|previous) look|ocean|monsoon|copy button|text size|vibration|sound|dynamic|water plan|my name|bottle|katori|glass size|categor/.test(
       us,
     ),
   };
@@ -60,7 +60,7 @@ export const ACTION_RULE =
   'set_times {wake,bed,breakfast,lunch,dinner} (HH:MM), set_water_goal {ml}, water_plan {on}, signal_save {kind,level}, setting_set {key,value}, category_rename {id,name}, category_hide {id,hide}, category_add {name,keywords}. ' +
   'Use ids exactly as in SITE STATE (L1, T1, R1). Only today and yesterday logs can be edited or deleted. Never invent an id. If you are not sure which item the user means, ask. ' +
   'Signals: urine level 0 whitish, 1 light, 2 yellow, 3 dark; thirst 0 none, 1 a little, 2 very; lips 0 fine, 1 dry; headache 0 no, 1 yes; tired 0 no, 1 yes; sweat 0 little, 1 some, 2 heavy. ' +
-  'setting_set keys: your_name, bottle_size, water_size_glass, water_size_cup, water_size_katori (ml), copy_button, vibration, water_sound (on or off), text_size (normal, large, xlarge), theme (forest, volcano, himalaya). ' +
+  'setting_set keys: your_name, bottle_size, water_size_glass, water_size_cup, water_size_katori (ml), copy_button, vibration, water_sound (on or off), text_size (normal, large, xlarge), theme (forest, volcano, himalaya, ocean, monsoon), design (new = the living worlds, previous = the old design). ' +
   'EXAMPLES: "delete my last idli entry" -> actions [{"name":"log_delete","args":{"id":"L4"}}] with the id of that entry from SITE STATE. "change my wake time to 6:45 am" -> actions [{"name":"set_times","args":{"wake":"06:45"}}]. "edit the time of my breakfast to 8:15" -> find the breakfast entry in the logs and use log_edit {id,time:"08:15"}. If no entry matches, reply "I could not find that entry today or yesterday." ' +
   'Use ONLY the action names above and ONLY the setting keys above. Times are HH:MM, 24-hour. ' +
   'You cannot sign out, delete data or the account, import or export backups, change AI keys or sync, join groups or change alerts permission. If asked, say so in one short line and point to Settings. In your reply say what you will change and ask "Okay?".';
@@ -76,7 +76,7 @@ export const APP_GUIDE =
   '- Plans: the Plans strip under the to-do card. Big goals with steps, a how-to note and progress. Make one with Plan mode in this chat, or write your own. A step can be added to your to-dos.\n' +
   '- Reminders: Settings > Reminders. Turn on "Alerts on this phone" first. Water reminders (Smart, 1h, 2h, 3h), your own reminders (tap one to change its name, time or days, or delete it; the switch turns it on or off).\n' +
   '- Leaderboard: trophy icon. Global and Groups. Join with a nickname or as Anonymous. Score is out of 100 a day from water, to-dos, food, sleep and medicines. Make a group and share the invite link. "Leave global board" keeps your groups. "Leave this group" leaves one group. "Delete my profile" removes everything.\n' +
-  '- Settings: your name, daily water goal, My water bottle, My plan (redo the setup questions), Categories (add, rename, hide), Theme, Weather sky, Text size, Vibration, Reminders, AI helper, Share as a picture, Invite a friend, Update app (shows the version), Send feedback, Backup and restore, Sign out.\n' +
+  '- Settings: your name, daily water goal, My water bottle, My plan (redo the setup questions), Categories (add, rename, hide), Theme (five worlds: Forest to Shore, Volcano to Foundry, Stars to Rooftop, Ocean Depth, Monsoon Ghats), Design (New worlds, or Previous design to go back to the old look; nothing in the diary changes), Weather sky, Text size, Vibration, Reminders, AI helper, Share as a picture, Invite a friend, Update app (shows the version), Send feedback, Backup and restore, Sign out.\n' +
   '- Alerts and invite links open the right screen in the app.';
 
 /** Everything the system prompt reads besides the world. */
