@@ -5,7 +5,7 @@ html[data-look='worlds'] {
   --hot: linear-gradient(180deg, #ffc56b, #ff9326 58%, #f07412);
   --veil: color-mix(in srgb, var(--text) 5%, transparent);
 }
-html[data-look='worlds'] :is(.ds-card, .ds-row-card, .ds-tile, .ds-group-body, .ds-swipe-list, .ds-ai-bar):not(:active) { background-image: var(--mat); background-position: var(--mat-pos); background-size: var(--mat-size); background-repeat: var(--mat-rep); }
+html[data-look='worlds'] :is(.ds-card, .ds-row-card, .ds-tile, .ds-group-body, .ds-swipe-list):not(:active) { background-image: var(--mat); background-position: var(--mat-pos); background-size: var(--mat-size); background-repeat: var(--mat-rep); }
 html[data-look='worlds'] :is(.ds-card, .ds-row-card, .ds-tile, .ds-group-body, .ds-swipe-list) { box-shadow: var(--mat-edge), var(--sh-1); }
 html[data-look='worlds'] :is(.ds-row-card, .ds-tile):focus-visible { box-shadow: var(--focus-ring); }
 
@@ -40,7 +40,8 @@ html[data-look='worlds'][data-world='volcano'] {
 html[data-look='worlds'][data-world='volcano'] :is(.ds-btn--primary:not(.is-loading), .ds-icon-btn--accent, .ds-ai-send:not(:disabled)) { background: var(--hot); color: #2b0f03; box-shadow: 0 4px 12px rgba(240, 116, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
 html[data-look='worlds'][data-world='volcano'] :is(.ds-btn--primary, .ds-icon-btn--accent):active { filter: brightness(0.92); }
 html[data-look='worlds'][data-world='volcano'] :is(.ds-switch-track, .ds-seg, .ds-stepper) { border-radius: 9px; }
-html[data-look='worlds'][data-world='volcano'] :is(.ds-switch-track::after, .ds-seg-thumb, .ds-stepper button, .ds-icon-btn, .ds-set-ic) { border-radius: 7px; }
+html[data-look='worlds'][data-world='volcano'] :is(.ds-seg-thumb, .ds-stepper button, .ds-icon-btn, .ds-set-ic) { border-radius: 7px; }
+html[data-look='worlds'][data-world='volcano'] .ds-switch-track::after { border-radius: 7px; }
 html[data-look='worlds'][data-world='volcano'] .ds-tick::before { border-radius: 6px; }
 
 /* ---------- Himalaya: printed paper boards with an ink line and a hard shadow, a row of flags on every sheet ---------- */
@@ -54,7 +55,8 @@ html[data-look='worlds'][data-world='himalaya'] .ds-btn--primary:not(.is-loading
 html[data-look='worlds'][data-world='himalaya'][data-mode='light'] :is(.ds-btn--primary:not(.is-loading), .ds-ai-send:not(:disabled), .ds-icon-btn--accent) { color: #ffd34d; }
 html[data-look='worlds'][data-world='himalaya'] .ds-btn--primary:active { box-shadow: none; }
 html[data-look='worlds'][data-world='himalaya'] :is(.ds-switch-track, .ds-seg, .ds-stepper) { border-radius: 10px; }
-html[data-look='worlds'][data-world='himalaya'] :is(.ds-switch-track::after, .ds-seg-thumb, .ds-stepper button, .ds-icon-btn, .ds-set-ic) { border-radius: 8px; }
+html[data-look='worlds'][data-world='himalaya'] :is(.ds-seg-thumb, .ds-stepper button, .ds-icon-btn, .ds-set-ic) { border-radius: 8px; }
+html[data-look='worlds'][data-world='himalaya'] .ds-switch-track::after { border-radius: 8px; }
 html[data-look='worlds'][data-world='himalaya'] .ds-tick::before { border-radius: 7px; }
 html[data-look='worlds'][data-world='himalaya'] :is(.ds-sheet, .sheet) { background-image: repeating-linear-gradient(90deg, #2f6fc4 0 26px, #ffffff 26px 52px, #d6392f 52px 78px, #2f9550 78px 104px, #f6bd1c 104px 130px); background-size: 100% 5px; background-repeat: no-repeat; }
 
@@ -76,7 +78,8 @@ html[data-look='worlds'][data-world='monsoon'] {
 }
 html[data-look='worlds'][data-world='monsoon'] .ds-btn--primary:not(.is-loading) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--on-accent) 34%, transparent), 0 4px 10px color-mix(in srgb, var(--accent) 26%, transparent); }
 html[data-look='worlds'][data-world='monsoon'] :is(.ds-switch-track, .ds-seg, .ds-stepper) { border-radius: 9px; }
-html[data-look='worlds'][data-world='monsoon'] :is(.ds-switch-track::after, .ds-seg-thumb, .ds-stepper button, .ds-icon-btn, .ds-set-ic) { border-radius: 7px; }
+html[data-look='worlds'][data-world='monsoon'] :is(.ds-seg-thumb, .ds-stepper button, .ds-icon-btn, .ds-set-ic) { border-radius: 7px; }
+html[data-look='worlds'][data-world='monsoon'] .ds-switch-track::after { border-radius: 7px; }
 html[data-look='worlds'][data-world='monsoon'] .ds-tick::before { border-radius: 6px; }
 html[data-look='worlds'][data-world='monsoon'] :is(.ds-sheet, .sheet) { box-shadow: inset 0 4px 0 var(--frame), var(--sh-2); }
 
@@ -87,5 +90,5 @@ html[data-look='worlds'][data-world='ocean'] .ds-toast { box-shadow: var(--sh-2)
 /* round things stay round */
 html[data-look='worlds'] .wband-text .ds-icon-btn { border-radius: var(--r-pill); }
 /* buttons that sit in the round end of an input bar */
-html[data-look='worlds'] :is(.ds-ai-bar, .ds-search) .ds-icon-btn, html[data-look='worlds'] #todo-modal .td-addbtn { border-radius: var(--r-pill); }
+html[data-look='worlds'] body :is(.ds-ai-bar, .ds-search, form, label) .ds-icon-btn, html[data-look='worlds'] body .ds-ai-send, html[data-look='worlds'] #todo-modal .td-addbtn { border-radius: var(--r-pill); }
 html[data-look='worlds'] #todo-modal .td-item:not(.is-done) .td-check::before { box-shadow: inset 0 0 0 2px var(--ctl); }
