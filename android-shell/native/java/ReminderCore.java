@@ -22,6 +22,7 @@ final class ReminderCore {
     static final long ALERT_KEEP_MS = 3 * 3600000L; // same as src/lib/nativeBridge/wp2.ts ALERT_KEEP_MS
     static final int DAY_START_MIN = 240;      // the app day starts at 4 AM (src/lib/time/day.ts)
     static final int KEEP_ONCE = 60;
+    static final long SOON_MS = 5000;          // same as SOON_MS in src/lib/reminders/schedule.ts
     static final int REJECT_CALM_MIN = 20;     // after Reject on a water sip: a sip the app newly adds waits this long (planned ones stay)
     static final int WAITING_MIN = 30;         // an unanswered call-like alert this new comes on screen when the one over it is answered
     static final long TAP_GUARD_MS = 600;      // a new alert on screen ignores taps this long (the second tap of a double tap)
@@ -88,12 +89,29 @@ final class ReminderCore {
             n.list.add(i.copy());
         }
         calm(s, n, now);
+        // due but not rung yet (a late alarm): the app's new list starts after now, so without this it would never ring
+        for (Item i : s.list) {
+            if (live == null || i.sip() || i.at > now + SOON_MS || i.end <= now) continue;
+            if (i.src.length() == 0 || !live.contains(i.src) || ids.contains(i.id) || has(n.fired, i.id)) continue;
+            boolean again = false; // the same meal reminder, moved to a new time today
+            for (Item x : n.list) if (i.once.length() > 0 && i.once.equals(x.once)) again = true;
+            if (!again) n.list.add(i.copy());
+        }
         if (live != null) {
             List<Item> sn = new ArrayList<Item>();
             for (Item i : n.snoozes) if (i.src.length() == 0 || live.contains(i.src)) sn.add(i);
             n.snoozes = sn;
         }
         return n;
+    }
+
+    /** Alerts were turned off on this phone: nothing planned and nothing snoozed is left. */
+    static State off(State s) { State n = s.copy(); n.list.clear(); n.snoozes.clear(); return n; }
+    /** An alert still in the notifications that no longer makes sense: its reminder was deleted, done or changed, or you drank since. */
+    static boolean stale(Item shown, List<String> live, List<Log> logs, long now) {
+        if (live != null && shown.src.length() > 0 && !live.contains(shown.src)) return true;
+        if (shown.sip()) for (Log l : logs) if (l.at >= shown.postedAt && l.at <= now) return true;
+        return false;
     }
 
     /**
@@ -134,7 +152,9 @@ final class ReminderCore {
 
     /** Reminders due now. Returns what to show and the new state. */
     static Fired fire(State s, long now, List<Log> logs, long pushedAt) { return fire(s, now, logs, pushedAt, java.util.TimeZone.getDefault()); }
-    static Fired fire(State s, long now, List<Log> logs, long pushedAt, java.util.TimeZone tz) {
+    static Fired fire(State s, long now, List<Log> logs, long pushedAt, java.util.TimeZone tz) { return fire(s, now, logs, pushedAt, tz, false); }
+    /** goalMet: today's water goal is reached (also with widget taps, app closed): water sips are not needed. Bottle steps go on. */
+    static Fired fire(State s, long now, List<Log> logs, long pushedAt, java.util.TimeZone tz, boolean goalMet) {
         State n = s.copy(); Fired f = new Fired(); f.state = n;
         List<Item> gone = new ArrayList<Item>();
         Item latest = null, latestB = null;
@@ -146,6 +166,7 @@ final class ReminderCore {
             if (i.once.length() > 0 && n.onceFired.contains(i.once)) continue; // shown already today
             if (!i.sip()) { f.post.add(i); remember(n, i); continue; } // reminders and to-dos: each one is shown
             boolean b = "bottle".equals(i.kind);
+            if (goalMet && !b) { remember(n, i); continue; }
             // already drunk. Not for bottle steps: they are 15 or 20 min apart, so a "Drank it" tapped a few minutes late
             // for one step would also count for the next one and silence it
             if (!b && covered(i, logs, now, pushedAt)) { remember(n, i); continue; }
@@ -162,7 +183,7 @@ final class ReminderCore {
             if (now - i.at > LATE_SNOOZE_MS) continue;           // too old
             boolean drank = false;
             for (Log l : logs) if (i.sip() && l.at >= i.postedAt && l.at <= now) { drank = true; break; }
-            if (drank) continue;                                  // you drank since the first alert
+            if (drank || (goalMet && "water".equals(i.kind))) continue;                                  // you drank since the first alert
             f.post.add(i.copy());
         }
         n.snoozes = sn;
@@ -209,9 +230,17 @@ final class ReminderCore {
     static Item nextOf(Item i, long after, java.util.TimeZone tz) {
         long t = nextRepeat(Math.max(after, i.at), i.hm, i.rep, tz);
         if (t == 0) return null;
-        Item r = i.copy(); r.at = t; r.end = t + ALERT_KEEP_MS; r.postedAt = 0; r.once = ""; r.quietEnd = 0;
+        Item r = i.copy(); r.at = t; r.end = t + ALERT_KEEP_MS; r.postedAt = 0; r.quietEnd = 0;
+        r.once = onceAt(i, t, tz);
         r.id = alertId(t, r.tag());
         return r;
+    }
+    /** The once-a-day key of a reminder that has one, for the 4 AM day of t: same as in src/lib/reminders/schedule.ts. */
+    static String onceAt(Item i, long t, java.util.TimeZone tz) {
+        if (i.once.length() == 0) return "";
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+        f.setTimeZone(tz);
+        return i.tag() + "@" + f.format(new java.util.Date(t - DAY_START_MIN * 60000L));
     }
     /** Repeating reminders that left the list get their next time, unless that one is there already. */
     static void roll(State n, List<Item> gone, long now, java.util.TimeZone tz) {
@@ -234,8 +263,10 @@ final class ReminderCore {
         for (Item i : n.list) {
             if (i.rep == 0) { l.add(i); continue; }
             long t = nextRepeat(now - 60000L, i.hm, i.rep, tz);
+            // it rang at this very time already (the phone corrects its clock by a second now and then): the next one
+            if (t != 0 && has(n.fired, alertId(t, i.tag()))) t = nextRepeat(t, i.hm, i.rep, tz);
             if (t == 0) continue;
-            Item r = i.copy(); r.at = t; r.end = t + ALERT_KEEP_MS; r.id = alertId(t, r.tag());
+            Item r = i.copy(); r.at = t; r.end = t + ALERT_KEEP_MS; r.id = alertId(t, r.tag()); r.once = onceAt(i, t, tz);
             boolean dup = false;
             for (Item x : rolled) if (x.src.equals(r.src)) { dup = true; break; }
             if (!dup) rolled.add(r);

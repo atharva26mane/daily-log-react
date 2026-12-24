@@ -106,6 +106,7 @@ public class WaterReminders {
         save(c, ReminderCore.setList(load(c), fresh, System.currentTimeMillis(), lv));
         prefs(c).edit().putLong("setAt", System.currentTimeMillis()).apply();
         arm(c);
+        closeStale(c, lv, System.currentTimeMillis());
     }
     /** How many reminders the phone holds (planned and snoozed), and when the app last sent them. For the health check. */
     static long[] counts(Context c) { ReminderCore.State s = load(c); return new long[] { s.list.size(), s.snoozes.size(), prefs(c).getLong("setAt", 0), ReminderCore.nextAt(s, System.currentTimeMillis()) }; }
@@ -115,11 +116,31 @@ public class WaterReminders {
         arm(c);
     }
 
+    /** Today's goal is reached, counting water from the widgets and buttons that the app has not saved yet. */
+    static boolean goalMet(Context c, JSONObject p, long now) {
+        JSONObject w = WidgetUtil.data(c);  // its waterMl starts at 0 on a new 4 AM day
+        int goal = w.optInt("goal", 0);
+        if (WidgetUtil.dayKey(now).equals(p.optString("key", ""))) goal = Math.max(goal, p.optInt("goal", 0)); // the plan's goal can be higher (heat, activity)
+        return goal > 0 && w.optInt("waterMl", 0) >= goal;
+    }
+    /** Alerts turned off on this phone: the list and the snoozes go. */
+    static synchronized void off(Context c) { save(c, ReminderCore.off(load(c))); arm(c); }
+    /** Alerts still in the notifications whose reminder was deleted, done or changed, or whose water you drank: they close. */
+    static void closeStale(Context c, List<String> live, long now) {
+        List<ReminderCore.Log> l = logs(c, plan2(c));
+        for (ReminderCore.Item i : showing(c)) {
+            if (!ReminderCore.stale(i, live, l, now)) continue;
+            cancel(c, i.id);
+            if (CallAlert.isFor(c, i.id)) CallAlert.stop(c);
+            CallAlertActivity.over(i.id);
+        }
+    }
+
     // ---------- alarm rang / snooze tapped / phone restarted ----------
     static synchronized void onFire(Context c) {
         long now = System.currentTimeMillis();
         JSONObject p = plan2(c);
-        ReminderCore.Fired f = ReminderCore.fire(load(c), now, logs(c, p), p.optLong("pushedAt", 0));
+        ReminderCore.Fired f = ReminderCore.fire(load(c), now, logs(c, p), p.optLong("pushedAt", 0), java.util.TimeZone.getDefault(), goalMet(c, p, now));
         save(c, f.state);
         for (ReminderCore.Item i : f.post) { if (i.postedAt <= 0) i.postedAt = now; post(c, i); }
         arm(c);
@@ -247,7 +268,7 @@ public class WaterReminders {
                 if (Build.VERSION.SDK_INT < 26) b.setPriority(android.app.Notification.PRIORITY_MAX);
             }
             nm.notify(it.id, b.build());
-            if (show == ReminderCore.SHOW_CALL) CallAlert.start(c, it.secs);       // vibration only, also on silent
+            if (show == ReminderCore.SHOW_CALL) CallAlert.start(c, it.secs, it.id);       // vibration only, also on silent
             else if (show == ReminderCore.SHOW_NORMAL) Buzz.ifSilent(c);
         } catch (Exception e) { android.util.Log.e("DailyLogNext", "alert not shown: " + it.id, e); }
     }

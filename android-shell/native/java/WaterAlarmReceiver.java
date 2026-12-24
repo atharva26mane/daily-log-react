@@ -14,7 +14,7 @@ public class WaterAlarmReceiver extends BroadcastReceiver {
         else if (WaterReminders.ACT_DRANK.equals(a)) WaterReminders.onDrank(c, i);
         else if (WaterReminders.ACT_DONE.equals(a)) WaterReminders.onDone(c, i);
         else if (WaterReminders.ACT_REJECT.equals(a)) WaterReminders.onReject(c, i);
-        else if (WaterReminders.ACT_STOP.equals(a)) CallAlert.stop(c);   // swiped away: stop the buzz
+        else if (WaterReminders.ACT_STOP.equals(a)) { if (CallAlert.isFor(c, i.getIntExtra("id", 0))) CallAlert.stop(c); } // swiped away: stop its buzz
         else if (Buzz.ACT.equals(a)) Buzz.onFire(c);
     }
 }

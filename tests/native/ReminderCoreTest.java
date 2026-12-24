@@ -359,6 +359,31 @@ public class ReminderCoreTest {
             && ReminderCore.nextWaiting(L(p1, p2), none1, T0 + 31 * MIN) == null);
         t("26c the second tap of a double tap does not answer the next alert", !ReminderCore.tapCounts(1000, 1300) && ReminderCore.tapCounts(1000, 1600));
 
+        // 27. The alert list audit
+        List<String> liveD = java.util.Arrays.asList("cday:v1");
+        ReminderCore.State late1 = ReminderCore.setList(d0, new ArrayList<ReminderCore.Item>(), mon9 + 2000, liveD);
+        t("27a the app opens while an alarm is late: that alert still rings, once", ReminderCore.fire(late1, mon9 + 3000, logs(), 0, IST).post.size() == 1
+            && ReminderCore.setList(d1.state, new ArrayList<ReminderCore.Item>(), mon9 + 2000, liveD).list.isEmpty());
+        t("27b not when it was deleted meanwhile", ReminderCore.setList(d0, new ArrayList<ReminderCore.Item>(), mon9 + 2000, java.util.Arrays.asList("cother:v1")).list.isEmpty());
+        ReminderCore.State ck = ReminderCore.retime(d1.state, mon9 + 30000, IST);
+        t("27c the phone corrects its clock just after an alert rang: it does not ring again, tomorrow's stays", ck.list.size() == 1 && ck.list.get(0).at == mon9 + 24 * H);
+        ReminderCore.Item mo = dly.copy(); mo.once = "cday@2026-12-14";
+        ReminderCore.State mo1 = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(mo), mon9 - H), mon9, logs(), 0, IST).state;
+        t("27d a meal reminder the phone repeats by itself keeps its once-a-day key", mo1.list.size() == 1 && "cday@2026-12-15".equals(mo1.list.get(0).once));
+        ReminderCore.State mo2 = ReminderCore.fire(mo1, mon9 + 24 * H, logs(), 0, IST).state;
+        ReminderCore.Item mv = mo.copy(); mv.id = 777; mv.at = mon9 + 25 * H; mv.end = mv.at + 3 * H; mv.once = "cday@2026-12-15";
+        t("27e so lunch logged later that day does not ring it a second time", ReminderCore.setList(mo2, L(mv), mon9 + 24 * H + 30 * MIN).list.isEmpty());
+        ReminderCore.Item gw = item(2200, T0, 200), gb = item(2201, T0, 200), gr = item(2202, T0, 0); gb.kind = "bottle"; gr.kind = "reminder";
+        List<ReminderCore.Item> gp = ReminderCore.fire(ReminderCore.setList(new ReminderCore.State(), L(gw, gb, gr), T0 - MIN), T0, logs(), 0, IST, true).post;
+        t("27f goal reached with the app closed: no water sip, the bottle step and the reminder still come", gp.size() == 2 && gp.get(0).id == 2202 && gp.get(1).id == 2201);
+        ReminderCore.State ofs = ReminderCore.off(ReminderCore.snooze(d1.state, dly, mon9 + MIN));
+        t("27g alerts turned off: planned and snoozed ones go", ofs.list.isEmpty() && ofs.snoozes.isEmpty() && ReminderCore.nextAt(ofs, mon9 + MIN) == 0);
+        ReminderCore.Item shw = ra.copy(); shw.postedAt = T0;
+        t("27h an alert still showing closes when its reminder was deleted or changed, not otherwise", ReminderCore.stale(shw, java.util.Arrays.asList("cabc:v2"), logs(), T0 + MIN)
+            && !ReminderCore.stale(shw, java.util.Arrays.asList("cabc:v1"), logs(), T0 + MIN) && !ReminderCore.stale(shw, null, logs(), T0 + MIN));
+        ReminderCore.Item shs = item(2203, T0, 200); shs.postedAt = T0;
+        t("27i a sip alert closes when you drank after it", ReminderCore.stale(shs, null, logs(T0 + MIN, 100), T0 + 2 * MIN) && !ReminderCore.stale(shs, null, logs(T0 - MIN, 100), T0 + 2 * MIN));
+
         System.out.println(bad == 0 ? "ALL PASSED" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }
