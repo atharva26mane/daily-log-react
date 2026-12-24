@@ -1,0 +1,254 @@
+/* Forest to Shore. Order in depth: sand -1, art 0, time-of-day tint 1, stars and weather 1, content 2. */
+.wd-forest { isolation: isolate; background: #ead2a2; color: #10302a; margin-bottom: -2px; --hi: #0c2f3a; }
+:where(.wd-forest) button { border: 0; padding: 0; background: none; }
+:where(.wd-forest) ul { list-style: none; margin: 0; padding: 0; }
+:where(.wd-forest) img { display: block; max-width: none; pointer-events: none; }
+/* Customise Home opens its sheet from inside the scene: then the scene lies over the tab bar */
+.wd-forest:has(.ds-scrim.is-open) { z-index: 1000; }
+.fo-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.fo-py { position: absolute; inset: 0; }
+@supports (animation-timeline: scroll()) {
+  .fo-py { animation: fo-py linear both; animation-timeline: scroll(); animation-range: 0 620px; }
+  .wd-forest .fo-py { animation-play-state: running !important; }
+}
+.wd-forest[data-part='dusk'], .wd-forest[data-part='night'], .wd-forest[data-weather='rain'], .wd-forest[data-weather='storm'] { --hi: #ffffff; }
+
+/* sky */
+.fo-sky { position: relative; height: calc(610px + var(--safe-top, 0px)); }
+.fo-air { position: absolute; left: 0; top: 0; width: 390px; height: calc(640px + var(--safe-top, 0px)); transition: opacity 1.2s ease; opacity: 0; }
+.fo-air-day { opacity: 1; background: linear-gradient(180deg, #6fb2d6 0%, #a9d3df 34%, #dfead9 62%, #f3ecd0 80%); }
+.fo-air-dawn { background: linear-gradient(180deg, #8fb0d8 0%, #cbbfdc 26%, #f3c3bd 48%, #ffdcae 66%, #fff0cf 80%); }
+.fo-air-dusk { background: linear-gradient(180deg, #41588a 0%, #966685 34%, #f0a071 58%, #ffd695 80%); }
+.fo-air-night { background: linear-gradient(180deg, #071431 0%, #10294f 38%, #1e4a66 66%, #2f6470 82%); }
+[data-part='dawn'] .fo-air-dawn, [data-part='dusk'] .fo-air-dusk, [data-part='night'] .fo-air-night { opacity: 1; }
+.fo-shift { position: absolute; left: 0; right: 0; top: var(--safe-top, 0px); height: 700px; }
+.fo-land { position: absolute; left: 0; right: 0; top: -62px; height: 760px; }
+.fo-sun { position: absolute; left: 176px; top: 46px; width: 300px; height: 300px; transition: transform 1.6s ease, opacity 1.2s ease; }
+.fo-sun-glow { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,247,214,.95) 0 10%, rgba(255,236,176,.55) 18%, rgba(255,228,160,.20) 42%, rgba(255,228,160,0) 70%); animation: fo-glow 6s ease-in-out infinite; }
+.fo-sun-disc { position: absolute; left: 122px; top: 122px; width: 56px; height: 56px; border-radius: 28px; background: #fffbe9; }
+[data-part='dusk'] .fo-sun { transform: translateY(150px); }
+[data-part='dawn'] .fo-sun { transform: translate(-128px, 96px); }
+[data-part='night'] .fo-sun { transform: translateY(260px); opacity: 0; }
+[data-part='night'] .fo-sun-glow { animation: none; }
+.wd-forest[data-weather] .fo-sun { opacity: 0; }
+.wd-forest[data-weather='fog'] .fo-sun { opacity: .5; }
+.wd-forest[data-weather='fog'][data-part='night'] .fo-sun { opacity: 0; }
+.fo-clouds { transition: opacity 1.2s ease; }
+[data-part='dusk'] .fo-clouds { opacity: .4; }
+[data-part='night'] .fo-clouds { opacity: .2; }
+.fo-birds { top: 196px; height: 60px; }
+.fo-birds svg { position: absolute; left: 0; fill: #27424a; }
+.fo-mist { opacity: .85; }
+.fo-fx { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1; pointer-events: none; }
+.fo-nightsky * { stroke: none; }
+.fo-nightsky { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 1.2s ease; }
+[data-part='night'] .fo-nightsky { opacity: 1; }
+.wd-forest[data-weather] .fo-nightsky { opacity: 0; }
+.fo-nightsky .fo-moon { width: 120px; height: 120px; position: absolute; left: 212px; top: 168px; }
+.fo-flies { position: absolute; left: 0; top: 278px; width: 390px; height: 320px; }
+.fo-flies i { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fffbd0; box-shadow: 0 0 9px 4px rgba(255,236,120,.5); }
+.fo-leaves { position: absolute; left: 0; top: 238px; width: 390px; height: 372px; }
+
+/* weather */
+.fo-wash { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 90px); opacity: 0; transition: opacity 1.2s ease; }
+.wd-forest[data-weather] .fo-wash { opacity: 1; }
+[data-weather='rain'] .fo-wash { background: linear-gradient(180deg, rgba(38,60,76,.74), rgba(46,70,86,.46) 55%, rgba(46,70,86,.34) 85%, rgba(46,70,86,0)); }
+[data-weather='storm'] .fo-wash { background: linear-gradient(180deg, rgba(22,32,48,.86), rgba(28,42,58,.62) 55%, rgba(28,42,58,.46) 85%, rgba(28,42,58,0)); }
+[data-weather='cloud'] .fo-wash { background: linear-gradient(180deg, rgba(196,208,214,.62), rgba(180,194,200,.3) 60%, rgba(180,194,200,0)); }
+[data-weather='snow'] .fo-wash { background: linear-gradient(180deg, rgba(214,226,236,.72), rgba(226,235,242,.42) 60%, rgba(236,242,246,.3) 88%, rgba(236,242,246,0)); }
+[data-weather='fog'] .fo-wash { background: linear-gradient(180deg, rgba(214,222,222,.55), rgba(222,228,226,.72) 55%, rgba(222,228,226,.5) 82%, rgba(222,228,226,0)); }
+[data-part='dusk'][data-weather='cloud'] .fo-wash, [data-part='dusk'][data-weather='snow'] .fo-wash, [data-part='dusk'][data-weather='fog'] .fo-wash { background: linear-gradient(180deg, rgba(70,72,98,.7), rgba(150,128,140,.5) 60%, rgba(150,128,140,0)); }
+[data-part='night'][data-weather='cloud'] .fo-wash, [data-part='night'][data-weather='snow'] .fo-wash, [data-part='night'][data-weather='fog'] .fo-wash { background: linear-gradient(180deg, rgba(38,52,74,.6), rgba(92,112,134,.46) 62%, rgba(92,112,134,0)); }
+.fo-rainbox { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 60px); overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent); mask-image: linear-gradient(180deg, #000 84%, transparent); }
+.fo-rain { position: absolute; left: 0; top: -300px; width: 460px; height: 1100px; background-image: repeating-linear-gradient(102deg, transparent 0 21px, rgba(235,246,255,.42) 21px 22px, transparent 22px 47px); -webkit-mask: repeating-linear-gradient(180deg, #000 0 26px, transparent 26px 60px); mask: repeating-linear-gradient(180deg, #000 0 26px, transparent 26px 60px); animation: fo-rain .62s linear infinite; }
+.fo-rain2 { opacity: .6; animation-duration: .44s; }
+.fo-flash { position: absolute; inset: 0; background: linear-gradient(180deg, #eaf4ff, rgba(234,244,255,.2)); opacity: 0; animation: fo-flash 11s linear infinite; }
+.fo-snow { position: absolute; left: -40px; top: -240px; width: 470px; height: 1000px; background: radial-gradient(circle at 20px 30px, #fff 2.6px, transparent 3.3px), radial-gradient(circle at 97px 12px, #fff 1.4px, transparent 2.1px), radial-gradient(circle at 151px 61px, #fff 2px, transparent 2.7px), radial-gradient(circle at 62px 88px, #fff 1.2px, transparent 1.9px), radial-gradient(circle at 118px 121px, #fff 2.8px, transparent 3.5px), radial-gradient(circle at 12px 143px, #fff 1.6px, transparent 2.3px), radial-gradient(circle at 172px 168px, #fff 1.3px, transparent 2.0px), radial-gradient(circle at 74px 186px, #fff 2.2px, transparent 2.9px), radial-gradient(circle at 136px 214px, #fff 1.5px, transparent 2.2px), radial-gradient(circle at 38px 221px, #fff 1.1px, transparent 1.8px); background-size: 190px 230px; animation: fo-snow 9s linear infinite; }
+.fo-snow2 { opacity: .7; background-size: 137px 166px; animation: fo-snow2 11s linear infinite; }
+.fo-snowcap { position: absolute; left: -5px; top: -98px; width: 400px; height: 150px; opacity: 0; transition: opacity 1.2s ease; background: linear-gradient(180deg, rgba(250,253,255,.95) 0, rgba(246,250,255,.86) 46%, rgba(246,250,255,0) 66%); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+[data-weather='snow'] .fo-snowcap { opacity: 1; }
+
+/* time of day over all scenery, under the texts */
+.fo-tint { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
+.fo-tint-dawn { background: linear-gradient(180deg, rgba(255,190,170,0) 0, rgba(255,186,160,.16) 380px, rgba(236,140,110,.2) 620px, rgba(255,190,170,.06) 1000px, rgba(255,176,150,.12) 100%); }
+.fo-tint-dusk { background: linear-gradient(180deg, rgba(196,96,110,.06) 0, rgba(196,96,90,.2) 300px, rgba(168,72,40,.3) 560px, rgba(80,30,30,.12) 760px, rgba(150,60,40,.14) 1300px, rgba(150,64,60,.22) 100%); }
+.fo-tint-night { background: linear-gradient(180deg, rgba(5,18,48,.06) 0, rgba(5,20,46,.62) 380px, rgba(4,16,34,.58) 740px, rgba(4,16,34,.4) 1200px, rgba(4,16,40,.5) 100%); }
+[data-part='dawn'] > .fo-tint-dawn, [data-part='dusk'] > .fo-tint-dusk, [data-part='night'] > .fo-tint-night { opacity: 1; }
+
+/* greeting */
+.wd-forest .fo-trees { position: absolute; z-index: 2; left: 0; bottom: 60px; width: 390px; height: 390px; transform: none; }
+.fo-hello { position: absolute; z-index: 2; left: 22px; right: 18px; top: calc(44px + var(--safe-top, 0px)); color: var(--hi); transition: color 1s; pointer-events: none; }
+.fo-hello button { pointer-events: auto; }
+.fo-hello h1 { font-size: 33px; line-height: 1.1; font-weight: 800; letter-spacing: -.03em; }
+.fo-hello h1 span { display: block; max-width: 290px; }
+.fo-hello h1 .fo-name { max-width: 240px; overflow-wrap: anywhere; }
+.fo-hello h1.fo-long { font-size: 27px; }
+.fo-hello p { max-width: 236px; margin-top: 8px; font-size: 15px; font-weight: 700; }
+[data-part='dusk'] .fo-hello, [data-part='night'] .fo-hello, [data-weather='rain'] .fo-hello, [data-weather='storm'] .fo-hello { text-shadow: 0 1px 8px rgba(16,20,48,.55); }
+.fo-hello .wd-bell { position: absolute; right: 0; top: -6px; }
+.fo-hello .wd-bell button { width: 48px; height: 48px; border-radius: 24px; background: rgba(253,255,246,.92); color: #10302a; display: grid; place-items: center; }
+.fo-hello .wd-bell i { font-style: normal; text-shadow: none; }
+.fo-peek { position: absolute; right: 0; top: 50px; display: flex; gap: 8px; }
+.fo-peek button { width: 48px; height: 48px; border-radius: 24px; background: rgba(253,255,246,.92); color: #10302a; display: grid; place-items: center; }
+.fo-peek svg { width: 23px; height: 23px; }
+
+[data-part='dusk'] .fo-hills { opacity: .82; }
+[data-part='night'] .fo-hills { filter: brightness(.42); }
+[data-part='night'] .fo-crabs > .wd-pic, [data-part='night'] .fo-star, [data-part='night'] .fo-shell img { filter: brightness(.66); }
+
+/* soil */
+.fo-soil { position: relative; min-height: 660px; padding-bottom: 210px; }
+.fo-dirt { position: absolute; inset: 0; background-size: 390px 590px; background-color: #563a23; }
+.fo-dirt-end { top: auto !important; bottom: -190px; }
+.fo-root { position: absolute; left: 0; top: 388px; width: 100px; background-size: 100px 550px; background-repeat: repeat-y; }
+.fo-tail { width: 100px; height: 235px; -webkit-mask-image: linear-gradient(#000 70%, transparent 98%); mask-image: linear-gradient(#000 70%, transparent 98%); }
+.fo-dim { position: absolute; left: 0; right: 0; top: 28px; bottom: 60px; background: linear-gradient(180deg, rgba(18,9,4,0), rgba(18,9,4,.44) 150px, rgba(18,9,4,.4) calc(100% - 200px), rgba(18,9,4,0)); }
+.fo-under { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: 440px; color: #fff; }
+.fo-nonext { padding-top: 56px; }
+.fo-next { margin: 4px 16px 0; padding: 18px 18px 8px 22px; border-radius: 28px; background: #fbfdf4; color: #10302a; box-shadow: 0 18px 44px rgba(8,24,16,.38); }
+.fo-next-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fo-next-long { flex-wrap: wrap; }
+.fo-next-long .fo-next-text { flex-basis: 100%; }
+.wd-forest .fo-next-long #wd-next-go { width: 100%; margin-right: 4px; }
+.fo-next-text { min-width: 0; flex: 1; }
+.wd-forest .fo-when { font-size: 14px; line-height: 1.3; font-weight: 700; color: #17708c; margin-bottom: 3px; }
+.fo-next h2 { font-size: 25px; line-height: 1.12; font-weight: 800; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.wd-forest .fo-sub { margin-top: 4px; font-size: 14px; font-weight: 600; color: #48645a; }
+.wd-forest #wd-next-go { flex: none; min-height: 54px; padding: 0 22px; border-radius: 27px; background: #17708c; color: #fff; font-size: 16px; font-weight: 700; }
+.fo-bar { margin-top: 15px; height: 10px; border-radius: 5px; background: #d8e6e3; overflow: hidden; }
+.fo-bar i { display: block; height: 10px; border-radius: 5px; background: #2a9fb8; transform-origin: 0 50%; transition: transform .9s ease; }
+.fo-next-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; font-weight: 600; color: #48645a; }
+.wd-forest #wd-next-more { min-height: 48px; padding: 0 4px; font-size: 14px; font-weight: 700; color: #17708c; }
+.fo-block { padding: 30px 18px 0 82px; }
+.fo-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding-left: 10px; }
+.fo-head h2 { font-size: 21px; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 1px 6px rgba(18,9,4,.7); }
+.wd-forest .fo-head button { flex: none; min-height: 48px; padding: 0 6px; font-size: 15px; font-weight: 700; color: #dff0a4; text-shadow: 0 1px 5px rgba(18,9,4,.8); }
+.fo-todo { display: flex; align-items: center; min-height: 54px; }
+.wd-forest .td-check { flex: none; width: 48px; height: 48px; display: grid; place-items: center; }
+.wd-forest .td-check::before { content: none; }
+.td-check span { width: 30px; height: 30px; border-radius: 15px 15px 15px 5px; border: 2.5px solid #cfe28a; display: grid; place-items: center; color: #17301a; background: rgba(18,9,4,.35); }
+.fo-todo[data-done] .td-check span { background: #cfe28a; }
+.wd-forest .td-check svg { position: static; width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.wd-forest .fo-todo-text { flex: 1; min-width: 0; min-height: 48px; padding: 5px 0 5px 4px; text-align: left; color: #fff8ea; text-shadow: 0 1px 5px rgba(18,9,4,.8); }
+.fo-todo-text span { display: block; overflow-wrap: anywhere; }
+.fo-todo-name { font-size: 18px; line-height: 1.25; font-weight: 700; }
+.fo-todo[data-done] .fo-todo-name { text-decoration: line-through; opacity: .75; }
+.fo-late, .fo-quiet { margin-top: 2px; font-size: 14px; font-weight: 600; color: #ffcf8a; }
+.fo-quiet { color: #ecd9b8; }
+.fo-time { flex: none; padding-left: 10px; font-size: 14px; font-weight: 600; color: #ecd9b8; text-shadow: 0 1px 5px rgba(18,9,4,.8); }
+.wd-forest .fo-empty { padding: 2px 6px 0 10px; font-size: 16px; line-height: 1.4; font-weight: 600; color: #f3dfbd; text-shadow: 0 1px 5px rgba(18,9,4,.8); }
+.fo-day { margin-top: auto; }
+.fo-entry { position: relative; margin-left: -82px; padding-left: 92px; min-height: 58px; animation: fo-in .5s ease-out both; }
+.wd-forest .fo-entry button { display: block; width: 100%; min-height: 52px; padding: 4px 0 6px; text-align: left; color: #fff; text-shadow: 0 1px 5px rgba(18,9,4,.8); }
+.fo-entry button span { display: block; overflow-wrap: anywhere; }
+.fo-at { font-size: 14px; font-weight: 600; color: #f3dfbd; }
+.fo-what { font-size: 18px; line-height: 1.25; font-weight: 700; }
+.wd-forest .fo-more button { min-height: 48px; padding: 0; font-size: 16px; font-weight: 700; color: #dff0a4; }
+.fo-ring { position: absolute; left: 39px; top: 9px; width: 18px; height: 18px; margin-left: -9px; border-radius: 9px; background: #fff3d6; border: 4px solid #6a452a; box-shadow: 0 0 0 2px rgba(24,12,6,.55); }
+.fo-now { position: relative; margin-top: 20px; padding: 0 16px 0 80px; }
+.fo-now .wd-say { box-shadow: 0 10px 26px rgba(20,10,4,.35); background: #fbfdf4; color: #10302a; }
+.fo-now .wd-say input::placeholder { color: #48645a; }
+.wd-forest .wd-say-btn { width: 48px; height: 48px; border-radius: 24px; background: #1f5f3f; color: #fff !important; }
+.fo-ring-now { top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 11px; background: #ffd36b; border-color: #fff; box-shadow: none; }
+.fo-ring-now::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid #ffd36b; animation: fo-now 2.2s ease-out infinite; }
+
+/* beach */
+.fo-beach { position: relative; }
+.wd-forest .fo-sandart { z-index: -1; }
+.fo-sand { position: absolute; left: 0; right: 0; top: 0; bottom: -240px; background-size: 390px 305px; background-color: #ead2a2; }
+.fo-ashore { position: relative; z-index: 2; padding-top: 56px; color: #46300f; }
+.fo-week { padding: 0 22px; margin-bottom: 26px; }
+.fo-week h2 { font-size: 27px; line-height: 1.15; font-weight: 800; letter-spacing: -.03em; }
+.fo-week p { margin-top: 8px; font-size: 15px; line-height: 1.4; font-weight: 600; color: #573d18; }
+.fo-shells { margin: 14px -8px 0; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 8px; justify-items: center; align-items: start; }
+.wd-forest .fo-shells button { width: 76px; min-height: 92px; text-align: center; }
+.fo-shell { position: relative; display: block; width: 74px; height: 66px; margin: 0 auto; }
+.fo-shell img { position: absolute; left: 0; top: -6px; width: 74px; height: 74px; }
+[data-future] .fo-shell { opacity: .3; }
+.fo-coral { transition: clip-path .9s ease; }
+.fo-dayname { display: inline-block; font-size: 15px; line-height: 20px; font-weight: 700; padding: 1px 0; }
+.fo-today { padding: 1px 11px; border-radius: 12px; background: #46300f; color: #fff3d6; }
+.fo-star { width: 60px; height: 55px; margin-top: 16px; transform: rotate(20deg); }
+[data-reached] .fo-star { animation: fo-star 5s ease-in-out infinite; }
+[data-part='dusk'] .fo-week, [data-part='dawn'] .fo-week { color: #3a2408; }
+[data-part='dusk'] .fo-week p { color: #3a2408; }
+[data-part='night'] .fo-week, [data-part='night'] .fo-week p { color: #fff1d2; text-shadow: 0 1px 6px rgba(4,12,30,.8); }
+[data-part='night'] .fo-today { background: #fff1d2; color: #2b1c08; text-shadow: none; }
+.fo-crabs { position: relative; height: 226px; margin-top: 10px; }
+.fo-strip { position: absolute; left: 0; top: 52px; width: 390px; height: 112px; overflow: hidden; }
+.wd-forest #wd-crab { position: absolute; left: 252px; top: 24px; width: 108px; height: 84px; animation: fo-crab 22s ease-in-out -5s infinite; }
+.wd-forest #wd-crab[data-says] { animation-play-state: paused; }
+.fo-crab { position: absolute; left: -21px; top: -15px; width: 150px; height: 115px; transform: scale(.78); overflow: hidden; -webkit-mask-image: linear-gradient(#000 84%, transparent 98%); mask-image: linear-gradient(#000 84%, transparent 98%); }
+.fo-crab i { position: absolute; left: 0; top: 0; width: 1800px; height: 115px; background-size: 1800px 115px; animation: fo-legs .9s steps(12) infinite; }
+.fo-guest { position: absolute; top: 6px; width: 108px; height: 84px; scale: .5; animation: fo-dance .9s ease-in-out infinite; }
+.fo-guest2 { animation-delay: -.45s; top: 12px; }
+.fo-says { position: absolute; left: 22px; right: 22px; top: 0; display: flex; justify-content: center; }
+.fo-says p { padding: 10px 16px; border-radius: 20px 20px 20px 6px; background: #fff; color: #3a2408; font-size: 16px; line-height: 1.25; font-weight: 700; box-shadow: 0 8px 20px rgba(70,48,15,.25); animation: fo-in .25s ease-out both; }
+
+/* the extra cards: a calm place on the sand */
+.wd-forest .wd-extras { z-index: 2; color: var(--text); margin-bottom: 8px; }
+.wd-forest .wd-extras #hx-friends { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.wd-extras .hx-morning { color: #46300f; font-weight: 600; }
+[data-part='night'] .hx-morning { color: #fff1d2; }
+
+/* sea */
+.fo-seazone { position: relative; color: #fff; }
+.fo-sea { position: absolute; left: 0; right: 0; top: 0; bottom: 0; transition: transform 1.6s cubic-bezier(.3,.9,.4,1); }
+.fo-deep { left: -5px; top: 14px; width: 400px; height: calc(100% + 60px); }
+.fo-depth { position: absolute; left: 0; right: 0; top: 110px; bottom: 0; background: linear-gradient(180deg, rgba(3,44,72,0), rgba(3,44,72,.42) 90px, rgba(3,40,68,.3) 60%, rgba(3,40,68,.2)); }
+.fo-glint { position: absolute; width: 26px; height: 3px; border-radius: 50%; background: #fffbe0; opacity: 0; animation: fo-glint 4.4s ease-in-out infinite; }
+.fo-searain { opacity: .7; }
+.fo-water { position: relative; z-index: 2; padding-top: 196px; }
+.fo-amount { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 0 22px; text-shadow: 0 1px 10px rgba(2,36,60,.45); }
+.fo-amount h2 { font-size: 70px; line-height: .95; font-weight: 800; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.fo-amount p { margin-top: 8px; font-size: 18px; line-height: 1.25; font-weight: 700; }
+.wd-forest #wd-undo { flex: none; width: 50px; height: 50px; border-radius: 25px; background: #fff; color: #0f5a7a; display: grid; place-items: center; }
+.wd-forest #wd-undo:disabled { opacity: .5; }
+#wd-undo svg { width: 22px; height: 22px; }
+.fo-stones { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 30px; padding: 0 0 0 6px; }
+.wd-forest .fo-stones button { position: relative; flex: none; }
+.fo-stones button + button { margin-left: -6px; }
+.fo-stone { position: absolute; inset: 0; }
+.fo-stone img { width: 100%; height: 100%; }
+.fo-stone b { position: absolute; left: 0; top: 0; width: 100%; height: 94%; display: grid; place-items: center; font-weight: 800; letter-spacing: -.03em; color: #12262e; text-shadow: 0 0 9px #fff, 0 0 4px #fff; }
+.fo-plop { animation: fo-plop .5s ease-out; }
+.fo-ripple { position: absolute; left: 8%; top: 24%; width: 84%; height: 60%; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); animation: fo-ripple 1.1s ease-out both; }
+.wd-forest .fo-hint { margin: 14px 22px 0; font-size: 14px; font-weight: 600; color: #e2f4fb; text-align: center; }
+.wd-forest .wd-foot { padding-top: 22px; }
+.wd-forest .wd-foot .hx-custom button { color: #fff; }
+.wd-forest .ds-scrim { color: var(--text); text-align: left; }
+
+@keyframes fo-py { to { transform: translateY(var(--p)); } }
+@keyframes fo-sway { 0%, 100% { transform: skewX(-.75deg); } 50% { transform: skewX(.85deg); } }
+@keyframes fo-fern { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg); } }
+@keyframes fo-cloud { from { transform: translateX(-380px); } to { transform: translateX(440px); } }
+@keyframes fo-mist { 0%, 100% { transform: translateX(-90px); } 50% { transform: translateX(0); } }
+@keyframes fo-glow { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes fo-fly { from { transform: translate(430px, 30px); } 50% { transform: translate(170px, -14px); } to { transform: translate(-90px, 18px); } }
+@keyframes fo-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-.55); } }
+@keyframes fo-leaf { 0% { transform: translate(40px, -60px) rotate(0); opacity: 0; } 12%, 85% { opacity: 1; } 100% { transform: translate(-120px, 330px) rotate(430deg); opacity: 0; } }
+@keyframes fo-wave { 0% { transform: translateY(74px); opacity: 0; } 14% { opacity: .95; } 44% { transform: translateY(-46px); opacity: 1; } 52% { transform: translateY(-50px); opacity: 1; } 92% { opacity: .35; } 100% { transform: translateY(62px); opacity: 0; } }
+@keyframes fo-wet { 0%, 30% { opacity: .25; } 48%, 56% { opacity: 1; } 100% { opacity: .25; } }
+@keyframes fo-drift { 0%, 100% { transform: translate(-30px, 26px); } 50% { transform: translate(0, -10px); } }
+@keyframes fo-legs { to { transform: translateX(-1800px); } }
+@keyframes fo-crab { 0%, 7% { transform: translate(0, 92px) scale(.8); } 13% { transform: translate(0, 34px) scale(.86); } 18% { transform: translate(0, -6px); } 38%, 50% { transform: translate(-172px, -10px); } 70% { transform: translate(18px, -9px); } 80% { transform: translate(0, -6px); } 86% { transform: translate(0, 34px) scale(.86); } 93%, 100% { transform: translate(0, 92px) scale(.8); } }
+@keyframes fo-dance { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-16px) rotate(6deg); } }
+@keyframes fo-fly2 { 0%, 100% { opacity: .1; transform: translate(0, 0); } 40% { opacity: 1; } 60% { transform: translate(16px, -18px); opacity: .9; } }
+@keyframes fo-rain { to { transform: translate(-60px, 300px); } }
+@keyframes fo-snow { to { transform: translate(0, 230px); } }
+@keyframes fo-snow2 { to { transform: translate(0, 166px); } }
+@keyframes fo-flash { 0%, 61%, 63.4%, 66%, 100% { opacity: 0; } 62% { opacity: .75; } 64% { opacity: .5; } }
+@keyframes fo-now { from { transform: scale(1); opacity: .9; } 70%, to { transform: scale(2); opacity: 0; } }
+@keyframes fo-in { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes fo-star { 0%, 70% { transform: rotate(20deg); } 100% { transform: rotate(380deg); } }
+@keyframes fo-glint { 0%, 100% { opacity: 0; transform: scaleX(.3); } 50% { opacity: .9; transform: scaleX(1); } }
+@keyframes fo-plop { 35% { transform: translateY(12px) scale(.92); } 70% { transform: translateY(-3px); } }
+@keyframes fo-ripple { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.wd-extras .hf-line { flex: 1; text-align: left; }
+/* calm motion: nothing drifts, so the clouds get a fixed place and birds and leaves stay away */
+@media (prefers-reduced-motion: reduce) {
+  .fo-clouds img:nth-child(1) { transform: translateX(20px); }
+  .fo-clouds img:nth-child(2) { transform: translate(210px, -60px); opacity: .8; }
+  .fo-clouds img:nth-child(3) { transform: translateX(-70px); }
+  .fo-birds, .fo-leaves { display: none; }
+}

@@ -5,6 +5,7 @@ import { adminBadge } from '../../lib/admin/badge';
 // polish block (vibration, copy, text size, invite, share picture ~7472-7550), water sound (~9917),
 // tilt test (~10131), wp2 box (~11481-11499) and the openers of other sheets.
 import {
+  Fragment,
   useEffect,
   useReducer,
   useRef,
@@ -15,6 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cloud } from '../../app/cloud';
+import { readLook } from '../../app/body';
 import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import {
@@ -55,6 +57,7 @@ import {
   wp2SetNote,
   wxLabel,
 } from '../../lib/settings/settings';
+import { DESIGN_WORDS } from '../../lib/settings/look';
 import { SETTINGS_ROWS_CLOSE_FIRST, viewUnderSettings } from '../../lib/home/tabs';
 import { storedTheme, themeLabel } from '../../lib/settings/theme';
 import { KEYS } from '../../lib/storage/keys';
@@ -74,6 +77,9 @@ import { cafCutoff } from '../../lib/track/caffeine';
 import { habits } from '../../lib/track/habits';
 import { meds } from '../../lib/track/meds';
 import { setSettings, setPref } from '../../app/actions';
+
+import { WorldBand } from '../worlds/band';
+import { DesignRow } from './DesignRow';
 
 export { SettingsSheets } from './sheets';
 
@@ -144,6 +150,20 @@ function OpenRow({
   );
 }
 
+/** A long email breaks after "@" or before a dot first, and in the middle of a word only when nothing else fits. */
+function Email({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(?<=@)|(?=\.)/).map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {p}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 /** Taps on the version that open the design kit gallery, and the pause that ends a run of taps. */
 export const GALLERY_TAPS = 5;
 export const VERSION_TAP_MS = 700;
@@ -209,6 +229,7 @@ export function SettingsPage() {
   }, []);
 
   const settings = s.settings;
+  const worlds = readLook() === 'worlds';
 
   const signOut = async () => {
     if (so !== SIGNOUT.arm) {
@@ -316,9 +337,14 @@ export function SettingsPage() {
     email: has('account email sync') && (
       <FormRow
         key="email"
+        className="set-email"
         icon="user"
         color="var(--cat-mood)"
-        label={<span id="acc-email">{accountName(me && me.email)}</span>}
+        label={
+          <span id="acc-email">
+            {worlds ? <Email text={accountName(me && me.email)} /> : accountName(me && me.email)}
+          </span>
+        }
       >
         <span className="r4-val" id="acc-sync">
           {sync}
@@ -542,17 +568,20 @@ export function SettingsPage() {
         }}
       />
     ),
-    theme: has('theme forest volcano himalaya colour color dark light') && (
+    theme: has(
+      'theme world forest shore volcano foundry himalaya stars rooftop ocean monsoon colour color dark light',
+    ) && (
       <SettingsRow
         key="theme"
         id="set-theme-row"
         icon="palette"
         color="var(--cat-sleep)"
         label="Theme"
-        value={<span id="set-theme-val">{themeLabel(storedTheme(lsGet(KEYS.theme)))}</span>}
+        value={<span id="set-theme-val">{themeLabel(storedTheme(lsGet(KEYS.theme)), readLook())}</span>}
         onClick={openSheet('theme')}
       />
     ),
+    design: has(DESIGN_WORDS) && <DesignRow key="design" />,
     size: has('text size font') && (
       <SettingsRow
         key="size"
@@ -643,7 +672,7 @@ export function SettingsPage() {
         icon="drop"
         color="var(--cat-water)"
         label="Shore animation"
-        sub="The moving sea on Home (Forest theme)"
+        sub={worlds ? 'The moving sea on Home in the previous design' : 'The moving sea on Home (Forest theme)'}
         value={<span id="set-shore-val">{onOff(shoreOn)}</span>}
         chevron={false}
         onClick={() => {
@@ -757,7 +786,7 @@ export function SettingsPage() {
     group('water', 'Water and meals', [rows.goal, rows.wp2, rows.bottle, rows.sizes]),
     group('rem', 'Reminders and alerts', [rows.alerts]),
     group('track', 'Tracking', [rows.meds, rows.habits, rows.cats, rows.caf, rows.ai]),
-    group('look', 'Appearance', [rows.theme, rows.size]),
+    group('look', 'Appearance', [rows.theme, rows.design, rows.size]),
     group('data', 'Data', [rows.backup]),
     group('about', 'About', [rows.update, rows.fb]),
   ];
@@ -766,16 +795,21 @@ export function SettingsPage() {
   return (
     <div id="settings-modal" className="overlay as-page open r4-page ds-body">
       <main className="r4-scroll" aria-label="Settings" ref={sheetRef}>
-        <PageHeader
-          title="Settings"
-          className="r4-title"
-          actions={
-            <IconButton
-              id="set-back-more"
-              icon="x"
-              label="Close settings"
-              variant="plain"
-              onClick={() => ui.leaveSettings()}
+        <WorldBand
+          screen="settings"
+          title={
+            <PageHeader
+              title="Settings"
+              className="r4-title"
+              actions={
+                <IconButton
+                  id="set-back-more"
+                  icon="x"
+                  label="Close settings"
+                  variant="plain"
+                  onClick={() => ui.leaveSettings()}
+                />
+              }
             />
           }
         />

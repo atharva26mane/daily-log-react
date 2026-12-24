@@ -100,7 +100,8 @@ describe('Settings page', () => {
     expect($('#so-val').textContent).toBe('This device');
   });
 
-  it('theme switch changes the body class and the stored theme', async () => {
+  it('previous design: theme switch changes the body class and the stored theme', async () => {
+    localStorage.setItem('daily_log_look_v1', 'classic');
     await mount(
       <>
         <SettingsPage />
