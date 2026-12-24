@@ -1,5 +1,6 @@
 // Body classes the legacy CSS relies on (theme-*, has-tabs, hx-home / hx-water, text size, no-copy), and the design
 // kit's <html data-theme data-mode> (old index.html at 87fa6e1: the head script and home-p2 `syncTheme`).
+import { setPref } from './actions';
 import { KEYS } from '../lib/storage/keys';
 import { copyButtonOn } from '../lib/settings/settings';
 import { lookOf, worldOf, type Look } from '../lib/settings/look';
@@ -15,16 +16,42 @@ export function readTheme(): ThemeName {
 
 /** Set when a world crashed: the previous design shows until the app is opened again. */
 let crashed = false;
+/** How often the new look was turned back on after a crash (files that did not load are then loaded again). */
+let tries = 0;
 export function lookCrashed(): boolean {
   return crashed;
 }
+export function lookTries(): number {
+  return tries;
+}
 export function setLookCrashed(on: boolean): void {
+  if (crashed && !on) tries++;
   crashed = on;
   applyLook();
 }
 /** The look on show now: the saved choice, or the previous design after a crash. */
 export function readLook(): Look {
   return crashed ? 'classic' : lookOf(lsGet(KEYS.look));
+}
+/**
+ * The way out: opening the app with ?look=classic turns the previous design on (saved, so it stays after the next
+ * start; Settings turns the new one back on). The address is cleaned, so a reload does not ask for it again.
+ */
+export function takeLookLink(): void {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('look')) return;
+    if (q.get('look') === 'classic') {
+      setPref(KEYS.look, 'classic');
+      // storage is full or blocked: at least until the app is opened again
+      if (lsGet(KEYS.look) !== 'classic') crashed = true;
+    }
+    q.delete('look');
+    const rest = q.toString();
+    history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  } catch {
+    /* ignore */
+  }
 }
 /** <html data-look data-world>: every living-worlds style hangs on these two, so the previous design is untouched. */
 export function applyLook(): void {
@@ -74,6 +101,7 @@ function bodyThemeName(): ThemeName {
 
 /** Before the first frame: the kit's <html> attributes and the copy buttons' class (old settings-tab `drawCopy`). */
 export function bootBody() {
+  takeLookLink();
   startKitRoot();
   document.body.classList.toggle('no-copy', !copyButtonOn(lsGet(KEYS.copyBtn)));
 }

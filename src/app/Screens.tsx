@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { TodayPage } from '../features/today';
+import { LookGuard } from '../features/worlds/guard';
 import { loadGsap } from '../lib/lazyGsap';
 import { LoadBoundary } from './LoadBoundary';
 import { PageSkeleton } from './PageSkeleton';
@@ -72,7 +73,9 @@ function Layers() {
     <Suspense fallback={null}>
       {LAYERS.map(([k, Layer]) => (
         <LoadBoundary key={k}>
-          <Layer />
+          <LookGuard>
+            <Layer />
+          </LookGuard>
         </LoadBoundary>
       ))}
       <SheetsReady />
@@ -83,7 +86,9 @@ function Layers() {
 function Page({ children }: { children: ReactNode }) {
   return (
     <LoadBoundary fallback={<PageSkeleton />}>
-      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      <LookGuard>
+        <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      </LookGuard>
     </LoadBoundary>
   );
 }

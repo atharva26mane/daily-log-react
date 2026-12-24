@@ -22,6 +22,18 @@ export class CrashGuard extends Component<{ children: ReactNode }, { msg: string
         <button type="button" style={{ minHeight: 48, padding: '0 24px' }} onClick={() => window.location.reload()}>
           Reload
         </button>
+        {document.documentElement.dataset.look === 'worlds' && (
+          <p style={{ margin: '12px 0 0' }}>
+            <button
+              type="button"
+              id="app-crash-classic"
+              style={{ minHeight: 48, padding: '0 24px' }}
+              onClick={() => window.location.replace(window.location.pathname + '?look=classic')}
+            >
+              Open the previous design
+            </button>
+          </p>
+        )}
         <p style={{ marginTop: 32, fontSize: 12, opacity: 0.6 }}>{this.state.msg}</p>
       </main>
     );

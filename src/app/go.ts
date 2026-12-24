@@ -2,6 +2,9 @@
 // Logic is in src/lib/home/router.ts; this file only turns its answer into ui actions.
 import { GO_WAIT_MS, resolveGo, WATER_PULSE_MS } from '../lib/home/router';
 import { store } from '../lib/storage/store';
+import { toast } from '../components/toast';
+import { KEYS } from '../lib/storage/keys';
+import { setPref } from './actions';
 import { cloud } from './cloud';
 import { ui } from './ui';
 
@@ -40,6 +43,11 @@ function run(target: string) {
       ui.setTab('home');
       window.scrollTo(0, 0);
       return;
+    case 'classic':
+      setPref(KEYS.look, 'classic');
+      ui.setDay(null);
+      ui.setTab('home');
+      return toast('Showing the previous design');
     case 'meds':
     case 'habits':
     case 'weight':
