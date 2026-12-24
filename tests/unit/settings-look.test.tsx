@@ -72,15 +72,15 @@ describe('design switch', () => {
     const settings = store.settings;
     const saved = vi.fn();
     store.onSaved = saved;
-    expect($('.wb')).toBeTruthy();
+    expect($('.wband')).toBeTruthy();
     await click('[data-design="classic"]');
     expect(localStorage.getItem(LOOK)).toBe('classic');
     expect(document.documentElement.dataset.look).toBe('classic');
-    expect($('.wb')).toBeNull();
+    expect($('.wband')).toBeNull();
     expect($('[data-design="classic"]').getAttribute('aria-checked')).toBe('true');
     await click('[data-design="worlds"]');
     expect(document.documentElement.dataset.look).toBe('worlds');
-    expect($('.wb')).toBeTruthy();
+    expect($('.wband')).toBeTruthy();
     expect(store.data).toBe(data);
     expect(store.settings).toBe(settings);
     expect(saved).not.toHaveBeenCalled(); // the cloud hears nothing
