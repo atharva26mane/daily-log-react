@@ -124,7 +124,7 @@ export function Roof({ m, a }: WorldProps) {
         style={{ left: HAND.x, top: HAND.y - 500, transform: `scaleY(${up.toFixed(3)})` }}
       >
         <svg viewBox="0 0 110 500" width="110" height="500">
-          <path vectorEffect="non-scaling-stroke" d="M0 500Q84 300 84 0" />
+          <path d="M0 500Q84 300 84 0" />
         </svg>
       </div>
       <div

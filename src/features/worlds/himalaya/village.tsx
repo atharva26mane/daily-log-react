@@ -23,9 +23,9 @@ import type { WorldProps } from '../types';
 import { busRun, midPieces, MID_H, roadHeight, stoneAt, TOP_H } from './ghat';
 
 const SMOKE = [
-  [92, 96],
-  [152, 74],
-  [174, 64],
+  [176, 156],
+  [229, 132],
+  [320, 126],
 ];
 const BIRDS = [
   [18, 8, 30, -6, 0.5],
@@ -226,7 +226,7 @@ export function Road({ m, a }: WorldProps) {
                   <b>{t}</b>
                   <i>{half}</i>
                 </span>
-                <span className="him-what">
+                <span className={'him-what' + (e.text.length > 40 ? ' is-long' : '')}>
                   <span>{e.text}</span>
                 </span>
               </button>

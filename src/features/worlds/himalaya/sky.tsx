@@ -177,7 +177,14 @@ export function Sky({ m, a }: WorldProps) {
 
 export function Board({ m }: WorldProps) {
   const n = m.next;
-  const wet = n && (n.kind === 'water' || n.kind === 'bottle');
+  // a to-do without a time comes as "12:00 am, now"
+  const anyTime = n?.kind === 'todo' && n.when === '12:00 am, now' && m.now.getHours() > 0;
+  const [when, soon] = !n || anyTime ? ['today', ''] : n.when.split(', ');
+  const sub = !n
+    ? 'Nothing else is planned for today'
+    : n.kind === 'water' && !m.water.reached
+      ? m.water.leftText
+      : n.sub + (soon ? ', ' + soon : '');
   return (
     <div className="him-ledge" data-zone data-week={m.show('week') ? '1' : undefined}>
       {m.show('next') && (
@@ -187,12 +194,10 @@ export function Board({ m }: WorldProps) {
           <section id="wd-next" className="him-board" aria-label="Next">
             <div className="him-board-text">
               <p className="him-when">
-                {n ? (/^\d/.test(n.when) ? 'Next, at ' : 'Next, ') + n.when.replace(/^Due/, 'due') : 'Road is clear'}
+                {n ? 'Next, ' + (/^\d/.test(when) ? 'at ' : '') + when.replace(/^Due/, 'due') : 'The road is clear'}
               </p>
               <h2>{n ? n.what : 'All set'}</h2>
-              <p className="him-sub">
-                {n ? (wet && !m.water.reached ? m.water.leftText : n.sub) : 'Nothing else is planned for today'}
-              </p>
+              <p className="him-sub">{sub}</p>
             </div>
             {n && (
               <div className="him-board-act">
