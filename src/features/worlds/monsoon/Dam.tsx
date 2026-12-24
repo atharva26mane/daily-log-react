@@ -106,7 +106,9 @@ export function Dam({ m, a }: WorldProps) {
         </h2>
         <p id="wd-left">
           {reached
-            ? 'ml today. Goal reached, gates open' + (over > 0 ? '. ' + fmt(over) + ' ml over' : '')
+            ? over > 0
+              ? 'ml. Goal reached, ' + fmt(over) + ' ml over'
+              : 'ml. Goal reached, gates open'
             : 'ml today. ' + m.water.leftText}
         </p>
       </div>
@@ -135,18 +137,19 @@ export function Dam({ m, a }: WorldProps) {
             >
               <i />
             </div>
-            <div className="mg-bob" style={{ left: x, top: y, width: w, height: h, animationDelay: -i * 1.3 + 's' }}>
-              <button
-                type="button"
-                className="mg-cloud"
-                data-add={n}
-                aria-label={'Add ' + n + ' ml'}
-                onClick={() => pour(n)}
-              >
+            <button
+              type="button"
+              className="mg-cloud"
+              data-add={n}
+              aria-label={'Add ' + n + ' ml'}
+              style={{ left: x, top: y, width: w, height: h }}
+              onClick={() => pour(n)}
+            >
+              <span className="mg-bob" style={{ animationDelay: -i * 1.3 + 's' }}>
                 <Pic src={i % 2 ? cb1 : cb0} x={0} y={0} w={w} h={h} />
-                <span style={{ fontSize: 20 + i }}>+{n}</span>
-              </button>
-            </div>
+                <b style={{ fontSize: 20 + i }}>+{n}</b>
+              </span>
+            </button>
           </div>
         );
       })}

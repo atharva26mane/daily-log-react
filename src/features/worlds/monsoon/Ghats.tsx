@@ -43,7 +43,6 @@ export function Ghats({ m, a, peek, onPeek }: WorldProps & { peek: boolean; onPe
         <div className="mg-valley" />
         <div className="mg-clear mg-py" style={{ ['--p' as string]: '130px' }}>
           <div className="mg-blue" />
-          <div className="mg-orb" />
           <div className="mg-bow mg-bow-sky">
             <i />
           </div>
@@ -70,17 +69,17 @@ export function Ghats({ m, a, peek, onPeek }: WorldProps & { peek: boolean; onPe
           </div>
         </div>
         <Pic src={via} x={0} y={444} w={390} h={165} />
-        <Pic className="mg-mist mg-m3" src={mistB} x={-90} y={486} w={640} h={120} />
-        <Pic className="mg-palm mg-pB" src={palmB} x={274} y={326} w={196} h={290} t={340} a={5} />
-        <Pic className="mg-palm mg-pA" src={palmA} x={-104} y={296} w={226} h={330} t={30} a={5} />
-        <Pic src={grass} x={-10} y={552} w={410} h={68} />
-        <Pic src={grass} x={-30} y={574} w={440} h={74} style={{ transform: 'scaleX(-1)' }} />
         <div className="mg-tint" />
         <div className="mg-line mg-lights">
           <div className="mg-train">
             <Pic src={lights} x={0} y={0} w={832} h={65} />
           </div>
         </div>
+        <Pic className="mg-mist mg-m3" src={mistB} x={-90} y={486} w={640} h={120} />
+        <Pic className="mg-palm mg-pB" src={palmB} x={274} y={326} w={196} h={290} t={340} a={5} />
+        <Pic className="mg-palm mg-pA" src={palmA} x={-104} y={296} w={226} h={330} t={30} a={5} />
+        <Pic className="mg-grass" src={grass} x={-10} y={552} w={410} h={68} />
+        <Pic className="mg-grass" src={grass} x={-30} y={574} w={440} h={74} style={{ transform: 'scaleX(-1)' }} />
         <div className="mg-stars">
           {STARS.map(([x, y]) => (
             <i key={x} style={{ left: x, top: y }} />
@@ -98,6 +97,7 @@ export function Ghats({ m, a, peek, onPeek }: WorldProps & { peek: boolean; onPe
           </>
         )}
         <div className="mg-scrim" />
+        <div className="mg-orb" />
       </div>
       <button type="button" className="mg-shake" aria-label="Shake the palms" onClick={() => gust(stage.current)} />
       <header className="mg-head">

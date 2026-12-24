@@ -5,7 +5,7 @@
 @keyframes mg-ms { 0%, 100% { transform: translateX(-110px); } 50% { transform: translateX(0); } }
 @keyframes mg-pm { 0%, 100% { transform: skewX(-1.2deg) rotate(-0.5deg); } 50% { transform: skewX(3.2deg) rotate(1.1deg); } }
 @keyframes mg-rn { to { transform: translate(-128px, 600px); } }
-@keyframes mg-sn { to { transform: translate(-60px, 240px); } }
+@keyframes mg-sn { to { transform: translate(-170px, 480px); } }
 @keyframes mg-wf { to { transform: translateY(90px); } }
 @keyframes mg-mf { to { transform: translateY(256px); } }
 @keyframes mg-tr { 0% { transform: translateX(-850px); } 58%, 100% { transform: translateX(420px); } }
@@ -21,6 +21,7 @@
 /* ---------- light of the day and weather ---------- */
 .wd-monsoon {
   --ink: #10231f; --red: #d92c3f; --amb: #ffb21a;
+  --near: none;
   --sky: linear-gradient(180deg, #6b828c 0, #9bb0b5 200px, #cddad6 420px);
   --clear: linear-gradient(180deg, #4f9fcc 0, #a9d6e2 230px, #dcefe6 420px);
   --tint: transparent; --shade: transparent;
@@ -39,13 +40,13 @@
 .wd-monsoon[data-part='dusk'] {
   --sky: linear-gradient(180deg, #45415f 0, #94606c 190px, #dc946a 330px, #efb57f 420px);
   --clear: linear-gradient(180deg, #3e4a80 0, #b8637a 180px, #ff9d5c 320px, #ffcf8c 420px);
-  --tint: rgba(52, 22, 48, 0.38); --shade: rgba(40, 16, 36, 0.3); --lamps: 0.85; --haze: #c9a493;
+  --near: brightness(0.68); --tint: rgba(52, 22, 48, 0.38); --shade: rgba(40, 16, 36, 0.3); --lamps: 0.85; --haze: #c9a493;
   --orb: radial-gradient(circle, #fff0c0 0 22px, rgba(255, 180, 90, 0.55) 24px, rgba(255, 160, 80, 0) 100px);
 }
 .wd-monsoon[data-part='night'] {
   --sky: linear-gradient(180deg, #0a1226 0, #1a2940 210px, #2f4450 420px);
   --clear: linear-gradient(180deg, #070d22 0, #14264a 210px, #2c4668 420px);
-  --tint: rgba(5, 12, 30, 0.6); --shade: rgba(4, 10, 24, 0.5); --lamps: 1; --cloudy: 0.3; --haze: #24363f; --deep: #14342f;
+  --near: brightness(0.42) saturate(0.8); --tint: rgba(5, 12, 30, 0.6); --shade: rgba(4, 10, 24, 0.5); --lamps: 1; --cloudy: 0.3; --haze: #24363f; --deep: #14342f;
   --calm-ink: #f2faf6; --calm-glow: 0 1px 4px #04100d, 0 0 10px rgba(4, 16, 13, 0.9); --mistlight: rgba(6, 20, 26, 0.5);
   --orb: radial-gradient(circle, #f6f3df 0 17px, rgba(220, 230, 255, 0.28) 19px, rgba(220, 230, 255, 0) 80px); --bow: 0.55;
 }
@@ -58,7 +59,7 @@
 .wd-monsoon[data-part='night']:not([data-weather]) { --stars: 0.5; }
 .wd-monsoon.is-peek { --rain: 0; --cloudy: 0.14; --snow: 0; --fog: 0; --sun: 1; }
 .wd-monsoon.is-peek[data-part='night'] { --stars: 1; }
-.wd-monsoon button:is([class*='mg-']) { border: 0; padding: 0; background: none; }
+:where(.wd-monsoon) button:where([class*='mg-']) { border: 0; padding: 0; background: none; }
 
 /* ---------- shared pieces ---------- */
 .mg-art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -70,7 +71,7 @@
 .mg-rain i { position: absolute; left: 0; top: -620px; width: 540px; bottom: 0; transition: opacity 1.2s; }
 .mg-r1 { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='300'%3E%3Cg stroke='%23ecf7ff' stroke-opacity='.55' stroke-width='1.100'%3E%3Cpath d='M22 10l-7 32M70 44l-7 32M112 8l-7 32M44 96l-7 32M96 118l-7 32M18 170l-7 32M66 196l-7 32M118 210l-7 32M36 252l-7 32M88 258l-7 32'/%3E%3C/g%3E%3C/svg%3E"); opacity: var(--rain); animation: mg-rn 1.15s linear infinite; }
 .mg-r2 { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='150'%3E%3Cg stroke='%23e8f4fc' stroke-opacity='.32' stroke-width='.8'%3E%3Cpath d='M12 6l-3 14M34 22l-3 14M54 4l-3 14M22 50l-3 14M46 62l-3 14M10 88l-3 14M32 100l-3 14M58 92l-3 14M20 128l-3 14M44 130l-3 14'/%3E%3C/g%3E%3C/svg%3E"); opacity: var(--rain); animation: mg-rn 1.8s linear infinite; }
-.mg-snow { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'%3E%3Cg fill='white'%3E%3Ccircle cx='10' cy='14' r='2'/%3E%3Ccircle cx='42' cy='34' r='1.400'/%3E%3Ccircle cx='24' cy='62' r='1.700'/%3E%3Ccircle cx='52' cy='88' r='2.200'/%3E%3Ccircle cx='8' cy='104' r='1.200'/%3E%3C/g%3E%3C/svg%3E"); opacity: var(--snow); animation: mg-sn 7s linear infinite; }
+.mg-snow { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='240'%3E%3Cg fill='white'%3E%3Ccircle cx='62' cy='98' r='2.3'/%3E%3Ccircle cx='36' cy='53' r='2.0'/%3E%3Ccircle cx='25' cy='39' r='1.3'/%3E%3Ccircle cx='133' cy='57' r='1.5'/%3E%3Ccircle cx='11' cy='121' r='1.6'/%3E%3Ccircle cx='103' cy='130' r='1.8'/%3E%3Ccircle cx='107' cy='26' r='1.6'/%3E%3Ccircle cx='9' cy='183' r='1.3'/%3E%3Ccircle cx='108' cy='125' r='2.3'/%3E%3Ccircle cx='101' cy='189' r='1.1'/%3E%3Ccircle cx='70' cy='28' r='2.4'/%3E%3Ccircle cx='20' cy='102' r='1.8'/%3E%3Ccircle cx='100' cy='31' r='1.9'/%3E%3Ccircle cx='90' cy='64' r='1.9'/%3E%3Ccircle cx='131' cy='235' r='1.9'/%3E%3Ccircle cx='57' cy='152' r='2.1'/%3E%3Ccircle cx='159' cy='20' r='1.7'/%3E%3Ccircle cx='13' cy='129' r='2.0'/%3E%3Ccircle cx='41' cy='224' r='1.8'/%3E%3Ccircle cx='153' cy='229' r='1.6'/%3E%3Ccircle cx='146' cy='95' r='2.2'/%3E%3Ccircle cx='113' cy='38' r='1.1'/%3E%3C/g%3E%3C/svg%3E"); opacity: var(--snow); animation: mg-sn 13s linear infinite; }
 .wd-monsoon:not([data-weather='snow']) .mg-snow { display: none; }
 .wd-monsoon:is([data-weather='snow'], [data-weather='fog'], [data-weather='cloud']) :is(.mg-r1, .mg-r2) { display: none; }
 .wd-monsoon[data-weather='storm'] .mg-r1 { animation-duration: 0.8s; }
@@ -87,6 +88,8 @@
 .mg-m3 { animation: mg-ms 29s ease-in-out -6s infinite; }
 .wd-monsoon[data-part='night'] .mg-mist { opacity: 0.22; }
 .mg-tint { position: absolute; inset: 0; background: var(--tint); }
+.mg-ghats .mg-tint { -webkit-mask: linear-gradient(180deg, transparent 150px, #000 330px); mask: linear-gradient(180deg, transparent 150px, #000 330px); }
+.wd-monsoon[data-part='night'] .mg-ghats .mg-tint { -webkit-mask: none; mask: none; }
 .mg-bow { overflow: hidden; }
 .mg-bow i { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, transparent 0 80%, rgba(126, 92, 220, 0.5) 83%, rgba(64, 146, 250, 0.55) 86%, rgba(76, 208, 126, 0.55) 89%, rgba(250, 224, 84, 0.6) 92%, rgba(250, 150, 60, 0.55) 95%, rgba(244, 82, 82, 0.5) 97.5%, transparent 100%); }
 
@@ -97,7 +100,7 @@
 .mg-valley { left: 0; right: 0; top: 440px; bottom: 0; background: linear-gradient(180deg, transparent 0, #5d8a5e 110px, #3f6a45 170px, #22382a 230px); }
 .mg-clear { left: 0; top: 0; width: 390px; height: 420px; opacity: var(--sun); transition: opacity 1.2s; }
 .mg-blue { inset: 0; background: var(--clear); }
-.mg-orb { left: 110px; top: 60px; width: 200px; height: 200px; background: var(--orb); }
+.mg-orb { left: 110px; top: 60px; width: 200px; height: 200px; background: var(--orb); opacity: var(--sun); transition: opacity 1.2s; }
 .wd-monsoon:is([data-part='dawn'], [data-part='dusk']) .mg-orb { left: 98px; top: 90px; }
 .mg-bow-sky { left: -40px; top: 90px; width: 470px; height: 260px; opacity: var(--bow); }
 .wd-monsoon[data-part='night'] .mg-bow-sky { display: none; }
@@ -109,6 +112,7 @@
 .mg-line { left: 0; top: 398px; width: 390px; height: 58px; overflow: hidden; }
 .mg-train { position: absolute; left: 0; top: 0; animation: mg-tr 34s linear -8s infinite; }
 .mg-lights { opacity: var(--lamps); }
+.mg-palm, .mg-grass { filter: var(--near); }
 .mg-palm { transform-origin: 46% 100%; }
 .mg-pB { animation: mg-pm 6.4s ease-in-out -2.1s infinite; }
 .mg-pA { animation: mg-pm 7.2s ease-in-out -2.4s infinite; }
@@ -134,6 +138,7 @@
 /* ---------- next: the board on the platform ---------- */
 .mg-led { position: relative; z-index: 2; margin: -22px 14px 0; padding: 13px 14px 6px 18px; border-radius: 14px; color: var(--amb); background: radial-gradient(rgba(255, 190, 80, 0.11) 1px, transparent 1.2px) 0 0 / 4px 4px, linear-gradient(180deg, #121614, #070908); border: 4px solid #35403b; box-shadow: inset 0 0 0 1.5px #000, 0 14px 26px rgba(8, 18, 16, 0.5); }
 .mg-led-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mg-led-top:has(.is-long) { flex-direction: column; align-items: stretch; }
 .mg-led-txt { min-width: 0; flex: 1; }
 .mg-led-when { font-size: 16px; line-height: 1.2; font-weight: 600; color: #ffd58a; }
 .mg-dot { font-size: 29px; line-height: 1.12; font-weight: 800; letter-spacing: -0.01em; color: #ffbe3c; overflow-wrap: anywhere; -webkit-mask: radial-gradient(circle, #000 42%, rgba(0, 0, 0, 0.42) 62%) 0 0 / 3px 3px; mask: radial-gradient(circle, #000 42%, rgba(0, 0, 0, 0.42) 62%) 0 0 / 3px 3px; }
@@ -163,13 +168,14 @@
 .mg-pane { position: relative; display: flex; align-items: center; min-height: 103px; padding: 16px 20px 14px 18px; color: #0f342e; font-family: Kalam, var(--font); font-weight: 700; border-style: solid; border-width: 0; border-image: url('../../../assets/worlds/monsoon/w5_pane.webp') 30 32 24 32 fill / 15px 16px 12px 16px stretch; }
 .mg-pane + .mg-pane { margin-top: -12px; }
 .wd-monsoon .mg-check { flex: none; width: 48px; height: 48px; display: grid; place-items: center; color: #0f342e; }
-.wd-monsoon .mg-check svg { display: block; width: 38px; height: 38px; opacity: 1; fill: none; stroke: #0f342e; }
+.wd-monsoon .mg-check svg { display: block; width: 38px; height: 38px; opacity: 1; fill: none; stroke: #0f342e; stroke-dasharray: none; position: static; }
+.wd-monsoon .mg-check::before { content: none; }
 .mg-check path { stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .mg-check .mg-tick { stroke: #b3202f; stroke-width: 4.2; }
 .wd-monsoon .mg-todo { flex: 1; min-width: 0; min-height: 48px; padding: 6px 6px 0 8px; text-align: left; font-weight: 700; color: #0f342e; }
 .mg-todo-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 23px; line-height: 1.14; overflow-wrap: anywhere; }
 .is-done .mg-todo-t { text-decoration: line-through; }
-.mg-late { display: block; font: 700 14px/1.3 var(--font); color: #8c1020; }
+.mg-late { display: block; text-wrap: balance; font: 700 14px/1.3 var(--font); color: #8c1020; }
 .mg-time { flex: none; font-size: 18px; padding-top: 6px; }
 .wd-monsoon .mg-pane-empty { justify-content: center; text-align: center; font-size: 22px; line-height: 1.25; padding: 22px 40px 14px; }
 .wd-monsoon[data-part='night'] .mg-window { background: linear-gradient(180deg, #ffe2a4, #e2ba74); }
@@ -195,6 +201,7 @@
 .mg-river > :not(.mg-stack, .mg-rings) { position: relative; }
 .mg-stack-pool { inset: -26px 0 -40px; background: linear-gradient(180deg, transparent 0, var(--deep) 60px); -webkit-mask: linear-gradient(180deg, #000 calc(100% - 110px), transparent); mask: linear-gradient(180deg, #000 calc(100% - 110px), transparent); }
 .mg-stack-pool::after { content: ''; position: absolute; inset: 30px 0 0; z-index: 20; background: var(--shade); }
+.mg-river .wd-extras { color: var(--text); }
 .mg-week { margin-bottom: 14px; }
 .mg-week::before { content: ''; position: absolute; left: -30px; top: -24px; width: 440px; height: 126px; background: radial-gradient(closest-side, var(--mistlight) 40%, transparent); }
 .mg-week h2, .mg-week > p { position: relative; margin-left: 22px; color: var(--calm-ink); text-shadow: var(--calm-glow); }
@@ -250,8 +257,8 @@
 .wd-monsoon .mg-undo:disabled { background: #3d524c; color: #dbe6e1; box-shadow: none; }
 .mg-pour { position: absolute; height: 380px; overflow: hidden; opacity: 0; pointer-events: none; }
 .mg-pour i { position: absolute; inset: -620px -200px 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='150'%3E%3Cg stroke='%23f2fbff' stroke-opacity='.85' stroke-width='1.400'%3E%3Cpath d='M10 6l-6 28M26 40l-6 28M14 82l-6 28M30 104l-6 28'/%3E%3C/g%3E%3C/svg%3E"); animation: mg-rn 0.9s linear infinite; }
-.mg-bob { position: absolute; animation: mg-cb 5.4s ease-in-out infinite; }
-.wd-monsoon .mg-cloud { position: absolute; inset: 0; width: 100%; height: 100%; color: #10231f; }
-.mg-cloud span { position: absolute; left: 0; right: 0; top: 46%; text-align: center; line-height: 1; font-weight: 800; }
+.mg-bob { position: absolute; inset: 0; animation: mg-cb 5.4s ease-in-out infinite; }
+.wd-monsoon .mg-cloud { position: absolute; color: #10231f; }
+.mg-cloud b { position: absolute; left: 0; right: 0; top: 46%; text-align: center; line-height: 1; font-weight: 800; }
 .mg-dam .wd-foot { color: #fff; }
 .wd-monsoon .hx-custom button { color: #eafaf4; background: rgba(6, 26, 22, 0.6); padding: 0 18px; }

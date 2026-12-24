@@ -79,7 +79,7 @@ function Day({ m, a }: WorldProps) {
         </ol>
       ) : (
         <div className="mg-none">
-          <p>Only water so far</p>
+          <p>Nothing here yet</p>
           <p>Eat, drink or do something and it comes down here</p>
         </div>
       )}
