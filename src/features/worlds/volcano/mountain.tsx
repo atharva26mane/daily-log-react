@@ -90,6 +90,8 @@ function Weather({ m }: { m: WorldProps['m'] }) {
 
 export function Mountain({ m, a, onErupt }: WorldProps & { onErupt: () => void }) {
   const puffs = smoke(m);
+  // rain and snow move too: fewer puffs then
+  const count = m.weather ? 6 : 8;
   const cloudy = !!m.weather || m.part === 'day' || m.part === 'dawn';
   return (
     <section className="vo-top" data-zone="mountain" aria-label="Today">
@@ -128,7 +130,7 @@ export function Mountain({ m, a, onErupt }: WorldProps & { onErupt: () => void }
       <div className="vo-mount">
         <div className="vo-smoke" aria-hidden="true">
           <span className="vo-glow vo-breath" />
-          {Array.from({ length: 8 }, (_, i) => {
+          {Array.from({ length: count }, (_, i) => {
             const [w, h] = PUFFS[i % 3];
             return (
               <span
@@ -136,7 +138,7 @@ export function Mountain({ m, a, onErupt }: WorldProps & { onErupt: () => void }
                 data-pf={i}
                 style={{ left: 212 - w / 2 + ((i % 3) - 1) * 7, top: -h / 2 - 10, width: w, height: h }}
               >
-                <img src={puffs[i % 3]} alt="" draggable={false} style={{ animationDelay: -i * 1.875 + 's' }} />
+                <img src={puffs[i % 3]} alt="" draggable={false} style={{ animationDelay: (-i * 15) / count + 's' }} />
               </span>
             );
           })}
@@ -164,7 +166,7 @@ export function Mountain({ m, a, onErupt }: WorldProps & { onErupt: () => void }
           />
         ))}
         <Embers list={CRATER} />
-        <Embers list={SLOPE} />
+        {!m.weather && <Embers list={SLOPE} />}
         <span className="vo-bombs" aria-hidden="true">
           {BOMBS.map(([x, up, w], i) => (
             <i key={x} data-bomb={i} data-x={x} data-up={up} style={{ width: w, height: w }} />

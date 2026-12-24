@@ -125,6 +125,7 @@ export function Tank({ m, a }: WorldProps) {
         </span>
         <Pic src={tank} x={0} y={74} w={390} h={310} />
         <Pic src={rail} x={0} y={2} w={390} h={30} />
+        <Pic src={rail} x={0} y={380} w={390} h={30} />
         <span className="vo-today">{today}</span>
         <div className="vo-num">
           <h2 id="wd-ml" className={ml >= 10000 ? 'is-long' : undefined}>
@@ -147,11 +148,7 @@ export function Tank({ m, a }: WorldProps) {
           ))}
         </div>
       </div>
-      <p className="vo-moral">
-        {reached
-          ? 'Today is steel'
-          : 'Today is hot metal. Water cools it to steel, all of it at ' + m.water.goalText + ' ml'}
-      </p>
+      <p className="vo-moral">{reached ? 'Today is steel' : 'Today turns to steel at ' + m.water.goalText + ' ml'}</p>
       <WorldFoot />
     </section>
   );

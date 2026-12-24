@@ -49,18 +49,26 @@
 /* ---------- shared bits ---------- */
 .wd-volcano :is(h1, h2) { font-family: var(--cond); font-weight: 700; color: #ffffff; letter-spacing: 0; }
 .wd-volcano :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
-.vo button { padding: 0; border: 0; background: none; }
+:where(.vo) button { padding: 0; border: 0; background: none; }
 .vo .vo-hot { background: linear-gradient(180deg, #ffc56b, #ff9326 58%, #f07412); color: #2b0f03; box-shadow: 0 0 22px rgba(255, 140, 40, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
 .vo-breath { animation: vo-breath 4.6s ease-in-out infinite; }
 .vo-embers { position: absolute; left: 0; top: 0; pointer-events: none; }
 .vo-embers i { position: absolute; border-radius: 50%; background: #ffc36a; box-shadow: 0 0 7px 2px rgba(255, 130, 40, 0.75); opacity: 0; animation: vo-ember 6s linear infinite; }
 .vo-lava { position: absolute; left: 0; width: 390px; overflow: hidden; pointer-events: none; mask: 0 0 / 390px 100% no-repeat; }
+/* a little inside the mask: its first and last row would let a line of streaks through */
+.vo-lava > span { position: absolute; inset: 2px 0; overflow: hidden; }
 .vo-lava i { position: absolute; left: 0; top: -400px; bottom: 0; width: 390px; background: 0 0 / 390px 400px; opacity: 0.8; animation: vo-flow 11s linear infinite; }
+
+/* the previous design gives every svg 22 px and an outline */
+.vo .vo-stars { width: 390px; height: 250px; stroke: none; fill: #ffffff; }
+.vo .vo-bolt { width: 90px; height: 120px; fill: none; stroke: #fff3ff; stroke-width: 2.2; }
+.vo .vo-ing svg { width: 24px; height: 34px; fill: none; stroke: #8b8179; stroke-width: 4; }
+.vo .vo-wave { width: 520px; height: 16px; max-width: none; stroke: none; }
 
 /* ---------- 1. mountain ---------- */
 .vo-top { position: relative; padding-top: var(--safe-top); }
 .vo-sky { position: absolute; inset: 0 0 -40px; overflow: hidden; background: var(--sky); }
-.vo-stars { position: absolute; left: 0; top: 0; fill: #ffffff; opacity: var(--stars); }
+.vo-stars { position: absolute; left: 0; top: 0; opacity: var(--stars); }
 .vo-sun { position: absolute; left: 24px; bottom: 268px; width: 130px; height: 130px; background: var(--sun); }
 [data-part='night'] .vo-sun { bottom: 330px; }
 [data-part='day'] .vo-sun { bottom: 320px; }
@@ -82,9 +90,9 @@
 .vo-smoke { position: absolute; left: 0; top: 0; width: 390px; height: 420px; animation: vo-lag linear both; animation-timeline: scroll(); animation-range: 0 620px; }
 .vo-smoke > span[data-pf] { position: absolute; }
 .vo-smoke img { width: 100%; height: 100%; display: block; animation: vo-rise 15s linear infinite; }
-.vo-glow { position: absolute; left: 60px; top: -136px; width: 300px; height: 260px; background: radial-gradient(closest-side, rgba(255, 130, 60, 0.4), rgba(255, 130, 60, 0)); }
+.vo-glow { position: absolute; left: 60px; top: -136px; width: 300px; height: 260px; background: radial-gradient(closest-side, rgba(255, 130, 60, 0.4), rgba(255, 130, 60, 0.12) 55%, rgba(255, 130, 60, 0)); }
 [data-part='day'] .vo-glow { background: radial-gradient(closest-side, rgba(255, 130, 60, 0.2), rgba(255, 130, 60, 0)); }
-.vo-bolt { position: absolute; left: 246px; top: -156px; fill: none; stroke: #fff3ff; stroke-width: 2.2; stroke-linejoin: round; opacity: 0; animation: vo-bolt 9s linear infinite; }
+.vo-bolt { position: absolute; left: 246px; top: -156px; opacity: 0; animation: vo-bolt 9s linear infinite; }
 [data-weather='storm'] .vo-bolt { animation-duration: 4.4s; }
 .vo-land { filter: var(--land); }
 .vo-lava-top { top: 0; height: 398px; }
@@ -107,7 +115,7 @@
 /* ---------- 2. earth ---------- */
 .vo-earth { position: relative; min-height: 1123px; padding: 18px 16px 267px; background: #17171b; }
 .vo-rock { position: absolute; inset: 0; pointer-events: none; }
-.vo-deep { position: absolute; left: 0; top: 545px; bottom: 423px; width: 390px; background: 0 0 / 390px var(--tile, 310px) repeat-y; }
+.vo-deep { position: absolute; left: 0; top: 544px; bottom: 422px; width: 390px; background: 0 0 / 390px var(--tile, 310px) repeat-y; }
 .vo-rock .vo-end { top: auto !important; bottom: 0; }
 .vo-lava-a { top: 0; height: 545px; mask-size: 390px 545px; }
 .vo-lava-b { top: 545px; bottom: 423px; mask-size: 390px var(--tile, 310px); mask-repeat: repeat-y; }
@@ -136,6 +144,8 @@
 .vo .vo-head button { min-width: 44px; min-height: 44px; font-size: 14px; font-weight: 700; color: #ffc98f; text-shadow: 0 1px 4px #000000; }
 .vo-todo { position: relative; width: 202px; min-height: 60px; margin: 0 0 6px -2px; display: flex; align-items: center; border: 8px solid transparent; border-width: 3px 14px 3px 3px; border-image: none 20 34 24 20 fill / 10px 17px 12px 10px stretch; color: var(--cream); }
 .vo .vo-check { flex: none; width: 48px; align-self: stretch; min-height: 54px; display: grid; place-items: center; }
+/* the previous design draws its tick box with ::before */
+.vo .vo-check::before, .vo .vo-check::after { content: none; }
 .vo-check span { width: 30px; height: 30px; border-radius: 6px; border: 2.5px solid #b9a99a; display: grid; place-items: center; }
 .vo-check span.vo-hot { border: 0; }
 .vo-check svg { width: 20px; height: 20px; }
@@ -162,7 +172,7 @@
 .vo .vo-say .wd-say-btn { border-radius: 10px; background: linear-gradient(180deg, #ffc56b, #ff9326 58%, #f07412); color: #2b0f03 !important; }
 
 /* ---------- 3. foundry and week ---------- */
-.vo-foundry { position: relative; height: 606px; overflow: hidden; }
+.vo-foundry { position: relative; height: 607px; margin-top: -1px; overflow: hidden; }
 .vo-lava-pour { top: 0; height: 620px; }
 .vo-lava-pour i { opacity: 1; animation-duration: 3.2s; }
 .vo-ladle { position: absolute; left: 40px; top: 265px; width: 240px; height: 240px; background: radial-gradient(closest-side, rgba(255, 150, 50, 0.42), rgba(255, 110, 30, 0)); animation-duration: 5s; }
@@ -180,7 +190,7 @@
 .vo-ing :is(img, svg, span) { position: absolute; left: 50%; }
 .vo-ing img { top: 0; width: 12px; height: 109px; margin-left: -6px; max-width: none; }
 .vo-ing img.vo-bar-pic { width: 42px; height: 84px; margin-left: -21px; }
-.vo-ing svg { margin-left: -13px; fill: none; stroke: #8b8179; stroke-width: 4; stroke-linecap: round; }
+.vo-ing svg { margin-left: -13px; }
 .vo-ing span { min-width: 42px; transform: translateX(-50%); text-align: center; font: 600 19px/1.2 var(--cond); }
 .vo-ing.is-steel span { color: #10161b; text-shadow: 0 0 3px #ffffff, 0 0 6px rgba(255, 255, 255, 0.8); }
 .vo-ing.is-hot span { color: #3a0f02; text-shadow: 0 1px 3px rgba(255, 220, 120, 0.7); }
@@ -192,7 +202,7 @@
 .vo-calm { position: relative; padding: 0 0 18px; background: #0f0d0f; }
 .vo-calm .wd-extras { padding-top: 10px; padding-bottom: 6px; }
 .vo-tank { position: relative; background: linear-gradient(180deg, #0f0d0f, #0a090b); padding-bottom: 6px; }
-.vo-tank-in { position: relative; height: 392px; }
+.vo-tank-in { position: relative; height: 410px; }
 .vo-chain { clip-path: inset(0 0 4px 0); }
 .vo-glass { position: absolute; left: 30px; top: 103px; width: 330px; height: 184px; overflow: hidden; border-radius: 16px; background: linear-gradient(180deg, #0a0c0f, #14181c); }
 .vo-pour { position: absolute; left: 214px; top: -4px; width: 13px; height: 190px; border-radius: 7px; background: linear-gradient(90deg, #bfeeff, #58c3e6 55%, #2b93bd); transform-origin: 50% 0; opacity: 0; }
@@ -218,7 +228,7 @@
 .vo #wd-undo { position: absolute; left: 44px; top: 234px; height: 44px; padding: 0 14px 0 10px; border-radius: 10px; background: rgba(5, 24, 34, 0.78); color: #ffffff; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
 .vo #wd-undo svg { width: 20px; height: 20px; }
 .vo #wd-undo:disabled { background: rgba(5, 24, 34, 0.6); color: #a5b3ba; }
-.vo-valves { position: absolute; left: 14px; right: 14px; top: 290px; display: flex; justify-content: space-between; }
+.vo-valves { position: absolute; left: 14px; right: 14px; top: 281px; display: flex; justify-content: space-between; }
 .vo .vo-valves button { flex: 1; height: 98px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
 .vo-valves img { margin: auto; }
 .vo-valves b { font: 700 22px/1 var(--cond); color: #ffffff; text-shadow: 0 1px 4px #000000; }

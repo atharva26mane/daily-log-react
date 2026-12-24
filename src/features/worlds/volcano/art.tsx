@@ -19,7 +19,7 @@ const GLOW = [puff0, puff1, puff2] as const;
 const DARK = [puff0Night, puff1Night, puff2Night] as const;
 /** Smoke in the light of the hour: grey by day and in bad weather, warm at dawn and dusk, dark at night. */
 export function smoke(m: WorldModel): readonly string[] {
-  if (m.part === 'night') return DARK;
+  if (m.part === 'night' || (m.part === 'dusk' && m.weather)) return DARK;
   return m.part === 'day' || m.weather ? ASH : GLOW;
 }
 
@@ -53,7 +53,9 @@ export function Embers({ list }: { list: readonly Ember[] }) {
 export function LavaFlow({ mask, className = '' }: { mask: string; className?: string }) {
   return (
     <span className={'vo-lava ' + className} style={{ maskImage: `url(${mask})` }} aria-hidden="true">
-      <i style={{ backgroundImage: `url(${flow})` }} />
+      <span>
+        <i style={{ backgroundImage: `url(${flow})` }} />
+      </span>
     </span>
   );
 }
