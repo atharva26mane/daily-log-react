@@ -4,6 +4,7 @@ import { SayLine } from '../parts';
 import { Pic } from '../stage';
 import type { WorldProps } from '../types';
 import grass from '../../../assets/worlds/monsoon/w5_grass.webp';
+import { Board } from './Board';
 import { Rain, Spray, Stack } from './bits';
 
 function Todos({ m, a }: WorldProps) {
@@ -98,6 +99,7 @@ export function Cliff({ m, a }: WorldProps) {
       <div className="mg-rainbox" aria-hidden="true">
         <Rain className="mg-rain-soft" />
       </div>
+      {m.show('next') && <Board m={m} />}
       {m.show('todos') && <Todos m={m} a={a} />}
       {m.show('today') && <Day m={m} a={a} />}
       <SayLine a={a} className="mg-say" />
