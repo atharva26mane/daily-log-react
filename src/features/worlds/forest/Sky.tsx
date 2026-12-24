@@ -83,7 +83,7 @@ export function Sky({ m, a, onTime, onWeather }: WorldProps & { onTime: () => vo
           </div>
           <div className="fo-land">
             <div className="fo-py" style={{ '--p': '100px' } as CSSProperties}>
-              <Pic src={art('w1_hills')} x={-65} y={262} w={520} h={230} />
+              <Pic className="fo-hills" src={art('w1_hills')} x={-65} y={262} w={520} h={230} />
             </div>
             {m.part !== 'night' && calm && (
               <div className="fo-py fo-birds" style={{ '--p': '60px' } as CSSProperties}>

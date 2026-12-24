@@ -91,10 +91,10 @@ export function Beach({ m, a }: WorldProps) {
           <div className="fo-strip">
             {water.reached && (
               <>
-                <span className="fo-guest" style={{ left: -26 }}>
+                <span className="fo-guest" style={{ left: -34 }}>
                   <CrabBody />
                 </span>
-                <span className="fo-guest fo-guest2" style={{ left: 28 }}>
+                <span className="fo-guest fo-guest2" style={{ left: 10 }}>
                   <CrabBody />
                 </span>
               </>

@@ -61,9 +61,9 @@ export function Soil({ m, a }: WorldProps) {
       <div className={'fo-under' + (m.show('next') ? '' : ' fo-nonext')}>
         {m.show('next') && (
           <section className="fo-next" id="wd-next" aria-label="Next">
-            <div className="fo-next-top">
+            <p className="fo-when">{next ? nextLine(next) : 'Nothing else is planned for today.'}</p>
+            <div className={'fo-next-top' + (next && next.what.length > 30 ? ' fo-next-long' : '')}>
               <div className="fo-next-text">
-                <p className="fo-when">{next ? nextLine(next) : 'Nothing else is planned for today.'}</p>
                 <h2>{next ? next.what : 'All set'}</h2>
                 {next && next.kind !== 'water' && next.sub && <p className="fo-sub">{next.sub}</p>}
               </div>
