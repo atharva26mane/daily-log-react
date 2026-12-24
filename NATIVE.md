@@ -58,6 +58,7 @@ All classes use `R.layout…` / `R.id…` without an import, so **the Java packa
 | `com.atharva.dailylog.WP2_SIG` | `SignalsWidget` | `k`, `v` (option index) | Save a signal answer (to `pendingSig`). |
 | `com.atharva.dailylog.WP2_FIRE` | `WaterAlarmReceiver` | – | Plan alarm rang. |
 | `com.atharva.dailylog.WP2_SNOOZE` | `WaterAlarmReceiver` | `id, at, end, ml, title, body, posted` | Snooze button on a reminder. |
+| `com.atharva.dailylog.next.WP2_REJECT` (new app only) | `WaterAlarmReceiver` | `item`, `id` | Reject on a call-like alert: buzz off, alert closed, nothing logged, never back (`ReminderCore.reject`). Back on the alert page is not an answer: buzz off, the notification stays. |
 | `VIEW com.atharva.dailylog://go/<target>` | the app itself (`setPackage(getPackageName())`) | – | Widget / notification tap opens a screen. Built in `WidgetUtil.open(c, code, target)`; with no target it uses the launch intent. |
 
 ### 2.3 PendingIntent request codes (all `FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE`)
