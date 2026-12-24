@@ -293,8 +293,10 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
       if (at > nowMs + SOON_MS && (i.phone || at <= horizon))
         out.push({ at, title: 'To-do', body: d.text, tag: 'td' + d.id, src: dailySrc(d), rep: 127, hm });
     });
-    const nT = todos.filter((t) => t.due <= tk).length;
-    const nM = todos.filter((t) => t.due === shiftDateKey(tk, 1)).length;
+    // between midnight and 4 AM the coming morning already belongs to the next app day
+    const night = i.now.getHours() < DAY_START_MIN / 60;
+    const nT = todos.filter((t) => t.due <= (night ? shiftDateKey(tk, 1) : tk)).length;
+    const nM = night ? 0 : todos.filter((t) => t.due === shiftDateKey(tk, 1)).length;
     const amT = A(0, c.wake + 45);
     const pmT = A(0, 18 * 60 + 30);
     if (nT && amT > nowMs + SOON_MS)
@@ -347,16 +349,17 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
     const plan = modeGap(c, r.water.mode);
     const gap = plan.gap;
     const amt = Math.min(300, Math.max(150, Math.round((c.target - c.total) / 6 / 50) * 50));
-    const last = c.lastWater;
+    const last = Number.isFinite(c.lastWater) ? c.lastWater : null;
     let t = last === null ? Math.max(c.now + 5, c.wake + 30) : Math.max(c.now + 5, last + gap);
     const mt0 = i.settings.mealTimes || {};
     const DEF = { breakfast: '08:30', lunch: '13:00', dinner: '20:30' } as const;
     const meals = (['breakfast', 'lunch', 'dinner'] as const).map((k) => remToMin(mt0[k] || DEF[k]));
     let n = 0;
-    while (t < c.bed && n < 7) {
+    const bed = c.bed > c.wake ? c.bed : c.bed + 1440; // bedtime after midnight
+    while (t < bed && n < 7) {
       const mt = meals.filter((m) => t > m - 35 && t < m)[0];
       if (mt !== undefined) t = mt + 30;
-      if (t >= c.bed) break;
+      if (t >= bed) break;
       water.push({
         at: A(0, t),
         title: last === null && n === 0 ? 'No water yet today' : 'Time for water',

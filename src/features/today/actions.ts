@@ -7,7 +7,7 @@ import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
 import { tickEffects, type TodoItem } from '../../lib/todos';
-import { tickTodo as todosTick } from '../todos';
+import { tickTodo as todosTick } from '../todos/model';
 import { cheer, glimmer } from './effects';
 import { buzz } from './homeBus';
 

@@ -124,7 +124,7 @@ export interface NextButton {
   id?: string;
 }
 export interface NextCardP2 {
-  /** "Due now" or "11:00 am, in 42 min". */
+  /** "Due now", "Any time today" (a to-do with no time) or "11:00 am, in 42 min". */
   when: string;
   icon: 'list' | 'bell' | 'drop';
   /** Icon colour token. */
@@ -144,8 +144,8 @@ export function nextCardP2(
 ): NextCardP2 {
   const nowM = homeNowMin(now);
   const due = (x.kind === 'water' || x.kind === 'bottle') && !!x.due;
-  // OLD-BUG: an untimed to-do as the first item has at = null, so it reads "12:00 am, now".
-  const when = due ? 'Due now' : clock12(x.at) + ', ' + inWords(Number(x.at) - nowM);
+  // a to-do with no time has at = null (the old page read "12:00 am, now")
+  const when = due ? 'Due now' : x.at === null ? 'Any time today' : clock12(x.at) + ', ' + inWords(Number(x.at) - nowM);
   const icon = x.kind === 'todo' ? 'list' : x.kind === 'rem' ? 'bell' : 'drop';
   const color = x.kind === 'todo' ? 'var(--accent)' : x.kind === 'rem' ? 'var(--cat-meds)' : 'var(--cat-water)';
   const card: NextCardP2 = {

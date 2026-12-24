@@ -49,7 +49,7 @@ import { sipText } from '../../lib/waterPlan/v1/util';
 import { wp2On } from '../../lib/waterPlan/v2/ui';
 import { welcome } from '../../lib/welcome';
 import { showHistoryDay } from '../history/showDay';
-import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos';
+import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos/model';
 import { addQuickWater, tickFromHome } from './actions';
 import { FriendsCard } from './HomeCards';
 import { CustomiseHome, TodayStrip } from './HomeLayout';

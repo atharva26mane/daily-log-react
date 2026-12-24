@@ -2,7 +2,7 @@
 // them as web push at the right time. Ports the website branch of the old `pushSchedule` and its triggers
 // (old index.html ~6630-6690): `schedSoon` (4 s debounce), the `lastSig` check, the visibility hook.
 // The Android app does not use this (it schedules on the phone, see src/app/native.ts).
-import { scheduleSig, type ScheduleItem } from './schedule';
+import { scheduleSig, SOON_MS, type ScheduleItem } from './schedule';
 
 /** Old `schedSoon`: the schedule is sent 4 s after the last change. */
 export const WEB_SCHED_DEBOUNCE_MS = 4000;
@@ -20,6 +20,7 @@ export interface SchedRow {
 type DbResult = PromiseLike<{ error: unknown }>;
 export interface DbFilter extends DbResult {
   eq(column: string, value: unknown): DbFilter;
+  gt(column: string, value: unknown): DbFilter;
 }
 /** The small part of the Supabase client this needs (a fake in tests). */
 export interface SchedDb {
@@ -35,7 +36,7 @@ export interface WebScheduleDeps {
   /** Alerts turned on on this device (`daily_log_push_v1` === '1'). */
   alertsHere: () => boolean;
   /** The next alerts (old `buildSchedule()`). */
-  schedule: () => ScheduleItem[];
+  schedule: (now: Date) => ScheduleItem[];
 }
 
 /** Old row mapping: one `sched` row per alert, due time as ISO. */
@@ -68,14 +69,33 @@ export interface WebSchedule {
 export function createWebSchedule(d: WebScheduleDeps): WebSchedule {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let lastSig = '';
+  let busy: Promise<void> | null = null;
+  let again = false;
 
-  async function push(): Promise<void> {
+  /** One send at a time: two at once would each clear, then each write, and every alert would come twice. */
+  function push(): Promise<void> {
+    if (busy) {
+      again = true;
+      return busy;
+    }
+    busy = (async () => {
+      do {
+        again = false;
+        await send();
+      } while (again);
+    })().finally(() => {
+      busy = null;
+    });
+    return busy;
+  }
+  async function send(): Promise<void> {
     const sb = d.db();
     const me = d.me();
     if (!sb || !me || me.status !== 'approved' || !d.alertsHere()) return;
+    const now = new Date();
     let list: ScheduleItem[];
     try {
-      list = d.schedule();
+      list = d.schedule(now);
     } catch {
       return;
     }
@@ -83,8 +103,15 @@ export function createWebSchedule(d: WebScheduleDeps): WebSchedule {
     if (sig === lastSig) return;
     const rows = schedRows(me.uid, list);
     try {
-      // replace this user's alerts that were not sent yet
-      const del = await sb.from('reminders').delete().eq('user_id', me.uid).eq('kind', 'sched').eq('sent', false);
+      // replace this user's alerts that were not sent yet. One due right now is not in the new list (SOON_MS) and the
+      // server is about to send it, so it stays.
+      const del = await sb
+        .from('reminders')
+        .delete()
+        .eq('user_id', me.uid)
+        .eq('kind', 'sched')
+        .eq('sent', false)
+        .gt('due_at', new Date(now.getTime() + SOON_MS).toISOString());
       if (del.error) throw del.error;
       if (rows.length) {
         const ins = await sb.from('reminders').insert(rows);
