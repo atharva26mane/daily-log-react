@@ -21,6 +21,7 @@ public class Wp2BridgePlugin extends Plugin {
     @PluginMethod
     public void setReminders(PluginCall call) {
         try {
+            if (Boolean.TRUE.equals(call.getBoolean("off", false))) { WaterReminders.off(getContext()); call.resolve(); return; } // alerts turned off here
             String live = call.getString("live", null);
             WaterReminders.set(getContext(), new JSONArray(call.getString("json", "[]")), live == null ? null : new JSONArray(live));
         } catch (Exception e) { }
