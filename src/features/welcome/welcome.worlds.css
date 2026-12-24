@@ -132,3 +132,34 @@ html[data-look='worlds'] #mw .mw-done {
     transition: none;
   }
 }
+html[data-look='worlds'] #mw .mw-times {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html[data-look='worlds'] #mw .mw-times :is(.ds-field, .ds-input) {
+  min-width: 0;
+}
+@media (max-width: 400px) {
+  html[data-look='worlds'] #mw .mw-times .ds-input {
+    padding: 0 8px;
+    font-size: 17px;
+  }
+}
+/* a small phone: a lower scene and a smaller face, so the button is in view without scrolling */
+@media (max-height: 700px) {
+  html[data-look='worlds'] #mw:not([data-at='1']) .wband {
+    min-height: 0;
+    padding-bottom: 72px;
+  }
+  html[data-look='worlds'] #mw .wband .mw-hi {
+    font-size: 30px;
+  }
+  html[data-look='worlds'] #mw .mw-body {
+    padding-top: 16px;
+  }
+  html[data-look='worlds'] #mw .ds-mood-art {
+    width: 112px;
+  }
+  html[data-look='worlds'] #mw .ds-mood-label {
+    font-size: 24px;
+  }
+}

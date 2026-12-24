@@ -420,9 +420,12 @@ function ReminderRow({ x, now, onEdit }: { x: CustomReminder; now: Date; onEdit:
           {daysText(x)}
           {nx ? ' · next ' + nx : ' · off'}
           {inWorlds() ? (
-            <span data-style={reminderStyle(store.settings, x)}>
-              {' · ' + STYLE_LABEL[reminderStyle(store.settings, x)]}
-            </span>
+            <>
+              {' '}
+              <span data-style={reminderStyle(store.settings, x)}>
+                {'· ' + STYLE_LABEL[reminderStyle(store.settings, x)]}
+              </span>
+            </>
           ) : null}
         </small>
       </span>

@@ -21,7 +21,9 @@ html[data-look='worlds'] #rem-modal .rem-more {
   padding: 8px 16px 16px;
 }
 html[data-look='worlds'] #rem-modal .rem-more .ds-btn {
-  flex: 1 1 130px;
+  flex: 1 1 auto;
+  padding: 0 14px;
+  white-space: nowrap;
 }
 html[data-look='worlds'] #rem-modal .rem-blocked {
   padding: 0 14px 12px;
@@ -39,4 +41,7 @@ html[data-look='worlds'] #al-modal .al-kind .ds-seg {
 }
 html[data-look='worlds'] #al-modal .r4-note + .r4-note {
   padding-top: 0;
+}
+html[data-look='worlds'] #rem-modal [data-style] {
+  white-space: nowrap;
 }

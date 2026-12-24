@@ -111,6 +111,17 @@ html[data-look='worlds']
   & .ds-btn--outline {
     min-height: 52px;
   }
+  /* the picked choice is plain to see, in the dark too */
+  & .ds-seg-thumb {
+    background: var(--accent);
+  }
+  & .ds-seg button[aria-checked='true'] {
+    color: var(--on-accent);
+  }
+  /* an empty list shows the object itself, large, so the title goes without it */
+  & .sheet:has(.fl-empty) .r4-head {
+    background-image: none;
+  }
 }
 
 /* nothing here yet: the world's own object over one plain line */
@@ -170,4 +181,17 @@ html[data-look='worlds'] :is(#auth-gate, #lock-screen, #mw) .wband-in {
 }
 html[data-look='worlds'] #auth-gate[data-st='loading'] {
   --fl-zoom: 2;
+}
+/* the darker sky behind the heading starts at the very top of these tall scenes */
+html[data-look='worlds'] :is(#auth-gate, #lock-screen, #mw, #onb) .wband-text::before {
+  top: -160px;
+}
+/* 360 px phones: seven day buttons of 44 px reach the edges of their card */
+@media (max-width: 385px) {
+  html[data-look='worlds'] :is(#rem-modal, #tk-meds-sheet, #tk-habits-sheet) .r4-days {
+    gap: 2px;
+  }
+  html[data-look='worlds'] #rem-modal .r4-days {
+    margin: 0 -14px;
+  }
 }

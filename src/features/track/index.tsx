@@ -329,7 +329,13 @@ function MedsBody() {
                   <span className="tk-main">
                     {m.name}
                     <small>
-                      {doseText(m)} at {m.times.map(cafTime).join(', ')}, {daysText(m.days).toLowerCase()}
+                      {inWorlds()
+                        ? (m.dose ? m.dose + ', ' : '') + m.times.map(cafTime).join(' and ') + '. ' + daysText(m.days)
+                        : doseText(m) +
+                          ' at ' +
+                          m.times.map(cafTime).join(', ') +
+                          ', ' +
+                          daysText(m.days).toLowerCase()}
                       {inWorlds() && m.stock === 0 ? (
                         <b className="tk-out">. None left, time to refill</b>
                       ) : (
