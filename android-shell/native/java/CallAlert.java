@@ -22,7 +22,7 @@ final class CallAlert {
     private static long until;                 // when the buzz ends by itself (Long.MAX_VALUE: until tapped)
     private static BroadcastReceiver volume;   // volume changed in another app while it buzzes
     private static Vibrator buzzing;           // the vibrator that started the buzz (in this copy of the app)
-    static final String KEY_UNTIL = "callUntil";
+    static final String KEY_UNTIL = "callUntil", KEY_ID = "callId";
     static final String VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION";
 
     /** The app's own vibrator: the same one wherever the alert is started or stopped (a vibration can only be
@@ -44,7 +44,7 @@ final class CallAlert {
         try { return System.currentTimeMillis() < WaterReminders.prefs(c).getLong(KEY_UNTIL, 0); } catch (Exception e) { return false; }
     }
 
-    static void start(Context c, int secs) {
+    static void start(Context c, int secs, int id) {
         try {
             Vibrator v = vibrator(c);
             if (v == null || !v.hasVibrator()) return;
@@ -55,10 +55,12 @@ final class CallAlert {
             until = s == 0 ? Long.MAX_VALUE : System.currentTimeMillis() + s * 1000L;
             buzzing = v;
             // saved too: Samsung may close the app while it buzzes, and Snooze then runs in a new copy of the app
-            WaterReminders.prefs(c).edit().putLong(KEY_UNTIL, Math.min(until, System.currentTimeMillis() + 30 * 60000L)).apply();
+            WaterReminders.prefs(c).edit().putLong(KEY_UNTIL, Math.min(until, System.currentTimeMillis() + 30 * 60000L)).putInt(KEY_ID, id).apply();
             listen(c.getApplicationContext());
         } catch (Exception e) { }
     }
+    /** Is it this alert's buzz? (With two alerts at once the newest one buzzes.) */
+    static boolean isFor(Context c, int id) { try { return isOn(c) && WaterReminders.prefs(c).getInt(KEY_ID, 0) == id; } catch (Exception e) { return false; } }
     static void stop(Context c) {
         boolean saved = false;
         try { saved = System.currentTimeMillis() < WaterReminders.prefs(c).getLong(KEY_UNTIL, 0); } catch (Exception e) { }

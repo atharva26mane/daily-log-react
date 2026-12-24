@@ -356,7 +356,7 @@ describe('alerts scheduled on the phone (LocalNotifications)', () => {
     stop = createNative(deps({ notes: n as unknown as Notes, wp2: p })).start();
     await tick(8000);
     expect(n.schedule).not.toHaveBeenCalled();
-    expect(p.setReminders).toHaveBeenCalledWith({ json: '[]' });
+    expect(p.setReminders).toHaveBeenCalledWith({ json: '[]', off: true });
   });
 
   it('a tapped notification opens its screen', async () => {

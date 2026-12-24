@@ -13,7 +13,7 @@ const water = (id: string, time: string, ml: number, day = DAY) => entry(id, tim
 
 export const SEEDS = {
   /** nothing logged, no to-dos, no name */
-  empty: { data: {}, settings: { waterTarget: 2500 } },
+  empty: { data: {}, settings: { waterTarget: 2500, onboarded: 'existing' } },
   normal: {
     data: {
       '2026-12-21': [water('a', '10:00', 2600, '2026-12-21')],
