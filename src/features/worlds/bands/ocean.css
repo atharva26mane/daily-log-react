@@ -1,0 +1,21 @@
+.wb-edge { background: url('../../../assets/worlds/ocean/w4_edgeA.webp') 0 0 / 520px 85px repeat-x; animation: wb-edge 12s linear infinite; }
+.wb-under { background: linear-gradient(180deg, rgba(15, 94, 145, 0), rgba(12, 91, 140, 0.9) 40%); }
+.wb-turtle { background: url('../../../assets/worlds/ocean/w4_turtle.webp') 0 0 / 1800px 115px; scale: 0.8; transform-origin: 0 0; animation: wb-turtle 1.9s steps(12) infinite; }
+.wb-whale { background: url('../../../assets/worlds/ocean/w4_whale.webp') 0 0 / 3840px 154px; scale: 0.72; transform-origin: 0 0; animation: wb-whale 5.2s steps(12) infinite; }
+.wb-fish { background-size: 528px 42px; scale: 0.5; transform-origin: 0 0; animation: wb-fish 0.62s steps(8) infinite; }
+.wb-fish-0 { background-image: url('../../../assets/worlds/ocean/w4_fish0.webp'); }
+.wb-fish-1 { background-image: url('../../../assets/worlds/ocean/w4_fish1.webp'); }
+.wb-fish-3 { background-image: url('../../../assets/worlds/ocean/w4_fish3.webp'); }
+.wb-sea { background: linear-gradient(180deg, #1583a8 0, #1b93b4 52%, #37adc0 78%, #7fd0cf 100%); }
+.wb-sea-deep { background: linear-gradient(180deg, #0b5484 0, #0a466f 60%, #0a3a5a 100%); }
+.wb-rays { background: repeating-linear-gradient(104deg, rgba(255, 255, 255, 0) 0 34px, rgba(220, 250, 255, 0.2) 48px, rgba(255, 255, 255, 0) 66px 92px); -webkit-mask: linear-gradient(180deg, #000, transparent 88%); mask: linear-gradient(180deg, #000, transparent 88%); animation: wb-rays 9s ease-in-out infinite; }
+.wb-bubble { border-radius: 50%; border: 1.2px solid rgba(235, 252, 255, 0.9); }
+@keyframes wb-edge { to { transform: translateX(-520px); } }
+@keyframes wb-turtle { to { background-position: -1800px 0; } }
+@keyframes wb-whale { to { background-position: -3840px 0; } }
+@keyframes wb-fish { to { background-position: -528px 0; } }
+@keyframes wb-swim { from { transform: translateX(-240px); } to { transform: translateX(430px); } }
+@keyframes wb-boat { 0%, 100% { transform: translateY(-2px) rotate(-1.8deg); } 50% { transform: translateY(3px) rotate(2deg); } }
+@keyframes wb-kelp { 0%, 100% { transform: skewX(-2.4deg); } 50% { transform: skewX(2.8deg); } }
+@keyframes wb-bubble { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 80% { opacity: 0.8; } 100% { transform: translate(6px, -130px); opacity: 0; } }
+@keyframes wb-rays { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.9; } }
