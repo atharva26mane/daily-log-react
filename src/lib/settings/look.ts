@@ -8,9 +8,19 @@ export type WorldId = (typeof WORLD_IDS)[number];
 export const WORLD_OPTIONS: ReadonlyArray<{ id: WorldId; name: string; sub: string; water: string }> = [
   { id: 'forest', name: 'Forest to Shore', sub: 'Pines, roots and a beach', water: 'Your water raises the tide' },
   { id: 'volcano', name: 'Volcano to Foundry', sub: 'Lava down into the earth', water: 'Your water cools the steel' },
-  { id: 'himalaya', name: 'Stars to Rooftop', sub: 'Space, mountains and a village', water: 'Your water flies the kite' },
+  {
+    id: 'himalaya',
+    name: 'Stars to Rooftop',
+    sub: 'Space, mountains and a village',
+    water: 'Your water flies the kite',
+  },
   { id: 'ocean', name: 'Ocean Depth', sub: 'From a small boat to the sea floor', water: 'Your water dives deeper' },
-  { id: 'monsoon', name: 'Monsoon Ghats', sub: 'Rain, waterfalls and a local train', water: 'Your water fills the dam' },
+  {
+    id: 'monsoon',
+    name: 'Monsoon Ghats',
+    sub: 'Rain, waterfalls and a local train',
+    water: 'Your water fills the dam',
+  },
 ];
 
 /** New look unless the previous design was chosen. */
@@ -41,7 +51,11 @@ export const NEW_LOOK_NOTICE = 'New look. You can go back in Settings > Design';
  * The one-time notice after the update. 'show' for someone who used the app before it; 'skip' (never show it) for a
  * new person, who has no old look to go back to, and for someone already on the previous design by choice.
  */
-export function newLookNotice(o: { seen: string | null; look: string | null; usedBefore: boolean }): 'show' | 'skip' | null {
+export function newLookNotice(o: {
+  seen: string | null;
+  look: string | null;
+  usedBefore: boolean;
+}): 'show' | 'skip' | null {
   if (o.seen) return null;
   return o.usedBefore && lookOf(o.look) === 'worlds' ? 'show' : 'skip';
 }

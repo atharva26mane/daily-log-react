@@ -1,0 +1,47 @@
+/* "Where do you want to spend today?": five moving bands (from docs/worlds/pick.py), laid out at 390 px and zoomed. */
+.wpk { position: relative; flex: none; width: 100%; background: #0d1722; color: #fff; padding-top: var(--safe-top); }
+.wpk, .wpk * { box-sizing: border-box; }
+.wpk-in { position: relative; width: 390px; }
+.wpk-title { position: absolute; z-index: 2; left: 22px; top: 40px; width: 270px; margin: 0; font: 800 31px/1.12 var(--font); letter-spacing: -0.01em; color: #fff; text-shadow: 0 1px 12px rgba(6, 14, 34, 0.7); pointer-events: none; }
+.wpk-x { position: sticky; z-index: 3; top: calc(var(--safe-top) + 10px); height: 0; display: flex; justify-content: flex-end; padding-right: 12px; }
+.wpk-x .ds-icon-btn { background: rgba(8, 14, 26, 0.72); color: #fff; }
+.wpk-b { position: relative; display: block; width: 390px; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #fff; text-align: left; font-family: var(--font); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.wpk-b:focus-visible { outline: 4px solid #ffd36b; outline-offset: -4px; }
+.wpk-b:active .wpk-go { transform: scale(0.9); }
+.wpk-abs, .wpk-b img { position: absolute; display: block; max-width: none; pointer-events: none; user-select: none; }
+.wpk-fill { position: absolute; inset: 0; }
+.wpk-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; }
+.wpk-text { position: absolute; left: 22px; bottom: 16px; width: 284px; }
+.wpk-name { display: block; font-size: 28px; line-height: 1.08; font-weight: 800; letter-spacing: -0.01em; }
+.wpk-line { display: block; margin-top: 4px; font-size: 16px; line-height: 1.3; font-weight: 600; }
+.wpk-here { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 5px 12px 5px 8px; border-radius: 16px; background: #fff; color: #10202c; font-size: 14px; line-height: 20px; font-weight: 800; }
+.wpk-here .ds-icon { width: 20px; height: 20px; }
+.wpk-b[aria-pressed='true']::after { content: ''; position: absolute; inset: 0; border: 5px solid #fff; pointer-events: none; }
+.wpk-go { position: absolute; right: 20px; bottom: 20px; width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; transition: transform 0.2s ease; }
+.wpk-tree { transform-origin: 50% 100%; animation: wpk-sway 7s ease-in-out infinite; }
+.wpk-sprite { position: absolute; overflow: hidden; }
+.wpk-sprite img { left: 0; top: 0; }
+.wpk-off *, .wpk-hidden * { animation-play-state: paused !important; }
+
+@keyframes wpk-sway { 0%, 100% { transform: skewX(-1deg); } 50% { transform: skewX(1.2deg); } }
+@keyframes wpk-palm { 0%, 100% { transform: skewX(-1.2deg) rotate(-0.5deg); } 50% { transform: skewX(3.2deg) rotate(1.1deg); } }
+@keyframes wpk-cloud { from { transform: translateX(-440px); } to { transform: translateX(440px); } }
+@keyframes wpk-float { 0%, 100% { transform: translate(0, 0) rotate(-7deg); } 35% { transform: translate(-10px, -8px) rotate(5deg); } 70% { transform: translate(7px, 8px) rotate(-3deg); } }
+@keyframes wpk-plane { 0% { transform: translate(-360px, 18px); } 70%, 100% { transform: translate(470px, -14px); } }
+@keyframes wpk-twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes wpk-strip { to { transform: translateX(-100%); } }
+@keyframes wpk-puff { 0% { transform: translate(0, 24px) scale(0.2); opacity: 0; } 9% { opacity: 1; } 70% { opacity: 0.95; } 100% { transform: translate(96px, -150px) scale(1.2) rotate(46deg); opacity: 0; } }
+@keyframes wpk-breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes wpk-ember { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 80% { opacity: 0.8; } 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
+@keyframes wpk-leaf { 0% { transform: translate(40px, -60px) rotate(0); opacity: 0; } 12%, 85% { opacity: 1; } 100% { transform: translate(-120px, 230px) rotate(430deg); opacity: 0; } }
+@keyframes wpk-fly { from { transform: translate(430px, 30px); } 50% { transform: translate(170px, -14px); } to { transform: translate(-90px, 18px); } }
+@keyframes wpk-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.55); } }
+@keyframes wpk-train { 0% { transform: translateX(-760px); } 58%, 100% { transform: translateX(400px); } }
+@keyframes wpk-fall { to { transform: translateY(90px); } }
+@keyframes wpk-rain { to { transform: translate(-64px, 300px); } }
+@keyframes wpk-wave { to { transform: translateX(-520px); } }
+@keyframes wpk-boat { 0%, 100% { transform: translateY(-2px) rotate(-1.8deg); } 50% { transform: translateY(3px) rotate(2deg); } }
+@keyframes wpk-swim { from { transform: translateX(-190px); } to { transform: translateX(430px); } }
+.wpk-water { position: absolute; left: 0; top: -90px; width: 100%; background-repeat: repeat-y; animation: wpk-fall 1.1s linear infinite; }
+.wpk-rain { position: absolute; left: 0; top: -320px; width: 470px; background-image: repeating-linear-gradient(102deg, transparent 0 19px, rgba(236, 247, 255, 0.5) 19px 20px, transparent 20px 45px); -webkit-mask: repeating-linear-gradient(180deg, #000 0 30px, transparent 30px 60px); mask: repeating-linear-gradient(180deg, #000 0 30px, transparent 30px 60px); animation: wpk-rain 0.62s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .wpk * { animation: none !important; transition: none !important; } }

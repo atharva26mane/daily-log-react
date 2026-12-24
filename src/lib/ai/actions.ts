@@ -535,7 +535,9 @@ export const AI_ACTIONS: Readonly<Record<string, ActionDef>> = {
             ' → ' +
             v +
             // the previous design has no Ocean or Monsoon: say so, the choice is kept
-            (uk === 'theme' && w.ui.design === 'previous' && keptWorld(v) ? ' (shows when you use the new design)' : ''),
+            (uk === 'theme' && w.ui.design === 'previous' && keptWorld(v)
+              ? ' (shows when you use the new design)'
+              : ''),
           run: (w0) => ({ world: setUi(w0, v), undo: (w1) => setUi(w1, cur) }),
         };
       }

@@ -119,15 +119,26 @@ const DESIGN_KIND = '(?:old|previous|classic|earlier|original|new|living)';
 /** "use the old design", "go back to the previous look", "turn on the new worlds" */
 const DESIGN_RE = new RegExp(
   '^(?:i want(?: to)?\\s+)?(?:(?:use|show|change|switch|set|go|move|return|bring|give|get|take|put|try|turn on|want|have)\\b(?:\\s+(?:me|us|back|to|on|the|my|app))*\\s+)?(?:the\\s+)?' +
-    '(' + DESIGN_KIND + ')\\s+(?:app\\s+)?(?:' + DESIGN_NOUN + '|(?:living\\s+)?worlds)(?:\\s+(?:back|again|now|please|of the app|on))*[.! ]*$',
+    '(' +
+    DESIGN_KIND +
+    ')\\s+(?:app\\s+)?(?:' +
+    DESIGN_NOUN +
+    '|(?:living\\s+)?worlds)(?:\\s+(?:back|again|now|please|of the app|on))*[.! ]*$',
   'i',
 );
 /** "change the design to classic", "set the look to new" */
 const DESIGN_TO_RE = new RegExp(
-  '^(?:change|switch|set|put|turn|make)\\s+(?:the\\s+|my\\s+)?(?:app\\s+)?' + DESIGN_NOUN + '\\s+(?:back\\s+)?(?:to\\s+)?(?:the\\s+)?(' + DESIGN_KIND + ')(?:\\s+(?:one|worlds|design|look))?[.! ]*$',
+  '^(?:change|switch|set|put|turn|make)\\s+(?:the\\s+|my\\s+)?(?:app\\s+)?' +
+    DESIGN_NOUN +
+    '\\s+(?:back\\s+)?(?:to\\s+)?(?:the\\s+)?(' +
+    DESIGN_KIND +
+    ')(?:\\s+(?:one|worlds|design|look))?[.! ]*$',
   'i',
 );
-const DESIGN_OFF_RE = new RegExp('^(?:turn|switch)\\s+off\\s+(?:the\\s+)?(new|living|old|previous)\\s+(?:' + DESIGN_NOUN + '|worlds)[.! ]*$', 'i');
+const DESIGN_OFF_RE = new RegExp(
+  '^(?:turn|switch)\\s+off\\s+(?:the\\s+)?(new|living|old|previous)\\s+(?:' + DESIGN_NOUN + '|worlds)[.! ]*$',
+  'i',
+);
 const WORLD_WORD = '(forest|volcano|himalayas?|ocean|sea|monsoon)';
 const THEME_RE = new RegExp(
   '\\b(?:theme|world)\\b.*?\\b' + WORLD_WORD + '\\b|\\b' + WORLD_WORD + '\\b.*\\b(?:theme|world)\\b',
