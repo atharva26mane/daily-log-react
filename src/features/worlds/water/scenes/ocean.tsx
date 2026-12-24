@@ -65,6 +65,7 @@ export default function Ocean({ m, f, reached }: SceneProps) {
       </div>
       <span className="oc-ray2" style={{ left: 210 }} />
       <span className="oc-ray2" style={{ left: 300, animationDelay: '-3s' }} />
+      <Pic src={floor} x={0} y={502} w={390} h={340} />
       <svg
         className="oc-scale"
         viewBox={`0 0 90 ${D1 - D0 + 20}`}
@@ -106,7 +107,6 @@ export default function Ocean({ m, f, reached }: SceneProps) {
         <Film name="fish1" w={26} x={34} y={20} wait={0.2} />
         <Film name="fish3" w={28} x={36} y={-8} wait={0.4} />
       </div>
-      <Pic src={floor} x={0} y={502} w={390} h={340} />
       <Pic className="ww-sway" src={kelpA} x={348} y={560} w={56} h={194} t={370} a={5} />
       <Pic className="ww-sway slow" src={kelpB} x={-24} y={590} w={48} h={166} t={0} a={5} />
       {reached && <span className="oc-gold" />}

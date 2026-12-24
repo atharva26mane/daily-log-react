@@ -1,7 +1,7 @@
 /* The Water page of the living worlds. The scene is laid out at 390 x 760 and zoomed (Hero.tsx); --f is today's share
    of the goal, 0..1. The sheets and the reused water cards are styled in src/features/water/worlds.css. */
 .wd-water { position: relative; width: 100%; max-width: 480px; margin: 0 auto; overflow: clip; font-family: var(--font); background: var(--deep); -webkit-tap-highlight-color: transparent; }
-.ww-hero { position: relative; overflow: hidden; background: linear-gradient(var(--s0, #8fb8c8), var(--deep)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ww-hero { position: relative; overflow: hidden; overflow: clip; background: linear-gradient(var(--s0, #8fb8c8), var(--deep)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ww-stage { position: absolute; left: 0; top: 0; width: 390px; height: 760px; color: var(--ink); --ink: #0c2f3a; --lit: none; --halo: rgba(255, 255, 255, 0.55); }
 .ww-stage * { box-sizing: border-box; }
 .ww-hero button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -81,7 +81,7 @@
 #world-water #wd-ml { font: inherit; letter-spacing: inherit; margin: 0; }
 #world-water .ww-num { display: flex; align-items: baseline; gap: 6px; transform-origin: 0 60%; font-size: 68px; line-height: 1; font-weight: 800; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .ww-num small { font-size: 22px; font-weight: 700; letter-spacing: 0; }
-#world-water .ww-main p { margin: 2px 0 0; font-size: 17px; line-height: 1.3; font-weight: 700; }
+#world-water .ww-main p { white-space: nowrap; margin: 2px 0 0; font-size: 17px; line-height: 1.3; font-weight: 700; }
 .ww-more { position: absolute; left: 22px; top: calc(136px + var(--safe-top)); width: 262px; pointer-events: none; text-shadow: 0 0 8px var(--halo), 0 0 3px var(--halo); }
 .ww-hero .ww-more :is(.tank-since, .tank-ghost) { display: block; margin: 0; color: inherit; font-family: inherit; font-size: 14px; line-height: 1.45; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ww-hero .ww-more .tank-ghost::before { display: none; }
@@ -187,7 +187,7 @@
 .hi-far { transform-origin: 50% 200%; animation: hi-kite 7s ease-in-out infinite; }
 .hi-far.slow { animation-duration: 9s; }
 .ww-himalaya .ww-pal { left: 259px; top: 398px; width: 100px; height: 120px; transform: translateY(calc(var(--f) * -300px)); }
-.ww-himalaya .ww-pal button { animation: hi-kite 7s ease-in-out infinite; transform-origin: 50% 46%; }
+.ww-himalaya .ww-pal-art { animation: hi-kite 7s ease-in-out infinite; transform-origin: 50% 46%; }
 .ww-himalaya .ww-pal-art i:first-child { background-image: url('../../../assets/worlds/himalaya/w3_kite.webp'); }
 #world-water.ww-himalaya .ww-undo { background: #16213f; color: #ffffff; }
 .ww-himalaya .ww-add { top: 622px; height: 88px; }
@@ -237,10 +237,10 @@
 #world-water.ww-ocean .ww-undo { background: #06283d; color: #ffffff; }
 .ww-ocean .ww-add { top: calc(660px - var(--s) / 2); width: var(--s); height: var(--s); }
 @keyframes oc-bub2 { 0%, 100% { transform: translateY(-3px) scale(1, 1.02); } 50% { transform: translateY(3px) scale(1.02, 1); } }
-.ww-ocean .ww-add { animation: oc-bub2 5s ease-in-out infinite; }
+.ww-ocean .ww-add-art { animation: oc-bub2 5s ease-in-out var(--w, 0s) infinite; }
 .ww-ocean .ww-add-art { inset: 0; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.7); background: radial-gradient(circle at 31% 25%, rgba(255, 255, 255, 0.95) 0 6%, rgba(255, 255, 255, 0.35) 13%, rgba(20, 80, 120, 0.35) 40%, rgba(60, 150, 190, 0.4) 74%, rgba(225, 250, 255, 0.85) 98%); }
 .ww-ocean .ww-add-n { top: 50%; margin-top: -9px; text-shadow: 0 1px 4px #00141f, 0 0 8px #00141f, 0 0 3px #00141f; }
-.ww-ocean .ww-add0 { left: 16px; --s: 72px; } .ww-ocean .ww-add1 { left: 98px; --s: 78px; animation-delay: -1.4s; } .ww-ocean .ww-add2 { left: 186px; --s: 84px; animation-delay: -2.6s; } .ww-ocean .ww-add3 { left: 280px; --s: 94px; animation-delay: -3.7s; }
+.ww-ocean .ww-add0 { left: 16px; --s: 72px; } .ww-ocean .ww-add1 { left: 98px; --s: 78px; --w: -1.4s; } .ww-ocean .ww-add2 { left: 186px; --s: 84px; --w: -2.6s; } .ww-ocean .ww-add3 { left: 280px; --s: 94px; --w: -3.7s; }
 
 /* ==== monsoon ==== */
 .ww-monsoon { --deep: #17443c; --deep-ink: #ffffff; }
@@ -275,7 +275,7 @@
 .ww-monsoon .ww-add { height: 80px; top: 224px; color: #10231f; }
 .ww-monsoon .ww-add-art { inset: 0; background-size: 100% 100%; }
 .ww-monsoon .ww-add-n { top: 42px; }
-.ww-monsoon .ww-add0 { left: 2px; width: 90px; } .ww-monsoon .ww-add1 { left: 92px; width: 94px; top: 234px; } .ww-monsoon .ww-add2 { left: 184px; width: 98px; } .ww-monsoon .ww-add3 { left: 278px; width: 110px; top: 234px; }
+.ww-monsoon .ww-add0 { left: 2px; width: 90px; } .ww-monsoon .ww-add1 { left: 92px; width: 94px; top: 234px; } .ww-monsoon .ww-add2 { left: 185px; width: 93px; } .ww-monsoon .ww-add3 { left: 278px; width: 110px; top: 234px; }
 .ww-monsoon .ww-add:nth-child(odd) .ww-add-art { background-image: url('../../../assets/worlds/monsoon/w5_cb0.webp'); }
 .ww-monsoon .ww-add:nth-child(even) .ww-add-art { background-image: url('../../../assets/worlds/monsoon/w5_cb1.webp'); }
 

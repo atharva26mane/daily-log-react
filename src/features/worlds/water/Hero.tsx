@@ -78,8 +78,8 @@ function Pal({ w, world }: { w: WaterNow; world: WorldId }) {
     happyUntil: st.happyUntil,
   });
   const line = crabLine(mood, w.todayTotal, w.target, plan)
-    .replace('... ', '. ')
-    .replace('I am drying out', 'It is getting dry');
+    .replace('I am drying out... ', 'It is getting dry. ')
+    .replace('a glass with me?', 'A glass now?');
   useEffect(() => {
     if (!say) return;
     const id = setTimeout(() => setSay(null), CRAB_BUBBLE_MS);
@@ -326,9 +326,11 @@ export function Hero({ m, a, w }: { m: WorldModel; a: WorldActions; w: WaterNow 
           </div>
           <p id="wd-left">
             <span id="tank-sub">
-              {reached
-                ? 'Goal of ' + fmt(w.target) + ' reached' + (over > 0 ? ', ' + fmt(over) + ' over' : '')
-                : fmt(w.target - total) + ' ml to go of ' + fmt(w.target)}
+              {!reached
+                ? fmt(w.target - total) + ' ml to go of ' + fmt(w.target)
+                : over > 0
+                  ? 'Goal reached, ' + fmt(over) + ' ml over'
+                  : 'Goal of ' + fmt(w.target) + ' ml reached'}
             </span>
           </p>
         </div>

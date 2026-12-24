@@ -121,7 +121,9 @@ html[data-look='worlds'][data-world='forest'] {
   --sheet-art: url('../../assets/worlds/forest/w1_sea.webp');
 }
 html[data-look='worlds'][data-world='volcano'] {
-  --sheet-art: url('../../assets/worlds/volcano/w2_rail.webp') top / 100% auto no-repeat, url('../../assets/worlds/volcano/w1_sea.webp');
+  --sheet-art:
+    url('../../assets/worlds/volcano/w2_rail.webp') top / 100% auto no-repeat,
+    url('../../assets/worlds/volcano/w1_sea.webp');
 }
 html[data-look='worlds'][data-world='himalaya'] {
   --sheet-art: url('../../assets/worlds/himalaya/w3_vill.webp');
@@ -268,4 +270,16 @@ html[data-look='worlds'] #pd :is(h2, b, .pd-c) {
 }
 html[data-look='worlds'] #pd :is(small, .pd-time, #pd-sum, #pd-hint) {
   color: var(--text-2);
+}
+
+html[data-look='worlds'] #ts-modal .ts-row {
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+}
+html[data-look='worlds'] #ts-modal .ts-drop ellipse {
+  stroke: none;
+}
+html[data-look='worlds'] .ww-body .wr2-bstate {
+  font-family: var(--font);
+  color: var(--text);
 }
