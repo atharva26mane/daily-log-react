@@ -86,3 +86,6 @@ html[data-look='worlds'][data-world='ocean'] .ds-toast { box-shadow: var(--sh-2)
 
 /* round things stay round */
 html[data-look='worlds'] .wband-text .ds-icon-btn { border-radius: var(--r-pill); }
+/* buttons that sit in the round end of an input bar */
+html[data-look='worlds'] :is(.ds-ai-bar, .ds-search) .ds-icon-btn, html[data-look='worlds'] #todo-modal .td-addbtn { border-radius: var(--r-pill); }
+html[data-look='worlds'] #todo-modal .td-item:not(.is-done) .td-check::before { box-shadow: inset 0 0 0 2px var(--ctl); }

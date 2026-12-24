@@ -14,4 +14,4 @@ html[data-look='worlds'] body {
 }
 html[data-look='worlds'] .overlay:not(.as-page) { background: var(--overlay); }
 /* the check-in cards float over the page: their count and hint stand on the dimmed page itself */
-html[data-look='worlds'] :is(.ck-count, .ck-hint) { color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+html[data-look='worlds'] #ck :is(.ck-count, .ck-hint) { color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
