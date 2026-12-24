@@ -14,7 +14,7 @@ export function Board({ m }: { m: WorldModel }) {
       <p className="mg-led-when">{n ? nextLine(n.when) : 'Nothing else is planned for today'}</p>
       <div className="mg-led-top">
         <div className="mg-led-txt">
-          <h2 className={'mg-dot' + (what.length > 28 ? ' is-long' : what.length > 13 ? ' is-mid' : '')}>{what}</h2>
+          <h2 className={'mg-dot' + (what.length > 28 ? ' is-long' : what.length > 12 ? ' is-mid' : '')}>{what}</h2>
           {n?.sub ? <p className="mg-led-sub">{n.sub}</p> : null}
         </div>
         {n?.primary && (

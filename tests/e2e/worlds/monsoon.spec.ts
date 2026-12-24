@@ -83,15 +83,20 @@ function overlaps(page: Page) {
       if (!n.textContent!.trim() || !el.checkVisibility({ opacityProperty: true })) continue;
       const g = document.createRange();
       g.selectNodeContents(n);
-      const r = g.getBoundingClientRect();
-      if (r.width > 1 && r.height > 1) boxes.push({ t: n.textContent!.trim(), r });
+      // line by line, without the empty space a font keeps above and below its letters
+      for (const l of Array.from(g.getClientRects()))
+        if (l.width > 1 && l.height > 1)
+          boxes.push({
+            t: n.textContent!.trim(),
+            r: new DOMRect(l.x, l.y + l.height * 0.14, l.width, l.height * 0.72),
+          });
     }
     const bad: string[] = [];
     boxes.forEach((a, i) =>
       boxes.slice(i + 1).forEach((b) => {
         const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
         const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-        if (w > 3 && h > 6) bad.push(a.t + ' / ' + b.t);
+        if (a.t !== b.t && w > 3 && h > 2) bad.push(a.t + ' / ' + b.t);
       }),
     );
     return bad;
@@ -110,6 +115,14 @@ for (const seed of Object.keys(SEEDS) as SeedName[])
       await expect(page.locator('[data-entry]')).toHaveCount({ empty: 0, normal: 5, full: 8 }[seed]);
       if (seed === 'empty') await expect(page.locator('#wd-undo')).toBeDisabled();
       if (seed === 'full') await expect(page.locator('#wd-earlier')).toContainText('12');
+      const small = await page
+        .locator('.wd-monsoon button[class*="mg-"], .mg-say button')
+        .evaluateAll((els) =>
+          els
+            .filter((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height) < 43.9)
+            .map((e) => e.className + ' ' + e.textContent),
+        );
+      expect(small).toEqual([]);
       // the fall is as long as the day
       const [fall, cliff] = await Promise.all(
         ['.mg-bigfall', '.mg-cliff'].map((c) => page.locator(c).evaluate((n) => n.getBoundingClientRect().height)),
