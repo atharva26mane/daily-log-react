@@ -1,0 +1,271 @@
+/* The living worlds' look of the water cards and water sheets. Only with the new look on; the previous design keeps
+   water.css and the old styles. Colours are the roles of the chosen world (src/design/worlds/skin.css). */
+
+/* ---- the cards under the water scene: calm, one level, no box inside a box ---- */
+html[data-look='worlds'] .ww-body {
+  gap: var(--sp-4);
+}
+html[data-look='worlds'] .ww-body .ds-card,
+html[data-look='worlds'] .ww-body .ds-row-card {
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-2);
+}
+html[data-look='worlds'] .ww-body .ww-group {
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-2);
+}
+html[data-look='worlds'] .ww-body .ww-group :is(.ds-card, .ds-row-card) {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look='worlds'] .ww-body .ww-group .wr-bottle {
+  gap: 0;
+}
+html[data-look='worlds'] .ww-body .ww-group .wr-undo {
+  padding: var(--sp-2) var(--sp-4) 0;
+}
+html[data-look='worlds'] .ww-body .ww-group .wr-pace {
+  padding-top: var(--sp-2);
+}
+html[data-look='worlds'] .ww-body .wr2-msg,
+html[data-look='worlds'] .ww-body .wr2-msg.slow {
+  padding: 0 0 0 var(--sp-3);
+  border-left: var(--sp-1) solid var(--water);
+  border-radius: 0;
+  background: none;
+}
+html[data-look='worlds'] .ww-body .wr2-msg.slow {
+  border-color: var(--warn);
+}
+html[data-look='worlds'] .ww-body .wr-plan .wr2-eyebrow {
+  font-size: var(--fs-lg);
+}
+/* today's walk is part of the scene: the picture runs edge to edge, its words stand on the world itself */
+html[data-look='worlds'] .ww-body .wr-walk {
+  margin: 0 calc(var(--sp-4) * -1);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  --text: var(--deep-ink);
+  --text-2: var(--deep-ink);
+  --accent: var(--deep-ink);
+}
+html[data-look='worlds'] .ww-body .wr-walk .wt-head,
+html[data-look='worlds'] .ww-body .wr-walk .wt-status {
+  padding-inline: var(--sp-5);
+}
+html[data-look='worlds'] .ww-body .wr-walk .wt-eyebrow {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
+}
+html[data-look='worlds'] .ww-body .wr-walk .wt-scene {
+  margin-top: 0;
+  border-radius: 0;
+}
+html[data-look='worlds'] .ww-body .wr-walk .wt-sub {
+  padding: var(--sp-1) var(--sp-5) 0 calc(var(--sp-5) + var(--sp-5));
+}
+html[data-look='worlds'] .ww-body .ww-signals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+}
+html[data-look='worlds'] .ww-body .ww-signals :is(h2, p) {
+  margin: 0;
+}
+html[data-look='worlds'] .ww-body .ww-signals-last {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+html[data-look='worlds'] .ur-quick-note {
+  color: var(--text-2);
+}
+
+/* ---- every water sheet opens with a strip of the world's own water ---- */
+html[data-look='worlds'] :is(#ws-modal, #qk-modal, #bt-modal, #wp-modal, #wt-modal) .sheet {
+  padding-top: calc(var(--sp-12) + var(--sp-8));
+  background:
+    linear-gradient(transparent, var(--bg)) top / 100% var(--sp-12) no-repeat,
+    var(--sheet-art) top / 100% auto no-repeat,
+    var(--bg);
+  background-position:
+    0 var(--sp-6),
+    0 0,
+    0 0;
+  color: var(--text);
+  font-family: var(--font);
+}
+html[data-look='worlds'] :is(#ws-modal, #qk-modal, #bt-modal, #wp-modal, #wt-modal) .sheet::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--sp-12) + var(--sp-6));
+  bottom: 0;
+  z-index: -1;
+  background: var(--bg);
+}
+html[data-look='worlds'] :is(#ws-modal, #qk-modal, #bt-modal, #wp-modal, #wt-modal) .sheet::before {
+  background: var(--surface);
+}
+html[data-look='worlds'] :is(#ws-modal, #qk-modal, #bt-modal, #wp-modal, #wt-modal) .sheet {
+  position: relative;
+  isolation: isolate;
+}
+html[data-look='worlds'][data-world='forest'] {
+  --sheet-art: url('../../assets/worlds/forest/w1_sea.webp');
+}
+html[data-look='worlds'][data-world='volcano'] {
+  --sheet-art: url('../../assets/worlds/volcano/w2_rail.webp') top / 100% auto no-repeat, url('../../assets/worlds/volcano/w1_sea.webp');
+}
+html[data-look='worlds'][data-world='himalaya'] {
+  --sheet-art: url('../../assets/worlds/himalaya/w3_vill.webp');
+}
+html[data-look='worlds'][data-world='ocean'] {
+  --sheet-art: url('../../assets/worlds/ocean/w4_top.webp');
+}
+html[data-look='worlds'][data-world='monsoon'] {
+  --sheet-art: url('../../assets/worlds/monsoon/w5_pool.webp');
+}
+
+/* ---- the full day sheet (water walk) in the world's colours ---- */
+html[data-look='worlds'] #wt-modal .wt-top h2 {
+  font-family: var(--font);
+  font-size: var(--fs-xl);
+  color: var(--text);
+}
+html[data-look='worlds'] #wt-modal .wt-x {
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font);
+}
+html[data-look='worlds'] #wt-modal :is(.wt-tot, .wt-foot b, .wt-b strong) {
+  color: var(--text);
+}
+html[data-look='worlds'] #wt-modal .wt-pill {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+html[data-look='worlds'] #wt-modal .wt-why {
+  padding: 0;
+  background: none;
+  color: var(--text-2);
+}
+html[data-look='worlds'] #wt-modal :is(.wt-t, .wt-b small, .wt-foot small) {
+  color: var(--text-2);
+}
+html[data-look='worlds'] #wt-modal .wt-d::before {
+  background: var(--line);
+}
+html[data-look='worlds'] #wt-modal .wt-d i {
+  background: var(--water);
+}
+html[data-look='worlds'] #wt-modal .wt-r.up .wt-d i {
+  background: var(--surface);
+  border-color: var(--text-3);
+}
+html[data-look='worlds'] #wt-modal :is(.wt-r.next, .wt-r.due) .wt-d i {
+  background: var(--accent);
+  box-shadow: 0 0 0 5px var(--accent-soft);
+}
+html[data-look='worlds'] #wt-modal .wt-r.miss .wt-d i {
+  background: var(--warn);
+}
+html[data-look='worlds'] #wt-modal .wt-r.mark .wt-d i {
+  background: var(--text-3);
+}
+html[data-look='worlds'] #wt-modal .wt-b {
+  background: var(--surface);
+  color: var(--text);
+}
+html[data-look='worlds'] #wt-modal .wt-r.mark .wt-b {
+  background: none;
+  color: var(--text-2);
+}
+html[data-look='worlds'] #wt-modal :is(.wt-r.next, .wt-r.due) .wt-b {
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+html[data-look='worlds'] #wt-modal .wt-r.miss .wt-b {
+  background: var(--warn-soft);
+}
+html[data-look='worlds'] #wt-modal .wt-r.done .wt-b {
+  opacity: 1;
+}
+html[data-look='worlds'] #wt-modal :is(.wt-log, .wt-foot-btn) {
+  border-radius: var(--r-btn);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font);
+}
+html[data-look='worlds'] #wt-modal .wt-foot {
+  background: var(--bg);
+}
+
+/* ---- Track signal: one short part at a time, everything on one screen ---- */
+html[data-look='worlds'] #ts-modal .sheet.ts-page {
+  background: var(--bg);
+}
+html[data-look='worlds'] #ts-modal .ts-lead {
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+html[data-look='worlds'] #ts-modal .ts-parts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+html[data-look='worlds'] #ts-modal .ts-parts button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+}
+html[data-look='worlds'] #ts-modal .ts-parts button[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+html[data-look='worlds'] #ts-modal .ts-parts i {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: currentColor;
+}
+html[data-look='worlds'] #ts-modal .ts-card[hidden] {
+  display: none;
+}
+html[data-look='worlds'] #ts-modal .ts-card h3 i {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---- "Your day" (pull down) ---- */
+html[data-look='worlds'] #pd {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+html[data-look='worlds'] #pd :is(h2, b, .pd-c) {
+  color: var(--text);
+  font-family: var(--font);
+}
+html[data-look='worlds'] #pd :is(small, .pd-time, #pd-sum, #pd-hint) {
+  color: var(--text-2);
+}
