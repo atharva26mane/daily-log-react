@@ -1,5 +1,7 @@
 // Themes. Ports the theme block (old index.html ~5844-5866) and the theme part of `UI_SET` (~3838).
-// Stored in localStorage `daily_log_theme_v1` (KEYS.theme) as 'forest' | 'volcano' | 'himalaya'.
+// Stored in localStorage `daily_log_theme_v1` (KEYS.theme) as 'forest' | 'volcano' | 'himalaya' and, since the living
+// worlds, 'ocean' | 'monsoon'. The previous design has no scenery for those two: it shows Forest and keeps the choice.
+import { WORLD_IDS, worldName, worldOf, type Look } from './look';
 
 export const THEMES = ['forest', 'volcano', 'himalaya'] as const;
 export type ThemeName = (typeof THEMES)[number];
@@ -29,8 +31,16 @@ export function effectiveTheme(n: string): ThemeName {
   return n === 'volcano' ? 'volcano' : n === 'himalaya' ? 'himalaya' : 'forest';
 }
 
-/** Settings row value. */
-export function themeLabel(n: string): string {
+/** A chosen world that the previous design cannot show (Ocean, Monsoon): its name, else ''. */
+export function keptWorld(n: string): string {
+  return (WORLD_IDS as readonly string[]).includes(n) && !(THEMES as readonly string[]).includes(n)
+    ? worldName(worldOf(n))
+    : '';
+}
+
+/** Settings row value: the world's name in the new look, the theme's name in the previous design. */
+export function themeLabel(n: string, look: Look = 'classic'): string {
+  if (look === 'worlds') return worldName(worldOf(n));
   const t = effectiveTheme(n);
   return t === 'volcano' ? 'Volcano' : t === 'himalaya' ? 'Himalaya' : 'Forest';
 }
