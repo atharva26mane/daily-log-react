@@ -21,7 +21,7 @@
 .wa-scene.wa-strip[data-scene='himalaya'] { --dim: linear-gradient(180deg, rgba(8, 14, 34, 0.45), rgba(8, 14, 34, 0.6)); }
 .wa-stars { background-image: radial-gradient(circle, #fff 0 0.7px, transparent 1.3px), radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 0.6px, transparent 1.1px), radial-gradient(circle, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.6px); background-size: 97px 83px, 61px 71px, 157px 131px; background-position: 12px 18px, 40px 9px, 70px 60px; -webkit-mask: linear-gradient(180deg, #000, transparent 46%); mask: linear-gradient(180deg, #000, transparent 46%); }
 .wa-scene[data-scene='ocean'].wa-full .wa-stars, .wa-scene[data-scene='monsoon'] .wa-stars { display: none !important; }
-.wa-scene .wa-peaks { -webkit-mask: linear-gradient(180deg, transparent 46%, #000 60%); mask: linear-gradient(180deg, transparent 46%, #000 60%); }
+.wa-scene .wa-peaks { -webkit-mask: linear-gradient(180deg, transparent 54%, #000 78%); mask: linear-gradient(180deg, transparent 54%, #000 78%); }
 .wa-scene .wa-hue { filter: hue-rotate(190deg); }
 
 html[data-mode='dark'] .wa-scene .wa-sky { background: var(--sky-d); }
@@ -53,7 +53,7 @@ html[data-mode='dark'] .wa-scene .wa-only-l { display: none; }
 @keyframes wa-drift { from { transform: translateX(-80cqw); } to { transform: translateX(110cqw); } }
 @keyframes wa-mist { 0%, 100% { transform: translateX(-22cqw); } 50% { transform: none; } }
 @keyframes wa-leaf { 0% { transform: translate(10cqw, -60px) rotate(0); opacity: 0; } 12%, 85% { opacity: 1; } 100% { transform: translate(-30cqw, 330px) rotate(430deg); opacity: 0; } }
-@keyframes wa-puff { 0% { transform: translateY(34px) scale(0.22); opacity: 0; } 9% { opacity: 1; } 70% { opacity: 0.9; } 100% { transform: translate(34cqw, -240px) scale(1.5) rotate(46deg); opacity: 0; } }
+@keyframes wa-puff { 0% { transform: translateY(34px) scale(0.22); opacity: 0; } 9% { opacity: 1; } 70% { opacity: 0.9; } 100% { transform: translate(30cqw, -120px) scale(1.15) rotate(46deg); opacity: 0; } }
 @keyframes wa-kite { 0%, 100% { transform: translate(0, 0) rotate(-7deg); } 50% { transform: translate(-10px, 9px) rotate(8deg); } }
 @keyframes wa-float { 0%, 100% { transform: translateY(-6px) rotate(-1.5deg); } 50% { transform: translateY(8px) rotate(1.5deg); } }
 @keyframes wa-swim { from { transform: translateX(-20cqw); } to { transform: translateX(110cqw); } }

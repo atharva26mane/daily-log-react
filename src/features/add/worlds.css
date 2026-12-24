@@ -23,8 +23,9 @@ html[data-look='worlds'] #qa-modal .wa-tile:focus-visible { outline: none; box-s
 html[data-look='worlds'] #qa-modal .wa-tile-l { max-width: 100%; margin-top: var(--sp-1); overflow-wrap: anywhere; }
 html[data-look='worlds'] #qa-modal .wa-tile small { margin: 0; color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
 html[data-look='worlds'] .wa-obj { position: relative; display: grid; place-items: center; width: 92px; height: 72px; flex: none; }
-html[data-look='worlds'] .wa-obj img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 5px 5px color-mix(in srgb, var(--text) 24%, transparent)); transition: transform var(--dur-med) var(--ease-spring); }
+html[data-look='worlds'] .wa-obj img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 5px 5px color-mix(in srgb, var(--text) 24%, transparent)); transition: transform var(--dur-med) var(--ease-spring); }
 html[data-look='worlds'][data-mode='dark'] .wa-obj img { filter: none; }
+html[data-look='worlds'][data-world='volcano'][data-mode='dark'] .wa-obj img { filter: brightness(1.5); }
 html[data-look='worlds'] .wa-obj i { position: absolute; right: 2px; bottom: -4px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-pill); background: var(--surface); color: var(--tile-c, var(--accent)); box-shadow: 0 0 0 1.5px var(--ctl); }
 html[data-look='worlds'] .wa-obj i svg { width: 19px; height: 19px; fill: currentColor; stroke: none; }
 html[data-look='worlds'] button:active > .wa-obj img { transform: translateY(5px) scale(0.93) rotate(-4deg); }

@@ -82,7 +82,7 @@ const SCENES: Record<WorldId, Scene> = {
       { s: fHills, x: -65, b: 380, w: 520, h: 230 },
       { s: fFar, x: -60, b: 318, w: 520, h: 165, move: 'sway', t: 11 },
       { s: mistA, x: -60, b: 330, w: 640, h: 140, move: 'mist', t: 38 },
-      { s: fClear, x: -5, b: 190, w: 400, h: 180 },
+      { s: fClear, x: -5, b: 130, w: 400, h: 240 },
       { s: fMidB, x: -24, b: 292, w: 83, h: 196, move: 'sway', t: 6.5, d: -1 },
       { s: fMidA, x: 54, b: 300, w: 69, h: 150, move: 'sway', t: 8, d: -3 },
       { s: fMidC, x: 262, b: 296, w: 91, h: 176, move: 'sway', t: 7.6, d: -4 },
@@ -130,7 +130,7 @@ const SCENES: Record<WorldId, Scene> = {
   himalaya: {
     full: [
       { s: hSky, x: 0, b: 199, w: 390, h: 645, only: 'd' },
-      { s: hSat, x: 250, b: 560, w: 104, h: 64, move: 'float', t: 16, only: 'd' },
+      { s: hSat, x: 262, b: 655, w: 104, h: 64, move: 'float', t: 16, only: 'd' },
       { s: cloudA, x: 0, b: 640, w: 210, h: 112, move: 'drift', t: 130, d: -60, only: 'l' },
       { s: hPlane, x: 0, b: 590, w: 62, h: 29, move: 'swim', t: 60, d: -22, only: 'l', cls: 'wa-east' },
       { s: hSky, x: 0, b: 170, w: 390, h: 645, only: 'l', cls: 'wa-peaks' },
@@ -153,9 +153,9 @@ const SCENES: Record<WorldId, Scene> = {
     full: [
       { s: oFloor, x: 0, b: 0, w: 390, h: 340, only: 'd' },
       { s: oReef, x: 0, b: 0, w: 390, h: 310, only: 'l' },
-      { s: oFish0, x: 0, b: 520, w: 58, h: 37, move: 'swim', t: 34, d: -8, frames: 8 },
-      { s: oFish1, x: 0, b: 400, w: 50, h: 32, move: 'swim', t: 42, d: -26, frames: 8 },
-      { s: oFish2, x: 0, b: 330, w: 44, h: 28, move: 'swim', t: 50, d: -16, frames: 8 },
+      { s: oFish0, x: 0, b: 425, w: 58, h: 37, move: 'swim', t: 34, d: -8, frames: 8 },
+      { s: oFish1, x: 0, b: 372, w: 50, h: 32, move: 'swim', t: 42, d: -26, frames: 8 },
+      { s: oFish2, x: 0, b: 300, w: 44, h: 28, move: 'swim', t: 50, d: -16, frames: 8 },
       { s: oJelly, x: 288, b: 420, w: 74, h: 117, move: 'float', t: 14, frames: 10 },
       { s: oJelly, x: 26, b: 330, w: 46, h: 73, move: 'float', t: 18, d: -7, frames: 10, o: 0.75 },
       { s: oKelpA, x: -22, b: 40, w: 96, h: 333, move: 'sway', t: 9, d: -3 },
