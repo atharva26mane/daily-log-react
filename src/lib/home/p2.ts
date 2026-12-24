@@ -218,8 +218,13 @@ function calKey(ms: number): string {
 /**
  * Today's to-dos (p2 `drawTodos`): open ones (earlier days first, then by time), then the ones done today.
  * Six open at most, and two done ones when there is room. Null when there is nothing to show.
+ * `dayOf`: which day a tick belongs to (the previous Home uses the calendar date, the worlds the 4 AM day).
  */
-export function todoRows(todos: readonly Todo[] | undefined, now: Date): TodoRows | null {
+export function todoRows(
+  todos: readonly Todo[] | undefined,
+  now: Date,
+  dayOf: (ms: number) => string = calKey,
+): TodoRows | null {
   const key = getTodayKey(now);
   let all: Todo[] = [];
   try {
@@ -232,7 +237,7 @@ export function todoRows(todos: readonly Todo[] | undefined, now: Date): TodoRow
   const ord = (a: Todo, b: Todo) =>
     (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || (tk(a) < tk(b) ? -1 : tk(a) > tk(b) ? 1 : 0);
   const open = all.filter((t) => !t.done).sort(ord);
-  const done = all.filter((t) => t.done && t.doneAt && calKey(t.doneAt) === calKey(now.getTime()));
+  const done = all.filter((t) => t.done && t.doneAt && dayOf(t.doneAt) === dayOf(now.getTime()));
   if (!open.length && !done.length) return null;
   const list = open.slice(0, 6).concat(done.slice(0, open.length >= 6 ? 0 : 2));
   const rows = list.map((t): TodoRow => {
