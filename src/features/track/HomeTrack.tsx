@@ -1,6 +1,7 @@
 // Home cards for the new tracking features (ask E, Part B): today's habits, today's medicine doses with a
 // "running low" line, and the Sunday evening weekly review. Each card shows only when it has something in it.
 import { useEffect, useRef, useState } from 'react';
+import { readLook } from '../../app/body';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { Card, Icon, Tick } from '../../components/kit';
@@ -22,6 +23,8 @@ import {
 import { cafTime } from '../../lib/track/caffeine';
 import { schedSoon } from '../../app/native';
 import './track.css';
+import '../../design/worlds/flows.css';
+import './track.worlds.css';
 import { setSettings, setDataAndSettings } from '../../app/actions';
 
 /** A small snowflake with the count of freezes, for a streak that a freeze kept going. */
@@ -98,7 +101,15 @@ export function MedsCard() {
   const today = getTodayKey();
   const doses = dosesOn(s.settings, today);
   const low = lowLines(s.settings);
-  if (!doses.length && !low.length) return null;
+  // new look: a medicine counted down to nothing is said too, also without a "running low" number
+  const none =
+    readLook() === 'worlds'
+      ? meds(s.settings)
+          .filter((m) => m.on !== false && m.stock === 0)
+          .map((m) => m.name)
+      : [];
+  const few = none.length ? low.filter((l) => !none.some((n) => l === n + ': 0 left')) : low;
+  if (!doses.length && !low.length && !none.length) return null;
   const done = doses.filter((d) => d.at).length;
   return (
     <Card
@@ -130,10 +141,16 @@ export function MedsCard() {
           ))}
         </ul>
       )}
-      {low.length > 0 && (
+      {none.length > 0 && (
+        <p className="tk-low" id="tk-none">
+          <Icon name="warning" />
+          <span>{'None left: ' + none.join(', ') + '. Time to refill.'}</span>
+        </p>
+      )}
+      {few.length > 0 && (
         <p className="tk-low" id="tk-low">
           <Icon name="warning" />
-          <span>{'Running low: ' + low.join(', ') + '.'}</span>
+          <span>{'Running low: ' + few.join(', ') + '.'}</span>
         </p>
       )}
     </Card>

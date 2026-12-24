@@ -3,9 +3,7 @@
    those screens share. Each screen's own rules sit in its folder (*.worlds.css). Everything hangs on
    <html data-look="worlds">, so the previous design is untouched. */
 html[data-look='worlds'] {
-  /* the shape of a main button in this world, the object that stands on its sheets, the morning light */
-  --fl-r: 28px;
-  --fl-row-r: 18px;
+  /* the object that stands on its sheets, the morning light */
   --fl-obj: url('../../assets/worlds/forest/w1_fernA.webp');
   --fl-obj-w: 104px;
   --fl-obj-h: 84px;
@@ -13,8 +11,6 @@ html[data-look='worlds'] {
   --fl-dawn-2: rgba(255, 150, 96, 0.34);
 }
 html[data-look='worlds'][data-world='volcano'] {
-  --fl-r: 12px;
-  --fl-row-r: 12px;
   --fl-obj: url('../../assets/worlds/volcano/w2_gear.webp');
   --fl-obj-w: 84px;
   --fl-obj-h: 84px;
@@ -22,8 +18,6 @@ html[data-look='worlds'][data-world='volcano'] {
   --fl-dawn-2: rgba(226, 84, 44, 0.36);
 }
 html[data-look='worlds'][data-world='himalaya'] {
-  --fl-r: 12px;
-  --fl-row-r: 12px;
   --fl-obj: url('../../assets/worlds/himalaya/w3_kite.webp');
   --fl-obj-w: 74px;
   --fl-obj-h: 88px;
@@ -31,8 +25,6 @@ html[data-look='worlds'][data-world='himalaya'] {
   --fl-dawn-2: rgba(255, 146, 150, 0.36);
 }
 html[data-look='worlds'][data-world='ocean'] {
-  --fl-r: 28px;
-  --fl-row-r: 24px;
   --fl-obj: url('../../assets/worlds/ocean/w4_coralA.webp');
   --fl-obj-w: 118px;
   --fl-obj-h: 80px;
@@ -40,8 +32,6 @@ html[data-look='worlds'][data-world='ocean'] {
   --fl-dawn-2: rgba(255, 140, 104, 0.34);
 }
 html[data-look='worlds'][data-world='monsoon'] {
-  --fl-r: 11px;
-  --fl-row-r: 11px;
   --fl-obj: url('../../assets/worlds/monsoon/w5_umb.webp');
   --fl-obj-w: 82px;
   --fl-obj-h: 82px;
@@ -50,7 +40,8 @@ html[data-look='worlds'][data-world='monsoon'] {
 }
 
 /* ---------- the sheets of these screens ---------- */
-html[data-look='worlds'] :is(#rem-modal, #al-modal, #fs-ask, #lock-modal, #tk-weight, #tk-meds-sheet, #tk-habits-sheet) {
+html[data-look='worlds']
+  :is(#rem-modal, #al-modal, #fs-ask, #lock-modal, #tk-weight, #tk-meds-sheet, #tk-habits-sheet) {
   & .sheet.r4-sheet {
     gap: 20px;
     padding-left: 14px;
@@ -77,9 +68,6 @@ html[data-look='worlds'] :is(#rem-modal, #al-modal, #fs-ask, #lock-modal, #tk-we
     letter-spacing: -0.02em;
     color: var(--text);
   }
-  & .ds-group-body {
-    border-radius: 24px;
-  }
   /* plain lines must be readable: the faint grey is too weak for text this small */
   & .ds-set-label small,
   & .r4-note,
@@ -102,7 +90,6 @@ html[data-look='worlds'] :is(#rem-modal, #al-modal, #fs-ask, #lock-modal, #tk-we
   & .ds-set-ic {
     width: 36px;
     height: 36px;
-    border-radius: min(var(--fl-row-r), 18px);
   }
   & .r4-add,
   & .r4-edit {
@@ -123,18 +110,6 @@ html[data-look='worlds'] :is(#rem-modal, #al-modal, #fs-ask, #lock-modal, #tk-we
   & .ds-btn--secondary,
   & .ds-btn--outline {
     min-height: 52px;
-    border-radius: var(--fl-r);
-  }
-  & .ds-input {
-    border-radius: min(var(--fl-row-r), 18px);
-  }
-  & .ds-seg,
-  & .ds-seg-thumb,
-  & .ds-seg button {
-    border-radius: min(var(--fl-r), 24px);
-  }
-  & .ds-chip {
-    border-radius: min(var(--fl-r), 22px);
   }
 }
 
@@ -183,4 +158,16 @@ html[data-look='worlds'] .fl-why--warn .ds-icon {
   width: 20px;
   height: 20px;
   color: var(--warn);
+}
+
+/* ---------- a tall scene (sign-in, PIN lock, morning welcome): the same band, with its scenery drawn larger ---------- */
+html[data-look='worlds'] :is(#auth-gate, #lock-screen, #mw) .wband-in {
+  transform: scale(var(--fl-zoom, 1.4));
+  transform-origin: 50% 100%;
+  /* rain and mist end softly where the scenery ends and the sky goes on */
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%);
+  mask-image: linear-gradient(180deg, transparent, #000 14%);
+}
+html[data-look='worlds'] #auth-gate[data-st='loading'] {
+  --fl-zoom: 2;
 }

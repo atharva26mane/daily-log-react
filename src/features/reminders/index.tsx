@@ -4,6 +4,7 @@
 // This layer is always mounted (Screens.tsx mounts SettingsPage only while the Settings tab shows), so it also
 // hosts the Settings sheets (theme, backup, AI, categories) and the settings background effects.
 import { useEffect, useRef, useState } from 'react';
+import { readLook } from '../../app/body';
 import { cloud } from '../../app/cloud';
 import { nativeAlertsOff, nativeAlertsOn, nativeTestAlert, schedSoon, webAlertsOn } from '../../app/native';
 import { ui } from '../../app/ui';
@@ -52,14 +53,50 @@ import type { CustomReminder } from '../../lib/storage/types';
 import { wpIsOn } from '../../lib/waterPlan/v1/diary';
 import { buzz, useSettingsEffects } from '../settings/effects';
 import { AttrSeg, DoneHead as SheetHead, Field, FormRow, Note } from '../../components/kit';
+import '../../design/worlds/flows.css';
+import './reminders.worlds.css';
 import { MealPick } from './MealPick';
 import { PhoneSetup } from './PhoneSetup';
-import { AlertsSheet, FullScreenAsk } from './Alerts';
-import { HealthCards } from './Health';
-import { alertsSummary, kindStyle, STYLE_LABEL } from '../../lib/reminders/alerts';
+import { AlertsSheet, FullScreenAsk, setQuiet } from './Alerts';
+import { HealthCards, useHealthBad } from './Health';
+import { SNOOZE_MIN } from '../../lib/nativeBridge/constants';
+import {
+  ALERT_KINDS,
+  alertsSummary,
+  kindStyle,
+  quietKinds,
+  quietOn,
+  reminderStyle,
+  STYLE_LABEL,
+} from '../../lib/reminders/alerts';
 export { MealPick };
 import { SettingsSheets } from '../settings/sheets';
 import { setSettings, setPref } from '../../app/actions';
+
+const inWorlds = () => readLook() === 'worlds';
+/** New look: a long list shows this many first. */
+export const REMS_FIRST = 8;
+
+/** New look: what one choice of alert does, in one plain line. */
+export const ALERT_WHY: Record<'call' | 'normal', string> = {
+  call: 'Full screen, even when the phone is locked. Tap Done, Snooze or Reject.',
+  normal: 'A plain notification you can open or swipe away.',
+};
+/** New look: when a picked clock time comes first ("That time has passed today, so it starts tomorrow."). */
+export function firstTime(time: string, days: number[], now: Date): string {
+  const nx = time ? nextFire({ time, days }, now) : '';
+  if (!nx) return '';
+  const today = !days.length || days.indexOf(now.getDay()) >= 0;
+  const p = time.split(':');
+  const passed = today && +p[0] * 60 + +p[1] <= now.getHours() * 60 + now.getMinutes();
+  if (passed)
+    return (
+      'That time has passed today, so it starts ' +
+      (nx.indexOf('in ') === 0 || nx === 'tomorrow' ? nx : 'on ' + nx) +
+      '.'
+    );
+  return 'First one: ' + nx + '.';
+}
 
 function notifPermission(): string | null {
   return typeof Notification !== 'undefined' ? Notification.permission : null;
@@ -246,6 +283,13 @@ function AlertPick({
         ]}
         onChange={(v) => onChange(v as AlertPickValue)}
       />
+      {inWorlds() && (
+        <p className="fl-why" id={id + '-why'} aria-live="polite">
+          {value === 'default'
+            ? 'Same as all your reminders, now ' + def + '. ' + ALERT_WHY[kindStyle(store.settings, 'reminder')]
+            : ALERT_WHY[value]}
+        </p>
+      )}
     </div>
   );
 }
@@ -375,6 +419,11 @@ function ReminderRow({ x, now, onEdit }: { x: CustomReminder; now: Date; onEdit:
           ) : null}
           {daysText(x)}
           {nx ? ' · next ' + nx : ' · off'}
+          {inWorlds() ? (
+            <span data-style={reminderStyle(store.settings, x)}>
+              {' · ' + STYLE_LABEL[reminderStyle(store.settings, x)]}
+            </span>
+          ) : null}
         </small>
       </span>
       <Switch
@@ -422,6 +471,12 @@ function RemindersBody() {
   const [linkFrom, setLinkFrom] = useState('');
   const [alert, setAlert] = useState<AlertPickValue>('default');
 
+  // new look: the time typed in the add form (for its "first one" line), the whole list, and phone problems
+  const [addTime, setAddTime] = useState('09:00');
+  const [all, setAll] = useState(false);
+  const bad = useHealthBad();
+  const worlds = inWorlds();
+
   const settings = s.settings;
   const r = remSettings(settings);
   const now = new Date();
@@ -457,23 +512,274 @@ function RemindersBody() {
     toast(link ? 'Reminder added, ' + mealGapText(link) : res.toast);
   };
 
+  const waterGroup = (
+    <SettingsGroup title="Water">
+      <SettingsRow
+        id="rem-wp-row"
+        icon="drop"
+        color="var(--cat-water)"
+        label="Water plan"
+        value={
+          <span id="rem-wp-val">
+            {wpRowText(wpOn, settings.waterPlan as { remind?: string; gap?: number } | undefined)}
+          </span>
+        }
+        onClick={() => {
+          ui.close('reminders');
+          ui.open('water-plan');
+        }}
+      />
+      <div id="rem-water-old" hidden={wpOn}>
+        <FormRow icon="bell" color="var(--cat-water)" label="Water reminders" tap>
+          <Switch
+            as="span"
+            id="rem-water"
+            label="Water reminders"
+            checked={r.water.on !== false}
+            onChange={(on) => saveRem({ ...r.water, on }, r.custom)}
+          />
+        </FormRow>
+        <div className="r4-add">
+          <h3 className="r4-h3" id="rem-mode-h">
+            How often
+          </h3>
+          <AttrSeg
+            id="rem-mode"
+            labelledBy="rem-mode-h"
+            value={mode}
+            options={MODES.map(([m, l]) => ({ value: m, label: l, attrs: { 'data-m': m } }))}
+            onChange={(m) => saveRem({ ...r.water, mode: m }, r.custom)}
+          />
+        </div>
+        <Note id="rem-smart-note">{smartNote(mode, plan)}</Note>
+      </div>
+    </SettingsGroup>
+  );
+  const addGroup = (
+    <SettingsGroup title="Add a reminder">
+      <div className="r4-add">
+        <Field
+          id="rem-label"
+          label="What to remind"
+          type="text"
+          maxLength={40}
+          placeholder="For example: take vitamins"
+          autoComplete="off"
+          inputRef={labelRef}
+          onChange={(e) => {
+            // meal words ("after lunch") pick the meal; other words later do not undo a pick made by hand
+            const l = mealLinkOf(e.currentTarget.value, store.settings, new Date());
+            const key = l ? l.meal + l.rel + l.gap : '';
+            if (key !== linkFrom) {
+              setLink(l);
+              setLinkFrom(key);
+            }
+          }}
+        />
+        {link ? <MealPick id="rem-meal" link={link} onChange={setLink} /> : null}
+        <div className="r4-add-row">
+          {link ? null : (
+            <input
+              id="rem-time"
+              className="ds-input"
+              type="time"
+              defaultValue="09:00"
+              onChange={(e) => setAddTime(e.currentTarget.value)}
+              aria-label="Time"
+              ref={timeRef}
+            />
+          )}
+          <Button variant="primary" id="rem-add" icon="plus" haptic="success" onClick={add}>
+            Add
+          </Button>
+        </div>
+        <DayButtons id="rem-days" picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
+        <Note>Pick the days, or leave all off for every day.</Note>
+        {worlds && !link && firstTime(addTime, pickedDays(days), now) && (
+          <p className="fl-why" id="rem-first">
+            {firstTime(addTime, pickedDays(days), now)}
+          </p>
+        )}
+        <AlertPick id="rem-alert" value={alert} onChange={setAlert} />
+      </div>
+    </SettingsGroup>
+  );
+  const pushSwitch = (
+    <Switch
+      as="span"
+      id="rem-push"
+      label="Alerts on this phone"
+      checked={pushOn}
+      onChange={async (on) => {
+        setPushOn(on);
+        if (on) setPushOn(await enablePush());
+        else await disablePush();
+      }}
+    />
+  );
+  const rows = (list: CustomReminder[]) =>
+    list.map((x) =>
+      x.id === editId ? (
+        <EditRow key={x.id} x={x} onDone={() => setEditId('')} />
+      ) : (
+        <ReminderRow key={x.id} x={x} now={now} onEdit={() => setEditId(x.id)} />
+      ),
+    );
+
+  if (worlds) {
+    const toForm = () => {
+      labelRef.current?.scrollIntoView({ block: 'center' });
+      labelRef.current?.focus({ preventScroll: true });
+    };
+    const openAlerts = (arg?: string) => {
+      ui.close('reminders');
+      ui.open('alerts', arg);
+    };
+    const quiet = quietOn(settings, now);
+    const qk = quietKinds(settings, now);
+    const blocked = !isNative() && notifPermission() === 'denied';
+    // the row being edited stays in view whatever the list shows
+    const shown = all || items.length <= REMS_FIRST ? items : items.filter((x, i) => i < REMS_FIRST || x.id === editId);
+    return (
+      <>
+        <SheetHead title="Reminders" doneId="rem-close" onDone={() => ui.close('reminders')} />
+        <HealthCards where="reminders" />
+        <SettingsGroup title="Your own reminders">
+          <div id="rem-list">
+            {items.length ? (
+              rows(shown)
+            ) : (
+              <div className="fl-empty">
+                <p>No reminders yet. Add one, or tell the AI what to remind you of.</p>
+              </div>
+            )}
+          </div>
+          <div className="rem-more">
+            {items.length > REMS_FIRST && (
+              <Button variant="ghost" id="rem-all" aria-expanded={all} onClick={() => setAll(!all)}>
+                {all ? 'Show fewer' : 'Show all ' + items.length}
+              </Button>
+            )}
+            <Button variant="outline" id="rem-to-add" icon="plus" onClick={toForm}>
+              New reminder
+            </Button>
+          </div>
+        </SettingsGroup>
+        <SettingsGroup title="How alerts reach you">
+          <FormRow
+            icon="bell"
+            color="var(--cat-meds)"
+            label="Alerts on this phone"
+            sub={<span id="rem-push-note">Reminders reach you even when the app is closed.</span>}
+            tap
+          >
+            {pushSwitch}
+          </FormRow>
+          {blocked && (
+            <div className="rem-blocked">
+              <p className="fl-why fl-why--warn" id="rem-blocked" role="status">
+                <Icon name="warning" />
+                <span>
+                  Notifications are blocked for this app, so nothing can reach you. Allow them in your browser or phone
+                  settings, then turn this on again.
+                </span>
+              </p>
+            </div>
+          )}
+          <SettingsRow
+            id="rem-alerts-row"
+            icon="vibrate"
+            color="var(--accent)"
+            label="Call-like alerts"
+            sub={
+              <>
+                Full screen until you tap Drank it, Snooze or Reject. Now:{' '}
+                <span id="rem-alerts-val">{alertsSummary(settings)}</span>.
+              </>
+            }
+            onClick={() => openAlerts()}
+          />
+          <FormRow
+            id="rem-snooze"
+            icon="timer"
+            color="var(--cat-body)"
+            label="Snooze"
+            sub={'The Snooze button on an alert brings it back in ' + SNOOZE_MIN + ' minutes.'}
+          />
+          <FormRow
+            id="rem-quiet-row"
+            icon="moon"
+            color="var(--cat-sleep)"
+            label="Turn off vibrations for today"
+            sub={
+              quiet
+                ? 'Silent until 4:00 AM' +
+                  (qk.length < ALERT_KINDS.length
+                    ? ' for ' +
+                      ALERT_KINDS.filter((k) => qk.indexOf(k.kind) >= 0)
+                        .map((k) => k.label.toLowerCase())
+                        .join(', ')
+                    : '') +
+                  '.'
+                : 'Alerts still come, but silently and not full screen, until 4:00 AM.'
+            }
+            tap
+          >
+            <Switch
+              as="span"
+              id="rem-quiet"
+              label="Turn off vibrations for today"
+              checked={quiet}
+              onChange={(on) => setQuiet(on)}
+            />
+          </FormRow>
+          <SettingsRow
+            id="rem-meal-row"
+            icon="food"
+            color="var(--cat-food)"
+            label="Follow a meal"
+            sub="Pick a meal, not a time, and the reminder moves when you eat earlier or later."
+            onClick={() => {
+              setLink((l) => l || { meal: 'lunch', rel: 'after', gap: 20 });
+              setTimeout(toForm, 0);
+            }}
+          />
+          {bad !== null && (
+            <SettingsRow
+              id="rem-health-row"
+              icon={bad ? 'warning' : 'check'}
+              color={bad ? 'var(--warn)' : 'var(--good)'}
+              label="Health check"
+              sub="Finds phone settings that can stop your reminders."
+              value={bad ? bad + ' to fix' : 'All good'}
+              onClick={() => openAlerts('health')}
+            />
+          )}
+          <SettingsRow
+            id="rem-test"
+            icon="send"
+            color="var(--water)"
+            label="Send a test alert"
+            sub="See how an alert looks on this phone."
+            value="Now"
+            chevron={false}
+            onClick={() => void testAlert()}
+          />
+        </SettingsGroup>
+        {addGroup}
+        {isNative() && <PhoneSetup />}
+        {waterGroup}
+      </>
+    );
+  }
+
   return (
     <>
       <SheetHead title="Reminders" doneId="rem-close" onDone={() => ui.close('reminders')} />
       <HealthCards where="reminders" />
       <SettingsGroup title="This phone">
         <FormRow icon="bell" color="var(--cat-meds)" label="Alerts on this phone" tap>
-          <Switch
-            as="span"
-            id="rem-push"
-            label="Alerts on this phone"
-            checked={pushOn}
-            onChange={async (on) => {
-              setPushOn(on);
-              if (on) setPushOn(await enablePush());
-              else await disablePush();
-            }}
-          />
+          {pushSwitch}
         </FormRow>
         <Note id="rem-push-note">Reminders can reach you even when the app is closed.</Note>
         <SettingsRow
@@ -498,103 +804,11 @@ function RemindersBody() {
         />
       </SettingsGroup>
       {isNative() && <PhoneSetup />}
-      <SettingsGroup title="Water">
-        <SettingsRow
-          id="rem-wp-row"
-          icon="drop"
-          color="var(--cat-water)"
-          label="Water plan"
-          value={
-            <span id="rem-wp-val">
-              {wpRowText(wpOn, settings.waterPlan as { remind?: string; gap?: number } | undefined)}
-            </span>
-          }
-          onClick={() => {
-            ui.close('reminders');
-            ui.open('water-plan');
-          }}
-        />
-        <div id="rem-water-old" hidden={wpOn}>
-          <FormRow icon="bell" color="var(--cat-water)" label="Water reminders" tap>
-            <Switch
-              as="span"
-              id="rem-water"
-              label="Water reminders"
-              checked={r.water.on !== false}
-              onChange={(on) => saveRem({ ...r.water, on }, r.custom)}
-            />
-          </FormRow>
-          <div className="r4-add">
-            <h3 className="r4-h3" id="rem-mode-h">
-              How often
-            </h3>
-            <AttrSeg
-              id="rem-mode"
-              labelledBy="rem-mode-h"
-              value={mode}
-              options={MODES.map(([m, l]) => ({ value: m, label: l, attrs: { 'data-m': m } }))}
-              onChange={(m) => saveRem({ ...r.water, mode: m }, r.custom)}
-            />
-          </div>
-          <Note id="rem-smart-note">{smartNote(mode, plan)}</Note>
-        </div>
-      </SettingsGroup>
+      {waterGroup}
       <SettingsGroup title="Your own reminders">
-        <div id="rem-list">
-          {items.length ? (
-            items.map((x) =>
-              x.id === editId ? (
-                <EditRow key={x.id} x={x} onDone={() => setEditId('')} />
-              ) : (
-                <ReminderRow key={x.id} x={x} now={now} onEdit={() => setEditId(x.id)} />
-              ),
-            )
-          ) : (
-            <Note>{EMPTY_LIST}</Note>
-          )}
-        </div>
+        <div id="rem-list">{items.length ? rows(items) : <Note>{EMPTY_LIST}</Note>}</div>
       </SettingsGroup>
-      <SettingsGroup title="Add a reminder">
-        <div className="r4-add">
-          <Field
-            id="rem-label"
-            label="What to remind"
-            type="text"
-            maxLength={40}
-            placeholder="For example: take vitamins"
-            autoComplete="off"
-            inputRef={labelRef}
-            onChange={(e) => {
-              // meal words ("after lunch") pick the meal; other words later do not undo a pick made by hand
-              const l = mealLinkOf(e.currentTarget.value, store.settings, new Date());
-              const key = l ? l.meal + l.rel + l.gap : '';
-              if (key !== linkFrom) {
-                setLink(l);
-                setLinkFrom(key);
-              }
-            }}
-          />
-          {link ? <MealPick id="rem-meal" link={link} onChange={setLink} /> : null}
-          <div className="r4-add-row">
-            {link ? null : (
-              <input
-                id="rem-time"
-                className="ds-input"
-                type="time"
-                defaultValue="09:00"
-                aria-label="Time"
-                ref={timeRef}
-              />
-            )}
-            <Button variant="primary" id="rem-add" icon="plus" haptic="success" onClick={add}>
-              Add
-            </Button>
-          </div>
-          <DayButtons id="rem-days" picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
-          <Note>Pick the days, or leave all off for every day.</Note>
-          <AlertPick id="rem-alert" value={alert} onChange={setAlert} />
-        </div>
-      </SettingsGroup>
+      {addGroup}
     </>
   );
 }

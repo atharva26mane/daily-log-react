@@ -22,14 +22,15 @@ html[data-look='worlds'] #auth-gate .auth-inner {
   margin: 0 auto;
   gap: 0;
 }
-html[data-look='worlds'] #auth-gate .wb {
+html[data-look='worlds'] #auth-gate .wband {
   flex: 1 0 auto;
   min-height: 236px;
   margin: 0;
-  padding: calc(var(--safe-top) + 28px) 24px 56px;
+  padding: calc(var(--safe-top) + 32px) 24px 130px;
 }
 html[data-look='worlds'] #auth-gate .auth-brand {
-  color: inherit;
+  color: var(--w-ink);
+  text-shadow: 0 1px 8px rgba(var(--w-scrim), 0.55);
   font-size: 46px;
   letter-spacing: -0.04em;
 }
@@ -63,7 +64,7 @@ html[data-look='worlds'] #auth-gate .auth-h {
 }
 html[data-look='worlds'] #auth-gate .ds-btn {
   min-height: 54px;
-  border-radius: var(--fl-r);
+  border-radius: var(--r-btn);
 }
 html[data-look='worlds'] #auth-gate .auth-points {
   gap: 10px;
@@ -86,7 +87,7 @@ html[data-look='worlds'] #auth-gate .auth-points li::before {
   background: var(--accent);
 }
 /* Opening: the whole scene, and one small line at its foot */
-html[data-look='worlds'] #auth-gate[data-st='loading'] .wb {
+html[data-look='worlds'] #auth-gate[data-st='loading'] .wband {
   min-height: 100vh;
   min-height: 100dvh;
   padding-bottom: calc(var(--safe-bottom) + 132px);
