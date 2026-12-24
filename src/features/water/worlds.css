@@ -90,7 +90,7 @@ html[data-look='worlds'] .ur-quick-note {
 html[data-look='worlds'] :is(#ws-modal, #qk-modal, #bt-modal, #wp-modal, #wt-modal) .sheet {
   padding-top: calc(var(--sp-12) + var(--sp-8));
   background:
-    linear-gradient(transparent, var(--bg)) top / 100% var(--sp-12) no-repeat,
+    linear-gradient(transparent, var(--bg) 80%) top / 100% var(--sp-12) no-repeat,
     var(--sheet-art) top / 100% auto no-repeat,
     var(--bg);
   background-position:
@@ -105,7 +105,7 @@ html[data-look='worlds'] :is(#ws-modal, #qk-modal, #bt-modal, #wp-modal, #wt-mod
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--sp-12) + var(--sp-6));
+  top: calc(var(--sp-12) + var(--sp-5));
   bottom: 0;
   z-index: -1;
   background: var(--bg);

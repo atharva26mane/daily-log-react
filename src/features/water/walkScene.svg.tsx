@@ -296,7 +296,7 @@ function bottle(h: Pt, ang: number, level: number): string {
       ? '<rect x="-2.2" y="' +
         fy.toFixed(2) +
         '" width="4.4" height="' +
-        (bot - 0.8 - fy).toFixed(2) +
+        Math.max(0, bot - 0.8 - fy).toFixed(2) +
         '" rx="1.2" fill="#6FB3DA"/>'
       : '') +
     '<rect x="-1.8" y="' +

@@ -105,7 +105,6 @@ export default function Ocean({ m, f, reached }: SceneProps) {
       <div className="oc-school">
         <Film name="fish3" w={30} x={0} y={6} />
         <Film name="fish1" w={26} x={34} y={20} wait={0.2} />
-        <Film name="fish3" w={28} x={36} y={-8} wait={0.4} />
       </div>
       <Pic className="ww-sway" src={kelpA} x={348} y={560} w={56} h={194} t={370} a={5} />
       <Pic className="ww-sway slow" src={kelpB} x={-24} y={590} w={48} h={166} t={0} a={5} />
@@ -124,7 +123,6 @@ export function Drift({ n }: { n: 1 | 2 }) {
         <Film name="turtle" w={110} x={0} y={16} />
         <Film name="fish0" w={42} x={-70} y={20} />
         <Film name="fish2" w={38} x={-104} y={52} wait={0.3} />
-        <Film name="fish0" w={36} x={-54} y={74} wait={0.5} />
       </div>
       <Bubbles list={UP} rise={110} bottom={0} />
     </>
