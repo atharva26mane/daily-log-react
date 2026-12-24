@@ -69,6 +69,12 @@ export function remSettings(settings: Settings): { water: { on: boolean; mode: s
 
 /** How far ahead alerts are set. The phone keeps daily repeats going by itself after that (ReminderCore.roll). */
 export const SCHED_HORIZON_MS = 24 * 3600000;
+/** An alert this close is left as it is: the phone or the server is ringing it. Any later one must be in the list,
+ * because the list replaces what was set before (an app opened in the last minute used to silence that alert). */
+export const SOON_MS = 5000;
+/** The phone (one alarm, its own list): reminders, medicines and dated to-dos are set this far ahead. */
+export const FAR_DAYS = 60;
+export const PHONE_MAX = 200;
 /** Never more alerts than this at once (Android allows about 500 alarms per app; one per reminder is plenty). */
 export const SCHED_MAX = 60;
 /** The app day starts at 4 AM: a 1:00 AM reminder belongs to the day before. */
@@ -118,7 +124,7 @@ export function medSrc(m: Med, time: string): string {
  * Every reminder that exists right now, as the phone knows it ("<tag>:<version>"). A snooze whose reminder is not
  * in here (deleted, turned off or changed) is dropped on the phone, so it never rings again.
  */
-export function liveSources(settings: Settings): string[] {
+export function liveSources(settings: Settings, now: Date = new Date()): string[] {
   const out: string[] = [];
   remSettings(settings).custom.forEach((x) => {
     if (x && x.on !== false) out.push(customSrc(x));
@@ -129,8 +135,13 @@ export function liveSources(settings: Settings): string[] {
   (settings.todoDaily || []).forEach((d) => {
     if (d && d.time) out.push(dailySrc(d));
   });
+  // a dose already ticked today: its snooze and its alert are not needed any more
+  const ticked = dosesOn(settings, getTodayKey(now)).filter((x) => x.at);
   meds(settings).forEach((m) => {
-    if (m.on !== false) (m.times || []).forEach((t) => out.push(medSrc(m, t)));
+    if (m.on !== false)
+      (m.times || []).forEach((t) => {
+        if (!ticked.some((x) => x.med.id === m.id && x.time === t)) out.push(medSrc(m, t));
+      });
   });
   return out;
 }
@@ -154,6 +165,11 @@ export interface ScheduleInput {
   planReminders?: (horizon: number) => ScheduleItem[];
   /** `__bottlePace.alerts(horizon)` */
   bottleAlerts?: (horizon: number) => ScheduleItem[];
+  /**
+   * For the phone's own list (app level 6): also the next time of every reminder, medicine and dated to-do that is
+   * further away than 24 hours, so "Monday 9:00" rings when the app was last opened on Thursday.
+   */
+  phone?: boolean;
   /** Today's logs, so meal-linked reminders follow when a meal was really eaten. */
   data?: AllData;
 }
@@ -172,16 +188,23 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
   const c = i.ctx;
   const horizon = nowMs + SCHED_HORIZON_MS;
   const A = (d: number, m: number) => atMin(nowMs, d, m);
+  // the days to look at for a repeating alert, and its next time when that is further than 24 hours away (phone only)
+  const days = i.phone ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 1];
+  const DAY = (d: number, m: number) =>
+    d < 2 ? A(d, m) : new Date(i.now.getFullYear(), i.now.getMonth(), i.now.getDate() + d, 0, m).getTime();
+  const tooFar = (at: number, found: boolean) => at > horizon && (!i.phone || found);
   // custom reminders
   r.custom.forEach((x) => {
     if (x.on === false) return;
     const ml = mealOf(x);
     if (ml) {
       // linked to a meal: today's real meal time moves it (cancelled and set again on each rebuild)
-      for (let d = 0; d <= 1; d++) {
+      let found = false;
+      for (const d of days) {
         const f = mealFire(ml, i.data || {}, i.settings, i.now, d);
-        if (f.at == null || f.at <= nowMs + 60000 || f.at > horizon) continue;
+        if (f.at == null || f.at <= nowMs + SOON_MS || tooFar(f.at, found)) continue;
         if (x.days && x.days.length && x.days.indexOf(appDow(f.at)) < 0) continue;
+        found = true;
         out.push({
           at: f.at,
           title: x.label || 'Reminder',
@@ -199,11 +222,13 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
       return;
     }
     const hm = remToMin(x.time);
-    for (let d = 0; d <= 1; d++) {
-      const at = A(d, hm);
-      if (at <= nowMs + 60000 || at > horizon) continue;
+    let found = false;
+    for (const d of days) {
+      const at = DAY(d, hm);
+      if (at <= nowMs + SOON_MS || tooFar(at, found)) continue;
       // the 4 AM day decides the weekday: "Monday 1:00 AM" rings in the night after Monday
       if (x.days && x.days.length && x.days.indexOf(appDow(at)) < 0) continue;
+      found = true;
       out.push({
         at,
         title: x.label || 'Reminder',
@@ -221,12 +246,14 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
     if (m.on === false) return;
     (m.times || []).forEach((t) => {
       const hm = remToMin(t);
-      for (let d = 0; d <= 1; d++) {
-        const at = A(d, hm);
-        if (at <= nowMs + 60000 || at > horizon) continue;
+      let found = false;
+      for (const d of days) {
+        const at = DAY(d, hm);
+        if (at <= nowMs + SOON_MS || tooFar(at, found)) continue;
         const k = appDayKey(at);
         if (!medDue(m, k)) continue;
         if (dosesOn(i.settings, k).some((x) => x.med.id === m.id && x.time === t && x.at)) continue;
+        found = true;
         out.push({
           at,
           title: m.name,
@@ -253,9 +280,9 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
     todos.forEach((t) => {
       if (!t.time) return;
       const off = todoDays(tk, t.due);
-      if (off < 0 || off > 1) return;
+      if (off < 0 || off > (i.phone ? FAR_DAYS : 1)) return;
       const at = appAt(t.due, remToMin(t.time)); // on its 4 AM day: a 1:00 AM to-do is in the night after its day
-      if (at > nowMs + 60000 && at <= horizon)
+      if (at > nowMs + SOON_MS && (i.phone || at <= horizon))
         out.push({ at, title: 'To-do', body: t.text, tag: 't' + t.id, src: todoSrc(t) });
     });
     // every-day to-dos: tomorrow's copy does not exist yet, so its alert is set from the saved pattern
@@ -263,21 +290,21 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
       if (!d || !d.time) return;
       const hm = remToMin(d.time);
       const at = appAt(shiftDateKey(tk, 1), hm);
-      if (at > nowMs + 60000 && at <= horizon)
+      if (at > nowMs + SOON_MS && (i.phone || at <= horizon))
         out.push({ at, title: 'To-do', body: d.text, tag: 'td' + d.id, src: dailySrc(d), rep: 127, hm });
     });
     const nT = todos.filter((t) => t.due <= tk).length;
     const nM = todos.filter((t) => t.due === shiftDateKey(tk, 1)).length;
     const amT = A(0, c.wake + 45);
     const pmT = A(0, 18 * 60 + 30);
-    if (nT && amT > nowMs + 60000)
+    if (nT && amT > nowMs + SOON_MS)
       out.push({
         at: amT,
         title: 'Your to-do today',
         body: tasks(nT) + ' waiting. Open Daily Log to see them.',
         tag: 'todo-am',
       });
-    if (nT && pmT > nowMs + 60000)
+    if (nT && pmT > nowMs + SOON_MS)
       out.push({ at: pmT, title: 'Still to do today', body: tasks(nT) + ' still open.', tag: 'todo-pm' });
     if (nM) {
       const amM = A(1, c.wake + 45);
@@ -293,7 +320,7 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
   const bottleOn = !!(bo && bo.start && nowMs - bo.start < BOTTLE_OPEN_MS);
   if (bottleOn && bo) {
     const nb = bo.start + 3 * 3600000;
-    if (nb > nowMs + 60000 && nb <= horizon)
+    if (nb > nowMs + SOON_MS && nb <= horizon)
       out.push({ at: nb, title: 'Your water bottle', body: 'Finished it? Tap to log it.', tag: 'bottle' });
   }
   if (bottleOn) {
@@ -355,7 +382,7 @@ export function buildSchedule(i: ScheduleInput): ScheduleItem[] {
     out.filter((x) => x.at > nowMs).sort((a, b) => a.at - b.at),
     c,
     nowMs,
-  ).slice(0, wpOn ? SCHED_MAX : 14);
+  ).slice(0, i.phone ? PHONE_MAX : wpOn ? SCHED_MAX : 14);
 }
 
 /** Water and bottle alerts are kept apart by at least this long (one buzz every 15 minutes at most). */

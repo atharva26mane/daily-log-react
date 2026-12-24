@@ -42,7 +42,7 @@ import { HealthGroup } from './Health';
 import { setSettings } from '../../app/actions';
 
 export const CALL_NOTE =
-  'Call-like: full screen, also on the lock screen, with big Drank it or Done and Snooze buttons. It only vibrates, never rings. In Do not disturb it stays silent and shows a normal notification.';
+  'Call-like: full screen, also on the lock screen, with big Drank it or Done, Snooze and Reject buttons. Reject closes the alert and logs nothing. It only vibrates, never rings. In Do not disturb it stays silent and shows a normal notification.';
 export const FS_WHY =
   'Call-like alerts show full screen, even when the phone is locked, so you do not miss a sip or a reminder. Android needs you to allow this once for Daily Log Next.';
 export const TEST_CALL_TOAST = 'A test alert is coming now';
