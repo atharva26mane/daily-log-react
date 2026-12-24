@@ -37,10 +37,11 @@ test('a to-do can be ticked', async ({ page }) => {
 
 test('the lava grows with the day and every time tag floats on it', async ({ page }) => {
   await openWorld(page, 'volcano', 'full');
+  await expect(page.locator('[data-entry]')).toHaveCount(8);
   const r = await page.evaluate(() => {
     const deep = document.querySelector<HTMLElement>('.vo-deep')!;
     const tile = parseFloat(getComputedStyle(deep).backgroundSize.split(' ')[1]);
-    const xs = [...document.querySelectorAll<HTMLElement>('.vo-entry')].map((n) =>
+    const xs = Array.from(document.querySelectorAll<HTMLElement>('.vo-entry')).map((n) =>
       parseFloat(n.style.getPropertyValue('--x')),
     );
     return { half: (2 * deep.offsetHeight) / tile, xs };
