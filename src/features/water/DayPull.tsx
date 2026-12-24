@@ -100,14 +100,21 @@ export function DayPull() {
       if (document.querySelector('.overlay.open')) return;
       const ms = document.getElementById('main-screen');
       const t = e.target as Element | null;
-      if (!ms || !ms.classList.contains('active') || !t || !ms.contains(t)) return;
-      if (t.closest('#tank, input, textarea, .wp-card, .wp-tl')) return;
+      // the living worlds have no #main-screen: their Home and Water scenes open the day panel the same way
+      const world = ms ? null : t?.closest('#world, #world-water');
+      if (!t || (ms ? !ms.classList.contains('active') || !ms.contains(t) : !world)) return;
+      if (t.closest(world ? 'input, textarea' : '#tank, input, textarea, .wp-card, .wp-tl')) return;
       P = { y: e.touches[0].clientY, x: e.touches[0].clientX, pull: 0, on: false };
     };
     const move = (e: TouchEvent) => {
       if (!P) return;
       const el = pd.current;
       if (!el) return;
+      // the scene is being poured from (held, then dragged): not a pull
+      if (!P.on && document.querySelector('.ww-hero.pouring')) {
+        P = null;
+        return;
+      }
       const dy = e.touches[0].clientY - P.y;
       const dx = Math.abs(e.touches[0].clientX - P.x);
       if (!P.on) {
