@@ -196,7 +196,7 @@ export function Board({ m }: WorldProps) {
               <p className="him-when">
                 {n ? 'Next, ' + (/^\d/.test(when) ? 'at ' : '') + when.replace(/^Due/, 'due') : 'The road is clear'}
               </p>
-              <h2>{n ? n.what : 'All set'}</h2>
+              <h2 className={n && n.what.length > 26 ? 'is-long' : undefined}>{n ? n.what : 'All set'}</h2>
               <p className="him-sub">{sub}</p>
             </div>
             {n && (

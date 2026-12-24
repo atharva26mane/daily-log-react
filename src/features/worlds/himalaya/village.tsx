@@ -55,17 +55,18 @@ function Rope() {
 
 function Cloth({ t, i, wide, a }: { t: TodoRow; i: number; wide: boolean; a: WorldProps['a'] }) {
   return (
-    <li
-      data-id={t.id}
-      className={'him-cloth' + (wide ? ' is-wide' : '') + (t.done ? ' is-done' : '')}
-      style={{
-        backgroundImage: `url(${i % 2 ? clothB : clothA})`,
-        animationDuration: `${4.6 + (i % 4) * 0.5}s`,
-        animationDelay: `-${i * 1.3}s`,
-      }}
-    >
-      <img src={pin} alt="" className="him-pin" />
-      <img src={pin} alt="" className="him-pin is-2" />
+    <li data-id={t.id} className={'him-cloth' + (wide ? ' is-wide' : '') + (t.done ? ' is-done' : '')}>
+      <span
+        className="him-sheet"
+        style={{
+          backgroundImage: `url(${i % 2 ? clothB : clothA})`,
+          animationDuration: `${4.6 + (i % 4) * 0.5}s`,
+          animationDelay: `-${i * 1.3}s`,
+        }}
+      >
+        <img src={pin} alt="" className="him-pin" />
+        <img src={pin} alt="" className="him-pin is-2" />
+      </span>
       <button
         type="button"
         className="td-check"
@@ -148,9 +149,11 @@ export function Village({ m, a }: WorldProps) {
           ) : (
             <div className="him-line">
               <Rope />
-              <div className="him-cloth is-wide" style={{ backgroundImage: `url(${clothA})` }}>
-                <img src={pin} alt="" className="him-pin" />
-                <img src={pin} alt="" className="him-pin is-2" />
+              <div className="him-cloth is-wide">
+                <span className="him-sheet" style={{ backgroundImage: `url(${clothA})` }}>
+                  <img src={pin} alt="" className="him-pin" />
+                  <img src={pin} alt="" className="him-pin is-2" />
+                </span>
                 <button type="button" className="him-cloth-text" onClick={() => a.openTodos()}>
                   <b>Nothing on the line</b>
                   <span>Tap to hang up a to-do</span>
