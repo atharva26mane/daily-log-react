@@ -1,6 +1,6 @@
 // Ocean Depth: one dive from the boat to the sea floor. Surface (sky, boat), rope (next, to-dos, the day), reef (the
 // week), a calm stretch for the extra cards, then the submarine and today's water.
-import { Extras, WorldFoot } from '../parts';
+import { Extras } from '../parts';
 import { animateAll, gust, Stage, useEvery, useStage } from '../stage';
 import type { WorldProps } from '../types';
 import { Dive } from './dive';
@@ -39,9 +39,6 @@ function Scene({ m, a }: WorldProps) {
         <Extras m={m} />
       </div>
       <Dive m={m} a={a} />
-      <div className="oc-bottom">
-        <WorldFoot />
-      </div>
     </>
   );
 }

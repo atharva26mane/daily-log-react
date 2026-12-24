@@ -28,9 +28,7 @@ const SCHOOL: readonly (readonly [number, number, number, FilmName])[] = [
 const BUBBLES: readonly BubbleSpec[] = [
   [40, 6, 7, 1],
   [122, 9, 9, 4],
-  [204, 5, 6, 2.5],
   [318, 8, 8, 6],
-  [356, 5, 9.5, 3],
 ];
 /** Long names get smaller so they stay on one line. */
 const nameSize = (n: string) => Math.max(20, Math.min(34, Math.floor(346 / (n.length * 0.6))));

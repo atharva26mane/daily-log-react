@@ -9,9 +9,7 @@ import { Bubbles, Film, RopeStroke, type BubbleSpec } from './art';
 
 const BUBBLES: readonly BubbleSpec[] = [
   [28, 7, 8, 2],
-  [92, 5, 10, 7],
   [236, 8, 9, 4],
-  [330, 6, 7.5, 1],
   [368, 9, 10.5, 5],
 ];
 
@@ -20,9 +18,13 @@ function Next({ m }: { m: WorldProps['m'] }) {
   const drink = !n || n.kind === 'water' || n.kind === 'bottle';
   return (
     <section className="oc-next oc-glass" id="wd-next" aria-label="Next">
-      <div className="oc-next-top">
+      <div className={'oc-next-top' + (n && n.what.length > 26 ? ' is-long' : '')}>
         <div className="oc-next-text">
-          <p className="oc-when">{n ? 'Next, ' + (/^\d/.test(n.when) ? 'at ' : '') + n.when : 'Nothing more today'}</p>
+          <p className="oc-when">
+            {n
+              ? 'Next, ' + (/^\d/.test(n.when) ? 'at ' : '') + n.when.charAt(0).toLowerCase() + n.when.slice(1)
+              : 'Nothing more today'}
+          </p>
           <h2>{n ? n.what : 'All set'}</h2>
         </div>
         {n?.primary && (

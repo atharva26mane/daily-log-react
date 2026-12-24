@@ -186,10 +186,11 @@
 }
 .oc-rain2 { opacity: 0.38; background-size: 78px 104px; animation-duration: 0.95s; animation-name: oc-fall; background-position: 30px 0; bottom: -160px; background-size: 60px 80px; }
 .oc-snow {
-  background: radial-gradient(circle, #ffffff 0 2px, transparent 2.8px) 10px 20px / 90px 80px, radial-gradient(circle, #ffffff 0 1.4px, transparent 2.2px) 50px 60px / 70px 160px;
+  background: radial-gradient(circle, #ffffff 0 2px, transparent 2.8px) 10px 20px / 90px 80px, radial-gradient(circle, #ffffff 0 1.4px, transparent 2.2px) 50px 60px / 70px 160px,
+    radial-gradient(circle, #ffffff 0 1.8px, transparent 2.6px) 24px 112px / 118px 160px, radial-gradient(circle, #ffffff 0 1.2px, transparent 2px) 78px 142px / 54px 160px;
   animation: oc-drift 9s linear infinite;
 }
-.oc-snow2 { opacity: 0.65; animation-duration: 14s; background-position: 40px 50px, 12px 10px; }
+.oc-snow2 { opacity: 0.65; animation-duration: 14s; background-position: 40px 50px, 12px 10px, 66px 88px, 30px 124px; }
 .oc-fog { position: absolute; left: -100px; width: 590px; top: 110px; height: 130px; background: radial-gradient(40% 50% at 30% 50%, rgba(240, 246, 248, 0.85), transparent), radial-gradient(45% 50% at 72% 55%, rgba(240, 246, 248, 0.8), transparent); animation: oc-fog 26s ease-in-out infinite; }
 .oc-fog2 { top: 160px; animation-duration: 38s; animation-direction: reverse; }
 [data-part='night'] .oc-fog { opacity: 0.28; }
@@ -197,12 +198,12 @@
 .oc-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(70% 90% at 30% 0, rgba(255, 255, 255, 0.95), rgba(205, 225, 255, 0.35) 60%, transparent); animation: oc-flash 11s linear infinite; }
 
 /* ---- 2 rope ---- */
-.oc-rope { position: relative; padding-bottom: 44px; background: linear-gradient(var(--w1), var(--w2)); }
+.oc-rope { position: relative; display: flow-root; padding-bottom: 44px; background: linear-gradient(var(--w1), var(--w2)); }
 .oc-rope > * { position: relative; }
 .oc-rope > :is(.oc-plankton, .oc-bubbles, .oc-line, .oc-whale-lane) { position: absolute; }
 .oc-line { left: 42px; top: 0; bottom: 98px; width: 8px; }
 .oc-line svg { display: block; }
-.oc-whale-lane { left: 0; bottom: 60px; width: 390px; height: 200px; overflow: hidden; }
+.oc-whale-lane { left: 0; bottom: 60px; width: 390px; height: 200px; max-height: calc(100% - 60px); overflow: hidden; }
 .oc-whale { top: 24px; opacity: 0.42; animation: oc-right 64s linear -30s infinite; }
 .oc-whale .oc-bob { animation-duration: 9s; }
 .oc-next { margin: 0 16px; border-radius: 36px; padding: 20px 20px 18px 24px; }
@@ -223,7 +224,7 @@
 .oc-head button { min-height: 44px; padding: 0 12px; border: 0; background: none; font-size: 15px; font-weight: 700; color: #ffffff; text-decoration: underline; text-underline-offset: 4px; }
 .oc-todos ul { display: grid; gap: 12px; }
 .oc-todo, .oc-none { position: relative; min-height: 66px; display: flex; align-items: center; }
-.oc-none { padding: 0 24px; font-size: 17px; font-weight: 700; }
+.wd-ocean .oc-none { padding: 0 24px; font-size: 17px; font-weight: 700; }
 .oc-none .oc-skin { z-index: -1; }
 .oc-none { isolation: isolate; }
 .oc-skin {
@@ -275,13 +276,16 @@
 [data-part='night'] .oc-oy.is-today span { color: var(--navy); background: #e9fbf6; }
 
 /* ---- 4 calm water for the extra cards ---- */
-.oc-calm { position: relative; padding: 6px 0 26px; background: linear-gradient(var(--w3), var(--d1)); }
+.oc-calm { position: relative; padding: 6px 0 26px; color: var(--text); background: linear-gradient(var(--w3), var(--d1)); }
 
 /* ---- 5 dive ---- */
 .oc-dive { position: relative; padding-top: 10px; background: linear-gradient(var(--d1), var(--d2) 200px, var(--d3) 450px, var(--d4)); }
 .oc-dive-head { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 0 20px 0 22px; }
 .oc-dive-head h2 { font-size: 60px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 #wd-left { margin-top: 6px; font-size: 20px; line-height: 1.3; font-weight: 700; }
+.oc-unit { font-size: 22px; font-weight: 700; letter-spacing: 0; }
+.oc-dive-head h2 { display: inline; }
+.oc-dive-head h2 + .oc-unit { margin-left: 8px; }
 .oc-hint { font-size: 15px; line-height: 1.35; font-weight: 500; color: var(--pale); }
 #wd-undo { position: relative; flex: none; height: 48px; margin-top: 6px; padding: 0 16px 0 12px; border-radius: 24px; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
 #wd-undo svg { width: 20px; height: 20px; }
@@ -314,7 +318,7 @@
 .oc-find p span { font-size: 14px; color: #cdeffa; }
 .oc-sub { position: absolute; left: 238px; top: -58px; width: 140px; height: 110px; transition: transform 1.7s cubic-bezier(0.35, 0.7, 0.3, 1); pointer-events: none; }
 .oc-sub .oc-bob { animation-duration: 5s; }
-.oc-beam { position: absolute; left: -168px; top: 6px; }
+.oc-beam { position: absolute; left: -150px; top: 6px; }
 .oc-trail { position: absolute; left: 128px; top: 50px; width: 10px; height: 10px; }
 .oc-adds { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; height: 100px; margin-top: 62px; }
 .oc-adds button { padding: 0; border: 0; background: none; border-radius: 50%; }
@@ -323,6 +327,20 @@
   text-shadow: 0 1px 4px rgba(0, 20, 34, 0.95), 0 0 10px rgba(0, 20, 34, 0.7); animation: oc-skin 4s ease-in-out infinite;
   background: radial-gradient(circle at 31% 25%, rgba(255, 255, 255, 0.98) 0 6%, rgba(255, 255, 255, 0.4) 13%, rgba(140, 220, 245, 0.06) 34%, rgba(90, 190, 230, 0.2) 74%, rgba(225, 250, 255, 0.85) 98%), rgba(4, 44, 70, 0.6);
 }
-.oc-bottom { position: relative; padding-top: 18px; background: var(--d4); }
-.oc-bottom .wd-foot { background: none; }
-.oc-bottom .hx-custom button { color: #ffffff; }
+.oc-dive .wd-foot { padding-top: 18px; }
+.oc-dive .hx-custom button { color: #ffffff; }
+/* the app draws every bare svg at icon size: the scenery keeps its own */
+.wd-ocean svg.oc-bend { width: 390px; height: 590px; }
+.wd-ocean .oc-line svg { width: 8px; height: 100%; }
+.wd-ocean svg.oc-anchor { width: 44px; height: 60px; }
+.wd-ocean svg.oc-bird0 { width: 20px; height: 9.4px; }
+.wd-ocean svg.oc-bird1 { width: 15px; height: 7px; }
+.wd-ocean svg.oc-beam { width: 190px; height: 130px; }
+.wd-ocean svg.oc-ruler { width: 30px; height: 454px; }
+.wd-ocean .oc-check::before, .wd-ocean .oc-check::after { display: none; }
+.wd-ocean :is(svg.oc-beam, svg.oc-bird) { stroke: none; }
+/* a long title gets the whole width, its button goes under it */
+.oc-next-top.is-long { flex-direction: column; align-items: stretch; }
+.wd-ocean:is([data-part='dusk'], [data-part='night'], [data-weather='storm']) .oc-hello { text-shadow: 0 1px 6px rgba(8, 14, 36, 0.7); }
+/* the shared pause does not reach pseudo elements */
+.wd-hidden .oc-marine::before, .wd-off .oc-marine::before { animation-play-state: paused; }

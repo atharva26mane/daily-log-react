@@ -5,6 +5,7 @@ import floor from '../../../assets/worlds/ocean/w4_floor.webp';
 import chestOpen from '../../../assets/worlds/ocean/w4_chestOpen.webp';
 import chestShut from '../../../assets/worlds/ocean/w4_chestShut.webp';
 import { Icon } from '../../../components/kit';
+import { WorldFoot } from '../parts';
 import { animateAll, gust, Pic, useCount, useStage } from '../stage';
 import { WATER_STEPS, type WorldProps } from '../types';
 import { Bubbles, Film, type BubbleSpec } from './art';
@@ -97,10 +98,11 @@ export function Dive({ m, a }: WorldProps) {
       <div className="oc-dive-head">
         <div>
           <h2 id="wd-ml">{fmt(shown)}</h2>
+          <span className="oc-unit">ml</span>
           <p id="wd-left">
             {reached ? (ml > goal ? 'Goal reached, ' + fmt(ml - goal) + ' ml over' : 'Goal reached') : m.water.leftText}
           </p>
-          <p className="oc-hint">ml today, 1 metre deeper for every ml</p>
+          <p className="oc-hint">1 metre deeper for every ml</p>
         </div>
         <button
           type="button"
@@ -199,6 +201,7 @@ export function Dive({ m, a }: WorldProps) {
           </button>
         ))}
       </div>
+      <WorldFoot />
     </section>
   );
 }
