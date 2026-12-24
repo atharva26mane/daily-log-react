@@ -180,7 +180,7 @@ export function reminders(ctx: WpCtx, horizonMs: number): ScheduleItem[] {
       const firm = inForget(Z, s.at);
       if (w.remind === 'hourly' && s.kind === 'sip' && !firm && s.at - lastAt < 55) return;
       const at = base + Math.round(s.at * 60000);
-      if (at <= nowMs + 60000 || at > horizonMs) return;
+      if (at <= nowMs + 5000 || at > horizonMs) return;
       lastAt = s.at;
       const nx = list.slice(j + 1).filter((x) => (useAmt ? (x.amt as number) : x.base) > 0)[0];
       const wy = why(s, T.p);

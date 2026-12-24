@@ -225,6 +225,10 @@ def main():
         except Exception as e:  # keep going: the other kinds still tell us something
             check('%s: ran without an error' % kind, False, repr(e))
     try:
+        reject_case()
+    except Exception as e:
+        check('reject: ran without an error', False, repr(e))
+    try:
         call_case()
     except Exception as e:
         check('call: ran without an error', False, repr(e))
@@ -299,13 +303,17 @@ def top_activity():
     return sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"')
 
 
-def ring_call(iid, title='Take vitamins', lock=True, quiet_end=0):
-    """A call-like reminder due in 20 s, with the screen off (and locked)."""
+def ring_call(iid, title='Take vitamins', lock=True, quiet_end=0, second=None, **more):
+    """A call-like reminder due in 20 s, with the screen off (and locked). second: (id, title) of one due with it."""
     t = now_ms()
     it = item(iid, t + 20000, 'reminder', True, title, 'Your reminder for 10:30', go='reminders')
     if quiet_end:
         it['quietEnd'] = quiet_end
-    write_state({'list': [it], 'snoozes': [], 'fired': []})
+    it.update(more)
+    items = [it]
+    if second:
+        items.append(dict(it, id=second[0], title=second[1]))
+    write_state({'list': items, 'snoozes': [], 'fired': []})
     fire()  # arms the alarm for 20 s from now
     if lock:
         sleep_screen()
@@ -321,6 +329,105 @@ def wait_ids(iid, want=True, n=20):
             return True
         time.sleep(2)
     return False
+
+
+def pending_water():
+    m = re.search(r'name="pendingList">([^<]*)<', sh('cat /data/data/%s/shared_prefs/dl_widget.xml' % PKG))
+    return m.group(1) if m else '[]'
+
+
+def box(xml, text):
+    m = re.search(r'<node [^>]*?text="%s"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(text), xml)
+    return tuple(map(int, m.groups())) if m else None
+
+
+def rejected(name, iid):
+    """What must be true after Reject, whichever way it was tapped."""
+    time.sleep(2)
+    st = read_state()
+    check(name + ': the vibration stops', not vibrating()[0], vibrating()[1][-1500:])
+    check(name + ': the notification is gone', iid not in shown_ids(), shown_ids())
+    check(name + ': no snooze', not any(x.get('id') == iid for x in st.get('snoozes', [])), st)
+    check(name + ': saved as over', any(a[0] == iid for a in st.get('answered', [])), st)
+    fire()
+    check(name + ': it does not come back', iid not in shown_ids(), shown_ids())
+
+
+def reject_case():
+    # 1. a water sip on the lock screen of a phone with a PIN, Reject tapped twice: nothing logged, the next sip stays
+    sh('locksettings set-pin 1234')
+    iid = BASE_ID + 300
+    water = pending_water()
+    ring_call(iid, 'Time for water', kind='water', ml=200)
+    check('reject 1: full-screen alert over the locked phone', 'CallAlertActivity' in top_activity(), top_activity())
+    check('reject 1: it vibrates', vibrating()[0])
+    xml = ui_dump()
+    shot('reject-1')
+    dp = int(re.findall(r'\d+', sh('wm density'))[-1]) / 160
+    r, s = box(xml, 'Reject'), box(xml, 'Snooze 10 min')
+    check('reject 1: Drank it, Snooze and Reject are there', bool(r and s and box(xml, 'Drank it')))
+    if r and s:
+        check('reject 1: Reject is at least 64 dp high', r[3] - r[1] >= 64 * dp - 1, r)
+        check('reject 1: Reject is apart from Snooze', r[1] - s[3] >= 24 * dp, (s, r))
+        x, y = (r[0] + r[2]) // 2, (r[1] + r[3]) // 2
+        sh('input tap %d %d; input tap %d %d' % (x, y, x, y))
+    rejected('reject 1', iid)
+    check('reject 1: the page is closed', 'CallAlertActivity' not in top_activity(), top_activity())
+    check('reject 1: no water logged', pending_water() == water, pending_water())
+    sh('locksettings clear --old 1234')
+
+    # 2. on the notification, after the phone closed the app
+    iid = BASE_ID + 310
+    ring_call(iid, 'Evening walk', lock=False)
+    pid = sh('pidof ' + PKG).strip()
+    if pid:
+        sh('kill -9 ' + pid)
+    time.sleep(2)
+    sh('input keyevent KEYCODE_HOME')
+    tapped = False
+    for _ in range(3):
+        expand_shade()
+        tapped = tap_text('Reject') or (tap_text('Evening walk', 2) and tap_text('Reject'))
+        if tapped:
+            break
+        collapse()
+    shot('reject-2')
+    collapse()
+    check('reject 2: Reject on the notification tapped, app closed', tapped)
+    rejected('reject 2', iid)
+
+    # 3. two alerts at the same time: rejecting one brings the other on screen
+    a, b = BASE_ID + 320, BASE_ID + 330
+    ring_call(a, 'First alert', second=(b, 'Second alert'))
+    xml = ui_dump()
+    top = b if box(xml, 'Second alert') else a
+    other = a if top == b else b
+    check('reject 3: Reject tapped on one of two', tap_text('Reject'))
+    check('reject 3: the other one waits in the notifications', other in shown_ids() and top not in shown_ids(), shown_ids())
+    check('reject 3: the other one is on screen', box(ui_dump(), 'First alert' if other == a else 'Second alert') is not None, top_activity())
+    shot('reject-3')
+    # 4. Back on it: no answer, so it waits in the notifications, silent
+    sh('input keyevent KEYCODE_BACK')
+    time.sleep(2)
+    check('back: the page closes', 'CallAlertActivity' not in top_activity(), top_activity())
+    check('back: it still waits in the notifications', other in shown_ids(), shown_ids())
+    check('back: no vibration', not vibrating()[0], vibrating()[1][-1500:])
+
+    # 5. small screen, largest font, long text, and the buzz has run out
+    sh('wm size 720x1280; wm density 320; settings put system font_scale 2.0')
+    iid = BASE_ID + 340
+    ring_call(iid, 'Take the vitamin tablets with a full glass of water', secs=30)
+    time.sleep(35)
+    sh('input keyevent KEYCODE_WAKEUP')
+    time.sleep(2)
+    xml = ui_dump()
+    shot('reject-5-small-large-font')
+    r = box(xml, 'Reject')
+    check('reject 5: all three buttons fit', bool(r and box(xml, 'Done') and box(xml, 'Snooze 10 min')) and r[3] <= 1280 and r[3] - r[1] >= 127, r)
+    check('reject 5: Reject tapped after the buzz ended', tap_text('Reject'))
+    rejected('reject 5', iid)
+    sh('wm size reset; wm density reset; settings put system font_scale 1.0')
+    time.sleep(3)
 
 
 def call_case():

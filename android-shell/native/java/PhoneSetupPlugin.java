@@ -173,9 +173,9 @@ public class PhoneSetupPlugin extends Plugin {
     public void testCall(PluginCall call) {
         ReminderCore.Item it = new ReminderCore.Item();
         long now = System.currentTimeMillis();
-        it.id = 1999000000 + (int) ((now / 1000) % 100000); it.at = now; it.end = now + 3600000L;
+        it.id = 1999000000 + (int) ((now / 1000) % 100000); it.at = now; it.postedAt = now; it.end = now + 3600000L;
         it.kind = "reminder"; it.call = true; it.secs = ReminderCore.callSecs(call.getInt("secs", ReminderCore.CALL_SECS_DEFAULT));
-        it.title = "Test alert"; it.body = "This is how a call-like alert looks. Tap Done to close it."; it.go = "reminders";
+        it.title = "Test alert"; it.body = "This is how a call-like alert looks. Tap Done or Reject to close it."; it.go = "reminders";
         WaterReminders.post(getContext(), it);
         call.resolve();
     }

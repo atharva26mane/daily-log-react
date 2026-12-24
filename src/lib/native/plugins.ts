@@ -26,7 +26,8 @@ export interface Wp2BridgePlugin {
    * Plan reminders JSON [{id, at, end, ml, title, body}]; replaces the list, snoozes stay.
    * Level 6+: `live` = JSON [src, ...] of every reminder that exists; snoozes of others are dropped.
    */
-  setReminders(o: { json: string; live?: string }): Promise<void>;
+  /** `off`: alerts were turned off here, snoozed ones go too. */
+  setReminders(o: { json: string; live?: string; off?: boolean }): Promise<void>;
   /** Plan summary JSON for the plan widgets and the reminder "covered" check. */
   update(o: { json: string }): Promise<void>;
   /** Body-signal answers tapped on the Signals widget; cleared once read. `list` = JSON [[ms, kind, v], ...]. */
