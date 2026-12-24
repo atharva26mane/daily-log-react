@@ -260,7 +260,7 @@ function Forest() {
         <Tree key={i} src={src} x={x} y={196} h={h} r={r} d={d} i={i} a={5} />
       ))}
       <Im src={floor} at={[-5, 144, 400, 150]} />
-      {[0, 1, 2, 3].map((i) => (
+      {[0, 1].map((i) => (
         <Im
           key={i}
           src={i % 2 ? leafB : leafA}
@@ -274,12 +274,9 @@ function Forest() {
 
 const EMBERS: ReadonlyArray<[number, number, number, number, number]> = [
   [-22, 90, 204, 3, 4.2],
-  [8, 70, 211, 2, 3.4],
   [34, 118, 217, 4, 6.1],
   [52, 84, 224, 3, 5],
-  [-8, 104, 208, 2, 6.7],
   [20, 58, 221, 3, 3.1],
-  [44, 110, 214, 2, 5.6],
 ];
 function Volcano() {
   const t = 20;
@@ -299,14 +296,14 @@ function Volcano() {
           animation: move('breathe', 5),
         })}
       />
-      {[0, 1, 2, 3, 4, 5].map((i) => {
+      {[0, 1, 2, 3].map((i) => {
         const [w, h] = size[i % 3];
         return (
           <Im
             key={i}
             src={puffs[i % 3]}
             at={[213 - w / 2, t + 10 - h / 2, w, h]}
-            style={{ animation: move('puff', 13, i * 2.17, 'linear') }}
+            style={{ animation: move('puff', 13, i * 3.25, 'linear') }}
           />
         );
       })}
@@ -335,9 +332,7 @@ function Volcano() {
 function Ocean() {
   const school: Array<[number, number]> = [
     [0, 12],
-    [30, 28],
     [36, 0],
-    [66, 16],
     [74, 36],
     [100, 4],
   ];
@@ -377,11 +372,11 @@ function Ocean() {
           />
         ))}
       </span>
-      {[6, 8, 5, 9, 6, 7].map((w, i) => (
+      {[6, 9, 5].map((w, i) => (
         <span
           key={i}
           className="wpk-abs"
-          style={box(34 + i * 62, 216, w, w, {
+          style={box(60 + i * 124, 216, w, w, {
             '--x': '6px',
             '--y': '-120px',
             borderRadius: '50%',

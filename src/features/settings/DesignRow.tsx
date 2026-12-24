@@ -26,7 +26,7 @@ export function DesignRow() {
       style={{ '--row-c': 'var(--accent)' } as CSSProperties}
     >
       <span className="ds-set-ic">
-        <Icon name="eye" />
+        <Icon name="undo" />
       </span>
       <span className="ds-set-label">
         <span id="set-design-label">Design</span>
