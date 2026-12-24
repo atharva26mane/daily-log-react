@@ -1,0 +1,17 @@
+/* Old-styled sheets (src/design/legacy) in the living worlds: their colour names point to the roles of the world, so
+   they follow it in light and dark. On body too, because body.theme-volcano / body.theme-himalaya set some there. */
+html[data-look='worlds'],
+html[data-look='worlds'] body {
+  --cream: var(--surface); --foam: var(--surface); --mist: var(--surface-2); --sand: var(--bg);
+  --forest: var(--accent); --fern: var(--good); --leaf: var(--good); --sage: var(--ctl); --moss: var(--text-2);
+  --ink: var(--text); --legacy-text: var(--text); --muted: var(--text-2);
+  --driftwood: var(--cat-body); --sea: var(--water); --sea-light: var(--water-soft);
+  --display: var(--font); --body: var(--font);
+  --sx-bg: var(--bg); --sx-card: var(--surface); --sx-ink: var(--text); --sx-sub: var(--text-2); --sx-line: var(--line);
+  --sx-warm: var(--warn); --sx-warm-bg: var(--warn-soft);
+  --head: var(--text); --head-sub: var(--text-2); --head-bg: var(--surface-2); --head-line: var(--line);
+  --basalt: var(--surface); --edge: var(--line); --ember: var(--accent);
+}
+html[data-look='worlds'] .overlay:not(.as-page) { background: var(--overlay); }
+/* the check-in cards float over the page: their count and hint stand on the dimmed page itself */
+html[data-look='worlds'] :is(.ck-count, .ck-hint) { color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }

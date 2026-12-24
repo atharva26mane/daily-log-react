@@ -131,10 +131,10 @@ export function Stars({ show }: { show: boolean }) {
 }
 
 /** Sun or moon. */
-export function Light({ part, x = 262, y = 18 }: { part: HeroPart; x?: number; y?: number }) {
+export function Light({ part, x = 176, y = 62 }: { part: HeroPart; x?: number; y?: number }) {
   const low = part === 'dawn' || part === 'dusk';
   return (
-    <B x={x} y={low ? y + 52 : y} w={46} h={46} className={'wband-light wband-light-' + part}>
+    <B x={x} y={low ? y + 34 : part === 'day' ? y + 22 : y} w={46} h={46} className={'wband-light wband-light-' + part}>
       {part === 'night' && (
         <svg viewBox="0 0 24 24" width="46" height="46">
           <path d="M17.500 14.800A7.600 7.600 0 1 1 9.600 5.200a6.200 6.200 0 0 0 7.900 9.600z" fill="#fbf3d6" />

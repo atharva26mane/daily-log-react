@@ -21,7 +21,17 @@ function Fall({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
 }
 function Palm({ src, x, y, w, h, s }: { src: string; x: number; y: number; w: number; h: number; s: number }) {
   return (
-    <P src={src} x={x} y={y} w={w} h={h} t={Math.max(0, x)} a={5} anim={`wb-palm ${s}s ease-in-out -${(s / 3).toFixed(1)}s infinite`} style={{ transformOrigin: '46% 100%' }} />
+    <P
+      src={src}
+      x={x}
+      y={y}
+      w={w}
+      h={h}
+      t={Math.max(0, x)}
+      a={5}
+      anim={`wb-palm ${s}s ease-in-out -${(s / 3).toFixed(1)}s infinite`}
+      style={{ transformOrigin: '46% 100%' }}
+    />
   );
 }
 
@@ -31,7 +41,15 @@ export default function MonsoonBand({ part, weather, view }: BandArtProps) {
   return (
     <>
       <Stars show={night && !weather} />
-      <P src={st0} x={0} y={-52} w={430} h={163} anim="wb-storm 150s linear -70s infinite" style={{ opacity: dark ? 1 : 0.85 }} />
+      <P
+        src={st0}
+        x={0}
+        y={-52}
+        w={430}
+        h={163}
+        anim="wb-storm 150s linear -70s infinite"
+        style={{ opacity: dark ? 1 : 0.85 }}
+      />
       {dark && <P src={st1} x={0} y={-80} w={430} h={163} anim="wb-storm 110s linear -20s infinite" />}
       <P src={hills} x={0} y={view === 'deep' ? -14 : 2} w={390} h={380} />
       {view === 'wide' && (
@@ -39,7 +57,15 @@ export default function MonsoonBand({ part, weather, view }: BandArtProps) {
           <Fall x={248} y={98} w={7} h={44} />
           <Fall x={214} y={90} w={5} h={38} />
           <Fall x={319} y={118} w={6} h={40} />
-          <P src={mistB} x={-90} y={78} w={640} h={100} anim="wb-mist 26s ease-in-out infinite" style={{ opacity: 0.7 }} />
+          <P
+            src={mistB}
+            x={-90}
+            y={78}
+            w={640}
+            h={100}
+            anim="wb-mist 26s ease-in-out infinite"
+            style={{ opacity: 0.7 }}
+          />
           <B x={0} y={68} w={390} h={52} style={{ overflow: 'hidden' }}>
             <B x={0} y={0} anim="wb-train 30s linear -7s infinite">
               <P src={train} x={0} y={0} w={742} h={58} />
@@ -64,7 +90,15 @@ export default function MonsoonBand({ part, weather, view }: BandArtProps) {
         <>
           <Fall x={39} y={60} w={7} h={42} />
           <Fall x={250} y={92} w={7} h={44} />
-          <P src={mistB} x={-90} y={92} w={640} h={100} anim="wb-mist 26s ease-in-out infinite" style={{ opacity: 0.75 }} />
+          <P
+            src={mistB}
+            x={-90}
+            y={92}
+            w={640}
+            h={100}
+            anim="wb-mist 26s ease-in-out infinite"
+            style={{ opacity: 0.75 }}
+          />
           <Palm src={palmA} x={-66} y={10} w={186} h={272} s={7.2} />
           <Palm src={palmB} x={206} y={62} w={112} h={166} s={5.8} />
           <Palm src={palmB} x={288} y={18} w={170} h={252} s={6.4} />

@@ -53,12 +53,20 @@ export default function VolcanoBand({ part, weather, view }: BandArtProps) {
   return (
     <>
       <Stars show={part !== 'day' && !weather} />
-      {!weather && <Light part={part} x={58} y={30} />}
+      {!weather && <Light part={part} x={66} y={66} />}
       {view === 'wide' && (
         <>
           <B x={110} y={-50} w={220} h={200} className="wband-lavaglow" />
           {PUFFS.map((p, i) => (
-            <P key={i} src={p} x={165} y={t - 34} w={96} h={86} anim={`wb-smoke 13s linear -${(i * 2.6).toFixed(1)}s infinite`} />
+            <P
+              key={i}
+              src={p}
+              x={165}
+              y={t - 34}
+              w={96}
+              h={86}
+              anim={`wb-smoke 13s linear -${(i * 2.6).toFixed(1)}s infinite`}
+            />
           ))}
         </>
       )}

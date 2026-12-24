@@ -31,7 +31,15 @@ function Fish({ y, s, kind }: { y: number; s: number; kind: number }) {
   return (
     <B x={0} y={y} anim={`wb-swim ${s}s linear -${s * 0.55}s infinite`}>
       {FISH.map(([x, dy], i) => (
-        <B key={i} x={x} y={dy} w={66} h={42} className={'wb-fish wb-fish-' + kind} style={{ animationDelay: `-${(i * 0.11).toFixed(2)}s` }} />
+        <B
+          key={i}
+          x={x}
+          y={dy}
+          w={66}
+          h={42}
+          className={'wb-fish wb-fish-' + kind}
+          style={{ animationDelay: `-${(i * 0.11).toFixed(2)}s` }}
+        />
       ))}
     </B>
   );
@@ -40,14 +48,32 @@ function Bubbles() {
   return (
     <>
       {BUBBLES.map(([x, w, s]) => (
-        <B key={x} x={x} y={176} w={w} h={w} className="wb-bubble" anim={`wb-bubble ${s}s ease-in -${s / 2}s infinite`} />
+        <B
+          key={x}
+          x={x}
+          y={176}
+          w={w}
+          h={w}
+          className="wb-bubble"
+          anim={`wb-bubble ${s}s ease-in -${s / 2}s infinite`}
+        />
       ))}
     </>
   );
 }
 function Kelp({ src, x, h, s }: { src: string; x: number; h: number; s: number }) {
   return (
-    <P src={src} x={x} y={204 - h} w={Math.round(h * 0.4)} h={h} t={x} a={7} anim={`wb-kelp ${s}s ease-in-out -${s / 3}s infinite`} style={{ transformOrigin: '50% 100%', objectFit: 'contain', objectPosition: '50% 100%' }} />
+    <P
+      src={src}
+      x={x}
+      y={204 - h}
+      w={Math.round(h * 0.4)}
+      h={h}
+      t={x}
+      a={7}
+      anim={`wb-kelp ${s}s ease-in-out -${s / 3}s infinite`}
+      style={{ transformOrigin: '50% 100%', objectFit: 'contain', objectPosition: '50% 100%' }}
+    />
   );
 }
 
@@ -57,13 +83,31 @@ export default function OceanBand({ part, weather, view }: BandArtProps) {
     return (
       <>
         <Stars show={night && !weather} />
-        {!weather && <Light part={part} x={300} y={6} />}
-        <P src={cloudC} x={0} y={-8} w={230} h={96} anim="wb-cloud 90s linear -34s infinite" style={{ opacity: night ? 0.25 : 0.95 }} />
+        {!weather && <Light part={part} x={120} y={44} />}
+        <P
+          src={cloudC}
+          x={0}
+          y={-8}
+          w={230}
+          h={96}
+          anim="wb-cloud 90s linear -34s infinite"
+          style={{ opacity: night ? 0.2 : 0.6 }}
+        />
         {!night && !weather && <Bird y={34} />}
         <B x={0} y={150} w={390} h={60} style={{ background: 'linear-gradient(180deg, #1f8fb8, #0c5b8c)' }} />
         <P src={top} x={0} y={92} w={390} h={75} />
         <B x={0} y={94} w={390} h={80} className="wband-tint" />
-        <P src={boat} x={206} y={46} w={110} h={100} t={250} a={4} anim="wb-boat 5.400s ease-in-out infinite" style={{ transformOrigin: '50% 86%' }} />
+        <P
+          src={boat}
+          x={206}
+          y={46}
+          w={110}
+          h={100}
+          t={250}
+          a={4}
+          anim="wb-boat 5.400s ease-in-out infinite"
+          style={{ transformOrigin: '50% 86%' }}
+        />
         <B x={0} y={126} w={390} h={84} style={{ overflow: 'hidden' }}>
           <B x={0} y={0} w={1040} h={85} className="wb-edge" />
         </B>

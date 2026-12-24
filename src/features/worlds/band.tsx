@@ -138,15 +138,7 @@ function BandScene({ world, screen }: { world: WorldId; screen: BandScreen }) {
 }
 
 /** `title` keeps the screen's own heading element and id: pass the element, not only text. */
-export function WorldBand({
-  screen,
-  title,
-  children,
-}: {
-  screen: BandScreen;
-  title: ReactNode;
-  children?: ReactNode;
-}) {
+export function WorldBand({ screen, title, children }: { screen: BandScreen; title: ReactNode; children?: ReactNode }) {
   useStore();
   if (readLook() !== 'worlds')
     return (
