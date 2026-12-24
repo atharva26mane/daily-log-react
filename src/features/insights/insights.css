@@ -309,3 +309,10 @@
 .ix-sheet .ix-act {
   margin-top: var(--sp-5);
 }
+
+/* a 360 px phone: seven 44 px days fit in the row */
+@media (max-width: 385px) {
+  .ix-chart {
+    gap: 0;
+  }
+}

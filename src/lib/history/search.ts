@@ -1,4 +1,5 @@
 // History search. Ports `search`, `MAXRES` and the count text of `runSearch` (index.html ~10355-10371, 10426-10440).
+import type { Category } from '../categories/categories';
 import type { AllData, Entry } from '../storage/types';
 import { shortDate, timeToSortMinutes, weekdayLong } from '../time/day';
 import { isKey, plural } from './days';
@@ -42,6 +43,15 @@ export function search(data: AllData, q: string, cat?: string, from?: string, to
         : -1,
   );
   return out;
+}
+
+/** Categories to choose from: a hidden one only while it still has entries to find. */
+export function searchCategories(cats: readonly Category[], data: AllData): Category[] {
+  return cats.filter(
+    (c) =>
+      !c.hidden ||
+      Object.keys(data).some((k) => isKey(k) && Array.isArray(data[k]) && data[k].some((e) => e && e.cat === c.id)),
+  );
 }
 
 /** Is any search field filled (else the hint shows and no search runs). */

@@ -418,3 +418,13 @@ body.hx-hist .edge-blur {
 .hist-sheet-body .hist-card-act {
   margin-top: 0;
 }
+
+/* a 360 px phone: seven 44 px days fit inside the card */
+@media (max-width: 385px) {
+  #history-screen #p5-cal {
+    padding-inline: var(--sp-2);
+  }
+  .hist-grid {
+    column-gap: 0;
+  }
+}

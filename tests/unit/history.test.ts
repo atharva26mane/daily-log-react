@@ -1,7 +1,8 @@
 // Ports tests/history-tests.js (scoring 1-7, weekly includeToday rule, 30-day limit, search, calendar, doneLog)
 // plus edge cases. UI-only checks (tap targets, themes, sheets, Undo bar, AI refusals) are deferred to Phase 4.
 import { describe, expect, it } from 'vitest';
-import type { AllData, Entry } from '../../src/lib/storage/types';
+import { categoryState } from '../../src/lib/categories/categories';
+import type { AllData, Entry, Settings } from '../../src/lib/storage/types';
 import {
   bestWorst,
   bwRowText,
@@ -17,6 +18,7 @@ import {
   scoreDay,
   search,
   searchActive,
+  searchCategories,
   searchCountText,
   stepMonth,
   swipeNav,
@@ -291,5 +293,46 @@ describe('local water helper', () => {
     expect(extractWaterMl('2 glasses')).toBe(400);
     expect(extractWaterMl('a glass')).toBe(200);
     expect(extractWaterMl('')).toBe(0);
+  });
+});
+
+describe('living worlds: day states and search categories', () => {
+  const water = (ml: number) => ({ id: 'w' + ml, time: '10:00', cat: 'water', text: ml + ' ml', createdAt: 1 });
+  const data = { '2026-12-08': [water(900)], '2026-12-10': [water(2600)] };
+  const at = new Date('2026-12-12T10:00:00');
+  const states = (d: AllData) =>
+    Object.fromEntries(
+      monthGrid({ y: 2026, m: 11 }, { data: d, target: 2500, categoryIds: ['water'] }, at).cells.map((c) => [
+        c.d,
+        c.state,
+      ]),
+    );
+
+  it('tells reached, logged, nothing, future and before the first day apart', () => {
+    const s = states(data);
+    expect([s[7], s[8], s[9], s[10], s[11], s[12], s[13]]).toEqual([
+      'before',
+      'partly',
+      'nothing',
+      'reached',
+      'nothing',
+      'nothing',
+      'future',
+    ]);
+  });
+
+  it('shows no missed days on a first day of use', () => {
+    const s = states({});
+    expect([s[1], s[11], s[12], s[13]]).toEqual(['before', 'before', 'nothing', 'future']);
+    expect(states({ '2026-12-12': [water(200)] })[12]).toBe('partly');
+  });
+
+  it('offers a hidden category in search only while it has entries', () => {
+    const cats = categoryState({ catHidden: ['gudlax'] } as Settings).categories;
+    const ids = (d: AllData) => searchCategories(cats, d).map((c) => c.id);
+    expect(ids(data)).not.toContain('gudlax');
+    expect(ids(data)).toContain('food');
+    expect(ids({ ...data, '2026-12-01': [{ ...water(1), cat: 'gudlax' }] })).toContain('gudlax');
+    expect(ids({ '2026-12-01': [] })).not.toContain('gudlax');
   });
 });

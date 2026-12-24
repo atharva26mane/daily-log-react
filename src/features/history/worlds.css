@@ -1,0 +1,257 @@
+/* History and Insights in the living worlds: layout. The scenes and their colours: src/design/worlds/history.css. */
+.dayobj {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 40px;
+}
+.dayobj img {
+  display: block;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---- calendar ---- */
+html[data-look='worlds'] #history-screen.hist {
+  padding-top: 0;
+}
+html[data-look='worlds'] #history-screen #p5-cal {
+  padding: var(--sp-3) var(--sp-2) var(--sp-4);
+  color: var(--cal-ink);
+}
+html[data-look='worlds'] #p5-cal :is(.hist-cal-head h2, .hist-cal-head .ds-icon-btn, .hist-dow) {
+  color: var(--cal-ink);
+}
+html[data-look='worlds'] #p5-cal .hist-cal-head .ds-icon-btn:disabled {
+  opacity: 0.4;
+}
+html[data-look='worlds'] #p5-cal .hist-grid {
+  gap: 0;
+}
+html[data-look='worlds'] #p5-cal .hist-d {
+  min-width: 0;
+  min-height: 48px;
+  padding: 3px 0;
+  justify-content: flex-end;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--cal-ink);
+}
+html[data-look='worlds'] #p5-cal .hist-d.pad {
+  visibility: visible;
+}
+html[data-look='worlds'] #p5-cal .hist-d.fut {
+  opacity: 1;
+}
+html[data-look='worlds'] #p5-cal .hist-d:is(.fut, [data-state='before']) .hist-num {
+  opacity: 0.72;
+}
+/* nothing to show: only the number, so weeks before the start and to come stay short */
+html[data-look='worlds'] #p5-cal .dayobj:is([data-s='future'], [data-s='before']) {
+  display: none;
+}
+/* the picked day: a ring round it; today: its number on a plate */
+html[data-look='worlds'] #p5-cal .hist-d.sel::after {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 0;
+  border: 2px solid var(--cal-ink);
+  border-radius: var(--r-md);
+  background: var(--cal-pick);
+  z-index: 0;
+}
+html[data-look='worlds'] #p5-cal .hist-d:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 3px solid var(--cal-ink);
+  border-radius: var(--r-md);
+}
+html[data-look='worlds'] #p5-cal .hist-d > :is(.dayobj, .hist-num) {
+  position: relative;
+  z-index: 1;
+}
+.hist-num {
+  min-width: 28px;
+  padding: 3px 5px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: 1.1;
+}
+html[data-look='worlds'] #p5-cal .hist-d.today .hist-num {
+  background: var(--cal-ink);
+  color: var(--cal-plate);
+}
+.dayobj-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin-top: var(--sp-3);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.dayobj-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.dayobj-legend .dayobj {
+  zoom: 0.7;
+}
+.hist-pick {
+  text-align: center;
+}
+
+/* ---- the picked day ---- */
+html[data-look='worlds'] #p5-day {
+  color: var(--tl-ink);
+}
+html[data-look='worlds'] #p5-day :is(.ds-h3, .hist-row, .hist-tx, .hist-cat, .hist-del) {
+  color: var(--tl-ink);
+}
+html[data-look='worlds'] #p5-day :is(.hist-sub, .hist-note, .hist-meta) {
+  color: var(--tl-sub);
+}
+html[data-look='worlds'] #p5-day .hist-sub {
+  margin-top: 0;
+}
+html[data-look='worlds'] #p5-day .hist-tl {
+  position: relative;
+  margin: var(--sp-2) calc(-1 * var(--sp-2)) 0;
+}
+html[data-look='worlds'] #p5-day .hist-line.ds-swipe-list {
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-look='worlds'] #p5-day .hist-line .ds-swipe-front {
+  gap: 0;
+  background: transparent;
+}
+html[data-look='worlds'] #p5-day .hist-line .ds-swipe:is(.is-left, .is-right) .ds-swipe-front {
+  background: var(--tl-solid);
+}
+html[data-look='worlds'] #p5-day .hist-line .ds-swipe-front::before,
+html[data-look='worlds'] #p5-day .hist-list > li {
+  border: 0;
+  background: none;
+}
+html[data-look='worlds'] #p5-day .hist-row {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: var(--sp-2) 0 var(--sp-2) 58px;
+  min-height: 60px;
+  justify-content: center;
+}
+html[data-look='worlds'] #p5-day .hist-row::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--tl-node);
+}
+html[data-look='worlds'] #p5-day .hist-tx {
+  font-weight: var(--fw-semibold);
+}
+html[data-look='worlds'] #p5-day .hist-cat i {
+  box-shadow: 0 0 0 1.5px var(--tl-ink);
+}
+.hist-del {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.hist-del .ds-icon {
+  width: 20px;
+  height: 20px;
+}
+.hist-thread {
+  position: absolute;
+  left: 4px;
+  top: calc(-1 * var(--sp-2));
+  bottom: calc(-1 * var(--sp-2));
+  width: 40px;
+  overflow: hidden;
+  pointer-events: none;
+  mask: linear-gradient(180deg, transparent, black 14px, black calc(100% - 22px), transparent);
+}
+.hist-thread i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -120px;
+  bottom: 0;
+}
+
+/* ---- lists in the sheets ---- */
+.hist-bw-row .hist-k {
+  min-width: 0;
+}
+
+/* ---- Insights and the weekly summary: the band is the top of the sheet ---- */
+html[data-look='worlds'] .ix-sheet .wband {
+  min-height: 150px;
+  margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-4)) var(--sp-3);
+  padding: var(--sp-6) var(--sp-4) 78px;
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--surface);
+}
+html[data-look='worlds'] .ix-sheet .wband-edge {
+  background: linear-gradient(180deg, transparent, var(--surface) 92%);
+}
+html[data-look='worlds'] .ix-sheet .wband-text::before {
+  top: calc(-1 * var(--sp-6));
+}
+html[data-look='worlds'] .ix-sheet::before {
+  z-index: 2;
+}
+html[data-look='worlds'] .ix-sheet .wband .ix-head {
+  margin: 0;
+}
+html[data-look='worlds'] .ix-sheet .wband .ix-head .ds-btn {
+  background: var(--surface);
+  color: var(--text);
+}
+html[data-look='worlds'] .ix-heat {
+  gap: 0;
+}
+html[data-look='worlds'] .ix-heat .ix-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: auto;
+  min-height: 50px;
+  background: none;
+  overflow: visible;
+}
+html[data-look='worlds'] .ix-heat .ix-cell.now {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--cal-ink);
+}
+html[data-look='worlds'] .ix-heat {
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dayobj img,
+  .hist-thread i {
+    animation: none !important;
+  }
+}
