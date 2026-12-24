@@ -201,7 +201,9 @@ describe('AI', () => {
     expect(uiValue('theme', 'Ocean Depth')).toBe('ocean');
     expect(uiValue('design', 'purple')).toBeNull();
     const n = (key: string, value: string) =>
-      normalizeAction({ name: 'setting_set', args: { key, value } }) as unknown as { args: { key: string; value: string } };
+      normalizeAction({ name: 'setting_set', args: { key, value } }) as unknown as {
+        args: { key: string; value: string };
+      };
     expect(n('theme', 'classic').args).toMatchObject({ key: 'design', value: 'classic' });
     expect(n('look', 'ocean').args).toMatchObject({ key: 'theme', value: 'ocean' });
     expect(n('world', 'ocean').args.key).toBe('theme');

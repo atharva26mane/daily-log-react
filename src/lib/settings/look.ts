@@ -40,7 +40,7 @@ export const DESIGN_OPTIONS: ReadonlyArray<{ id: Look; name: string }> = [
   { id: 'worlds', name: 'New worlds' },
   { id: 'classic', name: 'Previous design' },
 ];
-export const DESIGN_NOTE = 'Changes only how the app looks. Your diary, reminders and sync stay the same.';
+export const DESIGN_NOTE = 'Changes only the look. Your diary stays the same.';
 export const DESIGN_CRASH_NOTE =
   'The new worlds had a problem, so the previous design is showing for now. Tap New worlds to try again, or Previous design to keep this one.';
 /** Everything a person may type in the Settings search to find the switch. */
