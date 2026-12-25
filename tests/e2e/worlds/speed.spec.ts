@@ -9,6 +9,7 @@ interface Pic {
   complete: boolean;
   naturalWidth: number;
   src: string;
+  href: string;
 }
 interface Web {
   navigator: { serviceWorker: { controller: unknown } };
@@ -34,8 +35,6 @@ function watchAssets(page: Page): Set<string> {
 
 for (const world of WORLDS)
   test(`${world}: only its own pictures are fetched, and what is asked for early is used`, async ({ page }) => {
-    const warnings: string[] = [];
-    page.on('console', (m) => /preloaded/.test(m.text()) && warnings.push(m.text()));
     const got = watchAssets(page);
     await openWorld(page, world);
     await expect(page.locator('#world h1, #world h2').first()).toBeVisible({ timeout: 15000 });
@@ -44,7 +43,18 @@ for (const world of WORLDS)
     const own = new Set(art[world]);
     const others = WORLDS.filter((w) => w !== world).flatMap((w) => art[w].filter((u) => !own.has(u)));
     expect(others.filter((u) => got.has(u))).toEqual([]);
-    expect(warnings).toEqual([]);
+    // everything asked for early is really on the first screen (or was on the cover before it)
+    const early = await page.locator('link[as="image"]').evaluateAll((l) => l.map((x) => (x as unknown as Pic).href));
+    expect(early.length).toBeGreaterThan(5);
+    const seen = await page.evaluate(() => {
+      const w = globalThis as unknown as Web & { getComputedStyle(e: unknown, pseudo?: string): Record<string, string> };
+      return Array.from(w.document.querySelectorAll('.wd *'), (e) => {
+        const s = w.getComputedStyle(e);
+        return e.src + ' ' + s.backgroundImage + s.maskImage + w.getComputedStyle(e, '::before').backgroundImage;
+      }).join(' ');
+    });
+    const cover = world === 'volcano' ? /w2_puff/ : /^$/;
+    expect(early.filter((u) => !seen.includes(u) && !cover.test(u))).toEqual([]);
   });
 
 test('the first frame has the sky of the chosen world, before the app has started', async ({ page }) => {
