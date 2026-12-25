@@ -14,7 +14,10 @@
     <link id="pwa-manifest" rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- media print, then all: the page never waits for the font server (slow or no internet) -->
     <link
+      media="print"
+      onload="this.media = 'all'"
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap"
       rel="stylesheet"
     />

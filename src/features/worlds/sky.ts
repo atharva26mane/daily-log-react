@@ -1,6 +1,5 @@
 // The first frame of each world, before any picture is in: its own sky, per part of day, painted by the small script in
-// index.html (bootScript.ts), then by app/PageSkeleton.tsx until the scene is there. Also the colour under the scene
-// where a picture is missing (offline with a world that was never opened). No imports from the app and no page access
+// index.html (bootScript.ts), then by app/PageSkeleton.tsx until the scene is there. No imports from the app and no page access
 // here: vite.config.ts reads this file while building.
 import type { HeroPart } from '../../lib/home/hero';
 import type { WorldId } from '../../lib/settings/look';
@@ -8,49 +7,34 @@ import type { WorldId } from '../../lib/settings/look';
 interface Sky {
   /** top, middle and horizon */
   stops: readonly [string, string, string];
-  /** text that can be read on it */
-  ink: string;
 }
 type Skies = Record<HeroPart, Sky>;
 
-const LIGHT = '#ffffff';
-const same = (s: Sky): Skies => ({ dawn: s, day: s, dusk: s, night: s });
+const DAWN: Sky = { stops: ['#6d7fae', '#e7b2a4', '#ffe0b0'] };
+const DUSK: Sky = { stops: ['#45507f', '#c47d6c', '#ffc484'] };
+const NIGHT: Sky = { stops: ['#071431', '#14305a', '#2c5a70'] };
 
+/** The same colours as the band on the "Opening your log" cover (band.css), which comes right after the first frame. */
 export const SKY: Record<WorldId, Skies> = {
-  forest: {
-    dawn: { stops: ['#7f9fc0', '#d9b9a2', '#f6dfb8'], ink: '#10302a' },
-    day: { stops: ['#6fb2d6', '#a9d3df', '#f3ecd0'], ink: '#10302a' },
-    dusk: { stops: ['#48618f', '#a9748f', '#f0a071'], ink: LIGHT },
-    night: { stops: ['#071431', '#10294f', '#2f6470'], ink: LIGHT },
+  forest: { dawn: DAWN, day: { stops: ['#5fa9cf', '#bfe0de', '#eef0d2'] }, dusk: DUSK, night: NIGHT },
+  volcano: {
+    dawn: DAWN,
+    day: { stops: ['#54628c', '#b58a8c', '#ffc07e'] },
+    dusk: { stops: ['#2a2145', '#8f4a5c', '#ffa45e'] },
+    night: { stops: ['#100b1c', '#38203a', '#8a3b32'] },
   },
-  // the volcano's valley is in deep twilight all day, the mountains start in space
-  volcano: same({ stops: ['#17162f', '#5a3558', '#cf6b4c'], ink: LIGHT }),
-  himalaya: same({ stops: ['#0d1722', '#4d6675', '#a8c7d2'], ink: LIGHT }),
-  ocean: {
-    dawn: { stops: ['#7fa6cc', '#f0c9ae', '#4fb2cb'], ink: '#06304a' },
-    day: { stops: ['#63b8e2', '#b9e2ee', '#2a9fc4'], ink: '#06304a' },
-    dusk: { stops: ['#4a5f94', '#e39a7a', '#1f7fa3'], ink: LIGHT },
-    night: { stops: ['#061733', '#17365c', '#0b4766'], ink: LIGHT },
-  },
+  himalaya: { dawn: DAWN, day: { stops: ['#5c9fd6', '#b4d8ee', '#eaf3f4'] }, dusk: DUSK, night: NIGHT },
+  ocean: { dawn: DAWN, day: { stops: ['#6fbfe2', '#c5e8ee', '#e4f3ee'] }, dusk: DUSK, night: NIGHT },
   monsoon: {
-    dawn: { stops: ['#6d7f8c', '#a9b3b4', '#d3cfc2'], ink: '#10261f' },
-    day: { stops: ['#5d727d', '#8da0a7', '#c4d1d0'], ink: '#10261f' },
-    dusk: { stops: ['#454f63', '#86788a', '#c79a86'], ink: LIGHT },
-    night: { stops: ['#0d1a24', '#1c303a', '#35504f'], ink: LIGHT },
+    dawn: DAWN,
+    day: { stops: ['#6d8792', '#a9babd', '#c4d1d0'] },
+    dusk: DUSK,
+    night: { stops: ['#0a1620', '#1b3038', '#2b4a4a'] },
   },
-};
-
-/** The colour below the horizon of each world: what is seen where a picture did not load. */
-export const GROUND: Record<WorldId, string> = {
-  forest: '#3a2416',
-  volcano: '#1b1310',
-  himalaya: '#7fa58a',
-  ocean: '#106d9d',
-  monsoon: '#16241d',
 };
 
 /** One screen of sky; it fits any height (the last colour carries on). */
 export function skyCss(world: WorldId, part: HeroPart): string {
   const [a, b, c] = SKY[world][part].stops;
-  return `linear-gradient(180deg,${a} 0,${b} 45vh,${c} 90vh)`;
+  return `linear-gradient(180deg,${a} 0,${b} calc(100vh - 100px),${c} calc(100vh - 40px))`;
 }

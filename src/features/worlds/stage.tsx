@@ -25,28 +25,59 @@ export function useStage(): RefObject<HTMLDivElement | null> {
   return r;
 }
 
-/** Runs f on each match inside the stage, unless the person asked for calm motion. */
+/**
+ * Runs f on each match inside the stage, unless the person asked for calm motion. Zones that are off screen are left
+ * out: nobody sees them move, and the phone would still have to work for it.
+ */
 export function animateAll(root: HTMLElement | null, q: string, f: (el: HTMLElement) => void): void {
   if (!root || reducedMotion()) return;
-  root.querySelectorAll<HTMLElement>(q).forEach(f);
+  root.querySelectorAll<HTMLElement>(q).forEach((n) => {
+    if (!n.closest('.wd-off')) f(n);
+  });
 }
 
-/** A gust: every [data-t] (its x) sways once, data-a degrees, from the right to the left. */
+const GUST_MS = 3000;
+/** things a gust is moving right now */
+const blown = new WeakSet<HTMLElement>();
+
+/** One thing in the wind. Its own slow sway stands still meanwhile and goes on from the same spot, so there is one
+ * movement to draw, not two on top of each other. */
+function bend(n: HTMLElement): void {
+  if (!n.isConnected) return void blown.delete(n);
+  const a = Number(n.dataset.a) || 2;
+  n.style.animationPlayState = 'paused';
+  const now = getComputedStyle(n).transform;
+  const k = (d: number) => (now && now !== 'none' ? now + ' ' : '') + 'skewX(' + d + 'deg)';
+  const end = () => {
+    n.style.animationPlayState = '';
+    blown.delete(n);
+  };
+  const g = n.animate(
+    [
+      { transform: k(0) },
+      { transform: k(-a), offset: 0.2 },
+      { transform: k(a * 0.6), offset: 0.46 },
+      { transform: k(-a * 0.34), offset: 0.7 },
+      { transform: k(0) },
+    ],
+    { duration: GUST_MS, easing: 'ease-in-out' },
+  );
+  g.onfinish = end;
+  g.oncancel = end;
+}
+
+/** A gust: every [data-t] (its x) that is on the screen sways once, data-a degrees, from the right to the left. */
 export function gust(root: HTMLElement | null): void {
+  const seen: HTMLElement[] = [];
   animateAll(root, '[data-t]', (n) => {
-    const a = Number(n.dataset.a) || 2;
-    const k = (d: number) => 'skewX(' + d + 'deg)';
-    n.animate?.(
-      [
-        { transform: k(0) },
-        { transform: k(-a), offset: 0.2 },
-        { transform: k(a * 0.6), offset: 0.46 },
-        { transform: k(-a * 0.34), offset: 0.7 },
-        { transform: k(0) },
-      ],
-      { duration: 3000, delay: (390 - (Number(n.dataset.t) || 0)) * 2.2, easing: 'ease-in-out', composite: 'add' },
-    );
+    if (typeof n.animate !== 'function' || blown.has(n)) return;
+    const r = n.getBoundingClientRect();
+    if (r.bottom > -40 && r.top < window.innerHeight + 40) seen.push(n);
   });
+  for (const n of seen) {
+    blown.add(n);
+    setTimeout(bend, (390 - (Number(n.dataset.t) || 0)) * 2.2, n);
+  }
 }
 
 /** Calls f now and then while the app is in front (never with calm motion). */
@@ -108,7 +139,7 @@ export function Stage({
     if (typeof IntersectionObserver !== 'undefined') {
       const io = new IntersectionObserver(
         (es) => es.forEach((e) => e.target.classList.toggle('wd-off', !e.isIntersecting)),
-        { rootMargin: '240px 0px' },
+        { rootMargin: '120px 0px' },
       );
       zones.current = { io, seen: new WeakSet() };
     }
