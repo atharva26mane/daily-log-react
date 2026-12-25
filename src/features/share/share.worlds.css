@@ -1,0 +1,14 @@
+/* Share today in the living worlds: the picture lies on the sheet like a printed photo. */
+html[data-look='worlds'] #share-modal .sh-head {
+  position: relative;
+}
+html[data-look='worlds'] #share-modal .sh-frame {
+  width: min(84%, calc((100dvh - 380px) * 0.8));
+  border-radius: var(--sp-1);
+  box-shadow: 0 0 0 7px var(--surface), var(--sh-2);
+  margin: var(--sp-2) 0;
+  transform: rotate(-1.2deg);
+}
+html[data-look='worlds'] #share-modal .sh-frame[aria-busy='true'] {
+  background: var(--surface-2);
+}
