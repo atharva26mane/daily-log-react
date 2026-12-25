@@ -1,0 +1,30 @@
+/* The to-do list in the living worlds: scenery on top, each world's own tick, swipe left to delete, right to edit. */
+html[data-look='worlds'] #todo-modal .sheet { padding-top: 88px; }
+html[data-look='worlds'] #todo-modal .sheet > *:not(.wa-scene) { position: relative; flex: none; }
+html[data-look='worlds'] #todo-modal .sheet::before { z-index: 2; height: 5px; background: var(--surface); box-shadow: 0 0 0 1px var(--ctl); }
+html[data-look='worlds'] body.kb-open #todo-modal .sheet { padding-top: var(--sp-6); }
+html[data-look='worlds'] #todo-modal .r5-head .sheet-title { flex: none; margin: 0; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-btn); background: var(--surface); color: var(--text); box-shadow: var(--sh-1); }
+html[data-look='worlds'] #todo-modal .r5-head { justify-content: space-between; }
+html[data-look='worlds'] #todo-modal .r5-head .ds-btn { background: var(--surface); color: var(--text); box-shadow: var(--sh-1); }
+
+html[data-look='worlds'] #todo-modal .td-row { position: relative; overflow: hidden; touch-action: pan-y; content-visibility: auto; contain-intrinsic-size: auto 62px; }
+html[data-look='worlds'] #todo-modal .td-row > * { transform: translateX(var(--sx, 0)); transition: transform 230ms cubic-bezier(0.32, 0.72, 0, 1); }
+html[data-look='worlds'] #todo-modal .td-row.drag > * { transition: none; }
+html[data-look='worlds'] #todo-modal .td-row.swiping { background: var(--accent); }
+html[data-look='worlds'] #todo-modal .td-row.swiping > * { background: var(--surface); }
+html[data-look='worlds'] #todo-modal .td-row.swiping[data-dir='del'] { background: var(--bad); }
+html[data-look='worlds'] #todo-modal .td-row.swiping::after { content: 'Edit'; position: absolute; top: 50%; left: 18px; transform: translateY(-50%); color: var(--on-accent); font-weight: var(--fw-bold); }
+html[data-look='worlds'] #todo-modal .td-row.swiping[data-dir='del']::after { content: 'Delete'; left: auto; right: 18px; color: var(--surface); }
+html[data-look='worlds'] #todo-modal .td-item { min-height: 60px; }
+html[data-look='worlds'] #todo-modal .td-text { font-weight: var(--fw-semibold); }
+html[data-look='worlds'] #todo-modal .td-item.is-done .td-text { color: var(--text-2); opacity: 1; }
+html[data-look='worlds'] #todo-modal .td-check::before { width: 30px; height: 30px; }
+html[data-look='worlds'][data-world='forest'] #todo-modal .td-check::before { border-radius: 15px 15px 15px 5px; }
+html[data-look='worlds'][data-world='volcano'] #todo-modal .td-check::before { border-radius: 6px; }
+html[data-look='worlds'][data-world='volcano'] #todo-modal .td-item.is-done .td-check::before { background: var(--hot); box-shadow: none; }
+html[data-look='worlds'][data-world='himalaya'] #todo-modal .td-check::before { border-radius: 8px; }
+html[data-look='worlds'][data-world='monsoon'] #todo-modal .td-check::before { border-radius: 50% 46% 52% 44%; }
+html[data-look='worlds'] #todo-modal .td-sec ul { border-radius: var(--r-card); border: 0; box-shadow: var(--mat-edge), var(--sh-1); }
+html[data-look='worlds'] #todo-modal .td-empty { padding: var(--sp-6) var(--sp-4); border-radius: var(--r-card); background: var(--surface); }
+html[data-look='worlds'] #td-undo { z-index: 9100; border-radius: var(--r-btn); }
+@media (prefers-reduced-motion: reduce) { html[data-look='worlds'] #todo-modal .td-row > * { transition: none; } }

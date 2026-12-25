@@ -18,8 +18,21 @@ import { useStore } from '../../app/useStore';
 import { Button, Icon } from '../../components/kit';
 import { Clock, Glass, Pill, RingSvg, START_IC } from './assets.svg';
 import { catColor } from '../../design/catColor';
-import { autoUndo, cardAct, cardCups, cardTomorrow, editCardMeal, editCardText, useChat } from './chatStore';
+import {
+  autoUndo,
+  cardAct,
+  cardCups,
+  cardTomorrow,
+  editCardMeal,
+  editCardText,
+  retryLine,
+  saveLine,
+  useChat,
+} from './chatStore';
 import { MealPick } from '../reminders/MealPick';
+import { useWorldLook } from '../add/world/look';
+import { WorldObject } from '../add/world/objects';
+import type { PlusTileId } from '../../lib/plus/tiles';
 import { calm } from './fx';
 import './ai.css';
 import { activeDay } from './world';
@@ -506,14 +519,52 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
         </Button>
       ) : null}
       {m.noted && m.noted.length ? <span className="r2-note">{notedText(m.noted)}</span> : null}
+      <KeptLine m={m} />
     </div>
   );
 }
+
+/** A line that got no answer is kept: send it again, or put it in the day as a note. */
+function KeptLine({ m }: { m: ChatMsg }) {
+  const chat = useChat();
+  const k = chat.keptOf(m);
+  if (!k) return null;
+  return (
+    <div className="wa-kept">
+      <p>{k.saved ? 'Your message is saved in your day as a note.' : 'Your message is kept.'}</p>
+      {!k.saved && (
+        <div className="wa-kept-b">
+          <Button variant="secondary" data-retry="" disabled={chat.busy} onClick={() => retryLine(m)}>
+            Try again
+          </Button>
+          <Button variant="outline" data-keep="" haptic="success" onClick={() => saveLine(m)}>
+            Save as a note
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** After 7 s of thinking: say that it is slow and that nothing is lost. */
+function SlowNote() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(true), 7000);
+    return () => clearTimeout(t);
+  }, []);
+  return on ? <span className="wa-slow">Still thinking. You can leave this page, the answer will be here.</span> : null;
+}
+
+/** Things of the world on the starter buttons (same order as START). */
+const START_OBJ: PlusTileId[] = ['todo', 'habits', 'entry', 'water'];
+const START_ICON = ['sun', 'list', 'bowl', 'drop'] as const;
 
 /** #chat-log */
 export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart: (i: number) => void }) {
   const chat = useChat();
   const s = useStore();
+  const world = useWorldLook();
   const ref = useRef<HTMLDivElement>(null);
   const H = chat.history;
   // messages already there when the log opens do not pop (old MutationObserver `seen` count)
@@ -540,7 +591,11 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
             <div className="r2-start">
               {START.map((x, i) => (
                 <button type="button" key={i} data-start={i} onClick={() => onStart(i)}>
-                  <i>{START_IC[x[0]]}</i>
+                  {world ? (
+                    <WorldObject world={world} id={START_OBJ[i]} icon={START_ICON[i]} />
+                  ) : (
+                    <i>{START_IC[x[0]]}</i>
+                  )}
                   <span>
                     {x[1]}
                     <small>{x[2]}</small>
@@ -575,8 +630,15 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
             <i></i>
             <i></i>
             <i></i>
+            {world && <SlowNote />}
           </div>
         ) : null}
+        {chat.waiting.map((t, i) => (
+          <div key={'w' + i} className="r2-msg r2-msg--user is-waiting">
+            {t}
+            <small>Waits for the answer above</small>
+          </div>
+        ))}
       </>
     );
   }

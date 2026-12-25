@@ -97,6 +97,7 @@ export const ui = {
   open(name: string, arg: unknown = true) {
     if (held) {
       held.push([name, arg]);
+      emit();
       return;
     }
     open.set(name, arg);
@@ -110,6 +111,8 @@ export const ui = {
   },
   isOpen: (name: string) => open.has(name),
   arg: <T = unknown>(name: string) => open.get(name) as T | undefined,
+  /** What a sheet that still waits for its code was asked to open with (undefined: not waiting). */
+  waitingArg: (name: string): unknown => held?.filter(([n]) => n === name).at(-1)?.[1],
   /** Names of open sheets, oldest first. */
   openNames: () => [...open.keys()],
   /** The sheets' code is loading: opens wait until `releaseOpens` (Screens.tsx). */

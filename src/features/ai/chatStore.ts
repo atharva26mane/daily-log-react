@@ -5,7 +5,7 @@
 // The rules themselves live in src/lib/ai; this keeps the screen state and saves through the store.
 import { useSyncExternalStore } from 'react';
 import { toast } from '../../components/toast';
-import { sendChat as libSendChat, type ChatDeps } from '../../lib/ai/chat';
+import { NO_AI_MSG, sendChat as libSendChat, type ChatDeps } from '../../lib/ai/chat';
 import { addProposal } from '../../lib/ai/proposals';
 import { setCups } from '../../lib/ai/meals';
 import { toTomorrow } from '../../lib/ai/context';
@@ -40,8 +40,12 @@ import { summary as wpSummary } from '../../lib/waterPlan/v1/today';
 import { planToday } from '../../lib/waterPlan/v2/ui';
 import { activeDay, aiClient, aiWhy, applyWorld, getWorld, proposalEnv, viewingPastDay } from './world';
 import { cloud } from '../../app/cloud';
+import { readLook } from '../../app/body';
+import { aiFriendly, aiWhyText } from '../../lib/ai/client';
+import { addEntry, canEdit, makeEntry, VIEW_ONLY_MSG } from '../../lib/entries/entries';
+import { getCurrentHHMM } from '../../lib/time/day';
 import { buzz } from './fx';
-import { setSettings, setDataAndSettings, setPref, setPrefJson } from '../../app/actions';
+import { setData, setSettings, setDataAndSettings, setPref, setPrefJson } from '../../app/actions';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -74,6 +78,8 @@ const st = {
   undoLabel: '',
   undoShow: false,
   undoTimer: 0 as ReturnType<typeof setTimeout> | 0,
+  // living worlds: lines sent while an answer is still coming (they go one after the other)
+  queue: [] as string[],
 };
 
 // save water right away (v3)
@@ -113,6 +119,12 @@ export const chat = {
   get undo() {
     return { show: st.undoShow, label: st.undoLabel };
   },
+  /** Lines waiting for the answer before them. */
+  get waiting() {
+    return st.queue;
+  },
+  /** The person's own line that got no answer (with what can be done with it). */
+  keptOf: (m: ChatMsg) => kept.get(m),
   autoDoneOf: (p: Proposal) => autoDone.get(p),
   isAutoMsg: (m: ChatMsg) => autoMsgs.has(m),
 };
@@ -340,21 +352,89 @@ export async function sendChat(textIn: string): Promise<boolean> {
   lastSent.text = text;
   lastSent.at = t0;
   st.busy = true;
+  const worlds = readLook() === 'worlds';
   const now = new Date();
   let turn: Awaited<ReturnType<typeof libSendChat>> | null = null;
   const start: AiWorld = getWorld();
   try {
-    turn = await libSendChat(text, st.history, start, deps(now));
+    const p = libSendChat(text, st.history, start, deps(now));
+    // the person's line shows at once, also while the app asks whether AI is on
+    if (worlds) renderChat();
+    turn = await p;
+  } catch (e) {
+    if (!worlds) throw e;
+    console.error('chat failed', e);
+    const m: ChatMsg = { role: 'model', local: true, text: aiFriendly('other') };
+    st.history.push(m);
   } finally {
     st.busy = false;
   }
+  if (worlds) keepLine(text);
   if (turn) {
     if (turn.world !== start) applyWorld(turn.world);
     turn.toasts.forEach((t) => toast(t));
     turn.undos.forEach((u) => aiUndoPush(u.p, u.undo));
   }
   renderChat();
+  if (st.queue.length) {
+    const next = st.queue.shift() as string;
+    lastSent.text = '';
+    void sendChat(next);
+  }
   return true;
+}
+
+// ---------- living worlds: a typed line is never lost ----------
+interface Kept {
+  text: string;
+  saved: boolean;
+}
+const kept = new WeakMap<ChatMsg, Kept>();
+const FAIL_TEXTS = new Set<string>([
+  NO_AI_MSG,
+  aiWhyText({ ai: false }),
+  aiWhyText({ ai: true }),
+  aiFriendly('offline', false),
+  ...['busy', 'offline', 'slow', 'shape', 'notallowed', 'auth', 'key', 'other'].map((w) => aiFriendly(w)),
+]);
+/** The line got no answer (AI off, no internet, too slow...): keep it with its message, to try again or save it. */
+function keepLine(text: string) {
+  const m = st.history[st.history.length - 1];
+  if (m && m.role === 'model' && m.local && FAIL_TEXTS.has(m.text)) kept.set(m, { text, saved: false });
+}
+/** Send a line, or let it wait for the answer that is still coming. */
+export function sendOrWait(textIn: string) {
+  const text = textIn.trim();
+  if (!text) return;
+  if (!st.busy) return void sendChat(text);
+  const t = Date.now();
+  if (st.queue.includes(text) || (text === lastSent.text && t - lastSent.at < SAME_SEND_MS)) return;
+  st.queue.push(text);
+  emit();
+}
+/** "Try again" under a line that got no answer: the same line is sent once more, in its old place. */
+export function retryLine(m: ChatMsg) {
+  const k = kept.get(m);
+  const i = st.history.indexOf(m);
+  if (!k || i < 0 || st.busy) return;
+  const mine = st.history[i - 1];
+  const from = mine && mine.role === 'user' && mine.text === k.text ? i - 1 : i;
+  st.history.splice(from, i - from + 1);
+  lastSent.text = '';
+  void sendChat(k.text);
+}
+/** "Save as a note": the line goes into the day as it is. Only once. */
+export function saveLine(m: ChatMsg) {
+  const k = kept.get(m);
+  if (!k || k.saved) return;
+  const now = new Date();
+  const day = activeDay(now);
+  if (!canEdit(day)) return toast(VIEW_ONLY_MSG);
+  k.saved = true;
+  setData(addEntry(store.data, day, makeEntry(k.text, 'notes', getCurrentHHMM(now), now.getTime())));
+  buzz(10);
+  toast('Saved in your day');
+  emit();
 }
 
 // ---------- card buttons (old #chat-log [data-act] handler) ----------
@@ -489,6 +569,7 @@ export function autoUndo(mi: number, pi: number) {
 /** For tests: start again with an empty chat. */
 export function _resetChat() {
   st.history = [];
+  st.queue = [];
   st.busy = false;
   st.planMode = false;
   st.open = false;

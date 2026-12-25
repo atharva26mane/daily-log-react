@@ -116,7 +116,16 @@ export function TodoCard() {
 }
 
 /** Swipe a card row: left past 88 px deletes (5 s undo), right past 88 px opens it in the sheet. */
-function useSwipe(ref: RefObject<HTMLElement | null>) {
+export function useSwipe(
+  ref: RefObject<HTMLElement | null>,
+  /** the to-do sheet of the living worlds uses it too, with its own row and its own "open this row" */
+  sel = '.td-item[data-id]',
+  onEdit: (id: string) => void = swipeEdit,
+) {
+  const edit = useRef(onEdit);
+  useEffect(() => {
+    edit.current = onEdit;
+  });
   useEffect(() => {
     const card = ref.current;
     if (!card) return;
@@ -124,7 +133,7 @@ function useSwipe(ref: RefObject<HTMLElement | null>) {
     let last = 0;
     let buzzed = false;
     const start = (e: TouchEvent) => {
-      const li = (e.target as Element).closest?.('.td-item[data-id]') as HTMLElement | null;
+      const li = (e.target as Element).closest?.(sel) as HTMLElement | null;
       if (!li || e.touches.length !== 1) {
         st = null;
         return;
@@ -174,7 +183,7 @@ function useSwipe(ref: RefObject<HTMLElement | null>) {
           s.li.style.removeProperty('--sx');
           delete s.li.dataset.dir;
           if (act === 'del') swipeDelete(id);
-          else if (act === 'edit') swipeEdit(id);
+          else if (act === 'edit') edit.current(id);
         },
         act ? 180 : 230,
       );
@@ -197,7 +206,7 @@ function useSwipe(ref: RefObject<HTMLElement | null>) {
       card.removeEventListener('touchcancel', end);
       card.removeEventListener('click', click, true);
     };
-  }, [ref]);
+  }, [ref, sel]);
 }
 
 /** `<button class="todo-strip" id="todo-strip">`: Tomorrow / This week / Later counts; opens the sheet. */
