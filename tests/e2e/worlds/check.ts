@@ -99,6 +99,7 @@ export function a11yFaults(page: Page, min = 44, root = '#world'): Promise<strin
       };
       const S = 'button, a[href], input, [role="button"], [role="checkbox"], [role="switch"], [tabindex]';
       for (const e of Array.from(R.querySelectorAll<HTMLElement>(S))) {
+        if (e.tabIndex < 0 && e.closest('[aria-hidden="true"]')) continue;
         if (e.closest('[hidden], .ds-scrim') || !e.checkVisibility({ visibilityProperty: true })) continue;
         const by = e.getAttribute('aria-labelledby');
         const name =
@@ -150,6 +151,17 @@ export const moving = (page: Page) =>
           return (a as CSSAnimation).animationName + ' on ' + (t.getAttribute('class') || t.tagName);
         }).length,
   );
+
+/** Starts the app again with these saved values (put in before the app's own code runs, so nothing saves over them). */
+export async function restart(page: Page, put: Record<string, string>) {
+  await page.addInitScript(() => {
+    const p = sessionStorage.getItem('e2e-put');
+    sessionStorage.removeItem('e2e-put');
+    if (p) for (const [k, v] of Object.entries(JSON.parse(p) as Record<string, string>)) localStorage.setItem(k, v);
+  });
+  await page.evaluate((v) => sessionStorage.setItem('e2e-put', v), JSON.stringify(put));
+  await page.reload();
+}
 
 /** What is saved for today, in ml, worked out here on its own. */
 export const savedMl = (page: Page, day = '2026-12-24') =>

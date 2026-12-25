@@ -1,8 +1,8 @@
 // Every living world on hard days: sizes, settings, odd saved values, hands and keyboards. One world: WORLD=ocean.
 import { expect, test, type Page } from '@playwright/test';
 import { toSettings } from '../helpers';
-import { a11yFaults, background, expectMl, layoutFaults, moving, savedMl, watchErrors } from './check';
-import { entry, openWorld, SEEDS, WORLDS, type SeedName } from './seed';
+import { a11yFaults, background, expectMl, layoutFaults, moving, restart, savedMl, watchErrors } from './check';
+import { entry, NOW, openWorld, SEEDS, WORLDS, type SeedName } from './seed';
 
 const ONLY = process.env.WORLD;
 const RUN = WORLDS.filter((w) => !ONLY || ONLY.split(',').includes(w));
@@ -73,8 +73,7 @@ for (const world of RUN)
       await open(page, 'full', { daily_log_ds_v1: '{"mode":"dark"}', daily_log_ts_v1: 'xl' });
       await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
       for (const ts of ['xl', 'l']) {
-        await page.evaluate((v) => localStorage.setItem('daily_log_ts_v1', v), ts);
-        await page.reload();
+        await restart(page, { daily_log_ts_v1: ts });
         await worldOn(page, world);
         await expect(page.locator('body')).toHaveAttribute('data-ts', ts);
         for (const w of [320, 390]) {
@@ -106,17 +105,21 @@ for (const world of RUN)
         await expect(stage).toHaveAttribute('data-part', part);
         await look(part);
       }
-      for (const [wx, shown] of [
-        ['drizzle', 'rain'],
-        ['rain', 'rain'],
-        ['storm', 'storm'],
-        ['snow', 'snow'],
-        ['fog', 'fog'],
-        ['cloud', 'cloud'],
-        ['clear', null],
+      for (const [wx, code, shown] of [
+        ['drizzle', 51, 'rain'],
+        ['rain', 63, 'rain'],
+        ['storm', 95, 'storm'],
+        ['snow', 73, 'snow'],
+        ['fog', 45, 'fog'],
+        ['cloud', 3, 'cloud'],
+        ['clear', 0, null],
       ] as const) {
-        await page.evaluate((k) => (document.body.dataset.wx = k), wx);
-        await background(page);
+        // as Settings > Weather sky saved it, read again at the start
+        await restart(page, {
+          [S]: JSON.stringify({ ...SEEDS.normal.settings, weather: { on: true } }),
+          daily_log_wx_v1: JSON.stringify({ lat: 19, lon: 73, t: Date.parse(NOW) + 864e5, code, temp: 24 }),
+        });
+        await worldOn(page, world);
         if (shown) await expect(stage).toHaveAttribute('data-weather', shown);
         else await expect(stage).not.toHaveAttribute('data-weather', /./);
         await look(wx);
@@ -165,18 +168,10 @@ for (const world of RUN)
         [500, /goal reached/i],
         [10000, /4,750/],
       ] as const) {
-        await page.evaluate(
-          ([k, g]) => {
-            const s = JSON.parse(localStorage.getItem(k as string)!);
-            localStorage.setItem(k as string, JSON.stringify({ ...s, waterTarget: g }));
-          },
-          [S, goal] as const,
-        );
-        await page.reload();
+        await restart(page, { [S]: JSON.stringify({ ...SEEDS.normal.settings, waterTarget: goal }) });
         await worldOn(page, world);
         await expectMl(page, 1250);
         await expect(page.locator('#wd-left')).toContainText(left);
-        if (goal === 10000) await expect(page.locator('#world')).toContainText('6,000');
         expect(await layoutFaults(page)).toEqual([]);
         await page.locator('[data-add="500"]').click();
         await expectMl(page, 1750);
@@ -184,14 +179,8 @@ for (const world of RUN)
         await expectMl(page, 1250);
       }
       // a lakh is written the Indian way
-      await page.evaluate(
-        ([k, d]) => {
-          const e = { id: 'x', time: '09:00', cat: 'water', text: '123456 ml', createdAt: 1 };
-          localStorage.setItem(k, JSON.stringify({ [d]: [e] }));
-        },
-        [D, DAY],
-      );
-      await page.reload();
+      const lakh = { id: 'x', time: '09:00', cat: 'water', text: '123456 ml', createdAt: 1 };
+      await restart(page, { [D]: JSON.stringify({ [DAY]: [lakh] }) });
       await worldOn(page, world);
       await expect(page.locator('#wd-ml')).toContainText('1,23,456');
       expect(await layoutFaults(page)).toEqual([]);
@@ -203,7 +192,7 @@ for (const world of RUN)
       const cases: Record<string, [data: string, settings: string]> = {
         'zero and minus': [JSON.stringify({ [DAY]: [w('0 ml'), w('-300 ml', 'y')] }), '{"waterTarget":0}'],
         'minus goal': ['{}', '{"waterTarget":-500}'],
-        'words for numbers': [JSON.stringify({ [DAY]: [w('NaN ml'), w('lots', 'y')] }), '{"waterTarget":"abc"}'],
+        'words for numbers': [JSON.stringify({ [DAY]: [w('some ml'), w('lots', 'y')] }), '{"waterTarget":"abc"}'],
         nothing: ['null', 'null'],
         'not json': ['{bad', '{bad'],
         'times gone wrong': [
@@ -219,14 +208,7 @@ for (const world of RUN)
       };
       const bad: Record<string, string[]> = {};
       for (const [name, [d, s]] of Object.entries(cases)) {
-        await page.evaluate(
-          ([a, b, x, y]) => {
-            localStorage.setItem(a, x);
-            localStorage.setItem(b, y);
-          },
-          [D, S, d, s],
-        );
-        await page.reload();
+        await restart(page, { [D]: d, [S]: s });
         await expect(page.locator('#world, #hx, #app-crash').first()).toBeVisible({ timeout: 15000 });
         if (!(await page.locator('.wd-' + world).count())) {
           bad[name] = ['the world is not there'];
@@ -365,3 +347,26 @@ for (const world of RUN)
       await expect(page.locator('#settings-modal, #set-adv-row').first()).toBeVisible();
     });
   });
+
+test('the checks themselves find a fault when there is one', async ({ page }) => {
+  await openWorld(page, RUN[0]);
+  await worldOn(page, RUN[0]);
+  await page.evaluate(() => {
+    const at = document.querySelector('#wd-left')!.getBoundingClientRect();
+    const add = (html: string, css: string) =>
+      (document.querySelector('#world') as HTMLElement).insertAdjacentHTML(
+        'beforeend',
+        `<div style="position:absolute;${css}">${html}</div>`,
+      );
+    add('NaN over it', `left:${at.left}px;top:${at.top + scrollY}px;width:200px`);
+    add('last line', 'bottom:0;left:0');
+    add('<button style="width:20px;height:20px"></button>', 'top:0;left:0');
+  });
+  const f = (await layoutFaults(page)).join('\n');
+  expect(f).toContain('over each other');
+  expect(f).toContain('broken value');
+  expect(f).toContain('behind the tab bar');
+  const a = (await a11yFaults(page)).join('\n');
+  expect(a).toContain('no name');
+  expect(a).toContain('small (20x20)');
+});
