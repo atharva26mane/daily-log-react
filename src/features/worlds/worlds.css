@@ -16,7 +16,7 @@
 .wd-extras:empty { display: none; }
 .wd-extras [hidden] { display: none !important; }
 .wd-say { display: flex; align-items: center; height: 58px; padding: 0 6px 0 20px; border-radius: 29px; background: var(--surface); color: var(--text); }
-.wd-say input { flex: 1; min-width: 0; border: 0; background: none; font: 600 17px/1.2 var(--font); color: inherit; outline: none; }
+.wd-say input { flex: 1; align-self: stretch; min-width: 0; border: 0; background: none; font: 600 17px/1.2 var(--font); color: inherit; outline: none; }
 .wd-say input::placeholder { color: var(--text-2); opacity: 1; }
 .wd-say-btn { flex: none; width: 46px; height: 46px; border: 0; border-radius: 23px; background: var(--accent); color: var(--on-accent) !important; display: grid; place-items: center; }
 .wd-say-btn svg { width: 22px; height: 22px; }
