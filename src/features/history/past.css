@@ -1,0 +1,100 @@
+/* A past day in the living worlds (PastTop.tsx + the previous page layout under it). */
+html[data-look='worlds'] body.hx-past,
+html[data-look='worlds'] body.hx-past #main-screen {
+  background: var(--bg);
+  color: var(--text);
+}
+html[data-look='worlds'] body.hx-past #main-screen .ground {
+  background: none !important;
+  padding-top: 0;
+}
+html[data-look='worlds'] body.hx-past :is(.ground-fx, .theme-end) {
+  display: none !important;
+}
+html[data-look='worlds'] body.hx-past .edge-blur {
+  --eb-tint: var(--bg);
+}
+.hist-past-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+html[data-look='worlds'] .hist-past-nav .ds-btn {
+  min-height: var(--tap);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--sh-1);
+}
+/* the old cards take the world's paper, in every world, light and dark (some old rules paint them for one theme) */
+html[data-look='worlds'] body.hx-past #main-screen {
+  --cream: var(--surface);
+  --ink: var(--text);
+  --moss: var(--text-2);
+  min-height: 100vh;
+  padding-bottom: calc(var(--tabbar-h) + var(--sp-12) + var(--safe-bottom));
+}
+html[data-look='worlds'] body.hx-past #main-screen :is(.card, .more, .tank) {
+  border: 0;
+  border-radius: var(--r-card);
+  background-color: var(--surface);
+  background-image: none;
+  color: var(--text);
+  box-shadow: var(--sh-1);
+}
+html[data-look='worlds'] body.hx-past #main-screen .more {
+  padding: var(--sp-4);
+}
+html[data-look='worlds'] body.hx-past #main-screen .tank {
+  --fillc: var(--water-soft);
+  --wavec: var(--water);
+}
+html[data-look='worlds']
+  body.hx-past
+  #main-screen
+  :is(.card-title, .more-title, .entry-text, .tank-num, .tank-num small) {
+  color: var(--text);
+  text-shadow: none;
+}
+html[data-look='worlds']
+  body.hx-past
+  #main-screen
+  :is(.wr-lab, .tank-sub, .entry-time, .card-note, .empty-state, .p5-ro) {
+  color: var(--text-2);
+}
+html[data-look='worlds'] body.hx-past #main-screen :is(.card-total, .more-toggle) {
+  color: var(--water);
+}
+html[data-look='worlds'] body.hx-past #main-screen .p5-ro {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+html[data-look='worlds'] body.hx-past #main-screen .actions {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+html[data-look='worlds'] body.hx-past #main-screen :is(.act, #copy-viewed-day-btn) {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+html[data-look='worlds'] body.hx-past #main-screen #copy-viewed-day-btn {
+  background: var(--surface-2);
+  color: var(--text);
+}
+html[data-look='worlds'] body.hx-past #main-screen .bottom-inner {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look='worlds'] body.hx-past #main-screen :is(.chip-add, .card-add-btn) {
+  border-color: var(--ctl);
+  background: var(--surface-2);
+  color: var(--text);
+}

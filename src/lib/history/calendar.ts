@@ -60,6 +60,23 @@ export function swipeNav(dx: number, dy: number): -1 | 0 | 1 {
   return dx < 0 ? 1 : -1;
 }
 
+/** What a day shows in the living worlds: goal reached, something logged, nothing, still to come, or before the first
+ * logged day (never shown as missed). */
+export type DayState = 'reached' | 'partly' | 'nothing' | 'future' | 'before';
+
+/** The first day with an entry, or null. */
+export function firstDay(data: AllData): string | null {
+  let first: string | null = null;
+  for (const k in data) if (isKey(k) && (!first || k < first) && dayEntries(data, k).length) first = k;
+  return first;
+}
+export function dayState(k: string, today: string, first: string | null, logged: boolean, met: boolean): DayState {
+  if (k > today) return 'future';
+  if (met) return 'reached';
+  if (logged) return 'partly';
+  return k !== today && (!first || k < first) ? 'before' : 'nothing';
+}
+
 export interface CalCell {
   k: string;
   d: number;
@@ -67,6 +84,7 @@ export interface CalCell {
   today: boolean;
   sel: boolean;
   fut: boolean;
+  state: DayState;
   /** up to 3 category ids, in category order */
   dots: string[];
   label: string;
@@ -99,6 +117,7 @@ export function monthGrid(cal: CalMonth, o: CalOpts, now: Date = new Date()): Ca
   const n = new Date(cal.y, cal.m + 1, 0).getDate();
   const idx = monthIdx(cal.y, cal.m);
   const wt = o.waterTotal || getWaterTotal;
+  const start = firstDay(o.data);
   const cells: CalCell[] = [];
   for (let d = 1; d <= n; d++) {
     const k = cal.y + '-' + pad2(cal.m + 1) + '-' + pad2(d);
@@ -111,7 +130,8 @@ export function monthGrid(cal: CalMonth, o: CalOpts, now: Date = new Date()): Ca
       ', ' +
       (es.length ? plural(es.length, 'entry') : 'no entries') +
       (met ? ', water goal met' : '');
-    cells.push({ k, d, met, today: k === today, sel: k === o.selected, fut: k > today, dots, label });
+    const state = dayState(k, today, start, es.length > 0, met);
+    cells.push({ k, d, met, today: k === today, sel: k === o.selected, fut: k > today, state, dots, label });
   }
   return {
     title: MONTHS_LONG[cal.m] + ' ' + cal.y,

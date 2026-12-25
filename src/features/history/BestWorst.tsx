@@ -13,13 +13,16 @@ import {
   type DayScore,
   type RangeKind,
 } from '../../lib/history';
+import { DayObject, useHistoryWorld } from './DayObject';
 import { keep } from './keep';
 import { openDay } from './openDay';
 
 function Row({ cls, label, d }: { cls: 'best' | 'worst'; label: string; d: DayScore }) {
   const t = bwRowText(d);
+  const world = useHistoryWorld();
   return (
     <button type="button" className={'hist-row hist-bw-row ' + cls} data-open={d.k} onClick={() => openDay(d.k)}>
+      {world && <DayObject world={world} state={d.met ? 'reached' : 'partly'} />}
       <span className="hist-k">{label}</span>
       <span className="hist-m">
         <b>{t.day}</b>

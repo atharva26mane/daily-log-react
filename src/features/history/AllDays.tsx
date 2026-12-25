@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { useStore } from '../../app/useStore';
 import { Button, EmptyState, enter } from '../../components/kit';
-import { getWaterTotal } from '../../lib/history';
+import { dayState, getWaterTotal } from '../../lib/history';
 import { getTodayKey, shiftDateKey, shortDate, weekdayLong } from '../../lib/time/day';
+import { DayObject, useHistoryWorld } from './DayObject';
 import { openDay } from './openDay';
 
 /** Days shown first, and added by each "Show more". */
@@ -13,6 +14,7 @@ export const ALL_DAYS_STEP = 30;
 export function AllDays() {
   const s = useStore();
   const [days, setWindow] = useState(ALL_DAYS_STEP);
+  const world = useHistoryWorld();
   const todayKey = getTodayKey();
   const all = Object.keys(s.data)
     .filter((k) => Array.isArray(s.data[k]) && s.data[k].length > 0)
@@ -46,6 +48,7 @@ export function AllDays() {
               key={key}
               onClick={() => openDay(key)}
             >
+              {world && <DayObject world={world} state={dayState(key, todayKey, key, true, water >= s.waterTarget)} />}
               <span className="hist-day-main">
                 <b>
                   {weekdayLong(key)}

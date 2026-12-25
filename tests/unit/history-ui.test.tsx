@@ -37,6 +37,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   localStorage.clear();
+  localStorage.setItem('daily_log_look_v1', 'classic');
   store.data = data();
   store.settings = { waterTarget: 2500 };
   store.emit();

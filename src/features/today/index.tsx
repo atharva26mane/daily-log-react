@@ -34,6 +34,9 @@ const WaterView = lazy(() =>
 /** The living worlds (src/features/worlds): Home and Water as one tall moving scene. The previous design stays below. */
 const WorldPage = lazy(() => import('../worlds').then((m) => ({ default: m.WorldPage })));
 
+/** A past day in the living worlds: a scenery band with the way back, instead of the old sky and trees. */
+const PastTop = lazy(() => import('../history/PastTop').then((m) => ({ default: m.PastTop })));
+
 /** Past-day body classes. App sets hx-home / hx-water in its own effect, which runs after ours, so apply again. */
 function usePastClasses(past: boolean, view: 'home' | 'water') {
   useEffect(() => {
@@ -117,15 +120,23 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
   return (
     <>
       <div id="main-screen" className="screen active">
-        <HomeBg />
-        <ThemeBg />
-        <div className="sky has-scene">
-          <SkyFx />
-          <div className="container">
-            <Header dayKey={dayKey} past={past} />
-          </div>
-          <TreeScene />
-        </div>
+        {readLook() === 'worlds' ? (
+          <Suspense fallback={<div className="hist-past-wait" />}>
+            <PastTop dayKey={dayKey} />
+          </Suspense>
+        ) : (
+          <>
+            <HomeBg />
+            <ThemeBg />
+            <div className="sky has-scene">
+              <SkyFx />
+              <div className="container">
+                <Header dayKey={dayKey} past={past} />
+              </div>
+              <TreeScene />
+            </div>
+          </>
+        )}
 
         <div className="ground">
           <GroundFx />

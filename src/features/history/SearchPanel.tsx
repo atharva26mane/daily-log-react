@@ -3,8 +3,16 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useStore } from '../../app/useStore';
 import { Button, SearchField } from '../../components/kit';
-import { categoryColor, categoryName, categoryState, findCategory } from '../../lib/categories/categories';
-import { MAXRES, SEARCH_HINT, hitWhen, search, searchActive, searchCountText } from '../../lib/history';
+import { categoryColor, categoryName, categoryState } from '../../lib/categories/categories';
+import {
+  MAXRES,
+  SEARCH_HINT,
+  hitWhen,
+  search,
+  searchActive,
+  searchCategories,
+  searchCountText,
+} from '../../lib/history';
 import { keep } from './keep';
 import { openDay } from './openDay';
 
@@ -13,6 +21,7 @@ const cVar = (c: string) => ({ '--c': c }) as CSSProperties;
 export function SearchPanel() {
   const s = useStore();
   const cats = categoryState(s.settings);
+  const choice = searchCategories(cats.categories, s.data);
   const [q, setQ] = useState(keep.q);
   const [qRun, setQRun] = useState(keep.q);
   const [cat0, setCat] = useState(keep.cat);
@@ -20,7 +29,7 @@ export function SearchPanel() {
   const [to, setTo] = useState(keep.to);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const cat = cat0 && findCategory(cats, cat0) ? cat0 : '';
+  const cat = cat0 && choice.some((c) => c.id === cat0) ? cat0 : '';
   keep.q = q;
   keep.cat = cat;
   keep.from = from;
@@ -59,7 +68,7 @@ export function SearchPanel() {
           onChange={(e) => setCat(e.target.value)}
         >
           <option value="">All categories</option>
-          {cats.categories.map((c) => (
+          {choice.map((c) => (
             <option value={c.id} key={c.id}>
               {c.name + (c.hidden ? ' (hidden)' : '')}
             </option>
