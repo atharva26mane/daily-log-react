@@ -138,6 +138,8 @@ test('a urine colour moves the plan, the signal sheet is one short part at a tim
 
 test('pulling down opens the day, as on the previous design', async ({ page }) => {
   await openWater(page);
+  // the scene shows first; the sheets (the day panel is one) come in right after
+  await page.locator('#pd').waitFor({ state: 'attached' });
   await page.evaluate(() => {
     const el = document.querySelector('.ww-lab')!;
     const fire = (type: string, y: number) => {
