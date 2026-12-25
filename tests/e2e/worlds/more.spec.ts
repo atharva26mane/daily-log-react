@@ -139,7 +139,9 @@ test('Your forest: tap a day; Share today draws a picture; no Admin for others',
 test('a group join link opens the invite; the previous design has none of the new things', async ({ page }) => {
   await openWorld(page, 'forest', 'normal', { daily_log_pending_join_v1: 'ABC234' });
   await expect(page.locator('#inv-modal')).toHaveClass(/\bopen\b/, { timeout: 20000 });
-  await expect(page.locator('#inv-modal .inv-card h3')).toBeVisible();
+  await expect(page.locator('#inv-modal .inv-card h3')).toHaveText('No internet right now');
+  await page.locator('#inv-again').click();
+  await expect(page.locator('#inv-again')).toBeVisible();
   await page.locator('#inv-no').click();
   await page.evaluate(() => localStorage.setItem('daily_log_look_v1', 'classic'));
   await page.reload();

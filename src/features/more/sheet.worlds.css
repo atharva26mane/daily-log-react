@@ -26,6 +26,9 @@
 .ws-scene[data-w='volcano'] .ws-view {
   background-position: 50% 14%;
 }
+.ws-scene[data-w='volcano'] [data-thing='friends'] {
+  display: none;
+}
 .ws-thing {
   position: absolute;
   right: var(--sp-5);

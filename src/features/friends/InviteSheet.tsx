@@ -26,6 +26,8 @@ import { lbGroupPeek, lbJoin, lbJoinGroup } from '../../lib/social/rpc';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
+import { useWorldId } from '../more/look';
+import { boardTrouble } from './live';
 import { SheetScene } from '../more/SheetScene';
 import { Trophy } from './icons';
 import './friends.worlds.css';
@@ -217,6 +219,18 @@ function AskCard({ sheet }: { sheet: Extract<Sheet, { kind: 'ask' }> }) {
 }
 
 function Card({ s }: { s: Sheet }) {
+  const world = useWorldId();
+  if (world && s.kind === 'error' && boardTrouble(s.text, navigator.onLine).offline)
+    return (
+      <div className="inv-card">
+        <h3>No internet right now</h3>
+        <p>Your invite is kept. Open it again when you are online.</p>
+        <Button variant="primary" block id="inv-again" onClick={() => shown && void showInvite(shown.code)}>
+          Try again
+        </Button>
+        <NoBtn />
+      </div>
+    );
   switch (s.kind) {
     case 'signIn':
     case 'waiting':
