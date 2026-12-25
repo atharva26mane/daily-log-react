@@ -3,8 +3,6 @@
 :where(.wd-forest) button { border: 0; padding: 0; background: none; }
 :where(.wd-forest) ul { list-style: none; margin: 0; padding: 0; }
 :where(.wd-forest) img { display: block; max-width: none; pointer-events: none; }
-/* Customise Home opens its sheet from inside the scene: then the scene lies over the tab bar */
-.wd-forest:has(.ds-scrim.is-open) { z-index: 1000; }
 .fo-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .fo-py { position: absolute; inset: 0; }
 @supports (animation-timeline: scroll()) {

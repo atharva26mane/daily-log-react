@@ -177,8 +177,8 @@ export function Sky({ m, a }: WorldProps) {
 
 export function Board({ m }: WorldProps) {
   const n = m.next;
-  // a to-do without a time comes as "12:00 am, now"
-  const anyTime = n?.kind === 'todo' && n.when === '12:00 am, now' && m.now.getHours() > 0;
+  // a to-do without a time comes as "12:00\u00a0am, now"
+  const anyTime = n?.kind === 'todo' && n.when === '12:00\u00a0am, now' && m.now.getHours() > 0;
   const [when, soon] = !n || anyTime ? ['today', ''] : n.when.split(', ');
   const sub = !n
     ? 'Nothing else is planned for today'

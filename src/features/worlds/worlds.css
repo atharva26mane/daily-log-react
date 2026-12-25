@@ -8,7 +8,10 @@
 .wd button:active { transform: scale(0.97); }
 .wd button:focus-visible, .wd input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .wd h1, .wd h2, .wd p { margin: 0; }
-.wd-hidden *, .wd-off, .wd-off * { animation-play-state: paused !important; }
+.wd-hidden *, .wd-hidden *::before, .wd-hidden *::after,
+.wd-off, .wd-off::before, .wd-off::after, .wd-off *, .wd-off *::before, .wd-off *::after { animation-play-state: paused !important; }
+/* each world draws its own box in the to-do's button; the previous design's circle stays out */
+.wd .td-check::before { content: none; }
 .wd-extras { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 0 16px; }
 .wd-extras:empty { display: none; }
 .wd-extras [hidden] { display: none !important; }
@@ -22,5 +25,5 @@
 .wd-foot { position: relative; padding: 0 16px 120px; text-align: center; }
 html[data-look='worlds'] body { background: var(--bg); }
 @media (prefers-reduced-motion: reduce) {
-  .wd *, .wd *::before, .wd *::after { animation: none !important; transition: none !important; }
+  .wd, .wd *, .wd *::before, .wd *::after { animation: none !important; transition: none !important; }
 }
