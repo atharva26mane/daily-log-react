@@ -55,7 +55,7 @@ const TABS: [TrendTab, string][] = [
 function openDate(k: string) {
   ui.close('insights');
   ui.setDay(k === getTodayKey() ? null : k);
-  if (ui.tab === 'history') ui.setTab('home');
+  if (ui.tab !== 'home' && ui.tab !== 'water') ui.setTab('home');
   window.scrollTo(0, 0);
 }
 
