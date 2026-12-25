@@ -35,6 +35,7 @@ async function mount() {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('daily_log_look_v1', 'classic'); // these check the previous design
   ui.openNames().forEach((n) => ui.close(n));
   store.data = {};
   store.settings = {};

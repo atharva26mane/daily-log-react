@@ -30,7 +30,7 @@ import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Plan } from '../../lib/storage/types';
-import { todoAdd } from '../todos';
+import { todoAdd } from '../todos/model';
 import { Button, Card, EmptyState, Icon, haptic } from '../../components/kit';
 import './plans.css';
 import { patchSettings } from '../../app/actions';

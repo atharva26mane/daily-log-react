@@ -9,7 +9,7 @@ import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
 import { scopeThemes } from '../../lib/home/themeScope';
-import { TodoCard, TodoStrip } from '../todos';
+import { TodoCard, TodoStrip } from '../todos/TodoCard';
 import { activeKey, onTdCheckCapture, viewingPastDay } from './actions';
 import { DayCards, UndoBar } from './DayCards';
 import { Header } from './Header';
@@ -34,7 +34,9 @@ const WaterView = lazy(() =>
 );
 
 /** The living worlds (src/features/worlds): Home and Water as one tall moving scene. The previous design stays below. */
-const WorldPage = lazyWorld(() => import('../worlds').then((m) => ({ default: m.WorldPage })));
+const WorldPage = lazyWorld<{ view: 'home' | 'water' }>(() =>
+  import('../worlds').then((m) => ({ default: m.WorldPage })),
+);
 
 /** A past day in the living worlds: a scenery band with the way back, instead of the old sky and trees. */
 const PastTop = lazy(() => import('../history/PastTop').then((m) => ({ default: m.PastTop })));
