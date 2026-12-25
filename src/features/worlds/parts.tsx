@@ -1,5 +1,6 @@
 // Pieces every world uses the same way: the cards that only show when needed, the "What happened next?" line.
 import { useState, type ReactNode } from 'react';
+import { LoadBoundary } from '../../app/LoadBoundary';
 import { ui } from '../../app/ui';
 import { Icon, IconButton, ListRowCard } from '../../components/kit';
 import { welcome } from '../../lib/welcome';
@@ -13,6 +14,7 @@ import type { WorldModel, WorldProps } from './types';
 /**
  * Cards that only show when there is something in them: reminder health, last night's sleep, check-in, habits,
  * medicines, the weekly review, friends. In normal page flow: the scenery behind must stretch with them.
+ * A card that breaks is left out; the world stays.
  */
 export function Extras({ m, children }: { m: WorldModel; children?: ReactNode }) {
   let want = false;
@@ -23,9 +25,11 @@ export function Extras({ m, children }: { m: WorldModel; children?: ReactNode })
   }
   return (
     <div className="wd-extras" id="wd-extras">
-      <HealthCards />
+      <LoadBoundary>
+        <HealthCards />
+      </LoadBoundary>
       {m.show('sleep') && (
-        <>
+        <LoadBoundary>
           <MorningLine />
           {want && (
             <WelcomeCardSlot>
@@ -39,11 +43,21 @@ export function Extras({ m, children }: { m: WorldModel; children?: ReactNode })
               />
             </WelcomeCardSlot>
           )}
-        </>
+        </LoadBoundary>
       )}
-      {m.show('checkin') && <CheckinCard />}
-      <TrackHome past={false} />
-      {m.show('friends') && <FriendsCard />}
+      {m.show('checkin') && (
+        <LoadBoundary>
+          <CheckinCard />
+        </LoadBoundary>
+      )}
+      <LoadBoundary>
+        <TrackHome past={false} />
+      </LoadBoundary>
+      {m.show('friends') && (
+        <LoadBoundary>
+          <FriendsCard />
+        </LoadBoundary>
+      )}
       {children}
     </div>
   );

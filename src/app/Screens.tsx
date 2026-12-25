@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { TodayPage } from '../features/today';
+import { LookGuard } from '../features/worlds/guard';
 import { loadGsap } from '../lib/lazyGsap';
 import { AiGate } from '../features/ai/Gate';
 import { LoadBoundary } from './LoadBoundary';
@@ -73,7 +74,9 @@ function Layers() {
     <Suspense fallback={<AiGate state="loading" />}>
       {LAYERS.map(([k, Layer]) => (
         <LoadBoundary key={k} fallback={k === 'ai' ? <AiGate state="failed" /> : undefined}>
-          <Layer />
+          <LookGuard>
+            <Layer />
+          </LookGuard>
         </LoadBoundary>
       ))}
       <SheetsReady />
@@ -84,7 +87,9 @@ function Layers() {
 function Page({ children }: { children: ReactNode }) {
   return (
     <LoadBoundary fallback={<PageSkeleton />}>
-      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      <LookGuard>
+        <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      </LookGuard>
     </LoadBoundary>
   );
 }

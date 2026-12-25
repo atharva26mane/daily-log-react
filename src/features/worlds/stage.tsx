@@ -84,6 +84,7 @@ export function Stage({
 }) {
   const outer = useRef<HTMLElement>(null);
   const inner = useRef<HTMLDivElement>(null);
+  const zones = useRef<{ io: IntersectionObserver; seen: WeakSet<Element> } | null>(null);
   const [z, setZ] = useState(1);
   useLayoutEffect(() => {
     const el = outer.current;
@@ -104,19 +105,29 @@ export function Stage({
     const vis = () => el.classList.toggle('wd-hidden', document.hidden);
     vis();
     document.addEventListener('visibilitychange', vis);
-    let io: IntersectionObserver | undefined;
     if (typeof IntersectionObserver !== 'undefined') {
-      io = new IntersectionObserver(
+      const io = new IntersectionObserver(
         (es) => es.forEach((e) => e.target.classList.toggle('wd-off', !e.isIntersecting)),
         { rootMargin: '240px 0px' },
       );
-      el.querySelectorAll('[data-zone]').forEach((n) => io!.observe(n));
+      zones.current = { io, seen: new WeakSet() };
     }
     return () => {
       document.removeEventListener('visibilitychange', vis);
-      io?.disconnect();
+      zones.current?.io.disconnect();
+      zones.current = null;
     };
   }, []);
+  // a zone can come later (a card shown again, the first entry of the day): each one is watched once
+  useEffect(() => {
+    const z = zones.current;
+    if (!z) return;
+    inner.current?.querySelectorAll('[data-zone]').forEach((n) => {
+      if (z.seen.has(n)) return;
+      z.seen.add(n);
+      z.io.observe(n);
+    });
+  });
   return (
     <main ref={outer} className="wd-outer" id="world" aria-label={label}>
       <div
