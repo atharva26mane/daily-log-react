@@ -1,0 +1,22 @@
+/* Admin in the living worlds: a plain register, one line per person. */
+html[data-look='worlds'] #admin-modal :is(.adm-card, .adm-fb) {
+  padding: var(--sp-4) var(--sp-1);
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look='worlds'] #admin-modal :is(#adm-list, #adm-fb) {
+  gap: 0;
+}
+html[data-look='worlds'] #admin-modal :is(#adm-list, #adm-fb) > .r5-note,
+html[data-look='worlds'] #admin-modal .adm-state {
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-md);
+}
+html[data-look='worlds'] #admin-modal .adm-state {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: center;
+}

@@ -1,6 +1,7 @@
 // Draws the "Share today" picture (1080 x 1350, portrait) in the current theme: the colours come from the theme's
 // tokens on the page, so Forest, Volcano, Himalaya, light and dark each give their own card. Words never get cut:
 // a line that is too wide gets a smaller font. The words and numbers: src/lib/share/todayCard.ts.
+import type { DrawArt } from './worldArt';
 import { TODAY_H, TODAY_W, type TodayCard } from '../../lib/share/todayCard';
 
 type Ctx = CanvasRenderingContext2D;
@@ -100,14 +101,15 @@ function forest(c: Ctx, look: CardLook) {
 }
 
 /** Draws the card on `c` (1080 x 1350). */
-export function drawToday(c: Ctx, card: TodayCard, look: CardLook) {
+export function drawToday(c: Ctx, card: TodayCard, look: CardLook, art?: DrawArt | null) {
   const W = TODAY_W;
   const g = c.createLinearGradient(0, 0, 0, TODAY_H);
   g.addColorStop(0, look.bg);
   g.addColorStop(1, look.bg2);
   c.fillStyle = g;
   c.fillRect(0, 0, W, TODAY_H);
-  forest(c, look);
+  if (art) art(c, look.bg);
+  else forest(c, look);
 
   const M = 90;
   c.textBaseline = 'alphabetic';
@@ -165,13 +167,18 @@ export function drawToday(c: Ctx, card: TodayCard, look: CardLook) {
     say(c, small, x + tw / 2, top + 148, tw - 36, 30, 500, look.font);
   });
 
-  // small app name
+  // small app name (on a plate where the world's view is behind it)
+  if (art) {
+    c.fillStyle = look.surface;
+    rr(c, W / 2 - 130, TODAY_H - 106, 260, 72, 36);
+    c.fill();
+  }
   c.fillStyle = look.text2;
   say(c, card.app, W / 2, TODAY_H - 56, 400, 32, 700, look.font);
 }
 
 /** The card as a PNG, or null when the browser cannot draw. */
-export async function todayPng(card: TodayCard, look: CardLook = readLook()): Promise<Blob | null> {
+export async function todayPng(card: TodayCard, look: CardLook = readLook(), art?: DrawArt | null): Promise<Blob | null> {
   const cv = document.createElement('canvas');
   cv.width = TODAY_W;
   cv.height = TODAY_H;
@@ -182,6 +189,6 @@ export async function todayPng(card: TodayCard, look: CardLook = readLook()): Pr
   } catch {
     /* fonts not ready: the fallback font draws */
   }
-  drawToday(c, card, look);
+  drawToday(c, card, look, art);
   return new Promise((ok) => cv.toBlob((b) => ok(b), 'image/png'));
 }

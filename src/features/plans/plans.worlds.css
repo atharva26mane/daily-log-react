@@ -1,0 +1,85 @@
+/* Plans in the living worlds: a plan is a trail, its steps are the stops on it. */
+html[data-look='worlds'] #plan-modal .pl-card {
+  position: relative;
+  padding: var(--sp-3) var(--sp-1) var(--sp-5);
+  border: 0;
+  border-bottom: var(--line-w) solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look='worlds'] #plan-modal .pl-card:active {
+  background: var(--surface-2);
+}
+html[data-look='worlds'] #plan-modal .pl-card small,
+html[data-look='worlds'] #plan-modal .pl-step .pl-tx small {
+  font-size: var(--fs-sm);
+}
+html[data-look='worlds'] #plan-modal .pl-bar {
+  position: relative;
+  height: var(--sp-3);
+  margin: var(--sp-1) 0;
+  overflow: visible;
+  background: repeating-linear-gradient(90deg, var(--text-3) 0 7px, transparent 7px 15px) 0 50% / 100% 3px no-repeat;
+}
+html[data-look='worlds'] #plan-modal .pl-bar i {
+  position: relative;
+  min-width: var(--sp-3);
+}
+html[data-look='worlds'] #plan-modal .pl-bar i::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  box-sizing: border-box;
+  border: 5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+}
+html[data-look='worlds'] #plan-modal :is(.r5-card.ds-card:not(.pl-form), .pl-steps-card) {
+  padding: 0 var(--sp-1);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look='worlds'] #plan-modal .pl-step {
+  position: relative;
+  border: 0;
+  padding: var(--sp-2) 0;
+}
+html[data-look='worlds'] #plan-modal .pl-step::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: repeating-linear-gradient(var(--text-3) 0 6px, transparent 6px 13px);
+}
+html[data-look='worlds'] #plan-modal .pl-step.done::before {
+  background: var(--accent);
+}
+html[data-look='worlds'] #plan-modal .pl-step:first-child::before {
+  top: 50%;
+}
+html[data-look='worlds'] #plan-modal .pl-step:last-child::before {
+  bottom: 50%;
+}
+html[data-look='worlds'] #plan-modal .pl-step:only-child::before {
+  display: none;
+}
+html[data-look='worlds'] #plan-modal .pl-chk {
+  position: relative;
+}
+html[data-look='worlds'] #plan-modal .pl-step:not(.done) .pl-chk::before {
+  background: var(--bg);
+}
+html[data-look='worlds'] #plan-modal .pl-step.done .pl-tx {
+  color: var(--text-2);
+}
+html[data-look='worlds'] #plan-modal .pl-empty {
+  padding-top: 0;
+}

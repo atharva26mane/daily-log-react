@@ -9,16 +9,19 @@ import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { getWaterTotal } from '../../lib/water/amount';
 import { savePng, sharePng } from './actions';
-import { todayPng } from './drawToday';
+import { readLook, todayPng } from './drawToday';
+import { useWorldId, worldNow } from '../more/look';
+import { SheetScene } from '../more/SheetScene';
+import { worldArt } from './worldArt';
 import './share.css';
+import './share.worlds.css';
 
 export const SHARE_SHEET = 'share';
 
-/** Today's picture as a PNG. */
-export async function makeTodayPng(now = new Date()): Promise<Blob | null> {
+function cardNow(now: Date) {
   const key = getTodayKey(now);
   const entries = Array.isArray(store.data[key]) ? store.data[key] : [];
-  const card = todayCard({
+  return todayCard({
     key,
     now,
     data: store.data,
@@ -26,7 +29,12 @@ export async function makeTodayPng(now = new Date()): Promise<Blob | null> {
     waterMl: getWaterTotal(entries),
     goalMl: store.waterTarget,
   });
-  return todayPng(card);
+}
+
+/** Today's picture as a PNG. */
+export async function makeTodayPng(now = new Date()): Promise<Blob | null> {
+  const w = worldNow();
+  return todayPng(cardNow(now), readLook(), w ? await worldArt(w) : null);
 }
 
 function Body() {
@@ -35,6 +43,9 @@ function Body() {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const key = getTodayKey();
+  const world = useWorldId();
+  // the new look draws the picture again when the day changes while it is open
+  const sig = world ? world + JSON.stringify(cardNow(new Date())) : '';
   useEffect(() => {
     let live = true;
     let u = '';
@@ -42,6 +53,7 @@ function Body() {
       .then((b) => {
         if (!live) return;
         if (!b) return setFailed(true);
+        setFailed(false);
         u = URL.createObjectURL(b);
         setPng(b);
         setUrl(u);
@@ -51,7 +63,7 @@ function Body() {
       live = false;
       if (u) URL.revokeObjectURL(u);
     };
-  }, []);
+  }, [sig]);
   const run = async (f: (b: Blob, n: string) => Promise<unknown>) => {
     if (!png || busy) return;
     setBusy(true);
@@ -71,7 +83,7 @@ function Body() {
         {url ? (
           <img id="share-img" src={url} alt="Today's picture: water, to-dos, sleep and streak" />
         ) : (
-          <p className="sh-note">{failed ? 'Could not make the picture.' : 'Making your picture…'}</p>
+          <p className="sh-note">{failed ? 'Could not make the picture.' : world ? 'Making your picture' : 'Making your picture…'}</p>
         )}
       </div>
       <div className="sh-acts">
@@ -106,6 +118,7 @@ export function ShareLayer() {
   const { open } = useSheet(SHARE_SHEET);
   return (
     <Overlay name={SHARE_SHEET} id="share-modal" sheetClass="r5-sheet sh-sheet" label="Share today">
+      {open && <SheetScene place="snippets" />}
       {open && <Body />}
     </Overlay>
   );

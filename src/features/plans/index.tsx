@@ -33,6 +33,9 @@ import type { Plan } from '../../lib/storage/types';
 import { todoAdd } from '../todos/model';
 import { Button, Card, EmptyState, Icon, haptic } from '../../components/kit';
 import './plans.css';
+import { useWorldId } from '../more/look';
+import { PlaceNote, SheetScene } from '../more/SheetScene';
+import './plans.worlds.css';
 import { patchSettings } from '../../app/actions';
 
 const NAME = 'plans';
@@ -84,6 +87,7 @@ function PlanCard({ p, onOpen }: { p: PlanItem; onOpen: () => void }) {
 
 function PlansBody({ startId }: { startId: string }) {
   useStore();
+  const world = useWorldId();
   const [view, setView] = useState<'list' | 'detail'>(startId ? 'detail' : 'list');
   const [id, setId] = useState(startId);
   const [form, setForm] = useState(false);
@@ -316,16 +320,28 @@ function PlansBody({ startId }: { startId: string }) {
       <div id="pl-body" className="lb-body">
         {!act.length && !done.length && !form ? (
           <div className="pl-empty">
-            <EmptyState
-              art={<Icon name="target" size="lg" />}
-              title="No plans yet"
-              text="Pick one big goal, like gaining weight or finishing a course. The AI breaks it into small steps."
-              action={
+            {world ? (
+              <PlaceNote
+                place="plans"
+                title="No plans yet"
+                text="Pick one big goal, like gaining weight or finishing a course. The AI breaks it into small steps."
+              >
                 <Button variant="primary" block data-act="ai" onClick={() => inChat('')}>
                   Start with AI
                 </Button>
-              }
-            />
+              </PlaceNote>
+            ) : (
+              <EmptyState
+                art={<Icon name="target" size="lg" />}
+                title="No plans yet"
+                text="Pick one big goal, like gaining weight or finishing a course. The AI breaks it into small steps."
+                action={
+                  <Button variant="primary" block data-act="ai" onClick={() => inChat('')}>
+                    Start with AI
+                  </Button>
+                }
+              />
+            )}
             <Button variant="ghost" block data-act="mine" onClick={toggleForm}>
               or write it myself
             </Button>
@@ -403,6 +419,7 @@ export function PlansLayer() {
   const startId = typeof arg === 'string' ? arg : '';
   return (
     <Overlay name={NAME} id="plan-modal" label="Plans" sheetClass="lb-sheet r5-sheet">
+      <SheetScene place="plans" />
       <PlansBody key={startId} startId={startId} />
     </Overlay>
   );

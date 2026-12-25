@@ -28,6 +28,9 @@ import { Button, SegmentedControl, haptic } from '../../components/kit';
 import { SheetHead } from '../../components/kit';
 import { AdminFeedback, useAdminFeedback } from '../feedback';
 import './admin.css';
+import { useWorldId } from '../more/look';
+import { SheetScene } from '../more/SheetScene';
+import './admin.worlds.css';
 
 const db = () => supabaseDb(getSupabase());
 
@@ -103,6 +106,7 @@ function PersonCardView({ p, myId, onAction }: { p: Person; myId: string; onActi
 
 export function AdminLayer() {
   const isAdmin = useSyncExternalStore(cloud.subscribe, () => !!(cloud.me && cloud.me.admin));
+  const world = useWorldId();
   const { open } = useSheet('admin');
   const [people, setPeople] = useState<People>('loading');
   // Bumped on each load so the cards (and their switch state) are drawn fresh, like the old innerHTML.
@@ -151,6 +155,7 @@ export function AdminLayer() {
   const myId = (cloud.me && cloud.me.uid) || '';
   return (
     <Overlay name="admin" id="admin-modal" label="Admin" sheetClass="settings-sheet r5-sheet">
+      <SheetScene place="insights" />
       <SheetHead title="Admin" closeLabel="Done" closeId="adm-close" onClose={() => ui.close('admin')} />
       <SegmentedControl
         label="Admin sections"
@@ -166,7 +171,14 @@ export function AdminLayer() {
           {people === 'loading' ? (
             <p className="r5-note">Loading</p>
           ) : people === 'error' ? (
-            <p className="r5-note">{PEOPLE_LOAD_FAILED}</p>
+            <div className="adm-state">
+              <p className="r5-note">{PEOPLE_LOAD_FAILED}</p>
+              {world && (
+                <Button variant="secondary" id="adm-retry" onClick={() => void reload()}>
+                  Try again
+                </Button>
+              )}
+            </div>
           ) : people.length ? (
             people.map((p) => <PersonCardView key={gen + ':' + p.id} p={p} myId={myId} onAction={onAction} />)
           ) : (

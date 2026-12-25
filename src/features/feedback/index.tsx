@@ -11,6 +11,8 @@ import { FB_TOASTS, FEEDBACK_MAX, sendFeedback } from '../../lib/admin/feedback'
 import { getSupabase } from '../../lib/supabase/client';
 import { Button } from '../../components/kit';
 import { SheetHead } from '../../components/kit';
+import { SheetScene } from '../more/SheetScene';
+import './feedback.worlds.css';
 
 export { AdminFeedback } from './AdminFeedback';
 export { useAdminFeedback } from './useAdminFeedback';
@@ -55,6 +57,7 @@ function FeedbackBody() {
 export function FeedbackLayer() {
   return (
     <Overlay name="feedback" id="fb-modal" label="Send feedback" sheetClass="settings-sheet r5-sheet">
+      <SheetScene place="plans" />
       <FeedbackBody />
     </Overlay>
   );

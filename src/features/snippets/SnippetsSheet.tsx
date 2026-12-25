@@ -47,6 +47,9 @@ import { prep } from './photo';
 import { draw, loadFeed, R, S, snEmit, snSubscribe, snVersion, stampNow, UP } from './snStore';
 import { openView } from './Viewer';
 import './snippets.css';
+import { useWorldId } from '../more/look';
+import { PlaceNote, SheetScene } from '../more/SheetScene';
+import './snippets.worlds.css';
 import { Button, haptic } from '../../components/kit';
 import { SheetHead } from '../../components/kit';
 
@@ -99,7 +102,34 @@ function Pol({ x }: { x: SnItem }) {
   );
 }
 
+function TrayWait() {
+  return (
+    <div className="sn-wait" role="status" aria-label="Loading your snippets">
+      {[0, 1].map((i) => (
+        <span key={i} />
+      ))}
+    </div>
+  );
+}
+
 function Tray() {
+  const world = useWorldId();
+  // the new look tells "still loading" and "no internet" apart from "you have no group"
+  if (world && !R.loaded && !R.feed.length) {
+    if (!R.err && navigator.onLine) return <TrayWait />;
+    return (
+      <PlaceNote
+        place="snippets"
+        id="sn-offline"
+        title={navigator.onLine ? 'Snippets did not load' : 'No internet right now'}
+        text="Your friends' photos show up here when you are online."
+      >
+        <Button variant="secondary" id="sn-retry" onClick={() => void loadFeed()}>
+          Try again
+        </Button>
+      </PlaceNote>
+    );
+  }
   if (!R.groups.length)
     return (
       <div className="sn-empty">
@@ -569,6 +599,7 @@ export function SnippetsSheet() {
   const v = R.view;
   return (
     <Overlay name="snippets" id="sn-modal" label="Snippets" sheetClass="lb-sheet r5-sheet">
+      <SheetScene place="snippets" />
       <div className="r5-head">
         <h2 className="ds-h2 sheet-title" id="sn-title">
           {snTitle(v)}
@@ -662,6 +693,7 @@ export function UpdatesSheet() {
   useSyncExternalStore(snSubscribe, snVersion);
   return (
     <Overlay name="snippets-up" id="sn-up" label="Updates" sheetClass="lb-sheet r5-sheet">
+      <SheetScene place="reminders" />
       <SheetHead title="Updates" closeId="sn-up-close" closeLabel="Done" onClose={() => ui.close('snippets-up')} />
       <div id="sn-up-body" className="lb-body">
         {UP.length ? (
