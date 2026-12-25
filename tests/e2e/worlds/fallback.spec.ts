@@ -79,7 +79,7 @@ test('files missing after an update: tried twice, previous design, Try again bri
 });
 
 test('no world file loads at all: Home and Water still open', async ({ page }) => {
-  await page.route('**/assets/' + fileOf('features/worlds/model.ts'), (r) => r.abort());
+  await page.route('**/assets/' + fileOf('features/worlds/index.tsx'), (r) => r.abort());
   await openWorld(page, 'monsoon');
   await expect(page.locator('#hx, #app-crash').first()).toBeVisible({ timeout: 20000 });
   await previous(page);

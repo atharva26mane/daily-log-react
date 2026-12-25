@@ -21,7 +21,19 @@ export default defineConfig({
     serviceWorkers: 'block',
     ...(process.env.PW_CHROME ? { launchOptions: { executablePath: process.env.PW_CHROME } } : {}),
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } }],
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: [/worlds\//, /live-audit-worlds/],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
+    },
+    // the living worlds follow the time of day: their specs run on Indian time wherever they run
+    {
+      name: 'worlds',
+      testMatch: [/worlds\/.*\.spec\.ts/, /live-audit-worlds\.spec\.ts/],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Kolkata' },
+    },
+  ],
   webServer: [
     { command: `npx vite preview --port ${PORT}`, port: PORT, reuseExistingServer: !process.env.CI },
     ...(OLD
