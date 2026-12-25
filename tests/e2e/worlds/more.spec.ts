@@ -12,7 +12,7 @@ const board = (rows: unknown[]) => ({
 });
 const more = async (page: Page) => {
   await page.locator('#tabbar [data-tab="more"]').click();
-  await expect(page.locator('#more-page .mw')).toBeVisible();
+  await expect(page.locator('#more-page .mrw')).toBeVisible();
 };
 const noSideways = async (page: Page, sel: string) =>
   expect(await page.locator(sel).evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
@@ -145,5 +145,5 @@ test('a group join link opens the invite; the previous design has none of the ne
   await page.reload();
   await page.locator('#tabbar [data-tab="more"]').click();
   await expect(page.locator('#more-page .mo-tile')).toHaveCount(9);
-  await expect(page.locator('.mw, .ws-scene')).toHaveCount(0);
+  await expect(page.locator('.mrw, .ws-scene')).toHaveCount(0);
 });

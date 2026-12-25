@@ -1,35 +1,36 @@
 /* More and the sheets behind it: the paints of each world. Mixed with the roles, so light and dark both work.
    Plates and planks keep their own ink: they are things in the world, lit the same at any hour. */
-html[data-look='worlds'] { --mw-dim: 0; }
-html[data-look='worlds'][data-mode='dark'] { --mw-dim: 0.5; }
-@media (prefers-color-scheme: dark) { html[data-look='worlds'][data-mode='device'] { --mw-dim: 0.5; } }
-:is(.mw, .ws-scene, .ws-note) { --plate-shadow: 0 5px 10px rgba(0, 0, 0, 0.24); }
-.mw[data-w='forest'] {
+html[data-look='worlds'] { --mrw-dim: 0; }
+html[data-look='worlds'][data-mode='dark'] { --mrw-dim: 0.5; }
+@media (prefers-color-scheme: dark) { html[data-look='worlds'][data-mode='device'] { --mrw-dim: 0.5; } }
+:is(.mrw, .ws-scene, .ws-note) { --plate-shadow: 0 5px 10px rgba(0, 0, 0, 0.24); }
+.mrw[data-w='forest'] {
   --ground: color-mix(in srgb, #7da64f 42%, var(--bg)); --path: color-mix(in srgb, #c3a06b 70%, var(--bg)); --path-in: color-mix(in srgb, #ecd7a4 62%, var(--bg));
   --plate: repeating-linear-gradient(2deg, rgba(40, 18, 4, 0.16) 0 2px, transparent 2px 7px), linear-gradient(#7a5230, #643f22); --plate-ink: #fff6e2; --plate-sub: #f3dfbd; --plate-edge: inset 0 2px 0 rgba(255, 226, 170, 0.35), inset 0 -3px 0 rgba(30, 12, 0, 0.35); --plate-r: 8px 11px 7px 12px;
   --post: linear-gradient(90deg, #4d2f18, #7d5533 45%, #46290f);
 }
-.mw[data-w='volcano'] {
+.mrw[data-w='volcano'] {
   --ground: color-mix(in srgb, #5a2a1a 34%, var(--bg)); --path: #d8430c; --path-in: #ffc24a;
   --plate: url('../../assets/worlds/volcano/w2_tag.webp') center / 100% 100% no-repeat, #2b1d1b; --plate-ink: #fff0e2; --plate-sub: #ffd0a8; --plate-edge: 0 0 0 0 transparent; --plate-r: 10px;
   --post: linear-gradient(90deg, #1d1413, #56413b 45%, #1a1110);
 }
-.mw[data-w='himalaya'] {
+.mrw[data-w='himalaya'] {
   --ground: color-mix(in srgb, #5f8f63 34%, var(--bg)); --path: color-mix(in srgb, #59616b 80%, var(--bg)); --path-in: #f7f3e6;
   --plate: linear-gradient(#ffc72e 0 58%, #fdfaf0 58%); --plate-ink: #1b1a16; --plate-sub: #38352c; --plate-edge: inset 0 0 0 2px #1b1a16; --plate-r: 12px 12px 4px 4px;
   --post: linear-gradient(90deg, #7d868d, #dfe5e8 45%, #727a81);
 }
-.mw[data-w='ocean'] {
+.mrw[data-w='ocean'] {
   --ground: color-mix(in srgb, #1786ad 42%, var(--bg)); --path: color-mix(in srgb, #7fdcec 55%, var(--bg)); --path-in: color-mix(in srgb, #ffffff 72%, var(--bg));
   --plate: linear-gradient(170deg, #ffffff, #dff3f8 60%, #c4e6ef); --plate-ink: #06304a; --plate-sub: #2c566d; --plate-edge: inset 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(6, 48, 74, 0.2); --plate-r: 20px 24px 18px 26px;
   --post: linear-gradient(90deg, #6d4a2a, #b48a58 45%, #5e3e22);
 }
-.mw[data-w='monsoon'] {
+.mrw[data-w='monsoon'] {
   --ground: color-mix(in srgb, #3c8a5a 38%, var(--bg)); --path: color-mix(in srgb, #2f8f8a 72%, var(--bg)); --path-in: color-mix(in srgb, #d4f4ee 70%, var(--bg));
   --plate: linear-gradient(#ffd21f, #f8c300); --plate-ink: #14120a; --plate-sub: #38310d; --plate-edge: inset 0 0 0 2.5px #14120a, 0 0 0 2px #ffd21f; --plate-r: 5px;
   --post: linear-gradient(90deg, #8d1626, #d83a4c 45%, #7a101f);
 }
-.mw-n { background: #d9263b; color: #ffffff; box-shadow: 0 0 0 2.5px #ffffff; }
-.mw-pols i { background: #fdf9ee; }
+.mrw-n { background: #d9263b; color: #ffffff; box-shadow: 0 0 0 2.5px #ffffff; }
+.mrw-pols i { background: #fdf9ee; }
+html[data-look='worlds'] .sheet.r5-sheet:has(> .ws-scene)::before { background: rgba(255, 255, 255, 0.88); }
 /* the light sheets of paper stay paper at night, only the views get darker */
-:is(.mw-view, .ws-view)::after { background: #04101a; }
+:is(.mrw-view, .ws-view)::after { background: #04101a; }

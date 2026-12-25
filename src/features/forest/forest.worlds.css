@@ -19,6 +19,7 @@ html[data-look='worlds'] #fr-modal .fr-scene {
   border: 0;
   border-radius: 0;
   background: none;
+  filter: brightness(calc(1 - var(--mrw-dim) * 0.72));
   -webkit-mask: linear-gradient(transparent, black 18px, black calc(100% - 18px), transparent);
   mask: linear-gradient(transparent, black 18px, black calc(100% - 18px), transparent);
 }

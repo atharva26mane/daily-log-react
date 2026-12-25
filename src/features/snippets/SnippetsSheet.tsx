@@ -47,7 +47,7 @@ import { prep } from './photo';
 import { draw, loadFeed, R, S, snEmit, snSubscribe, snVersion, stampNow, UP } from './snStore';
 import { openView } from './Viewer';
 import './snippets.css';
-import { useWorldId } from '../more/look';
+import { useApproved, useWorldId } from '../more/look';
 import { PlaceNote, SheetScene } from '../more/SheetScene';
 import './snippets.worlds.css';
 import { Button, haptic } from '../../components/kit';
@@ -550,8 +550,10 @@ function Mine() {
 }
 
 function Body() {
+  const waiting = useApproved() && !!useWorldId();
   let inner: React.ReactNode;
-  if (!R.ready)
+  if (!R.ready && waiting) inner = <Tray />;
+  else if (!R.ready)
     inner = (
       <div className="sn-empty">
         <Mini />
