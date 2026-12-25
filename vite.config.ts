@@ -133,6 +133,17 @@ function splitFilesInHtml(): Plugin {
         let css = '';
         html = html.replace(/\s*<link rel="stylesheet"[^>]*href="[^"]*assets\/[^>]*>/, (m) => ((css = m.trim()), ''));
         if (css) html = html.replace('<div id="root"></div>', '<div id="root"></div>\n    ' + css);
+        // The app's first file starts right after the first painted frame (with the previous design: at once, as
+        // before). Running it is the longest job of the start, and without this the sky would only show after it.
+        html = html.replace(
+          /<script type="module" crossorigin src="([^"]+)"><\/script>/,
+          (_m, src: string) =>
+            `<link rel="modulepreload" crossorigin href="${src}">\n    <script type="module">` +
+            `const go=()=>import(${JSON.stringify(src)});` +
+            `if(document.documentElement.classList.contains('wd-boot')&&!document.hidden)` +
+            `await new Promise(r=>{requestAnimationFrame(()=>setTimeout(r));setTimeout(r,120)});` +
+            `await go()</script>`,
+        );
         return { html, tags: [...boot(starts), ...tags] };
       },
     },
