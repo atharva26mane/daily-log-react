@@ -1,0 +1,12 @@
+/* Feedback in the living worlds: a sheet of lined paper. */
+html[data-look='worlds'] #fb-modal .r5-textarea {
+  min-height: 218px;
+  padding: 7px var(--sp-4) var(--sp-3);
+  border: 1.5px solid var(--ctl, var(--text-3));
+  background: repeating-linear-gradient(transparent 0 33px, var(--line) 33px 34px) 0 0 local, var(--surface);
+  line-height: 34px;
+}
+html[data-look='worlds'] #fb-modal .r5-textarea::placeholder {
+  color: var(--text-2);
+  opacity: 1;
+}

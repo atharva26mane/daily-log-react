@@ -26,7 +26,9 @@ import { lbGroupPeek, lbJoin, lbJoinGroup } from '../../lib/social/rpc';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
+import { SheetScene } from '../more/SheetScene';
 import { Trophy } from './icons';
+import './friends.worlds.css';
 import { Button } from '../../components/kit';
 import { buzz, lbSubscribe, lbVersion, loadGroups, loadMe, openFriends, S, sb, submitNow } from './lbStore';
 // The `?join=` / `?go=` links are read when the app starts (./start.ts); the address is cleaned on mount.
@@ -301,6 +303,7 @@ export function InviteSheet() {
 
   return (
     <Overlay name="invite" id="inv-modal" label="Group invite" sheetClass="lb-sheet r5-sheet">
+      <SheetScene place="friends" />
       <div id="inv-body">{shown ? <Card s={shown.sheet} key={ver} /> : null}</div>
     </Overlay>
   );

@@ -23,12 +23,17 @@ import { BADGE_EVENT, BadgeRow } from '../insights';
 import { crabCelebrate } from '../water';
 import { SheetHead } from '../../components/kit';
 import './forest.css';
+import { useWorldId } from '../more/look';
+import { SheetScene } from '../more/SheetScene';
+import { WorldForest, WorldLegend } from './world.svg';
+import './forest.worlds.css';
 import { ForestLegend, ForestScene } from './scene.svg';
 
 const NAME = 'forest';
 
 function ForestBody() {
   useStore();
+  const world = useWorldId();
   const now = new Date();
   const today = getTodayKey(now);
   // old openForest: the sheet opens with today picked
@@ -57,12 +62,16 @@ function ForestBody() {
       </div>
       <BadgeRow />
       <div className="fr-scene">
-        <ForestScene cells={cells} selKey={selKey} onPick={setSelKey} />
+        {world ? (
+          <WorldForest world={world} cells={cells} selKey={selKey} onPick={setSelKey} />
+        ) : (
+          <ForestScene cells={cells} selKey={selKey} onPick={setSelKey} />
+        )}
       </div>
       <p className="fr-cap" aria-live="polite">
         {forestCaption(selKey, K)}
       </p>
-      <ForestLegend />
+      {world ? <WorldLegend world={world} /> : <ForestLegend />}
       <p className="r5-note">{FOREST_NOTE}</p>
     </div>
   );
@@ -85,6 +94,7 @@ export function ForestLayer() {
   }, []);
   return (
     <Overlay name={NAME} id="fr-modal" label="Your forest" sheetClass="settings-sheet r5-sheet">
+      <SheetScene place="forest" />
       <ForestBody />
     </Overlay>
   );

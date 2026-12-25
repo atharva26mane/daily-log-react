@@ -3,10 +3,23 @@
 import { ui } from '../../app/ui';
 import { PageHeader, SettingsGroup, SettingsRow, Tile, TileGrid } from '../../components/kit';
 import { invite, sharePicture } from '../settings/shareActions';
+import { WorldBand } from '../worlds/band';
+import { useWorldId } from './look';
+import { MoreWorld } from './MoreWorld';
 import { MORE_PLACES } from './places';
 import './more.css';
 
 export function MorePage() {
+  const world = useWorldId();
+  if (world)
+    return (
+      <div id="more-page" className="mo-page ds-body">
+        <main className="mo-scroll" aria-label="More">
+          <WorldBand screen="more" title={<PageHeader title="More" className="mo-title" />} />
+          <MoreWorld world={world} />
+        </main>
+      </div>
+    );
   return (
     <div id="more-page" className="mo-page ds-body">
       <main className="mo-scroll" aria-label="More">

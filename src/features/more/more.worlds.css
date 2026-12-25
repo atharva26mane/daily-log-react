@@ -1,0 +1,379 @@
+/* More in the living worlds: the path, its things and the signpost. Paints: src/design/worlds/more.css. */
+html[data-look='worlds'] #more-page .mo-scroll {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+html[data-look='worlds'] #more-page .wband {
+  margin-bottom: 0;
+}
+.mw {
+  position: relative;
+  isolation: isolate;
+  margin: 0 calc(50% - 50vw);
+  overflow: hidden;
+  background: linear-gradient(var(--bg), var(--ground) 120px);
+}
+@media (min-width: 600px) {
+  .mw {
+    margin: 0 calc(-1 * var(--sp-4));
+  }
+}
+.mw button {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mw button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: -2px;
+  border-radius: var(--sp-4);
+}
+.mw-trail {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--sp-3);
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--sp-1) var(--sp-3) var(--sp-10);
+}
+.mw-path {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--sp-2)) 0 calc(-1 * var(--sp-8));
+  width: 100%;
+  height: calc(100% + var(--sp-10));
+}
+.mw-path path {
+  fill: none;
+  stroke: var(--path);
+  stroke-width: 44px;
+  vector-effect: non-scaling-stroke;
+}
+.mw-path .mw-path-in {
+  stroke: var(--path-in);
+  stroke-width: 30px;
+}
+.mw[data-w='himalaya'] .mw-path-in {
+  stroke-width: 3px;
+  stroke-dasharray: 16 14;
+}
+.mw[data-w='volcano'] .mw-path-in {
+  stroke-width: 18px;
+}
+.mw[data-w='ocean'] .mw-path-in {
+  stroke-width: 9px;
+  stroke-dasharray: 0 30;
+  stroke-linecap: round;
+}
+
+/* ---- a place ---- */
+.mw .mw-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 152px;
+  padding: var(--sp-1) 0;
+  color: var(--plate-ink);
+}
+/* the right side stands half a step lower, so nothing lines up like a grid */
+.mw .mw-stop:nth-of-type(even) {
+  translate: 0 46px;
+}
+.mw .mw-stop:nth-of-type(4n + 1) {
+  padding-right: var(--sp-3);
+}
+.mw .mw-stop:nth-of-type(4n + 4) {
+  padding-left: var(--sp-3);
+}
+.mw-thing {
+  display: grid;
+  place-items: end center;
+  height: 98px;
+  margin-bottom: calc(-1 * var(--sp-2));
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+.mw-stop:active .mw-thing {
+  transform: translateY(calc(-8px * var(--motion))) scale(1.06);
+}
+.mw-img {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.mw-sprite {
+  animation: mw-sprite 1s infinite;
+}
+.mw [data-thing='friends'] .mw-img,
+.ws-thing [data-thing='friends'] .mw-img {
+  object-fit: cover;
+  object-position: 0 0;
+}
+/* pictures cut from a bigger view get the soft edge of a badge */
+.mw[data-w='volcano'] [data-thing='friends'] .mw-img,
+.mw[data-w='monsoon'] [data-thing='insights'] .mw-img {
+  object-fit: cover;
+  border-radius: var(--sp-10) var(--sp-10) 0 0;
+}
+.mw-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-sizing: border-box;
+  min-width: 142px;
+  max-width: 100%;
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--plate-r);
+  background: var(--plate);
+  box-shadow: var(--plate-edge), var(--plate-shadow);
+  text-align: center;
+}
+.mw-plate b,
+.mw-plank b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-heavy);
+  line-height: 1.2;
+}
+.mw-plate .ds-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.mw-plate small,
+.mw-plank small {
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  color: var(--plate-sub);
+}
+.mw-n {
+  position: absolute;
+  top: var(--sp-4);
+  left: calc(50% + 34px);
+  min-width: 24px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: var(--fw-heavy);
+  line-height: 24px;
+  text-align: center;
+}
+.mw-pols {
+  position: relative;
+  display: block;
+  width: 104px;
+  height: 92px;
+}
+.mw-pols i {
+  position: absolute;
+  left: 24px;
+  top: 14px;
+  box-sizing: border-box;
+  width: 56px;
+  height: 66px;
+  padding: 5px 5px 15px;
+  border-radius: 2px;
+  box-shadow: var(--plate-shadow);
+  transform: rotate(-16deg) translate(-17px, 6px);
+}
+.mw-pols i:nth-child(2) {
+  transform: rotate(13deg) translate(17px, 2px);
+}
+.mw-pols i:nth-child(3) {
+  transform: rotate(-2deg) translateY(-8px);
+}
+.mw-pols b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: 200% auto;
+  background-position: 20% 30%;
+}
+.mw-pols i:nth-child(2) b {
+  background-position: 90% 70%;
+}
+
+/* ---- small life ---- */
+.mw-mv {
+  display: block;
+}
+.mw-sway {
+  transform-origin: 50% 100%;
+  animation: mw-sway 5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.9s);
+}
+.mw[data-w='volcano'] .mw-sway:not([data-thing='forest']) {
+  transform-origin: 50% 0;
+}
+.mw-bob {
+  animation: mw-bob 3.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.7s);
+}
+.mw-turn {
+  animation: mw-turn 40s linear infinite;
+}
+.mw-drift {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.mw-drift > span {
+  position: absolute;
+  top: 24%;
+  left: -70px;
+  animation: mw-cross 34s linear -9s infinite;
+}
+.mw-drift > span:nth-child(2) {
+  top: 63%;
+  animation-duration: 46s;
+  animation-delay: -30s;
+}
+.mw-drift.mw-fall > span {
+  top: 0;
+  left: 22%;
+  animation: mw-fall 15s linear -4s infinite;
+}
+.mw-drift.mw-fall > span:nth-child(2) {
+  left: 72%;
+  animation-duration: 19s;
+  animation-delay: -12s;
+}
+@keyframes mw-sprite {
+  to {
+    background-position-x: var(--mw-end);
+  }
+}
+@keyframes mw-sway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes mw-bob {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+@keyframes mw-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mw-cross {
+  to {
+    transform: translate(620px, -40px);
+  }
+}
+@keyframes mw-fall {
+  from {
+    transform: translate(0, -40px) rotate(0);
+  }
+  to {
+    transform: translate(-90px, 860px) rotate(540deg);
+  }
+}
+
+/* ---- the signpost ---- */
+.mw-end {
+  position: relative;
+  padding: var(--sp-10) var(--sp-5) calc(var(--tabbar-h) + var(--sp-12) + var(--safe-bottom));
+}
+.mw-view {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-size: cover;
+  background-position: 50% 100%;
+  -webkit-mask: linear-gradient(transparent, black 90px);
+  mask: linear-gradient(transparent, black 90px);
+}
+.mw-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--mw-dim);
+}
+.mw-post {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-width: 340px;
+  margin: 0 auto;
+}
+.mw-post::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--sp-5));
+  bottom: calc(-1 * var(--sp-8));
+  left: calc(50% - 8px);
+  width: 16px;
+  border-radius: 6px 6px 0 0;
+  background: var(--post);
+}
+.mw .mw-sign {
+  padding: 0 var(--sp-6) 0 0;
+  filter: drop-shadow(0 4px 5px var(--overlay));
+}
+.mw .mw-sign:nth-child(2) {
+  padding: 0 0 0 var(--sp-6);
+}
+.mw-plank {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-5);
+  background: var(--plate);
+  color: var(--plate-ink);
+  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 0 100%, 7px 50%);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.mw-sign:nth-child(2) .mw-plank {
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-10);
+  clip-path: polygon(24px 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 24px 100%, 0 50%);
+}
+.mw-sign:active .mw-plank {
+  transform: translateX(calc(6px * var(--motion)));
+}
+.mw-plank .ds-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.mw-plank small {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mw :is(.mw-mv, .mw-sprite),
+  .mw-drift {
+    animation: none;
+  }
+  .mw-drift {
+    display: none;
+  }
+}
