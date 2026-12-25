@@ -153,6 +153,15 @@ describe('startLive', () => {
     stop();
   });
 
+  it('midnight redraws too', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 12, 23, 59, 45));
+    const stop = startLive();
+    vi.advanceTimersByTime(DAY_CHECK_MS);
+    expect(changes.map((c) => c.source)).toEqual(['day']);
+    stop();
+  });
+
   it('the 4 AM day turn redraws while the app is open', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 13, 3, 59, 0));

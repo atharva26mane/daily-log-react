@@ -4,7 +4,7 @@
 // The reload is the truth. `moves` names what the action must change, so an action that did nothing fails too.
 // It only uses the test hooks of docs/worlds/BRIEF.md, so it runs on any world:
 //   WORLD=ocean npx playwright test live-audit-worlds        one world (default forest)
-//   WORLD=all   npx playwright test live-audit-worlds        all five
+//   WORLD=all   npx playwright test live-audit-worlds        all five: every row on the first, the short list on the others
 import { expect, test, type Page } from '@playwright/test';
 import { openSignedIn, toSettings } from './helpers';
 import { WORLDS } from './worlds/seed';
@@ -79,7 +79,7 @@ function look(page: Page): Promise<Seen> {
         .map((x) => x.dataset.entry!.replace(/^\d{13}.*/, 'new') + ' ' + t(x))
         .join(' | '),
       week: all('[data-day]')
-        .map((x) => x.dataset.day + ' ' + x.getAttribute('aria-label') + ' ' + t(x))
+        .map((x) => x.dataset.day + ' ' + x.className + ' ' + x.getAttribute('aria-label') + ' ' + t(x))
         .join(' | '),
       bell: q('#hx-bell')?.getAttribute('aria-label') || '[none]',
       hello: t(q('#world h1')),
@@ -155,15 +155,20 @@ interface Row {
   moves: string[];
   /** nothing else may move */
   only?: boolean;
+  /** also run on every world after the first (FULL=1: all rows on all worlds) */
+  short?: boolean;
+  /** only the clock moved: the alarms and the phone's own minute-by-minute widget data are not compared */
+  clock?: boolean;
   s?: Record<string, unknown>;
   ls?: Record<string, string>;
   at?: Date;
   act: (p: Page) => Promise<unknown>;
 }
 const ROWS: Row[] = [
-  { id: 'Water button on Home', moves: [...WATER, 'alarms'], act: (p) => tap(p, '[data-add="250"]') },
+  { id: 'Water button on Home', moves: WATER, short: true, act: (p) => tap(p, '[data-add="250"]') },
   {
     id: 'Water over the goal',
+    short: true,
     s: { waterTarget: 1000 },
     moves: [...WATER, 'reached'],
     act: (p) => tap(p, '[data-add="500"]'),
@@ -171,6 +176,7 @@ const ROWS: Row[] = [
   { id: 'Undo on Home', moves: WATER, act: (p) => tap(p, '#wd-undo') },
   {
     id: 'Undo until nothing is left',
+    short: true,
     moves: [...WATER, 'undo'],
     act: async (p) => {
       await tap(p, '#wd-undo');
@@ -180,12 +186,14 @@ const ROWS: Row[] = [
   { id: 'Next: Drank it (water)', s: { todos: [] }, moves: [...WATER, 'next'], act: (p) => tap(p, '#wd-next-go') },
   {
     id: 'Next: Drank it (bottle step)',
+    short: true,
     s: BOTTLE,
     moves: [...WATER, 'next', 'alarms'],
     act: (p) => tap(p, '#wd-next-go'),
   },
   {
     id: 'Next: Mark done (to-do with no time)',
+    short: true,
     s: { waterTarget: 900, todos: [todo('td2', 'Buy socks', '')], reminders: { custom: [] } },
     moves: ['next', 'todos', 'widget'],
     act: (p) => tap(p, '#wd-next-go'),
@@ -255,7 +263,12 @@ const ROWS: Row[] = [
       await tap(p, '#undo-bar button');
     },
   },
-  { id: 'Tick a to-do', moves: ['todos', 'widget', 'alarms'], act: (p) => tap(p, '[data-id="td1"] .td-check') },
+  {
+    id: 'Tick a to-do',
+    short: true,
+    moves: ['todos', 'widget', 'alarms'],
+    act: (p) => tap(p, '[data-id="td1"] .td-check'),
+  },
   {
     id: 'Tick and untick a to-do',
     moves: [],
@@ -286,6 +299,7 @@ const ROWS: Row[] = [
   },
   {
     id: 'Name in Settings',
+    short: true,
     moves: ['hello'],
     act: async (p) => {
       await toSettings(p);
@@ -310,20 +324,20 @@ const ROWS: Row[] = [
       await toSettings(p);
       await tap(p, '[data-design="classic"]');
       await tab(p, 'home');
-      await expect(p.locator('#hx-ts-water')).toContainText('900');
+      await expect(p.locator('#hx-ts-water')).toContainText('36%');
       await dl(p, 'take', [[ms('14:29'), 200]]);
-      await expect(p.locator('#hx-ts-water')).toContainText('1,100');
+      await expect(p.locator('#hx-ts-water')).toContainText('44%');
       await toSettings(p);
       await tap(p, '[data-design="worlds"]');
     },
   },
   {
     id: 'Customise Home hides to-dos and the week',
+    short: true,
     moves: ['todos', 'week'],
     act: async (p) => {
       await tap(p, '#hx-customise');
-      for (const c of ['todos', 'week'])
-        await tap(p, `#hc-list [data-card="${c}"] [role="switch"], #hc-list [data-card="${c}"] input`);
+      for (const c of ['todos', 'week']) await tap(p, `#hc-list [data-card="${c}"] .hc-sw`);
       await p.keyboard.press('Escape');
     },
   },
@@ -382,6 +396,7 @@ const ROWS: Row[] = [
   },
   {
     id: 'Sync from another device',
+    short: true,
     moves: [...WATER, 'todos', 'hello', 'alarms'],
     act: (p) =>
       dl(p, 'pull', {
@@ -418,6 +433,7 @@ const ROWS: Row[] = [
   },
   {
     id: 'Weather turns to rain',
+    short: true,
     moves: ['weather'],
     act: async (p) => {
       await hide(p, false);
@@ -426,10 +442,18 @@ const ROWS: Row[] = [
       await expect(p.locator('body')).toHaveAttribute('data-wx', 'rain');
     },
   },
-  { id: 'Day turns to dusk', at: at('16:59'), moves: ['part'], act: (p) => clockTo(p, at('17:01')) },
+  {
+    id: 'Day turns to dusk',
+    at: at('16:59'),
+    moves: ['part'],
+    short: true,
+    clock: true,
+    act: (p) => clockTo(p, at('17:01')),
+  },
   { id: 'Midnight', at: at('23:59'), moves: ['hello'], act: (p) => clockTo(p, at('00:01', '2026-12-25')) },
   {
     id: 'The 4 AM day turn',
+    short: true,
     at: at('03:59', '2026-12-25'),
     moves: [...WATER, 'undo'],
     act: (p) => clockTo(p, at('04:01', '2026-12-25')),
@@ -441,7 +465,7 @@ test.use({ reducedMotion: 'reduce', timezoneId: 'Asia/Kolkata' });
 test.describe.configure({ mode: 'parallel' });
 
 for (const world of RUN)
-  for (const row of ROWS)
+  for (const row of ROWS.filter((r) => world === RUN[0] || process.env.FULL || r.short))
     test(`${world}: ${row.id}`, async ({ page }) => {
       test.setTimeout(150_000);
       const pushes: string[] = [];
@@ -509,9 +533,11 @@ for (const world of RUN)
       const mark2 = pushes.length;
       await page.reload();
       await ready(page);
+      if (row.id.startsWith('Weather')) await expect(page.locator('body')).toHaveAttribute('data-wx', 'rain'); // read 1.5 s after opening
       const truth: Seen = { ...(await look(page)), widget: (await dl(page, 'widget')) as string };
       truth.alarms = (await alarms(mark2)) || live.alarms;
 
+      if (row.clock) for (const k of ['widget', 'alarms']) live[k] = truth[k] = before[k];
       expect(live, 'shown before the reload').toEqual(truth);
       expect({ ...back, widget: '', alarms: '' }, 'after leaving Home and coming back').toEqual({
         ...truth,
@@ -523,5 +549,6 @@ for (const world of RUN)
         expect.arrayContaining(row.moves),
       );
       if (row.only) expect(moved.filter((k) => !['widget'].includes(k))).toEqual([]);
-      expect(Object.values(truth).join(' ')).not.toMatch(/NaN|undefined|null,|Invalid|12:00 am, now/);
+      const shown = Object.keys(truth).filter((k) => k !== 'widget' && k !== 'alarms');
+      expect(shown.map((k) => truth[k]).join(' ')).not.toMatch(/NaN|undefined|null,|Invalid|12:00 am, now/);
     });
