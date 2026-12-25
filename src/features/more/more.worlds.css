@@ -311,6 +311,10 @@ html[data-look='worlds'] #more-page .wband {
   -webkit-mask: linear-gradient(transparent, black 90px);
   mask: linear-gradient(transparent, black 90px);
 }
+.mrw[data-w='volcano'] .mrw-view {
+  background-size: 190% auto;
+  background-position: 50% 72%;
+}
 .mrw-view::after {
   content: '';
   position: absolute;
