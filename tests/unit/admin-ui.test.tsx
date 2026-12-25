@@ -98,6 +98,7 @@ async function openAdmin() {
 }
 
 beforeEach(() => {
+  localStorage.setItem('daily_log_look_v1', 'classic'); // these check the previous design
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
   ui.openNames().forEach((n) => ui.close(n));
   cloud.me = { uid: ME, email: 'atharva26mane@gmail.com', name: 'Admin', status: 'approved', ai: true, admin: true };

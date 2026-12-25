@@ -1,0 +1,116 @@
+/* Leaderboard, groups and the invite in the living worlds. Colours are the roles of the world. */
+html[data-look='worlds'] #lb-modal .lb-hero {
+  padding: var(--sp-2) 0 var(--sp-3);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  box-shadow: none;
+  margin: 0;
+}
+html[data-look='worlds'] #lb-modal .lb-rank {
+  color: var(--accent);
+}
+html[data-look='worlds'] #lb-modal :is(.lb-rank small, .lb-hero-pts span, .lb-gap, .lb-days) {
+  opacity: 1;
+}
+html[data-look='worlds'] #lb-modal :is(.lb-hero-pts span, .lb-days) {
+  color: var(--text-2);
+}
+html[data-look='worlds'] #lb-modal .lb-gap {
+  overflow-wrap: anywhere;
+}
+html[data-look='worlds'] #lb-modal .lb-spark {
+  height: 48px;
+}
+html[data-look='worlds'] #lb-modal .lb-spark i {
+  background: var(--accent);
+  opacity: 1;
+}
+html[data-look='worlds'] #lb-modal .lb-spark i.off {
+  background: var(--line);
+}
+/* three steps that touch, like cut from one block */
+html[data-look='worlds'] #lb-modal .lb-podium {
+  gap: 3px;
+}
+html[data-look='worlds'] #lb-modal .lb-pod {
+  padding: 0 2px;
+}
+html[data-look='worlds'] #lb-modal .lb-pb {
+  box-shadow: inset 0 4px 0 color-mix(in srgb, var(--surface) 55%, transparent);
+  border-radius: var(--sp-2) var(--sp-2) 0 0;
+  font-weight: var(--fw-heavy);
+  color: var(--text);
+  background: var(--surface-press);
+}
+html[data-look='worlds'] #lb-modal .lb-pod.p1 .lb-pb {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+html[data-look='worlds'] #lb-modal .lb-pod.p2 .lb-pb {
+  background: color-mix(in srgb, var(--accent) 34%, var(--surface));
+}
+html[data-look='worlds'] #lb-modal .lb-pod.p3 .lb-pb {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+}
+html[data-look='worlds'] #lb-modal .lb-pod.p1 .lb-av {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent);
+}
+/* the rest walk in one line, no box */
+html[data-look='worlds'] #lb-modal .lb-list {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+html[data-look='worlds'] #lb-modal .lb-row {
+  padding: var(--sp-2) var(--sp-1);
+}
+html[data-look='worlds'] #lb-modal .lb-row.me {
+  margin: 0 calc(-1 * var(--sp-2));
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+}
+html[data-look='worlds'] #lb-modal .lb-row.me + .lb-row {
+  border-top-color: transparent;
+}
+html[data-look='worlds'] #lb-modal .lb-nm {
+  line-height: 1.25;
+}
+html[data-look='worlds'] #lb-modal .lb-skel {
+  height: 52px;
+  margin: var(--sp-2) 0;
+  border: 0;
+  border-radius: var(--r-md);
+}
+html[data-look='worlds'] #lb-modal .lb-err.lw-err {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  background: var(--warn-soft);
+}
+html[data-look='worlds'] #lb-modal .lw-err .ds-btn {
+  flex: none;
+}
+html[data-look='worlds'] #lb-modal .lb-code b {
+  letter-spacing: 0.08em;
+}
+html[data-look='worlds'] :is(#lb-modal, #inv-modal) .lb-ic {
+  display: none;
+}
+html[data-look='worlds'] :is(#lb-modal .r5-card, #inv-modal .inv-card) {
+  padding: var(--sp-2) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look='worlds'] #inv-modal .ws-scene {
+  margin-bottom: calc(-1 * var(--sp-3));
+}
+html[data-look='worlds'] #inv-modal h3 {
+  font-size: var(--fs-xl);
+  overflow-wrap: anywhere;
+}

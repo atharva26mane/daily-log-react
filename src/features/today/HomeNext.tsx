@@ -49,7 +49,7 @@ import { sipText } from '../../lib/waterPlan/v1/util';
 import { wp2On } from '../../lib/waterPlan/v2/ui';
 import { welcome } from '../../lib/welcome';
 import { showHistoryDay } from '../history/showDay';
-import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos';
+import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos/model';
 import { addQuickWater, tickFromHome } from './actions';
 import { FriendsCard } from './HomeCards';
 import { CustomiseHome, TodayStrip } from './HomeLayout';
@@ -70,7 +70,7 @@ function hxPop(b: HTMLElement) {
 }
 
 /** What Next up shows now (old draw: items, then the fallback glass). */
-function computeNext(now: Date): NextCardP2 | null {
+export function computeNext(now: Date): NextCardP2 | null {
   const s = store.settings;
   const I = homeItems(homeItemsInput(store.data, s, store.waterTarget, now));
   const fb = fallbackSip(I, {
@@ -221,7 +221,7 @@ function Week() {
 }
 
 /** Morning line: the morning welcome's one-line summary once it is answered ("Slept well · 8h · up at 7:00"). */
-function MorningLine() {
+export function MorningLine() {
   useStore();
   let line = '';
   try {
@@ -261,7 +261,7 @@ export function WelcomeCardSlot({ children }: { children?: ReactNode }) {
 }
 
 /** Check-in: while one is open now, this card brings back the swipe cards. */
-function CheckinCard() {
+export function CheckinCard() {
   const { settings, data } = useStore();
   let c = null;
   try {

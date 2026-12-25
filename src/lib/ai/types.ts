@@ -1,10 +1,13 @@
 // Shapes used by the chat and the AI actions (old `chatHistory` items and their `proposals`).
 import type { DayKey, HHMM } from '../time/day';
 import type { AllData, Settings } from '../storage/types';
+import type { DesignName, WorldId } from '../settings/look';
 
 /** Display settings that live on this phone (old UI_SET). The screen layer reads/writes the real places. */
 export interface UiPrefs {
-  theme: 'forest' | 'volcano' | 'himalaya';
+  theme: WorldId;
+  /** The look of the app: the living worlds, or the design before them. */
+  design: DesignName;
   text_size: 'normal' | 'large' | 'xlarge';
   vibration: 'on' | 'off';
   copy_button: 'on' | 'off';
@@ -14,6 +17,7 @@ export type UiKey = keyof UiPrefs;
 
 export const DEFAULT_UI: UiPrefs = {
   theme: 'forest',
+  design: 'new',
   text_size: 'normal',
   vibration: 'on',
   copy_button: 'on',

@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { TodayPage } from '../features/today';
+import { LookGuard } from '../features/worlds/guard';
 import { loadGsap } from '../lib/lazyGsap';
+import { AiGate } from '../features/ai/Gate';
 import { LoadBoundary } from './LoadBoundary';
 import { PageSkeleton } from './PageSkeleton';
 import { ui as uiState, useUi } from './ui';
+import { startWorldFiles } from './worldFiles';
 
 // Code splitting: the Home / Water page (the first screen) comes with the app's first file. History, Settings
 // and every feature's sheets come in their own files, loaded right after the first screen is on show, so it
@@ -69,10 +72,12 @@ function SheetsReady() {
 /** One Suspense for all sheets: they come into the page together, in their usual order, like before. */
 function Layers() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AiGate state="loading" />}>
       {LAYERS.map(([k, Layer]) => (
-        <LoadBoundary key={k}>
-          <Layer />
+        <LoadBoundary key={k} fallback={k === 'ai' ? <AiGate state="failed" /> : undefined}>
+          <LookGuard>
+            <Layer />
+          </LookGuard>
         </LoadBoundary>
       ))}
       <SheetsReady />
@@ -83,7 +88,9 @@ function Layers() {
 function Page({ children }: { children: ReactNode }) {
   return (
     <LoadBoundary fallback={<PageSkeleton />}>
-      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      <LookGuard>
+        <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      </LookGuard>
     </LoadBoundary>
   );
 }
@@ -101,6 +108,7 @@ export function Screens({ open = true }: { open?: boolean }) {
     uiState.holdOpens();
     return () => uiState.releaseOpens();
   }, []);
+  useEffect(startWorldFiles, []);
   useEffect(() => {
     if (!later || !open) return;
     // History, Settings and the animation library: load now too, so they are in before the first tap (once the

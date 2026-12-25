@@ -36,6 +36,9 @@ import { browserCopy } from './clipboard';
 import { openWeekly } from './weekly';
 import { Frozen } from '../track/HomeTrack';
 import { TrackInsights } from '../track/InsightsTrack';
+import { WorldBand } from '../worlds/band';
+import { DayLegend, DayObject, useHistoryWorld } from '../history/DayObject';
+import { dayState, firstDay } from '../../lib/history';
 import './insights.css';
 
 type TrendTab = 'weight' | 'sleep' | 'stool';
@@ -52,7 +55,7 @@ const TABS: [TrendTab, string][] = [
 function openDate(k: string) {
   ui.close('insights');
   ui.setDay(k === getTodayKey() ? null : k);
-  if (ui.tab === 'history') ui.setTab('home');
+  if (ui.tab !== 'home' && ui.tab !== 'water') ui.setTab('home');
   window.scrollTo(0, 0);
 }
 
@@ -110,7 +113,10 @@ function trend(tab: TrendTab, now: Date): { html: ReactNode; note: string } {
 function Body() {
   const s = useStore();
   const [tab, setTab] = useState<TrendTab>(trendTab);
+  const world = useHistoryWorld();
   const now = new Date();
+  const first = firstDay(s.data);
+  const today = getTodayKey(now);
   const c: InsCtx = { data: s.data, target: s.waterTarget, waterTotal: getWaterTotal };
   const st = insightStats(c, now);
   const bars = insightBars(c, now);
@@ -143,12 +149,17 @@ function Body() {
 
   return (
     <>
-      <div className="ix-head">
-        <h2>Insights</h2>
-        <Button variant="ghost" id="insights-close-btn" onClick={() => ui.close('insights')}>
-          Done
-        </Button>
-      </div>
+      <WorldBand
+        screen="insights"
+        title={
+          <div className="ix-head">
+            <h2>Insights</h2>
+            <Button variant="ghost" id="insights-close-btn" onClick={() => ui.close('insights')}>
+              Done
+            </Button>
+          </div>
+        }
+      />
       <div className="ix-stats" id="ins-stats">
         {STAT_LABELS.map((l, i) => (
           <div className="ix-stat" key={l}>
@@ -199,28 +210,36 @@ function Body() {
                 pop(e.currentTarget);
                 openDate(h.k as string);
               }}
-            />
+            >
+              {world && (
+                <DayObject world={world} n={i % 7} state={dayState(h.k, today, first, h.lvl > 0, h.lvl === 3)} />
+              )}
+            </button>
           ),
         )}
       </div>
-      <div className="ix-legend">
-        <span>
-          <i className="h3" />
-          Goal met
-        </span>
-        <span>
-          <i className="h2" />
-          Some water
-        </span>
-        <span>
-          <i className="h1" />
-          Logged
-        </span>
-        <span>
-          <i className="h0" />
-          Nothing
-        </span>
-      </div>
+      {world ? (
+        <DayLegend world={world} />
+      ) : (
+        <div className="ix-legend">
+          <span>
+            <i className="h3" />
+            Goal met
+          </span>
+          <span>
+            <i className="h2" />
+            Some water
+          </span>
+          <span>
+            <i className="h1" />
+            Logged
+          </span>
+          <span>
+            <i className="h0" />
+            Nothing
+          </span>
+        </div>
+      )}
       <h3 className="ix-sec">Trends</h3>
       <SegmentedControl
         id="tr-seg"

@@ -1,0 +1,165 @@
+/* The morning welcome in the living worlds: the world at first light. The heading stands in the sky, each step lets the
+   sun up a little, and the answers sit on a sheet of paper over the lower end of the scene. */
+html[data-look='worlds'] #mw.mw {
+  padding: 0;
+}
+html[data-look='worlds'] #mw .mw-top {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--safe-top) + 10px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 0 16px;
+}
+html[data-look='worlds'] #mw .mw-dots {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+html[data-look='worlds'] #mw .mw-dots i:not(.on) {
+  background: var(--ctl);
+}
+html[data-look='worlds'] #mw #mw-skip {
+  min-width: 64px;
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--text);
+}
+html[data-look='worlds'] #mw .wband {
+  flex: 1 0 auto;
+  min-height: 236px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 76px) 22px 130px;
+}
+html[data-look='worlds'] #mw[data-at='1'] .wband {
+  --fl-zoom: 1.7;
+}
+html[data-look='worlds'] #mw .wband .mw-hi {
+  font-size: 36px;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+/* first light, low over the scenery; it climbs with every step */
+html[data-look='worlds'] #mw .mw-dawn {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 0;
+  width: 620px;
+  height: 620px;
+  margin: 0 0 0 -310px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--fl-dawn), var(--fl-dawn-2) 42%, transparent);
+  transform: translateY(150px);
+  transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+html[data-look='worlds'] #mw[data-at='2'] .mw-dawn {
+  transform: translateY(40px);
+}
+html[data-look='worlds'] #mw[data-at='3'] .mw-dawn {
+  transform: translateY(-40px);
+}
+html[data-look='worlds'] #mw[data-at='4'] .mw-dawn {
+  transform: translateY(-110px);
+}
+html[data-look='worlds'] #mw .mw-body {
+  position: relative;
+  flex: none;
+  max-width: 480px;
+  box-sizing: border-box;
+  margin-top: -30px;
+  padding: 24px 22px calc(18px + var(--safe-bottom));
+  border-radius: 30px 30px 0 0;
+  background: var(--surface);
+}
+html[data-look='worlds'] #mw .mw-step {
+  gap: 16px;
+  padding-top: 0;
+}
+html[data-look='worlds'] #mw .mw-msg {
+  font-size: 20px;
+  color: var(--text);
+}
+html[data-look='worlds'] #mw .ds-btn--primary {
+  min-height: 56px;
+  border-radius: var(--r-btn);
+}
+html[data-look='worlds'] #mw .ds-mood {
+  gap: 10px;
+}
+html[data-look='worlds'] #mw .ds-mood-art {
+  width: min(190px, 25vh);
+}
+html[data-look='worlds'] #mw .ds-mood-ends {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+html[data-look='worlds'] #mw .mw-times .ds-input {
+  min-height: 60px;
+  padding: 0 12px;
+  border-radius: var(--r-input);
+  font-size: 21px;
+  font-weight: 700;
+}
+html[data-look='worlds'] #mw .mw-hours {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look='worlds'] #mw .mw-hours b {
+  font-size: 50px;
+}
+html[data-look='worlds'] #mw .mw-hours span {
+  font-size: 17px;
+}
+html[data-look='worlds'] #mw .mw-err:empty {
+  display: none;
+}
+html[data-look='worlds'] #mw .mw-done {
+  padding: 8px 0 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-look='worlds'] #mw .mw-dawn {
+    transition: none;
+  }
+}
+html[data-look='worlds'] #mw .mw-times {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html[data-look='worlds'] #mw .mw-times :is(.ds-field, .ds-input) {
+  min-width: 0;
+}
+@media (max-width: 400px) {
+  html[data-look='worlds'] #mw .mw-times .ds-input {
+    padding: 0 8px;
+    font-size: 17px;
+  }
+}
+/* a small phone: a lower scene and a smaller face, so the button is in view without scrolling */
+@media (max-height: 700px) {
+  html[data-look='worlds'] #mw:not([data-at='1']) .wband {
+    min-height: 0;
+    padding-bottom: 72px;
+  }
+  html[data-look='worlds'] #mw .wband .mw-hi {
+    font-size: 30px;
+  }
+  html[data-look='worlds'] #mw .mw-body {
+    padding-top: 16px;
+  }
+  html[data-look='worlds'] #mw .ds-mood-art {
+    width: 112px;
+  }
+  html[data-look='worlds'] #mw .ds-mood-label {
+    font-size: 24px;
+  }
+}

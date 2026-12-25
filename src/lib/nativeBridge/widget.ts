@@ -28,7 +28,7 @@ export const SLEEP_GOAL_MIN = 480;
 /** The 3 to-dos on the widget. */
 export function widgetTodos(todos: readonly Todo[] | undefined, todayKey: string): string[] {
   return (todos || [])
-    .filter((x) => !x.done && x.due <= todayKey)
+    .filter((x) => x && !x.done && x.due <= todayKey)
     .slice()
     .sort(
       (a, b) =>

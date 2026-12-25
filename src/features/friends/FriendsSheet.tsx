@@ -64,6 +64,11 @@ import { shareGroup } from './share';
 import { Button } from '../../components/kit';
 import { SheetHead } from '../../components/kit';
 import './friends.css';
+import { useStore } from '../../app/useStore';
+import { useApproved, useWorldId } from '../more/look';
+import { PlaceNote, SheetScene } from '../more/SheetScene';
+import { boardTrouble, liveRows } from './live';
+import './friends.worlds.css';
 
 function Avatar({ r }: { r: Pick<LbRow, 'anon' | 'name'> }) {
   const a = avatarOf(r);
@@ -192,7 +197,53 @@ function List({ rows }: { rows: LbRow[] }) {
   );
 }
 
+function BoardWait() {
+  return (
+    <ul className="lb-list" aria-label="Loading the board">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <li className="lb-skel" key={i}></li>
+      ))}
+    </ul>
+  );
+}
+
+/** The new look's board: my row follows what I log at once, and no internet has its own quiet page. */
+function WorldBoard({ empty }: { empty: string }) {
+  useStore();
+  if (S.loading) return <BoardWait />;
+  const rows = liveRows(S.rows || [], myWeekScore());
+  const t = S.err ? boardTrouble(S.err, navigator.onLine) : null;
+  const again = (
+    <Button variant="secondary" id="lb-retry" onClick={() => void loadBoard()}>
+      Try again
+    </Button>
+  );
+  if (!rows.length)
+    return t ? (
+      <PlaceNote place="friends" id="lb-offline" title={t.title} text={t.text}>
+        {again}
+      </PlaceNote>
+    ) : (
+      <PlaceNote place="friends" id="lb-empty" title="An empty board" text={empty} />
+    );
+  return (
+    <>
+      {t && (
+        <div className="lb-err lw-err" id="lb-offline">
+          <span>{t.offline ? 'No internet. This is the last board you saw, with your own points up to date.' : t.title}</span>
+          {again}
+        </div>
+      )}
+      <Hero rows={rows} />
+      <Podium rows={rows} />
+      <List rows={rows} />
+    </>
+  );
+}
+
 function Board({ empty }: { empty: string }) {
+  const world = useWorldId();
+  if (world) return <WorldBoard empty={empty} />;
   if (S.loading)
     return (
       <ul className="lb-list">
@@ -670,8 +721,11 @@ function useCountUp(host: React.RefObject<HTMLDivElement | null>) {
 function Body() {
   const host = useRef<HTMLDivElement>(null);
   useCountUp(host);
+  const approved = useApproved();
+  const waiting = !!useWorldId() && approved;
   let html: React.ReactNode;
-  if (!ready())
+  if (!ready() && waiting && S.me.member && S.tab === 'global') html = <WorldBoard empty={EMPTY_GLOBAL} />;
+  else if (!ready())
     html = (
       <div className="ds-card r5-card">
         <div className="lb-ic">
@@ -728,6 +782,22 @@ export function FriendsSheet() {
     }
     wasOpen.current = open;
   }, [open, arg]);
+  // the new look: friends' points are fetched again when the phone is back online or the app is back in front
+  const world = useWorldId();
+  useEffect(() => {
+    if (!open || !world) return;
+    const again = () => {
+      if (!document.hidden && S.me.member && !S.edit && !S.form && !S.loading) void loadBoard();
+    };
+    window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', again);
+    const t = setInterval(again, 60000);
+    return () => {
+      window.removeEventListener('online', again);
+      document.removeEventListener('visibilitychange', again);
+      clearInterval(t);
+    };
+  }, [open, world]);
   const tabTo = (t: 'global' | 'groups') => {
     S.tab = t;
     S.form = '';
@@ -736,6 +806,7 @@ export function FriendsSheet() {
   };
   return (
     <Overlay name="friends" id="lb-modal" label="Leaderboard" sheetClass="lb-sheet r5-sheet">
+      <SheetScene place="friends" />
       <SheetHead title="Leaderboard" closeId="lb-close" closeLabel="Done" onClose={() => ui.close('friends')} />
       <div className="lb-week" id="lb-week">
         {S.drawn ? weekLine(getTodayKey()) : ''}

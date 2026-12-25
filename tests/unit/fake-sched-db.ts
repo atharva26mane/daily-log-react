@@ -5,6 +5,7 @@ export interface Call {
   op: 'delete' | 'insert';
   table: string;
   eq?: [string, unknown][];
+  gt?: [string, unknown];
   rows?: SchedRow[];
 }
 
@@ -21,6 +22,10 @@ export function fakeDb(fail: { delete?: boolean; insert?: boolean } = {}) {
           const f: DbFilter = Object.assign(Promise.resolve({ error: fail.delete ? { message: 'no' } : null }), {
             eq(col: string, v: unknown) {
               c.eq!.push([col, v]);
+              return f;
+            },
+            gt(col: string, v: unknown) {
+              c.gt = [col, v];
               return f;
             },
           });

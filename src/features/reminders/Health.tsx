@@ -40,6 +40,13 @@ function ctxNow(settings: Parameters<typeof anyCall>[0]): HealthCtx {
   return { anyCall: anyCall(settings), from: lsGet(KEYS.alertsFrom), alertsOn: subscribedHere(lsGet(KEYS.push)) };
 }
 
+/** How many things need a fix on this phone (null = not in the app, or the phone has not answered). */
+export function useHealthBad(): number | null {
+  const s = useStore().settings;
+  const st = useHealth();
+  return st ? healthItems(st, ctxNow(s)).filter((x) => !x.ok).length : null;
+}
+
 /** Open the phone's own screen that fixes one red line. The check runs again when you come back. */
 export async function fixHealth(it: HealthItem): Promise<void> {
   const p = phoneSetup();
@@ -70,7 +77,7 @@ export function HealthGroup() {
     redraw((n) => n + 1);
   };
   return (
-    <SettingsGroup title="Health check">
+    <SettingsGroup title="Health check" className="hc-group">
       {items.map((it) =>
         it.fix === 'apps' ? (
           <div key={it.key} id="hc-apps" className="hc-apps">

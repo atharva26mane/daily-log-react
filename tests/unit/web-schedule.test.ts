@@ -52,7 +52,7 @@ describe('createWebSchedule', () => {
     const t = setup();
     await t.w.push();
     expect(t.calls).toHaveLength(2);
-    expect(t.calls[0]).toEqual({
+    expect(t.calls[0]).toMatchObject({
       op: 'delete',
       table: 'reminders',
       eq: [

@@ -3,6 +3,7 @@
 import type { CalMonth, RangeKind } from '../../lib/history';
 
 export const keep: {
+  /** The month on show; null = the month of today (it moves on by itself when a new month starts). */
   cal: CalMonth | null;
   sel: string | null;
   /** The picked day is "today": it moves on to the new day at 4 AM while the app stays open. */

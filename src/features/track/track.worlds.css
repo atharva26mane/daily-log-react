@@ -1,0 +1,63 @@
+/* Medicines, habits, weight and caffeine in the living worlds (shared sheet rules: src/design/worlds/flows.css). */
+html[data-look='worlds'] .tk-sheet .tk-list,
+html[data-look='worlds'] .tk-sheet #tk-w-stats {
+  padding: 4px 14px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--mat-edge);
+}
+html[data-look='worlds'] .tk-sheet .tk-list {
+  flex: none;
+}
+html[data-look='worlds'] .tk-row {
+  min-height: 60px;
+}
+html[data-look='worlds'] :is(.tk-main, .tk-more, .tk-time, .tk-streak) {
+  overflow-wrap: anywhere;
+}
+html[data-look='worlds'] .tk-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-chip);
+}
+html[data-look='worlds'] .tk-out {
+  color: var(--bad);
+  font-weight: 700;
+}
+html[data-look='worlds'] .tk-sheet #tk-w-stats {
+  margin: 0;
+  padding: 14px 16px;
+}
+html[data-look='worlds'] .tk-sheet .tk-stat {
+  padding: 0;
+  background: none;
+}
+html[data-look='worlds'] .tk-sheet .tk-stat b {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+html[data-look='worlds'] .tk-sheet .tk-stat small {
+  font-size: 14px;
+}
+html[data-look='worlds'] .tk-sheet .tk-form {
+  gap: 16px;
+  padding: 0;
+}
+html[data-look='worlds'] .tk-sheet .tk-form .r4-h3 {
+  margin-bottom: 8px;
+  color: var(--text);
+}
+html[data-look='worlds'] .tk-sheet .tk-icon-pick {
+  min-height: 48px;
+  border-radius: var(--r-chip);
+}
+html[data-look='worlds'] .tk-caf-btn {
+  min-height: 76px;
+  border-radius: var(--r-tile);
+  box-shadow: var(--mat-edge);
+}
+html[data-look='worlds'] .tk-caf-btn .ds-icon {
+  width: 26px;
+  height: 26px;
+}

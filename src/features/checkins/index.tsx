@@ -83,6 +83,7 @@ import { planToday, saveCheckin, setSignal, wp2On } from '../../lib/waterPlan/v2
 import { isWelcomeOpen, subscribeWelcomeOpen, WELCOME_CLOSED_CHECKIN_MS } from '../../lib/welcome/gate';
 import { todoAdd } from '../todos/model';
 import './checkins.css';
+import './checkins.worlds.css';
 import { glimmer, reduceMotion } from './glimmer';
 import { DropSwatch, Face, Ic } from './icons';
 import { setData, setSettings, setPrefJson } from '../../app/actions';

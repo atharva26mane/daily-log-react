@@ -3,11 +3,13 @@
 // Home today is built from the design kit (HomeNext, old repo PR #15): the morning card, Talk to AI / Add, the entry
 // cards, the strips and the to-do card stay in the page but are hidden on Home today (home.css), as in the old page.
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { readLook } from '../../app/body';
+import { LoadBoundary } from '../../app/LoadBoundary';
 import { ui, useUi } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
 import { scopeThemes } from '../../lib/home/themeScope';
-import { TodoCard, TodoStrip } from '../todos';
+import { TodoCard, TodoStrip } from '../todos/TodoCard';
 import { activeKey, onTdCheckCapture, viewingPastDay } from './actions';
 import { DayCards, UndoBar } from './DayCards';
 import { Header } from './Header';
@@ -15,6 +17,7 @@ import { HomeActions, Morning, OfflineBar, Proverb } from './HomeCards';
 import { HomeNext } from './HomeNext';
 import { HealthCards } from '../reminders/Health';
 import { TrackHome } from '../track/HomeTrack';
+import { lazyWorld, WorldGuard } from '../worlds/guard';
 import { useNow } from './homeBus';
 import { GroundFx, HomeBg, SkyFx, ThemeBg, TreeScene, useMood } from './Scene';
 import { ForestStrip, PlanStrip, SnippetsStrip } from './Strips';
@@ -29,6 +32,14 @@ export { homeBus } from './homeBus';
 const WaterView = lazy(() =>
   Promise.all([import('../water'), ui.sheetsIn()]).then(([m]) => ({ default: m.WaterView })),
 );
+
+/** The living worlds (src/features/worlds): Home and Water as one tall moving scene. The previous design stays below. */
+const WorldPage = lazyWorld<{ view: 'home' | 'water' }>(() =>
+  import('../worlds').then((m) => ({ default: m.WorldPage })),
+);
+
+/** A past day in the living worlds: a scenery band with the way back, instead of the old sky and trees. */
+const PastTop = lazy(() => import('../history/PastTop').then((m) => ({ default: m.PastTop })));
 
 /** Past-day body classes. App sets hx-home / hx-water in its own effect, which runs after ours, so apply again. */
 function usePastClasses(past: boolean, view: 'home' | 'water') {
@@ -99,18 +110,39 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
     return () => document.removeEventListener('click', onTdCheckCapture, true);
   }, []);
 
+  if (readLook() === 'worlds' && !past)
+    return (
+      <>
+        <WorldGuard>
+          <Suspense fallback={<div className="wd-wait" />}>
+            <WorldPage view={view} />
+          </Suspense>
+        </WorldGuard>
+        <UndoBar />
+        <OfflineBar />
+      </>
+    );
+
   return (
     <>
       <div id="main-screen" className="screen active">
-        <HomeBg />
-        <ThemeBg />
-        <div className="sky has-scene">
-          <SkyFx />
-          <div className="container">
-            <Header dayKey={dayKey} past={past} />
-          </div>
-          <TreeScene />
-        </div>
+        {readLook() === 'worlds' ? (
+          <Suspense fallback={<div className="hist-past-wait" />}>
+            <PastTop dayKey={dayKey} />
+          </Suspense>
+        ) : (
+          <>
+            <HomeBg />
+            <ThemeBg />
+            <div className="sky has-scene">
+              <SkyFx />
+              <div className="container">
+                <Header dayKey={dayKey} past={past} />
+              </div>
+              <TreeScene />
+            </div>
+          </>
+        )}
 
         <div className="ground">
           <GroundFx />
@@ -122,9 +154,11 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
             <TodoCard />
             <TrackHome past={past} />
             {(view === 'water' || past) && (
-              <Suspense fallback={null}>
-                <WaterView />
-              </Suspense>
+              <LoadBoundary>
+                <Suspense fallback={null}>
+                  <WaterView />
+                </Suspense>
+              </LoadBoundary>
             )}
             <TodoStrip />
             <PlanStrip past={past} />

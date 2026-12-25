@@ -1,0 +1,50 @@
+/* Your forest in the living worlds: a wide clearing, the numbers stand free. */
+html[data-look='worlds'] #fr-modal .fr-stats > div {
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+html[data-look='worlds'] #fr-modal .fr-stats > div + div {
+  border-left: 2px solid var(--line);
+}
+html[data-look='worlds'] #fr-modal .fr-stats b {
+  font-size: var(--fs-2xl);
+}
+html[data-look='worlds'] #fr-modal .fr-stats span {
+  font-size: var(--fs-sm);
+}
+html[data-look='worlds'] #fr-modal .fr-scene {
+  margin: 0 calc(-1 * var(--sp-4));
+  border: 0;
+  border-radius: 0;
+  background: none;
+  filter: brightness(calc(1 - var(--mrw-dim) * 0.72));
+  -webkit-mask: linear-gradient(transparent, black 18px, black calc(100% - 18px), transparent);
+  mask: linear-gradient(transparent, black 18px, black calc(100% - 18px), transparent);
+}
+html[data-look='worlds'] #fr-modal .fr-scene .fr-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+html[data-look='worlds'] #fr-modal .fr-cap {
+  min-height: calc(var(--sp-10) + var(--sp-1));
+  font-size: var(--fs-md);
+}
+html[data-look='worlds'] #fr-modal .fr-legend {
+  font-size: var(--fs-sm);
+}
+html[data-look='worlds'] #fr-modal .fr-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+html[data-look='worlds'] #fr-modal .fr-legend svg {
+  width: 20px;
+  height: 32px;
+}
+html[data-look='worlds'] #fr-modal .bd:not(.on) :is(b, small) {
+  opacity: 1;
+  color: var(--text-2);
+}

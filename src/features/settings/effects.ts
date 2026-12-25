@@ -23,6 +23,7 @@ import {
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet, lsJson } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
+import { startNewLookNotice } from './newLook';
 import { setSettings, setPrefJson, redraw } from '../../app/actions';
 
 /** Old `navigator.vibrate` wrapper: does nothing while Vibration is off. Installed once. */
@@ -154,7 +155,9 @@ export function useSettingsEffects(): void {
       if (!document.hidden) refreshWx();
     };
     document.addEventListener('visibilitychange', vis);
+    const offNotice = startNewLookNotice();
     return () => {
+      offNotice();
       document.removeEventListener('pointerdown', down);
       clearTimeout(first);
       clearInterval(every);

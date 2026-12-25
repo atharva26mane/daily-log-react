@@ -1,7 +1,9 @@
 // Home, part 3 of "Simpler screens and More tab": the Today strip under the scene card, and Customise Home
 // (show, hide and reorder the cards; saved in the synced settings). Rules: src/design/RULES.md.
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
 import { patchSettings } from '../../app/actions';
+import { readLook } from '../../app/body';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { BottomSheet, Button, haptic, Icon, IconButton, pop, Switch } from '../../components/kit';
@@ -20,7 +22,7 @@ import {
 import { todayStrip } from '../../lib/home/todayStrip';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
-import { openTodos } from '../todos';
+import { openTodos } from '../todos/model';
 
 function tap(e: { currentTarget: HTMLElement }) {
   pop(e.currentTarget);
@@ -144,6 +146,8 @@ export function CustomiseHome() {
   const { settings } = useStore();
   const [open, setOpen] = useState(false);
   const l = homeLayout(settings);
+  // the living worlds zoom their whole page: the sheet goes outside it, so it has its real size and lies over the tabs
+  const place = (sheet: ReactElement) => (readLook() === 'worlds' ? createPortal(sheet, document.body) : sheet);
   return (
     <>
       <div className="hx-custom">
@@ -151,25 +155,27 @@ export function CustomiseHome() {
           Customise Home
         </Button>
       </div>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title="Customise Home" id="hx-custom-sheet">
-        <p className="hc-hint">Show or hide each card and move it up or down. The scene card stays on top.</p>
-        <ul className="hc-list" id="hc-list">
-          {l.order.map((id, i) => (
-            <CardRow key={id} id={id} l={l} i={i} />
-          ))}
-        </ul>
-        <div className="hc-foot">
-          <Button
-            variant="ghost"
-            icon="undo"
-            id="hc-reset"
-            disabled={isDefaultLayout(l)}
-            onClick={() => save({ order: [...HOME_CARDS], hidden: [] })}
-          >
-            Reset to default
-          </Button>
-        </div>
-      </BottomSheet>
+      {place(
+        <BottomSheet open={open} onClose={() => setOpen(false)} title="Customise Home" id="hx-custom-sheet">
+          <p className="hc-hint">Show or hide each card and move it up or down. The scene card stays on top.</p>
+          <ul className="hc-list" id="hc-list">
+            {l.order.map((id, i) => (
+              <CardRow key={id} id={id} l={l} i={i} />
+            ))}
+          </ul>
+          <div className="hc-foot">
+            <Button
+              variant="ghost"
+              icon="undo"
+              id="hc-reset"
+              disabled={isDefaultLayout(l)}
+              onClick={() => save({ order: [...HOME_CARDS], hidden: [] })}
+            >
+              Reset to default
+            </Button>
+          </div>
+        </BottomSheet>,
+      )}
     </>
   );
 }

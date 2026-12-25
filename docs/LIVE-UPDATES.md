@@ -118,9 +118,33 @@ Found in the code as well (they did not show in this web check, but could on a p
   opens or comes back; while the app is in front it also takes them every 5 s, through the same path.
 - **Sync** from another device or the website goes through the same `commit` (marked as a sync so it is not sent
   back).
-- **Back in the app**, **another tab saved**, and **the 4 AM day change** (checked every 30 s): the store reads
+- **Back in the app**, **another tab saved**, **midnight** and **the 4 AM day change** (checked every 30 s): the store reads
   storage again and sends one change, so every screen, the widgets and the alarms follow (`src/app/live.ts`).
 - **Undo** (entries, bottle, AI, swipe) puts the old values back through the same `commit`.
+
+## The living worlds
+
+`tests/e2e/live-audit-worlds.spec.ts` does the same check on a world: 34 actions (water from Home, the Water tab, the +
+sheet, the AI, a widget or alert button, bottle steps, undo, edit, delete, to-dos, a reminder, the goal, name, world,
+design, Customise Home, body signal, check-in, welcome, sync, another tab, back in the app, weather, dusk, midnight,
+4 AM) against every value a world shows (the hooks of `docs/worlds/BRIEF.md`), the widget data and the alarms. Read at
+once, after leaving Home and coming back, and after a reload. It also fails when an action changed nothing.
+
+```
+WORLD=ocean npx playwright test live-audit-worlds         one world, all rows (default: forest)
+WORLD=all npx playwright test live-audit-worlds           all rows on Forest, the 12 main ones on the other four
+WORLD=all FULL=1 npx playwright test live-audit-worlds    all rows on all five
+```
+
+What the worlds add to the rules (`src/features/worlds/model.ts`, tests in `tests/unit/worlds-model.test.tsx`):
+
+- A ticked to-do keeps its place for 0.7 s, but each row is still drawn from the store: an edit, a delete, a sync or a new
+  to-do in that moment shows at once. The Next card waits the same way until anything else changes.
+- The weather is a mark on the page (`body[data-wx]`), not in the store: the model watches the mark itself.
+- Undo takes the water added last (not the one with the latest typed time); the parts of a finished bottle go together.
+- Midnight redraws everything too, not only 4 AM.
+
+Alarms and widget data after each action: `tests/unit/alarm-follow.test.ts` and `tests/unit/alert-audit.test.ts`.
 
 ## The guard
 

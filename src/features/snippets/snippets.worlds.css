@@ -1,0 +1,80 @@
+/* Snippets in the living worlds: the Polaroids lie on a table that stands in the scene. */
+html[data-look='worlds'] #sn-modal .sn-pile {
+  margin: calc(-1 * var(--sp-5)) calc(-1 * var(--sp-4)) 0;
+  padding: var(--sp-10) var(--sp-5) var(--sp-6);
+  background: linear-gradient(transparent, var(--surface-press) var(--sp-10), var(--surface-2));
+}
+html[data-look='worlds'] #sn-modal .sn-stage {
+  position: relative;
+  z-index: 1;
+}
+.sn-wait {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0;
+}
+.sn-wait span {
+  aspect-ratio: 0.82;
+  border: var(--sp-2) solid var(--surface);
+  border-bottom-width: var(--sp-10);
+  background: var(--surface-2);
+  box-shadow: var(--sh-1);
+  transform: rotate(-2deg);
+  animation: sn-wait 1.2s ease-in-out infinite alternate;
+}
+.sn-wait span:nth-child(2) {
+  margin-top: var(--sp-4);
+  transform: rotate(2deg);
+  animation-delay: -0.6s;
+}
+@keyframes sn-wait {
+  to {
+    opacity: 0.55;
+  }
+}
+html[data-look='worlds'] #sn-modal :is(.sn-gcard, .sn-cam) {
+  padding: var(--sp-3) 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+}
+html[data-look='worlds'] #sn-modal .r5-card {
+  padding: var(--sp-2) 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look='worlds'] #sn-modal .sn-pick button {
+  border: 2px dashed var(--accent);
+}
+html[data-look='worlds'] #sn-modal .sn-pick svg {
+  color: var(--accent);
+}
+html[data-look='worlds'] #sn-up .sn-up-i {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  padding-inline: var(--sp-2);
+}
+html[data-look='worlds'] #sn-up .sn-up-i.new {
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+}
+html[data-look='worlds'] #sn-up .sn-up-i.new :is(.ic, .go) {
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sn-wait span {
+    animation: none;
+  }
+}
+/* a long nickname wraps on its Polaroid, both columns stay the same width */
+html[data-look='worlds'] #sn-modal .sn-pile {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+html[data-look='worlds'] #sn-modal .sn-cap b {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

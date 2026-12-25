@@ -1,0 +1,128 @@
+/* Sign-in, waiting for approval and "Opening your log" in the living worlds: one calm full scene, with a sheet of
+   paper laid over its lower end when there is something to read or tap. */
+html[data-look='worlds'] #auth-gate.auth-gate {
+  align-items: stretch;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+/* Nothing of the app shows, or can be reached, behind the cover (Home is drawn there while sign-in runs). */
+html[data-look='worlds'] #auth-gate:not(.is-leaving) ~ *,
+html[data-look='worlds'] #auth-gate:not(.is-leaving) ~ * * {
+  visibility: hidden !important;
+}
+html[data-look='worlds'] #auth-gate.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease-out;
+}
+html[data-look='worlds'] #auth-gate .auth-inner {
+  position: relative;
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  gap: 0;
+}
+html[data-look='worlds'] #auth-gate .wband {
+  flex: 1 0 auto;
+  min-height: 236px;
+  margin: 0;
+  padding: calc(var(--safe-top) + 32px) 24px 130px;
+}
+html[data-look='worlds'] #auth-gate .auth-brand {
+  color: var(--w-ink);
+  text-shadow: 0 1px 8px rgba(var(--w-scrim), 0.55);
+  font-size: 46px;
+  letter-spacing: -0.04em;
+}
+html[data-look='worlds'] #auth-gate [data-s] {
+  position: relative;
+  flex: none;
+  gap: 14px;
+  margin-top: -30px;
+  padding: 26px 22px calc(26px + var(--safe-bottom));
+  border-radius: 30px 30px 0 0;
+  background: var(--surface);
+  animation: fl-sheet 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes fl-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+html[data-look='worlds'] #auth-gate .auth-sub {
+  font-size: 17px;
+}
+html[data-look='worlds'] #auth-gate .auth-sub-small,
+html[data-look='worlds'] #auth-gate .auth-points li {
+  font-size: 14px;
+  color: var(--text-2);
+}
+html[data-look='worlds'] #auth-gate .auth-h {
+  font-size: 27px;
+  font-weight: 800;
+}
+html[data-look='worlds'] #auth-gate .ds-btn {
+  min-height: 54px;
+  border-radius: var(--r-btn);
+}
+html[data-look='worlds'] #auth-gate .auth-points {
+  gap: 10px;
+  margin-top: 4px;
+}
+/* a plain list, not three boxed notes with a coloured edge */
+html[data-look='worlds'] #auth-gate .auth-points li {
+  position: relative;
+  padding-left: 20px;
+  border-left: 0;
+}
+html[data-look='worlds'] #auth-gate .auth-points li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* Opening: the whole scene, and one small line at its foot */
+html[data-look='worlds'] #auth-gate[data-st='loading'] .wband {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--safe-bottom) + 132px);
+}
+html[data-look='worlds'] #auth-gate [data-s='loading'] {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 48px);
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0 24px 0 18px;
+  min-height: 56px;
+  border-radius: 28px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  animation: fl-fade 300ms ease-out 250ms both;
+}
+@keyframes fl-fade {
+  from {
+    opacity: 0;
+  }
+}
+html[data-look='worlds'] #auth-gate [data-s='loading'] .auth-sub {
+  font-weight: 700;
+  color: var(--text);
+}
+html[data-look='worlds'] #auth-gate .auth-spin {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-look='worlds'] #auth-gate [data-s] {
+    animation: none;
+  }
+}

@@ -3,7 +3,8 @@
 // ~6966-6978), the AI step (`askAi` ~6980-6996), `finish` (~6997-7004), the buttons (~7005-7009) and the first-run
 // check (~7011-7017: after sign-in, only when nothing is logged; else onboarded = 'existing').
 // Argument: true (first run) or 'redo' (Settings > My plan); both start from the saved answers, like the old `open`.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { readLook } from '../../app/body';
 import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { toast } from '../../components/toast';
@@ -37,10 +38,41 @@ import {
 } from '../../lib/settings/onboarding';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
+import { Icon, type IconName } from '../../components/kit';
 import { aiClient, aiOn } from '../ai/world';
+import { Ic } from '../checkins/icons';
+import { WorldBand } from '../worlds/band';
+import './onboarding.worlds.css';
 import { patchSettings, setSettings } from '../../app/actions';
 
 const NAME = 'onboarding';
+const inWorlds = () => readLook() === 'worlds';
+
+/** New look: drawn icons in place of the emojis. */
+const ICONS: Record<string, IconName> = {
+  water: 'drop',
+  gain: 'arrow-up',
+  lose: 'arrow-down',
+  food: 'food',
+  digestion: 'leaf',
+  sleep: 'moon',
+  meds: 'pill',
+  diary: 'note',
+  moderate: 'walk',
+  active: 'barbell',
+};
+function Mark({ id, em }: { id: string; em: string }) {
+  if (!inWorlds()) return <>{em}</>;
+  return ICONS[id] ? <Icon name={ICONS[id]} /> : <Ic name="sofa" />;
+}
+/** The small headings are typed in capitals in the previous design: normal sentence case in the new one. */
+const head = (t: string) => (inWorlds() ? t.charAt(0) + t.slice(1).toLowerCase() : t);
+/** A step's heading (in the new look it stands in the scene above the steps). */
+const H = ({ children }: { children: ReactNode }) => (inWorlds() ? null : <h1 className="onb-h">{children}</h1>);
+function stepTitle(id: string, P: OnbAnswers): string {
+  if (id === 'plan') return planView(P).title;
+  return ONB_TEXTS[(id + 'H') as 'welcomeH'];
+}
 type Upd = (f: (P: OnbAnswers) => OnbAnswers) => void;
 
 function Chip({
@@ -52,7 +84,7 @@ function Chip({
   onClick,
 }: {
   on: boolean;
-  em: string;
+  em: ReactNode;
   t: string;
   sm: string;
   attr: Record<string, string>;
@@ -190,7 +222,14 @@ function Rank({ goals, onDone }: { goals: string[]; onDone: (order: string[]) =>
         return (
           <li data-g={g} key={g}>
             <span className="n">{i + 1}</span>
-            <span>{d ? d[1] + ' ' + d[2] : g}</span>
+            {inWorlds() && d ? (
+              <span className="onb-rk">
+                <Mark id={g} em="" />
+                {d[2]}
+              </span>
+            ) : (
+              <span>{d ? d[1] + ' ' + d[2] : g}</span>
+            )}
             <span className="grip" aria-label="Drag to reorder">
               ⋮⋮
             </span>
@@ -207,7 +246,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
   if (id === 'welcome')
     return (
       <>
-        <h1 className="onb-h">{ONB_TEXTS.welcomeH}</h1>
+        <H>{ONB_TEXTS.welcomeH}</H>
         <p className="onb-p">{ONB_TEXTS.welcomeP}</p>
         <input
           className="onb-in"
@@ -226,14 +265,14 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
   if (id === 'goals')
     return (
       <>
-        <h1 className="onb-h">{ONB_TEXTS.goalsH}</h1>
+        <H>{ONB_TEXTS.goalsH}</H>
         <p className="onb-p">{ONB_TEXTS.goalsP}</p>
         <div className="onb-chips">
           {GOALS.map((g) => (
             <Chip
               key={g[0]}
               on={P.goals.indexOf(g[0]) >= 0}
-              em={g[1]}
+              em={<Mark id={g[0]} em={g[1]} />}
               t={g[2]}
               sm={g[3]}
               attr={{ 'data-g': g[0] }}
@@ -246,7 +285,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
   if (id === 'rank')
     return (
       <>
-        <h1 className="onb-h">{ONB_TEXTS.rankH}</h1>
+        <H>{ONB_TEXTS.rankH}</H>
         <p className="onb-p">{ONB_TEXTS.rankP}</p>
         <Rank
           key={rankKey}
@@ -263,14 +302,14 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
       upd((p) => ({ ...p, [k]: v, touched: { ...p.touched, [k]: 1 } }));
     return (
       <>
-        <h1 className="onb-h">{ONB_TEXTS.bodyH}</h1>
+        <H>{ONB_TEXTS.bodyH}</H>
         <p className="onb-p">{ONB_TEXTS.bodyP}</p>
         <div className="onb-card">
-          <h4>AGE</h4>
+          <h4>{head('AGE')}</h4>
           <Slider id="o-age" label="Age" unit=" yrs" range={BODY_RANGES.age} val={P.age} onInput={set('age')} />
         </div>
         <div className="onb-card" style={{ marginTop: '10px' }}>
-          <h4>HEIGHT</h4>
+          <h4>{head('HEIGHT')}</h4>
           <Slider
             id="o-h"
             label="Height"
@@ -281,7 +320,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
           />
         </div>
         <div className="onb-card" style={{ marginTop: '10px' }}>
-          <h4>WEIGHT</h4>
+          <h4>{head('WEIGHT')}</h4>
           <Slider
             id="o-w"
             label="Weight"
@@ -297,14 +336,14 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
   if (id === 'activity')
     return (
       <>
-        <h1 className="onb-h">{ONB_TEXTS.activityH}</h1>
+        <H>{ONB_TEXTS.activityH}</H>
         <p className="onb-p">{ONB_TEXTS.activityP}</p>
         <div className="onb-chips">
           {ACTIVITY.map((a) => (
             <Chip
               key={a[0]}
               on={P.activity === a[0]}
-              em={a[1]}
+              em={<Mark id={a[0]} em={a[1]} />}
               t={a[2]}
               sm={a[3]}
               attr={{ 'data-a': a[0] }}
@@ -331,7 +370,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
     );
     return (
       <>
-        <h1 className="onb-h">{ONB_TEXTS.rhythmH}</h1>
+        <H>{ONB_TEXTS.rhythmH}</H>
         <p className="onb-p">{ONB_TEXTS.rhythmP}</p>
         <div className="onb-times">
           {row('Wake up', 'wake')}
@@ -346,7 +385,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
   if (id === 'extra')
     return (
       <>
-        <h1 className="onb-h">{ONB_TEXTS.extraH}</h1>
+        <H>{ONB_TEXTS.extraH}</H>
         <p className="onb-p">{aiOn() ? ONB_TEXTS.extraAi : ONB_TEXTS.extraNoAi}</p>
         <textarea
           className="onb-ta"
@@ -367,11 +406,11 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
   const cats = planCats(categoryState(store.settings).categories, P);
   return (
     <>
-      <h1 className="onb-h">{v.title}</h1>
+      <H>{v.title}</H>
       <p className="onb-p">{ONB_TEXTS.planP}</p>
       <div className="onb-plan">
         <div className="onb-card">
-          <h4>DAILY WATER GOAL</h4>
+          <h4>{head('DAILY WATER GOAL')}</h4>
           <div className="onb-row">
             <span>{v.waterNote}</span>
             <span className="stepper">
@@ -396,7 +435,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
           </div>
         </div>
         <div className="onb-card">
-          <h4>{v.catsHead}</h4>
+          <h4>{head(v.catsHead)}</h4>
           {cats.map((c) => (
             <div className="onb-row" key={c.id}>
               <span>{c.name}</span>
@@ -420,7 +459,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
           ))}
           {P.aiCats.length ? (
             <>
-              <h4 style={{ marginTop: '10px' }}>SUGGESTED FOR YOU</h4>
+              <h4 style={{ marginTop: '10px' }}>{head('SUGGESTED FOR YOU')}</h4>
               {P.aiCats.map((c, i) => (
                 <div className="onb-row" key={i + '|' + c.name}>
                   <span>{c.name}</span>
@@ -442,7 +481,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
           ) : null}
         </div>
         <div className="onb-card">
-          <h4>MEALS</h4>
+          <h4>{head('MEALS')}</h4>
           <div className="onb-row">
             <span>{'Breakfast ' + P.breakfast}</span>
             <span>{'Lunch ' + P.lunch}</span>
@@ -512,7 +551,7 @@ function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings)
 
   return (
     <>
-      <div className="onb-top">
+      <div className="onb-top" data-step={id}>
         <div className="onb-dots" id="onb-dots">
           {onbDots(list.length, step).map((c, i) => (
             <i key={i} className={c}></i>
@@ -522,9 +561,10 @@ function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings)
           Skip all
         </button>
       </div>
+      {inWorlds() && <WorldBand screen="welcome" title={<h1 className="onb-h">{stepTitle(id, P)}</h1>} />}
       <div className="onb-body" id="onb-body" ref={bodyRef}>
         {busy ? (
-          <div className="onb-spin">{ONB_TEXTS.building}</div>
+          <div className="onb-spin">{inWorlds() ? ONB_TEXTS.building.replace('…', '') : ONB_TEXTS.building}</div>
         ) : (
           <StepView key={id + ':' + drawn} id={id} P={P} upd={upd} />
         )}

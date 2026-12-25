@@ -53,6 +53,7 @@ async function flush(ms = 0) {
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
   localStorage.clear();
+  localStorage.setItem('daily_log_look_v1', 'classic'); // these check the previous design
   ui.openNames().forEach((n) => ui.close(n));
   ui.setDay(null);
   store.data = {};

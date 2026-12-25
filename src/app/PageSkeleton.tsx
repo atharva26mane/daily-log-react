@@ -7,6 +7,8 @@ import './skeleton.css';
 export function PageSkeleton() {
   return (
     <div className="page-skel" aria-busy="true" aria-label="Loading">
+      {/* living worlds only: the page starts with its piece of sky, where the scenery band will be */}
+      <div className="page-skel-sky" />
       <div className="page-skel-head" />
       <div className="page-skel-card" />
       <div className="page-skel-card" />

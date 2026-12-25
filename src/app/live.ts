@@ -3,27 +3,28 @@
 //     made meanwhile (a widget or notification button with the app closed, another tab) shows straight away;
 //   - another tab of the website saved: read the change and redraw;
 //   - the day turns at 4 AM (getTodayKey) while the app is open: redraw so Home, Water, rings and plans move to the
-//     new day without waiting for the next minute tick.
+//     new day without waiting for the next minute tick. Midnight too: the date line, and the alerts of the coming morning.
 // Everything goes through the store's one change (src/lib/storage/store.ts), so the widgets and the alarms follow too.
 import { KEYS } from '../lib/storage/keys';
 import { store } from '../lib/storage/store';
-import { getTodayKey } from '../lib/time/day';
+import { dateToKey, getTodayKey } from '../lib/time/day';
 
 /** How often the day is checked while the app is open (the 4 AM turn shows within this). */
 export const DAY_CHECK_MS = 30_000;
 
 /** Start the resume, other-tab and day watchers. Returns the stop function. */
 export function startLive(): () => void {
-  let day = getTodayKey();
+  const today = () => getTodayKey() + ' ' + dateToKey(new Date());
+  let day = today();
   const dayCheck = (): void => {
-    const now = getTodayKey();
+    const now = today();
     if (now === day) return;
     day = now;
     store.reload('day', true);
   };
   const vis = (): void => {
     if (document.visibilityState !== 'visible') return;
-    day = getTodayKey();
+    day = today();
     store.reload('resume', true);
   };
   const storage = (e: StorageEvent): void => {

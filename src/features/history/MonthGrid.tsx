@@ -7,6 +7,7 @@ import { Card, haptic, IconButton, pop } from '../../components/kit';
 import { categoryColor, categoryState } from '../../lib/categories/categories';
 import { DOWS, monthGrid, stepMonth, swipeNav, type CalMonth } from '../../lib/history';
 import { getTodayKey, keyToDate } from '../../lib/time/day';
+import { DayLegend, DayObject, useHistoryWorld } from './DayObject';
 import { keep } from './keep';
 
 function reduced(): boolean {
@@ -23,7 +24,11 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
   const s = useStore();
   const now = new Date();
   const td = keyToDate(getTodayKey(now));
-  const [cal, setCal] = useState<CalMonth>(() => keep.cal || { y: td.getFullYear(), m: td.getMonth() });
+  // null = the month of today, so a new month shows by itself at the day change
+  const [picked, setCal] = useState<CalMonth | null>(() => keep.cal);
+  const thisMonth: CalMonth = { y: td.getFullYear(), m: td.getMonth() };
+  const cal = picked || thisMonth;
+  const world = useHistoryWorld();
   const [slide, setSlide] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const cats = categoryState(s.settings);
@@ -35,8 +40,8 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
   const nav = (d: number) => {
     if (d < 0 ? !g.canPrev : !g.canNext) return;
     const next = stepMonth(cal, d);
-    keep.cal = next;
-    setCal(next);
+    keep.cal = next.y === thisMonth.y && next.m === thisMonth.m ? null : next;
+    setCal(keep.cal);
     setSlide(d > 0 ? 'l' : 'r');
   };
   // Swipe left / right 50 px changes the month (same as pressing the arrow).
@@ -75,6 +80,12 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
     };
   }, []);
 
+  // the week of the picked day (or today) moves a little in the living worlds
+  const liveAt = g.cells.findIndex((c) => c.sel);
+  const liveCell = liveAt >= 0 ? liveAt : g.cells.findIndex((c) => c.today);
+  const row = (i: number) => Math.floor((i + g.lead) / 7);
+  const tail = world ? (7 - ((g.lead + g.cells.length) % 7)) % 7 : 0;
+
   return (
     <Card id="p5-cal" aria-label="Calendar">
       <div ref={box}>
@@ -110,7 +121,7 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
           {Array.from({ length: g.lead }, (_, i) => (
             <span className="hist-d pad" key={'pad' + i} />
           ))}
-          {g.cells.map((c) => (
+          {g.cells.map((c, i) => (
             <button
               key={c.k}
               type="button"
@@ -122,6 +133,7 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
                 (c.fut ? ' fut' : '')
               }
               data-k={c.k}
+              data-state={world ? c.state : undefined}
               aria-label={c.label}
               disabled={c.fut || undefined}
               aria-pressed={c.sel ? 'true' : 'false'}
@@ -132,25 +144,46 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
                 onSel(c.k);
               }}
             >
-              {c.d}
-              <span className="hist-dots">
-                {c.dots.map((id) => (
-                  <i key={id} style={cVar(categoryColor(cats, id))} />
-                ))}
-              </span>
+              {world ? (
+                <>
+                  <DayObject
+                    world={world}
+                    state={c.state}
+                    n={(i + g.lead) % 7}
+                    live={liveCell >= 0 && row(i) === row(liveCell)}
+                  />
+                  <span className="hist-num">{c.d}</span>
+                </>
+              ) : (
+                <>
+                  {c.d}
+                  <span className="hist-dots">
+                    {c.dots.map((id) => (
+                      <i key={id} style={cVar(categoryColor(cats, id))} />
+                    ))}
+                  </span>
+                </>
+              )}
             </button>
           ))}
+          {Array.from({ length: tail }, (_, i) => (
+            <span className="hist-d pad" key={'tail' + i} />
+          ))}
         </div>
-        <div className="hist-legend">
-          <span>
-            <i className="dot" />
-            has entries
-          </span>
-          <span>
-            <i />
-            water goal met
-          </span>
-        </div>
+        {world ? (
+          <DayLegend world={world} />
+        ) : (
+          <div className="hist-legend">
+            <span>
+              <i className="dot" />
+              has entries
+            </span>
+            <span>
+              <i />
+              water goal met
+            </span>
+          </div>
+        )}
       </div>
     </Card>
   );

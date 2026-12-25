@@ -59,7 +59,7 @@ export function formatDisplayDate(key: DayKey): string {
 
 /** Minutes for sorting inside a day: 04:00 is the start (0), 03:59 the end. */
 export function timeToSortMinutes(hhmm: string | undefined | null): number {
-  const parts = (hhmm || '00:00').split(':').map(Number);
+  const parts = String(hhmm || '00:00').split(':').map(Number);
   const h = isNaN(parts[0]) ? 0 : parts[0];
   const m = isNaN(parts[1]) ? 0 : parts[1];
   return ((h - NEW_DAY_HOUR + 24) % 24) * 60 + m;

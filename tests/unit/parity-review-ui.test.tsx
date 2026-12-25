@@ -48,6 +48,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   localStorage.clear();
+  localStorage.setItem('daily_log_look_v1', 'classic'); // these check the previous design
   document.body.className = '';
   ui.openNames().forEach((n) => ui.close(n));
   ui.setDay(null);

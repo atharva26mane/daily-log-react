@@ -22,6 +22,7 @@ import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { browserCopy } from './clipboard';
+import { WorldBand } from '../worlds/band';
 import './insights.css';
 import { setPref } from '../../app/actions';
 
@@ -142,12 +143,17 @@ function SheetBody() {
   const v = weekView(weekData(off, ctx(), new Date()));
   return (
     <div id="wk-body">
-      <div className="ix-head">
-        <h2>Weekly summary</h2>
-        <Button variant="ghost" data-wk="close" onClick={() => ui.close(WEEKLY_SHEET)}>
-          Done
-        </Button>
-      </div>
+      <WorldBand
+        screen="insights"
+        title={
+          <div className="ix-head">
+            <h2>Weekly summary</h2>
+            <Button variant="ghost" data-wk="close" onClick={() => ui.close(WEEKLY_SHEET)}>
+              Done
+            </Button>
+          </div>
+        }
+      />
       <SegmentedControl
         id="wk-seg"
         label="Week"

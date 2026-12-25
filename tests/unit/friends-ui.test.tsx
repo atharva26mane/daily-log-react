@@ -61,6 +61,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-12T10:18:00'));
   localStorage.clear();
+  localStorage.setItem('daily_log_look_v1', 'classic'); // these check the previous design
   ui.openNames().forEach((x) => ui.close(x));
   calls.length = 0;
   handlers = {};

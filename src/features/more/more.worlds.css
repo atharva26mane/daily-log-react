@@ -1,0 +1,385 @@
+/* More in the living worlds: the path, its things and the signpost. Paints: src/design/worlds/more.css. */
+html[data-look='worlds'] #more-page .mo-scroll {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+html[data-look='worlds'] #more-page .wband {
+  margin-bottom: 0;
+}
+.mrw {
+  position: relative;
+  isolation: isolate;
+  margin: 0 calc(50% - 50vw);
+  overflow: hidden;
+  background: linear-gradient(var(--bg), var(--ground) 120px);
+}
+@media (min-width: 600px) {
+  .mrw {
+    margin: 0 calc(-1 * var(--sp-4));
+  }
+}
+.mrw button {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mrw button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: -2px;
+  border-radius: var(--sp-4);
+}
+.mrw-trail {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--sp-2);
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--sp-1) var(--sp-3) var(--sp-10);
+}
+.mrw-path {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--sp-2)) 0 calc(-1 * var(--sp-8));
+  width: 100%;
+  height: calc(100% + var(--sp-10));
+  -webkit-mask: linear-gradient(transparent, black 56px);
+  mask: linear-gradient(transparent, black 56px);
+}
+.mrw-path path {
+  fill: none;
+  stroke: var(--path);
+  stroke-width: 44px;
+  vector-effect: non-scaling-stroke;
+}
+.mrw-path .mrw-path-in {
+  stroke: var(--path-in);
+  stroke-width: 30px;
+}
+.mrw[data-w='himalaya'] .mrw-path-in {
+  stroke-width: 3px;
+  stroke-dasharray: 16 14;
+}
+.mrw[data-w='volcano'] .mrw-path-in {
+  stroke-width: 18px;
+}
+.mrw[data-w='ocean'] .mrw-path-in {
+  stroke-width: 9px;
+  stroke-dasharray: 0 30;
+  stroke-linecap: round;
+}
+
+/* ---- a place ---- */
+.mrw .mrw-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 152px;
+  padding: var(--sp-1) 0;
+  color: var(--plate-ink);
+}
+/* the right side stands half a step lower, so nothing lines up like a grid */
+.mrw .mrw-stop:nth-of-type(even) {
+  translate: 0 46px;
+}
+.mrw .mrw-stop:nth-of-type(4n + 1) {
+  padding-right: var(--sp-3);
+}
+.mrw .mrw-stop:nth-of-type(4n + 4) {
+  padding-left: var(--sp-3);
+}
+.mrw-thing {
+  display: grid;
+  place-items: end center;
+  height: 98px;
+  margin-bottom: calc(-1 * var(--sp-2));
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+.mrw-stop:active .mrw-thing {
+  transform: translateY(calc(-8px * var(--motion))) scale(1.06);
+}
+.mrw-img {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.mrw-sprite {
+  animation: mrw-sprite 1s infinite;
+}
+.mrw [data-thing='friends'] .mrw-img,
+.ws-thing [data-thing='friends'] .mrw-img {
+  object-fit: cover;
+  object-position: 0 0;
+}
+/* pictures cut from a bigger view get the soft edge of a badge */
+.mrw[data-w='volcano'] [data-thing='friends'] .mrw-img,
+.mrw[data-w='monsoon'] [data-thing='insights'] .mrw-img {
+  object-fit: cover;
+  border-radius: var(--sp-10) var(--sp-10) 0 0;
+}
+.mrw-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-sizing: border-box;
+  min-width: 142px;
+  max-width: 100%;
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--plate-r);
+  background: var(--plate);
+  box-shadow: var(--plate-edge), var(--plate-shadow);
+  text-align: center;
+}
+.mrw-plate b,
+.mrw-plank b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-heavy);
+  line-height: 1.2;
+}
+.mrw-plate .ds-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.mrw-plate small,
+.mrw-plank small {
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  color: var(--plate-sub);
+}
+.mrw-n {
+  position: absolute;
+  top: var(--sp-4);
+  left: calc(50% + 34px);
+  min-width: 24px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: var(--fw-heavy);
+  line-height: 24px;
+  text-align: center;
+}
+.mrw-pols {
+  position: relative;
+  display: block;
+  width: 104px;
+  height: 92px;
+}
+.mrw-pols i {
+  position: absolute;
+  left: 24px;
+  top: 14px;
+  box-sizing: border-box;
+  width: 56px;
+  height: 66px;
+  padding: 5px 5px 15px;
+  border-radius: 2px;
+  box-shadow: var(--plate-shadow);
+  transform: rotate(-16deg) translate(-17px, 6px);
+}
+.mrw-pols i:nth-child(2) {
+  transform: rotate(13deg) translate(17px, 2px);
+}
+.mrw-pols i:nth-child(3) {
+  transform: rotate(-2deg) translateY(-8px);
+}
+.mrw-pols b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: 200% auto;
+  background-position: 20% 30%;
+}
+.mrw-pols i:nth-child(2) b {
+  background-position: 90% 70%;
+}
+
+/* ---- small life ---- */
+.mrw-mv {
+  display: block;
+}
+.mrw-sway {
+  transform-origin: 50% 100%;
+  animation: mrw-sway 5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.9s);
+}
+.mrw[data-w='volcano'] .mrw-sway:not([data-thing='forest']) {
+  transform-origin: 50% 0;
+}
+.mrw-bob {
+  animation: mrw-bob 3.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.7s);
+}
+.mrw-turn {
+  animation: mrw-turn 40s linear infinite;
+}
+.mrw-drift {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.mrw-drift > span {
+  position: absolute;
+  top: 24%;
+  left: -70px;
+  animation: mrw-cross 34s linear -9s infinite;
+}
+.mrw-drift > span:nth-child(2) {
+  top: 63%;
+  animation-duration: 46s;
+  animation-delay: -30s;
+}
+.mrw-drift.mrw-fall > span {
+  top: 0;
+  left: 22%;
+  animation: mrw-fall 15s linear -4s infinite;
+}
+.mrw-drift.mrw-fall > span:nth-child(2) {
+  left: 72%;
+  animation-duration: 19s;
+  animation-delay: -12s;
+}
+@keyframes mrw-sprite {
+  to {
+    background-position-x: var(--mrw-end);
+  }
+}
+@keyframes mrw-sway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes mrw-bob {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+@keyframes mrw-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mrw-cross {
+  to {
+    transform: translate(620px, -40px);
+  }
+}
+@keyframes mrw-fall {
+  from {
+    transform: translate(0, -40px) rotate(0);
+  }
+  to {
+    transform: translate(-90px, 860px) rotate(540deg);
+  }
+}
+
+/* ---- the signpost ---- */
+.mrw-end {
+  position: relative;
+  padding: var(--sp-10) var(--sp-5) calc(var(--tabbar-h) + var(--sp-12) + var(--safe-bottom));
+}
+.mrw-view {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-size: cover;
+  background-position: 50% 100%;
+  -webkit-mask: linear-gradient(transparent, black 90px);
+  mask: linear-gradient(transparent, black 90px);
+}
+.mrw[data-w='volcano'] .mrw-view {
+  background-size: 190% auto;
+  background-position: 50% 72%;
+}
+.mrw-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--mrw-dim);
+}
+.mrw-post {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-width: 340px;
+  margin: 0 auto;
+}
+.mrw-post::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--sp-5));
+  bottom: calc(-1 * var(--sp-8));
+  left: calc(50% - 8px);
+  width: 16px;
+  border-radius: 6px 6px 0 0;
+  background: var(--post);
+}
+.mrw .mrw-sign {
+  padding: 0 var(--sp-6) 0 0;
+  filter: drop-shadow(0 4px 5px var(--overlay));
+}
+.mrw .mrw-sign:nth-child(2) {
+  padding: 0 0 0 var(--sp-6);
+}
+.mrw-plank {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-5);
+  background: var(--plate);
+  color: var(--plate-ink);
+  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 0 100%, 7px 50%);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.mrw-sign:nth-child(2) .mrw-plank {
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-10);
+  clip-path: polygon(24px 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 24px 100%, 0 50%);
+}
+.mrw-sign:active .mrw-plank {
+  transform: translateX(calc(6px * var(--motion)));
+}
+.mrw-plank .ds-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.mrw-plank small {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mrw :is(.mrw-mv, .mrw-sprite),
+  .mrw-drift {
+    animation: none;
+  }
+  .mrw-drift {
+    display: none;
+  }
+}

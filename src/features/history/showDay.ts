@@ -14,7 +14,9 @@ function reduced(): boolean {
 
 export function showHistoryDay(k: string) {
   const d = keyToDate(k);
-  keep.cal = { y: d.getFullYear(), m: d.getMonth() };
+  const t = keyToDate(getTodayKey());
+  const thisMonth = d.getFullYear() === t.getFullYear() && d.getMonth() === t.getMonth();
+  keep.cal = thisMonth ? null : { y: d.getFullYear(), m: d.getMonth() };
   keep.sel = k;
   keep.selToday = k === getTodayKey();
   ui.pickTab('history');

@@ -18,7 +18,10 @@ import { activeDay } from '../ai/world';
 import type { EntryArg } from './EntrySheet';
 import { QuickTiles } from './QuickTiles';
 import { FavRow } from '../track/QuickTrack';
+import { useWorldLook } from './world/look';
+import { WorldScene } from './world/Scene';
 import './add.css';
+import './worlds.css';
 
 export const SUGG = [
   'Drank 500 ml water',
@@ -76,6 +79,7 @@ function act(a: string) {
 
 function QuickBody() {
   const s = useStore();
+  const world = useWorldLook();
   const [text, setText] = useState('');
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -93,6 +97,12 @@ function QuickBody() {
   return (
     <>
       <span ref={ref} hidden></span>
+      {world && (
+        <>
+          <WorldScene world={world} kind="strip" />
+          <h2 className="ds-h2 wa-title">Add to your day</h2>
+        </>
+      )}
       <section className="r2-ask" aria-label="Ask AI">
         <div className="r2-ask-top">
           <AiMark />

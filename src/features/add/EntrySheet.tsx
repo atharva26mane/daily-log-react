@@ -31,7 +31,10 @@ import { favAdd, favMeals, favRemove, favSorted, favUsed, isFav } from '../../li
 import { buzz } from '../ai/fx';
 import { activeDay, aiClient, aiOn } from '../ai/world';
 import { deleteById } from '../today/actions';
+import { useWorldLook } from './world/look';
+import { WorldScene } from './world/Scene';
 import './add.css';
+import './worlds.css';
 import { setData, setSettings } from '../../app/actions';
 
 export interface EntryArg {
@@ -89,6 +92,7 @@ function init(a: EntryArg): Init {
 
 function EntryBody({ a }: { a: EntryArg }) {
   const s = useStore();
+  const world = useWorldLook();
   const [first] = useState(() => init(a));
   const [text, setText] = useState(first.text);
   const [cat, setCat] = useState(first.cat);
@@ -175,6 +179,7 @@ function EntryBody({ a }: { a: EntryArg }) {
 
   return (
     <>
+      {world && <WorldScene world={world} kind="strip" />}
       <h2 className="ds-h2 r2-title" id="modal-title">
         {adding ? 'Add entry' : 'Edit entry'}
       </h2>

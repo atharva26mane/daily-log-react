@@ -1,0 +1,47 @@
+/* Reminders and Alerts in the living worlds (shared sheet rules: src/design/worlds/flows.css). */
+html[data-look='worlds'] #rem-modal .r4-rem {
+  min-height: 72px;
+}
+html[data-look='worlds'] #rem-modal .r4-rem > b {
+  min-width: 62px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+html[data-look='worlds'] #rem-modal .r4-rem.off :is(b, .r4-rem-main) {
+  opacity: 1;
+  color: var(--text-2);
+}
+html[data-look='worlds'] #rem-modal .rem-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px 16px;
+}
+html[data-look='worlds'] #rem-modal .rem-more .ds-btn {
+  flex: 1 1 auto;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+html[data-look='worlds'] #rem-modal .rem-blocked {
+  padding: 0 14px 12px;
+}
+/* each kind: its name and line, then the two choices in a full row under it */
+html[data-look='worlds'] #al-modal .al-kind {
+  flex-wrap: wrap;
+}
+html[data-look='worlds'] #al-modal .al-kind .r4-end {
+  flex: 1 0 100%;
+  max-width: none;
+}
+html[data-look='worlds'] #al-modal .al-kind .ds-seg {
+  width: 100%;
+}
+html[data-look='worlds'] #al-modal .r4-note + .r4-note {
+  padding-top: 0;
+}
+html[data-look='worlds'] #rem-modal [data-style] {
+  white-space: nowrap;
+}

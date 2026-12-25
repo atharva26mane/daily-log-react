@@ -1,0 +1,8 @@
+/* Talk to AI while its code loads or could not load (Gate.tsx). Living worlds only. */
+.wa-gate { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: var(--sp-4) var(--sp-4) calc(var(--safe-bottom) + 104px); background: var(--overlay); font-family: var(--font); }
+.wa-gate-card { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; padding: var(--sp-5); border-radius: var(--r-card); background: var(--surface); color: var(--text); box-shadow: var(--sh-2); }
+.wa-gate-card b { font-size: var(--fs-lg); font-weight: var(--fw-heavy); }
+.wa-gate-card p { margin: var(--sp-1) 0 0; color: var(--text-2); font-size: var(--fs-md); }
+.wa-gate-card blockquote { margin: var(--sp-4) 0 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); overflow-wrap: anywhere; }
+.wa-gate-b { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
+.wa-gate-b .ds-btn { flex: 1; }

@@ -1,0 +1,85 @@
+/* The strip of scenery on the sheets behind More, and their empty, loading and offline notes. */
+.sheet.r5-sheet .ws-scene {
+  position: relative;
+  flex: none;
+  zoom: 1;
+  height: 116px;
+  margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-8));
+  overflow: hidden;
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  pointer-events: none;
+}
+.ws-view {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: 50% 42%;
+  -webkit-mask: linear-gradient(black 45%, transparent 96%);
+  mask: linear-gradient(black 45%, transparent 96%);
+}
+.ws-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--mrw-dim);
+}
+.ws-scene[data-w='volcano'] .ws-view {
+  background-position: 50% 14%;
+}
+.ws-scene[data-w='volcano'] [data-thing='friends'] {
+  display: none;
+}
+.ws-thing {
+  position: absolute;
+  right: var(--sp-5);
+  bottom: var(--sp-6);
+  display: grid;
+  place-items: end;
+  transform: scale(0.82);
+  transform-origin: 100% 100%;
+}
+.sheet.r5-sheet:has(> .ws-scene)::before {
+  z-index: 1;
+}
+.sheet .ws-scene ~ .r5-head,
+.sheet .ws-scene ~ * .r5-head {
+  position: relative;
+}
+.ws-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-5) var(--sp-3);
+  text-align: center;
+}
+.ws-note-art {
+  display: grid;
+  place-items: center;
+  width: 148px;
+  height: 118px;
+  margin-bottom: var(--sp-1);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--accent-soft), transparent);
+}
+.ws-note h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-heavy);
+  color: var(--text);
+}
+.ws-note p {
+  margin: 0;
+  max-width: 30ch;
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+.ws-note .ds-btn {
+  margin-top: var(--sp-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.ws-thing, .ws-note-art) :is(.mrw-mv, .mrw-sprite) {
+    animation: none;
+  }
+}

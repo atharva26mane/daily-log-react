@@ -39,6 +39,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   localStorage.clear();
+  localStorage.setItem('daily_log_look_v1', 'classic'); // these check the previous design
   document.body.className = '';
   ui.openNames().forEach((n) => ui.close(n));
   ui.setDay(null);
@@ -100,7 +101,8 @@ describe('Settings page', () => {
     expect($('#so-val').textContent).toBe('This device');
   });
 
-  it('theme switch changes the body class and the stored theme', async () => {
+  it('previous design: theme switch changes the body class and the stored theme', async () => {
+    localStorage.setItem('daily_log_look_v1', 'classic');
     await mount(
       <>
         <SettingsPage />

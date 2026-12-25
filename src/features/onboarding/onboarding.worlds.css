@@ -1,0 +1,177 @@
+/* The first questions in the living worlds: the question stands in the scene, the answers on paper under it. */
+html[data-look='worlds'] #onb.onb {
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+html[data-look='worlds'] #onb .onb-top {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--safe-top) + 10px);
+  left: 0;
+  right: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+html[data-look='worlds'] #onb .onb-dots {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+html[data-look='worlds'] #onb .onb-dots i {
+  background: var(--ctl);
+}
+html[data-look='worlds'] #onb .onb-dots i.done {
+  background: var(--text);
+}
+html[data-look='worlds'] #onb .onb-dots i.on {
+  background: var(--accent);
+}
+html[data-look='worlds'] #onb .onb-link {
+  color: var(--text);
+  font-size: 16px;
+}
+html[data-look='worlds'] #onb .onb-top .onb-link {
+  padding: 0 16px;
+  border-radius: var(--r-btn);
+  background: var(--surface);
+}
+html[data-look='worlds'] #onb .wband {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  height: 236px;
+  min-height: 150px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 66px) 20px 0;
+}
+html[data-look='worlds'] #onb .onb-top[data-step='welcome'] + .wband {
+  height: 46vh;
+}
+html[data-look='worlds'] #onb .onb-h {
+  margin: 0;
+  font-family: inherit;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+html[data-look='worlds'] #onb .onb-body {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 20px 16px;
+}
+html[data-look='worlds'] #onb .onb-foot {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 10px 20px calc(16px + var(--safe-bottom));
+}
+html[data-look='worlds'] #onb :is(.onb-p, .onb-note, .onb-spin, .onb-card h4, .onb-chip small, .cat-tag) {
+  color: var(--text-2);
+  opacity: 1;
+}
+html[data-look='worlds'] #onb .onb-p {
+  font-size: 17px;
+}
+html[data-look='worlds'] #onb :is(.onb-note, .onb-chip small, .cat-tag) {
+  font-size: 14px;
+}
+html[data-look='worlds'] #onb .onb-card h4 {
+  font-size: 15px;
+}
+html[data-look='worlds'] #onb :is(.onb-in, .onb-ta, .onb-chip, .onb-time, .onb-rank li, .onb-card) {
+  border: 0;
+  border-radius: var(--r-input);
+  background: var(--surface);
+  color: var(--text);
+}
+html[data-look='worlds'] #onb :is(.onb-in, .onb-ta) {
+  border: 2px solid var(--ctl);
+}
+html[data-look='worlds'] #onb :is(.onb-in, .onb-ta)::placeholder {
+  color: var(--text-2);
+  opacity: 1;
+}
+html[data-look='worlds'] #onb :is(.onb-in, .onb-ta):focus {
+  border-color: var(--accent);
+}
+html[data-look='worlds'] #onb .onb-time input {
+  min-height: 44px;
+  color-scheme: inherit;
+}
+html[data-look='worlds'] #onb :is(.em, .onb-rk) svg {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+/* the check-in icon is a line drawing; the kit's icons are filled shapes */
+html[data-look='worlds'] #onb .em svg:not(.ds-icon) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html[data-look='worlds'] #onb .onb-rk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+html[data-look='worlds'] #onb .onb-chip.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+html[data-look='worlds'] #onb .onb-chip.on :is(small, .em svg) {
+  color: var(--on-accent);
+}
+html[data-look='worlds'] #onb .onb-rank li .n {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+html[data-look='worlds'] #onb .onb-rank li .grip {
+  color: var(--text-2);
+}
+html[data-look='worlds'] #onb .onb-big {
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+html[data-look='worlds'] #onb .onb-range::-webkit-slider-runnable-track {
+  background: var(--ctl);
+}
+html[data-look='worlds'] #onb .onb-range::-webkit-slider-thumb {
+  background: var(--accent);
+  border-color: var(--surface);
+}
+html[data-look='worlds'] #onb .switch {
+  height: 44px;
+  display: flex;
+  align-items: center;
+}
+html[data-look='worlds'] #onb .switch span {
+  inset: 8px 0;
+  background: var(--ctl);
+}
+html[data-look='worlds'] #onb .switch input:checked + span {
+  background: var(--accent);
+}
+html[data-look='worlds'] #onb .stepper button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: var(--surface-2);
+  color: var(--text);
+}
+html[data-look='worlds'] #onb .onb-primary {
+  border-radius: var(--r-btn);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}

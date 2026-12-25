@@ -6,11 +6,13 @@
 import { useEffect, useState } from 'react';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
+import { WorldBand } from '../worlds/band';
 import { BottomSheet, Button, IconButton, PageHeader } from '../../components/kit';
 import { toggleSelected } from '../../lib/history';
 import { getTodayKey } from '../../lib/time/day';
 import { AllDays } from './AllDays';
 import { BestWorst } from './BestWorst';
+import { useHistoryWorld } from './DayObject';
 import { DayPanel } from './DayPanel';
 import { keep } from './keep';
 import { MonthGrid } from './MonthGrid';
@@ -35,6 +37,7 @@ export function HistoryPage() {
   const [sheet, setSheet] = useState<HistSheet>(null);
   // the 4 AM day change redraws the page: a picked "today" moves on to the new day (docs/LIVE-UPDATES.md)
   useStore();
+  const world = useHistoryWorld();
   const today = getTodayKey();
   const sel = picked !== null && keep.selToday ? today : picked;
   const pick = (k: string) => {
@@ -53,6 +56,28 @@ export function HistoryPage() {
     document.body.classList.add('hx-hist');
     return () => document.body.classList.remove('hx-hist', 'kb-open');
   }, []);
+  const head = (
+    <PageHeader
+      title="History"
+      actions={
+        <>
+          <IconButton id="hist-open-search" icon="search" label="Search entries" onClick={() => setSheet('search')} />
+          <IconButton id="hist-open-bw" icon="star" label="Best and worst day" onClick={() => setSheet('bw')} />
+          <Button
+            variant="ghost"
+            id="close-history-btn"
+            onClick={() => {
+              ui.setDay(null);
+              ui.setTab('home');
+              window.scrollTo(0, 0);
+            }}
+          >
+            Today
+          </Button>
+        </>
+      }
+    />
+  );
   return (
     <div
       id="history-screen"
@@ -64,33 +89,10 @@ export function HistoryPage() {
       onBlur={() => document.body.classList.remove('kb-open')}
     >
       <div className="hist-in">
-        <PageHeader
-          title="History"
-          actions={
-            <>
-              <IconButton
-                id="hist-open-search"
-                icon="search"
-                label="Search entries"
-                onClick={() => setSheet('search')}
-              />
-              <IconButton id="hist-open-bw" icon="star" label="Best and worst day" onClick={() => setSheet('bw')} />
-              <Button
-                variant="ghost"
-                id="close-history-btn"
-                onClick={() => {
-                  ui.setDay(null);
-                  ui.setTab('home');
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Today
-              </Button>
-            </>
-          }
-        />
+        <WorldBand screen="history" title={head} />
         <MonthGrid sel={sel} onSel={pick} />
         <DayPanel sel={sel} />
+        {world && !sel && <p className="hist-note hist-pick">Tap a day to see what you logged.</p>}
         <Button variant="secondary" block id="hist-all-btn" icon="list" onClick={() => setSheet('all')}>
           View all days
         </Button>

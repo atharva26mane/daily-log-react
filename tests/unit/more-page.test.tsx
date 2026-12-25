@@ -23,6 +23,7 @@ async function click(el: Element | null) {
 }
 
 beforeEach(async () => {
+  localStorage.setItem('daily_log_look_v1', 'classic'); // these check the previous design
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   ui.openNames().forEach((n) => ui.close(n));
   ui.setTab('more');

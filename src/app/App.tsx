@@ -8,8 +8,9 @@ import { getLaunchUrl, onAppUrl } from '../lib/native/platform';
 import { KEYS } from '../lib/storage/keys';
 import { bootStorage } from '../lib/storage/persist';
 import { store } from '../lib/storage/store';
-import { applyBodyClasses, bodyView, readTheme } from './body';
+import { applyBodyClasses, applyLook, bodyView, readTheme } from './body';
 import { cloud } from './cloud';
+import { LookGuard } from '../features/worlds/guard';
 import { LockLayer } from '../features/lock';
 import { startGo } from '../features/friends/start';
 import { GO_AFTER_LOAD_MS, LAUNCH_GO_DELAY_MS, parseAppUrl, swGoMessage } from '../lib/home/router';
@@ -85,7 +86,10 @@ export function App() {
     const offWeb = startWebAlerts();
     // Back in the app, another tab, the 4 AM day turn: every screen redraws from the saved data.
     const offLive = startLive();
+    // the look or the world changed (Settings, the AI, another tab): the page's <html> follows at once
+    const offLook = store.subscribe(applyLook);
     return () => {
+      offLook();
       offLive();
       offWeb();
       offNative();
@@ -109,7 +113,9 @@ export function App() {
   return (
     <>
       <LockLayer />
-      <AuthGate />
+      <LookGuard>
+        <AuthGate />
+      </LookGuard>
       {/* the page is drawn under the sign-in cover while sign-in runs; the sheets come once the app is open (as
           before) */}
       {page && <Screens open={gate === 'open'} />}

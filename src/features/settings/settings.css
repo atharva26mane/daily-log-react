@@ -103,10 +103,10 @@
 }
 
 /* Backup sheet: weekly backups on the phone (ask E #9) */
-.wb {
+.wkb {
   margin-top: var(--sp-4);
 }
-.wb .wb-h {
+.wkb .wb-h {
   margin: 0;
 }
 .wb-list {
@@ -712,4 +712,104 @@
   .set-open-row .set-open-chev {
     transition: none;
   }
+}
+
+/* Settings > Appearance > Design (both looks): the two choices sit on their own line under the words */
+.set-design {
+  flex-wrap: wrap;
+  padding-top: var(--sp-3);
+  padding-bottom: var(--sp-3);
+}
+.set-design .ds-seg {
+  flex: 1 1 100%;
+}
+.set-design .ds-seg button {
+  min-height: var(--tap);
+}
+
+/* ---------- The new look (living worlds) ---------- */
+/* the page runs under the tab bar, so no strip of the page behind shows there */
+html[data-look='worlds'] #settings-modal.r4-page {
+  bottom: 0;
+  z-index: calc(var(--z-tabbar) - 1);
+}
+html[data-look='worlds'] #settings-modal .r4-scroll {
+  padding-top: 0;
+  padding-bottom: calc(var(--tabbar-h) + var(--sp-12) + var(--safe-bottom));
+}
+html[data-look='worlds'] #settings-modal .r4-scroll > .wb {
+  margin: 0 calc(var(--sp-4) * -1) var(--sp-4);
+}
+html[data-look='worlds'] #settings-modal .r4-title {
+  align-items: center;
+  padding: 0;
+}
+/* calm groups: one quiet icon colour, roomy rows, soft lines */
+html[data-look='worlds'] #settings-modal .r4-group {
+  margin-bottom: var(--sp-6);
+}
+html[data-look='worlds'] #settings-modal .ds-group-title {
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+html[data-look='worlds'] #settings-modal .ds-group-body {
+  border-radius: var(--r-lg);
+  box-shadow: none;
+}
+html[data-look='worlds'] #settings-modal .ds-set-row {
+  min-height: 56px;
+}
+html[data-look='worlds'] #settings-modal .ds-set-ic {
+  background: var(--surface-2);
+  color: var(--text);
+}
+html[data-look='worlds'] #settings-modal .ds-set-row--danger .ds-set-ic {
+  background: var(--bad);
+  color: var(--surface);
+}
+html[data-look='worlds'] #settings-modal .ds-set-label small {
+  color: var(--text-2);
+}
+/* the email has the full line; what the sync says is under it */
+html[data-look='worlds'] #settings-modal .set-email {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-top: var(--sp-2);
+  padding-bottom: var(--sp-2);
+}
+html[data-look='worlds'] #settings-modal .set-email .ds-set-label {
+  flex: 1 1 calc(100% - var(--sp-12));
+}
+html[data-look='worlds'] #settings-modal .set-email .r4-end {
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  max-width: none;
+  padding-left: calc(32px + var(--sp-3));
+}
+html[data-look='worlds'] #settings-modal .set-email .r4-val {
+  text-align: left;
+}
+
+/* the world picker fills the screen; its bands are in src/features/worlds/picker */
+html[data-look='worlds'] #theme-modal .sheet.wpk-sheet {
+  height: 100%;
+  max-height: 100%;
+  padding: 0;
+  gap: 0;
+  border-radius: 0;
+  overflow: hidden auto;
+}
+html[data-look='worlds'] #theme-modal .sheet.wpk-sheet::before {
+  display: none;
+}
+.wpk-wait {
+  flex: 1;
+  background: var(--bg);
+}
+.wpk-plain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: calc(var(--sp-6) + var(--safe-top)) var(--sp-4) calc(var(--sp-4) + var(--safe-bottom));
 }

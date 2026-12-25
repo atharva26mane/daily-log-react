@@ -166,7 +166,7 @@ export interface NativeDeps {
 }
 
 /** Old `buildSchedule()` with this app's plan modules: custom reminders, to-dos, bottle, water plan v1/v2 or smart water. */
-export function currentSchedule(now: Date = new Date()): ScheduleItem[] {
+export function currentSchedule(now: Date = new Date(), phone = false): ScheduleItem[] {
   let settings = store.settings;
   const data = store.data;
   const ctx = { data, settings, now };
@@ -178,6 +178,7 @@ export function currentSchedule(now: Date = new Date()): ScheduleItem[] {
     now,
     settings,
     data,
+    phone,
     ctx: schedContext(settings, data, now, store.waterTarget),
     wpOn: wpIsOn(settings),
     wp2On: v2,
@@ -293,7 +294,9 @@ export function createNative(d: NativeDeps): NativeApi {
     }
     if (!p) return;
     lastW = p.json;
-    d.widget.update(p).catch(() => {});
+    d.widget.update(p).catch(() => {
+      lastW = ''; // not taken by the phone: send it again at the next check
+    });
   }
   function soonWidget(): void {
     clearTimeout(wTimer);
@@ -362,7 +365,9 @@ export function createNative(d: NativeDeps): NativeApi {
     }
     if (!p) return;
     lastP = p.json;
-    d.wp2.update(p).catch(() => {});
+    d.wp2.update(p).catch(() => {
+      lastP = '';
+    });
   }
   function soonWp2(): void {
     clearTimeout(pTimer);
@@ -443,9 +448,10 @@ export function createNative(d: NativeDeps): NativeApi {
     }
     return s.rest.filter((x): x is SchedItem => !!x) as ScheduleItem[];
   }
+  const ownList = () => ready() && lvl >= ALL_ON_PHONE_LEVEL;
   function wp2Clear(): void {
     const j = clearJson(ready());
-    if (j !== null && d.wp2) d.wp2.setReminders({ json: j }).catch(() => {});
+    if (j !== null && d.wp2) d.wp2.setReminders(ownList() ? { json: j, off: true } : { json: j }).catch(() => {});
   }
 
   // ---------- reminders scheduled on the phone (LocalNotifications) ----------
@@ -491,7 +497,7 @@ export function createNative(d: NativeDeps): NativeApi {
         setBuzz([]);
         return;
       }
-      let list = currentSchedule();
+      let list = currentSchedule(new Date(), ownList());
       // app level 5: bottle steps and call-like alerts run on the phone too (Drank it, Snooze, full screen)
       if (ready() && lvl >= CALLS_LEVEL) list = tagAlerts(list, store.settings);
       list = wp2Take(list); // app level 4: plan reminders run on the phone (snooze, restart)
@@ -516,7 +522,15 @@ export function createNative(d: NativeDeps): NativeApi {
     if (!d.notes) return;
     let sg = '';
     try {
-      sg = scheduleSig(currentSchedule()) + alertsHere();
+      const list = currentSchedule(new Date(), ownList());
+      sg = scheduleSig(list) + alertsHere();
+      // the phone's own list also holds how each alert shows, its days and what still exists: a change of only that
+      // (from sync, or a to-do done after its alert was snoozed) must reach the phone too
+      if (ownList())
+        sg += JSON.stringify([
+          tagAlerts(list, store.settings).map((x) => [x.al, x.rep, x.hm, x.once]),
+          liveSources(store.settings),
+        ]);
     } catch {
       return;
     }
@@ -805,7 +819,7 @@ export function startWebAlerts(): () => void {
     db: () => cloud.client(),
     me: () => cloud.me,
     alertsHere: () => subscribedHere(lsGet(KEYS.push)),
-    schedule: () => currentSchedule(),
+    schedule: (now) => currentSchedule(now),
   });
   web = w;
   // data or settings changed (old __cloud.dirty hook)
