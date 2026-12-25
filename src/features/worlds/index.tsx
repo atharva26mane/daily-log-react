@@ -18,8 +18,12 @@ const WaterWorld = lazyWorld(() => import('./water'));
 
 export { WorldGuard };
 
+/** "7:00 pm, in 4 h 30 min": a line may break after the comma, never inside "4 h" or "7:00 pm". */
+export const keepTogether = (when: string) => when.replace(/(\d|\bin|\bh) (?=\d|am\b|pm\b|h\b|min\b)/g, '$1\u00a0');
+
 function Home() {
-  const { m, a } = useWorld();
+  const { m: live, a } = useWorld();
+  const m = live.next ? { ...live, next: { ...live.next, when: keepTogether(live.next.when) } } : live;
   const W = HOMES[m.world];
   return <W key={m.world} m={m} a={a} />;
 }

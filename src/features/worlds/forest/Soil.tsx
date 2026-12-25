@@ -7,7 +7,7 @@ import { ROOT_FROM, art, rootX } from './art';
 
 /** "Next, at 3:15 pm, in 42 min" / "Due now". An untimed to-do has no real time. */
 function nextLine(n: NonNullable<WorldModel['next']>): string {
-  if (n.kind === 'todo' && n.when.startsWith('12:00 am')) return 'Next';
+  if (n.kind === 'todo' && n.when.startsWith('12:00\u00a0am')) return 'Next';
   return /^\d/.test(n.when) ? 'Next, at ' + n.when : n.when;
 }
 

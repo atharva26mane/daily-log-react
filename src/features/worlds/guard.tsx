@@ -24,7 +24,9 @@ export function isLoadError(e: unknown): boolean {
   const x = e as Error | null | undefined;
   return (
     x?.name === 'LoadError' ||
-    /dynamically imported module|importing a module script failed|error loading dynamically/i.test(String(x?.message ?? ''))
+    /dynamically imported module|importing a module script failed|error loading dynamically/i.test(
+      String(x?.message ?? ''),
+    )
   );
 }
 
