@@ -2,7 +2,7 @@
 // so people never get them. They read what the phone widgets and alarms would get, open sheets, and apply a
 // cloud row the way a sync pull does.
 import { cloud } from './cloud';
-import { currentSchedule, currentWidgetSummary, phoneSummary } from './native';
+import { createNative, currentSchedule, currentWidgetSummary, phoneSummary, type NativeDeps } from './native';
 import { WIDGET_PUSH_DEBOUNCE_MS } from '../lib/nativeBridge/widget';
 import { store } from '../lib/storage/store';
 import { ui } from './ui';
@@ -31,6 +31,13 @@ export function installTestHooks(): void {
           return [o.at, o.title, o.body];
         }),
       ),
+    // water tapped on a widget or an alert's "Drank it" ([[ms, ml], ...]), through the app's own way of taking it
+    take: (list: [number, number][]) =>
+      createNative({
+        widget: { takePending: async () => ({ ml: 0, list: JSON.stringify(list) }) },
+        toast: () => {},
+        rand3: () => 'abc',
+      } as unknown as NativeDeps).takeWater(),
     pull: (row: CloudRow) => cloud.applyRemote(row),
   };
 }

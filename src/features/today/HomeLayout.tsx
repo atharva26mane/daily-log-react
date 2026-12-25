@@ -20,7 +20,7 @@ import {
 import { todayStrip } from '../../lib/home/todayStrip';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
-import { openTodos } from '../todos';
+import { openTodos } from '../todos/model';
 
 function tap(e: { currentTarget: HTMLElement }) {
   pop(e.currentTarget);

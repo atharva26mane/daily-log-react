@@ -150,6 +150,8 @@ async function start(page: Page, seed: Seed, pushes: string[]) {
       dl_wp2_ci_skip: TODAY,
       daily_log_push_v1: '1',
       daily_log_theme_v1: 'forest',
+      // the previous design; the worlds have their own audit (live-audit-worlds.spec.ts)
+      daily_log_look_v1: 'classic',
       ...(seed.ls || {}),
     },
   };

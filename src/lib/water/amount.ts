@@ -8,7 +8,9 @@ import type { DayKey } from '../time/day';
 /** Old `getDayEntries(key)`: the stored (unsorted) list, or [] when the day has none. */
 export function dayEntries(data: AllData, key: DayKey): Entry[] {
   const list = data[key];
-  return Array.isArray(list) ? list : [];
+  if (!Array.isArray(list)) return [];
+  // a broken row (null, a bare text) never stops a screen
+  return list.every((e) => e && typeof e === 'object') ? list : list.filter((e) => e && typeof e === 'object');
 }
 
 /**
@@ -16,7 +18,7 @@ export function dayEntries(data: AllData, key: DayKey): Entry[] {
  * times removed); else "N glass" x 200 or "glass" = 200. Old entries always count 200 per glass.
  */
 export function extractWaterMl(text: string | null | undefined): number {
-  if (!text) return 0;
+  if (!text || typeof text !== 'string') return 0;
   const lower = text.toLowerCase();
   let total = 0;
   let foundExplicit = false;

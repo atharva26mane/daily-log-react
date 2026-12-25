@@ -124,7 +124,7 @@ export interface NextButton {
   id?: string;
 }
 export interface NextCardP2 {
-  /** "Due now" or "11:00 am, in 42 min". */
+  /** "Due now", "Any time today" (a to-do with no time) or "11:00 am, in 42 min". */
   when: string;
   icon: 'list' | 'bell' | 'drop';
   /** Icon colour token. */
@@ -144,8 +144,8 @@ export function nextCardP2(
 ): NextCardP2 {
   const nowM = homeNowMin(now);
   const due = (x.kind === 'water' || x.kind === 'bottle') && !!x.due;
-  // OLD-BUG: an untimed to-do as the first item has at = null, so it reads "12:00 am, now".
-  const when = due ? 'Due now' : clock12(x.at) + ', ' + inWords(Number(x.at) - nowM);
+  // a to-do with no time has at = null (the old page read "12:00 am, now")
+  const when = due ? 'Due now' : x.at === null ? 'Any time today' : clock12(x.at) + ', ' + inWords(Number(x.at) - nowM);
   const icon = x.kind === 'todo' ? 'list' : x.kind === 'rem' ? 'bell' : 'drop';
   const color = x.kind === 'todo' ? 'var(--accent)' : x.kind === 'rem' ? 'var(--cat-meds)' : 'var(--cat-water)';
   const card: NextCardP2 = {
@@ -218,8 +218,13 @@ function calKey(ms: number): string {
 /**
  * Today's to-dos (p2 `drawTodos`): open ones (earlier days first, then by time), then the ones done today.
  * Six open at most, and two done ones when there is room. Null when there is nothing to show.
+ * `dayOf`: which day a tick belongs to (the previous Home uses the calendar date, the worlds the 4 AM day).
  */
-export function todoRows(todos: readonly Todo[] | undefined, now: Date): TodoRows | null {
+export function todoRows(
+  todos: readonly Todo[] | undefined,
+  now: Date,
+  dayOf: (ms: number) => string = calKey,
+): TodoRows | null {
   const key = getTodayKey(now);
   let all: Todo[] = [];
   try {
@@ -232,7 +237,7 @@ export function todoRows(todos: readonly Todo[] | undefined, now: Date): TodoRow
   const ord = (a: Todo, b: Todo) =>
     (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || (tk(a) < tk(b) ? -1 : tk(a) > tk(b) ? 1 : 0);
   const open = all.filter((t) => !t.done).sort(ord);
-  const done = all.filter((t) => t.done && t.doneAt && calKey(t.doneAt) === calKey(now.getTime()));
+  const done = all.filter((t) => t.done && t.doneAt && dayOf(t.doneAt) === dayOf(now.getTime()));
   if (!open.length && !done.length) return null;
   const list = open.slice(0, 6).concat(done.slice(0, open.length >= 6 ? 0 : 2));
   const rows = list.map((t): TodoRow => {

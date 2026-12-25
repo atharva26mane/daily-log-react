@@ -209,6 +209,9 @@ export function mealFire(x: MealLink, data: AllData, settings: Settings, now: Da
   const M = mealToday(data, settings, x.meal, now);
   if (x.rel === 'after') {
     const at = base + (M.min + x.gap) * 60000;
+    // an early meal logged after its reminder's time had passed: that reminder has not rung yet, so it rings now
+    if (M.loggedAt && at <= M.loggedAt && planned > M.loggedAt)
+      return { at: M.loggedAt + 2 * 60000, planned, state: 'now', meal: M };
     return { at, planned, state: at !== planned ? 'moved' : 'planned', meal: M };
   }
   // before: an early meal fires it at once, or skips it once the meal is over

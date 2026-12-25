@@ -11,7 +11,7 @@ export interface WorldNextButton {
   run: (el: HTMLElement) => void;
 }
 export interface WorldNext {
-  /** "Next, at 3:15 pm" is built from this: "3:15 pm", "now", "in 25 min"... */
+  /** "Due now", "Any time today" (a to-do with no time) or "3:15 pm, in 25 min": say "Next, at" only before a digit. */
   when: string;
   what: string;
   sub: string;

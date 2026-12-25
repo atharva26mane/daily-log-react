@@ -294,7 +294,9 @@ export function createNative(d: NativeDeps): NativeApi {
     }
     if (!p) return;
     lastW = p.json;
-    d.widget.update(p).catch(() => {});
+    d.widget.update(p).catch(() => {
+      lastW = ''; // not taken by the phone: send it again at the next check
+    });
   }
   function soonWidget(): void {
     clearTimeout(wTimer);
@@ -363,7 +365,9 @@ export function createNative(d: NativeDeps): NativeApi {
     }
     if (!p) return;
     lastP = p.json;
-    d.wp2.update(p).catch(() => {});
+    d.wp2.update(p).catch(() => {
+      lastP = '';
+    });
   }
   function soonWp2(): void {
     clearTimeout(pTimer);
@@ -815,7 +819,7 @@ export function startWebAlerts(): () => void {
     db: () => cloud.client(),
     me: () => cloud.me,
     alertsHere: () => subscribedHere(lsGet(KEYS.push)),
-    schedule: () => currentSchedule(),
+    schedule: (now) => currentSchedule(now),
   });
   web = w;
   // data or settings changed (old __cloud.dirty hook)
