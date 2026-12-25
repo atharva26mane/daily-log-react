@@ -25,7 +25,7 @@
 .wd-himalaya :where(.him-flag, .him-astro, #wd-next-go, #wd-next-more, #wd-todos-all, .td-check, .him-cloth-text, .him-stone, #wd-undo, .him-reel) { border: 0; background: none; padding: 0; text-align: inherit; }
 
 /* space and mountains */
-.him-sky { position: relative; height: calc(645px + var(--safe-top)); padding-top: var(--safe-top); background: linear-gradient(180deg, #0d1722 0, #0d1722 calc(200px + var(--safe-top)), var(--a) calc(600px + var(--safe-top))); }
+.him-sky { position: relative; height: calc(645px + var(--safe-top)); padding-top: var(--safe-top); background: linear-gradient(180deg, #1e272f 0, #0d1722 calc(200px + var(--safe-top)), var(--a) calc(600px + var(--safe-top))); }
 .him-sky-in { position: relative; height: 645px; }
 .him-py { position: absolute; left: 0; top: 0; width: 390px; height: 645px; }
 @supports (animation-timeline: scroll()) {
@@ -157,7 +157,7 @@
 .him-kite { position: absolute; width: 112px; height: 134px; pointer-events: none; transition: transform 1.8s cubic-bezier(0.35, 0.9, 0.4, 1); }
 .him-kite div { transform-origin: 50% 46%; animation: him-kt 7s ease-in-out infinite; }
 .him-kite img { display: block; width: 112px; height: 134px; }
-.him-pole { position: absolute; left: 172px; top: 392px; width: 3px; height: 62px; border-radius: 2px; background: #5b4a38; }
+.him-pole { position: absolute; left: 184px; top: 398px; width: 3px; height: 90px; border-radius: 2px; background: #cdb98f; }
 .him-pole span { left: -46px; top: 1px; transform: scale(0.8); transform-origin: 100% 0; }
 .him-num { position: absolute; left: 22px; top: 22px; width: 232px; }
 .him-num h2 { font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
