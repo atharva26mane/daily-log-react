@@ -39,6 +39,8 @@ for (const world of WORLDS)
   test(`${world} crashes: previous design with the same day, alerts the same, Try again`, async ({ page }) => {
     await openWorld(page, world);
     await expect(page.locator('.wd-' + world)).toBeVisible();
+    // the first badge is saved a moment after opening
+    await expect.poll(() => saved(page)).toContain('"badges"');
     const before = { alarms: await alarms(page), saved: await saved(page) };
     const url = '**/assets/' + fileOf(`features/worlds/${world}/index.tsx`);
     await page.route(url, (r) => r.fulfill(js('export default () => { throw new Error("boom") }')));
