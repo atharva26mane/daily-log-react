@@ -1,6 +1,7 @@
 // Sheets for the new tracking features (ask E, Part B): Weight ('weight'), Medicines ('meds') and Habits
 // ('habits'). Each opens by name with ui.open(name); an alert for a medicine dose opens 'meds' (go 'meds').
 import { useState, type ReactNode } from 'react';
+import { readLook } from '../../app/body';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { schedSoon } from '../../app/native';
@@ -39,6 +40,8 @@ import { num, weightCheck, weightStats, weightText } from '../../lib/track/weigh
 import { cafTime } from '../../lib/track/caffeine';
 import { Frozen } from './HomeTrack';
 import './track.css';
+import '../../design/worlds/flows.css';
+import './track.worlds.css';
 import { setData, setSettings } from '../../app/actions';
 
 function saveSettings(next: typeof store.settings) {
@@ -63,6 +66,17 @@ function DayPick({ picked, onChange, id }: { picked: number[]; onChange: (d: num
         );
       })}
     </Chips>
+  );
+}
+
+const inWorlds = () => readLook() === 'worlds';
+/** Nothing in the list yet (new look: the world's own object stands over the line). */
+function Empty({ children }: { children: string }) {
+  if (!inWorlds()) return <p className="tk-note">{children}</p>;
+  return (
+    <div className="fl-empty">
+      <p>{children}</p>
+    </div>
   );
 }
 
@@ -259,6 +273,11 @@ function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
           onChange={(e) => set({ low: e.target.value })}
         />
       </div>
+      {inWorlds() && (
+        <p className="fl-why" id="tk-m-why">
+          Each tick takes one away. Leave both empty if you do not want to count.
+        </p>
+      )}
       {err && (
         <p className="tk-err" id="tk-m-err" role="alert">
           {err}
@@ -310,9 +329,21 @@ function MedsBody() {
                   <span className="tk-main">
                     {m.name}
                     <small>
-                      {doseText(m)} at {m.times.map(cafTime).join(', ')}, {daysText(m.days).toLowerCase()}
-                      {m.stock != null ? '. ' + m.stock + ' left' : ''}
-                      {isLow(m) ? ', running low' : ''}
+                      {inWorlds()
+                        ? (m.dose ? m.dose + ', ' : '') + m.times.map(cafTime).join(' and ') + '. ' + daysText(m.days)
+                        : doseText(m) +
+                          ' at ' +
+                          m.times.map(cafTime).join(', ') +
+                          ', ' +
+                          daysText(m.days).toLowerCase()}
+                      {inWorlds() && m.stock === 0 ? (
+                        <b className="tk-out">. None left, time to refill</b>
+                      ) : (
+                        <>
+                          {m.stock != null ? '. ' + m.stock + ' left' : ''}
+                          {isLow(m) ? ', running low' : ''}
+                        </>
+                      )}
                     </small>
                   </span>
                   <Button variant="ghost" data-med={m.id} onClick={() => setEdit(medForm(m))}>
@@ -322,7 +353,7 @@ function MedsBody() {
               ))}
             </ul>
           ) : (
-            <p className="tk-note">Add a medicine or supplement to get a reminder at its times.</p>
+            <Empty>Add a medicine or supplement to get a reminder at its times.</Empty>
           )}
           <div className="tk-form">
             <Button variant="primary" id="tk-m-add" onClick={() => setEdit(emptyMed())}>
@@ -485,7 +516,7 @@ function HabitsBody() {
               })}
             </ul>
           ) : (
-            <p className="tk-note">Add something you want to do most days, like a walk or reading.</p>
+            <Empty>Add something you want to do most days, like a walk or reading.</Empty>
           )}
           <p className="tk-note">A missed day is covered once a week, so one slip keeps your streak.</p>
           <div className="tk-form">

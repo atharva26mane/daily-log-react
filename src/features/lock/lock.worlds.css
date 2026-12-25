@@ -1,0 +1,87 @@
+/* The PIN pad in the living worlds: the scene on top with the title in its sky, the pad on paper below. */
+html[data-look='worlds'] #lock-screen.lk.r4-lock {
+  align-items: stretch;
+  padding: 0;
+}
+html[data-look='worlds'] #lock-screen .lk-box {
+  max-width: 480px;
+  min-height: 100%;
+  gap: 0;
+}
+html[data-look='worlds'] #lock-screen .wband {
+  flex: 1 0 auto;
+  align-self: stretch;
+  min-height: 190px;
+  margin: 0;
+  padding: calc(var(--safe-top) + 32px) 24px 120px;
+}
+html[data-look='worlds'] #lock-screen .lk-title {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+}
+html[data-look='worlds'] #lock-screen .lk-box > :not(.wband) {
+  flex: none;
+}
+html[data-look='worlds'] #lock-screen .lk-msg {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  margin-top: -30px;
+  padding: 24px 24px 0;
+  border-radius: 30px 30px 0 0;
+  background: var(--bg);
+  font-size: 16px;
+  color: var(--text);
+}
+html[data-look='worlds'] #lock-screen .lk-dots {
+  margin: 20px 0 22px;
+}
+html[data-look='worlds'] #lock-screen .lk-pad {
+  box-sizing: border-box;
+  max-width: 340px;
+  padding: 0 16px;
+}
+html[data-look='worlds'] #lock-screen .lk-pad button {
+  min-height: 62px;
+  border-radius: var(--r-chip);
+  font-size: 25px;
+}
+html[data-look='worlds'] #lock-screen .lk-box > .ds-btn {
+  margin: 10px 0 calc(14px + var(--safe-bottom));
+  min-height: 48px;
+}
+/* a wrong PIN shakes the dots, not the whole scene */
+html[data-look='worlds'] #lock-screen .lk-box.bad {
+  animation: none;
+}
+html[data-look='worlds'] #lock-screen .lk-box.bad .lk-dots {
+  animation: r4-shake var(--dur-slow) var(--ease-out);
+}
+html[data-look='worlds'] #lock-screen .lk-confirm {
+  align-self: center;
+  padding: 24px;
+}
+html[data-look='worlds'] #lock-screen .lk-confirm p {
+  font-size: 16px;
+}
+html[data-look='worlds'] #lock-screen .lk-confirm .ds-btn {
+  min-height: 52px;
+  border-radius: var(--r-btn);
+}
+@media (max-height: 700px) {
+  html[data-look='worlds'] #lock-screen .lk-pad {
+    gap: 8px;
+  }
+  html[data-look='worlds'] #lock-screen .lk-pad button {
+    min-height: 54px;
+  }
+  html[data-look='worlds'] #lock-screen .lk-dots {
+    margin: 14px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-look='worlds'] #lock-screen .lk-box.bad .lk-dots {
+    animation: none;
+  }
+}

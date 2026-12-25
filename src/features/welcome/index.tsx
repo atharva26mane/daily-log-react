@@ -12,6 +12,7 @@
 // - Under browser automation (navigator.webdriver) it does not pop up by itself unless localStorage
 //   dl_welcome_test = '1', so other test suites are not covered by it. Opening it by hand always works.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { readLook } from '../../app/body';
 import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { Button, haptic, Icon, MoodPicker, pop, TextField } from '../../components/kit';
@@ -21,7 +22,9 @@ import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { setWelcomeOpen, welcome } from '../../lib/welcome';
 import { aiClient } from '../ai/world';
+import { WorldBand } from '../worlds/band';
 import './welcome.css';
+import './welcome.worlds.css';
 
 /** The mood picker's words for sleep quality 1..5. */
 export const SLEEP_LABELS = ['Very bad', 'Bad', 'Okay', 'Good', 'Great'];
@@ -214,6 +217,8 @@ export function WelcomeLayer() {
   };
 
   const h = welcome.core.hoursBetween(bed, wake);
+  // new look: every step stands on the world's own morning, with its heading in the sky and the sun a little higher
+  const worlds = readLook() === 'worlds';
   const stepClass = (n: number) => 'mw-step' + (done === null && step === n ? ' on' + (back ? ' back' : '') : '');
 
   return (
@@ -223,7 +228,8 @@ export function WelcomeLayer() {
       hidden={!shown}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="mw-h1"
+      aria-labelledby={worlds && shown ? (done !== null ? 'mw-done-t' : 'mw-h' + step) : 'mw-h1'}
+      data-at={worlds ? (done !== null ? 4 : step) : undefined}
       tabIndex={-1}
       ref={rootRef}
       onKeyDown={onKey}
@@ -238,14 +244,36 @@ export function WelcomeLayer() {
           Skip
         </Button>
       </div>
+      {worlds && shown && (
+        <WorldBand
+          screen="welcome"
+          title={
+            done !== null ? null : step === 1 ? (
+              <h1 className="mw-hi" id="mw-h1">
+                {hi}
+              </h1>
+            ) : (
+              <h2 className="mw-hi" id={'mw-h' + step}>
+                {step === 2 ? 'How did you sleep?' : 'Your night'}
+              </h2>
+            )
+          }
+        >
+          <i className="mw-dawn" aria-hidden="true" />
+        </WorldBand>
+      )}
       <div className="mw-body">
         <section className={stepClass(1)} data-step="1">
-          <div className="mw-art" id="mw-sun">
-            <Icon name="sun" fill />
-          </div>
-          <h1 className="mw-hi" id="mw-h1">
-            {hi}
-          </h1>
+          {!worlds && (
+            <>
+              <div className="mw-art" id="mw-sun">
+                <Icon name="sun" fill />
+              </div>
+              <h1 className="mw-hi" id="mw-h1">
+                {hi}
+              </h1>
+            </>
+          )}
           <p className="mw-msg" id="mw-msg">
             {msg}
           </p>
@@ -257,9 +285,11 @@ export function WelcomeLayer() {
           </div>
         </section>
         <section className={stepClass(2)} data-step="2" aria-labelledby="mw-h2">
-          <h2 className="mw-q" id="mw-h2">
-            How did you sleep?
-          </h2>
+          {!worlds && (
+            <h2 className="mw-q" id="mw-h2">
+              How did you sleep?
+            </h2>
+          )}
           <div id="mw-mood">
             {shown && (
               <MoodPicker
@@ -290,9 +320,11 @@ export function WelcomeLayer() {
           </div>
         </section>
         <section className={stepClass(3)} data-step="3" aria-labelledby="mw-h3">
-          <h2 className="mw-q" id="mw-h3">
-            Your night
-          </h2>
+          {!worlds && (
+            <h2 className="mw-q" id="mw-h3">
+              Your night
+            </h2>
+          )}
           <div className="mw-times">
             <TextField
               label="Bedtime"

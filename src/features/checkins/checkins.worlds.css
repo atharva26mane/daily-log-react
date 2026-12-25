@@ -1,0 +1,79 @@
+/* The check-in cards in the living worlds: paper cards over the world itself (its scenery stays in view behind). */
+html[data-look='worlds'] #ck .ck-scrim {
+  /* no blur over moving scenery */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-look='worlds'] #ck .ck-card {
+  border-radius: 30px;
+  padding: 22px 20px 18px;
+}
+html[data-look='worlds'] #ck .ck-card::before {
+  display: none;
+}
+/* the world's own object in the corner of the top card */
+html[data-look='worlds'] #ck .ck-card.live::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 8px;
+  right: 14px;
+  width: calc(var(--fl-obj-w) * 0.72);
+  height: calc(var(--fl-obj-h) * 0.72);
+  background: var(--fl-obj) no-repeat right top / contain;
+  pointer-events: none;
+}
+html[data-look='worlds'] #ck .ck-top {
+  min-height: 48px;
+  padding-right: 90px;
+}
+html[data-look='worlds'] #ck .ck-stamp {
+  z-index: 1;
+  background: var(--surface);
+}
+html[data-look='worlds'] #ck :is(.ck-eb, .ck-lab) {
+  font-size: 15px;
+  color: var(--text-2);
+}
+html[data-look='worlds'] #ck .ck-q {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+html[data-look='worlds'] #ck .ck-sub {
+  font-size: 16px;
+}
+html[data-look='worlds'] #ck .ck-face {
+  font-size: 13px;
+}
+html[data-look='worlds'] #ck .ck-sw-scale {
+  font-size: 14px;
+}
+html[data-look='worlds'] #ck .ck-deck :is(.ck-count, .ck-hint) {
+  text-shadow: none;
+  width: fit-content;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+html[data-look='worlds'] #ck .ck-hint {
+  margin: 10px auto 0;
+}
+html[data-look='worlds'] #ck :is(.ck-next, .ck-later, .ck-chip, .ck-add button) {
+  border-radius: var(--r-chip);
+}
+html[data-look='worlds'] #ck .ck-foot button {
+  min-height: 50px;
+}
+html[data-look='worlds'] #ck .ck-next:disabled {
+  color: var(--text-2);
+}
+html[data-look='worlds'] #ck :is(.ck-chip, .ck-opt, .ck-meal input, .ck-add input) {
+  border-color: var(--ctl);
+}
+html[data-look='worlds'] #ck .ck-opt,
+html[data-look='worlds'] #ck .ck-meal {
+  border-radius: var(--r-input);
+}

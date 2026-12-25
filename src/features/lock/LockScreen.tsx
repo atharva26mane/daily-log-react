@@ -4,7 +4,9 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, haptic } from '../../components/kit';
+import { WorldBand } from '../worlds/band';
 import '../settings/settings.css';
+import './lock.worlds.css';
 import {
   countdown,
   forgotCancel,
@@ -97,6 +99,11 @@ export function LockScreen() {
   }, []);
 
   const p = u.pin;
+  const title = (
+    <h2 className="lk-title" id="lk-title">
+      {p.title}
+    </h2>
+  );
   const node = (
     <div
       id="lock-screen"
@@ -107,9 +114,8 @@ export function LockScreen() {
       hidden={!u.visible}
     >
       <div className="lk-box" id="lk-box" ref={boxRef} hidden={u.confirm}>
-        <h2 className="lk-title" id="lk-title">
-          {p.title}
-        </h2>
+        {/* the scene is drawn only while the pad shows (the previous design draws just the title) */}
+        {u.visible ? <WorldBand screen="auth" title={title} /> : title}
         <p className="lk-msg" id="lk-msg" aria-live="polite">
           {p.msg}
         </p>
