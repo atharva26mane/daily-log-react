@@ -6,7 +6,7 @@ html[data-look='worlds'] #more-page .mo-scroll {
 html[data-look='worlds'] #more-page .wband {
   margin-bottom: 0;
 }
-.mw {
+.mrw {
   position: relative;
   isolation: isolate;
   margin: 0 calc(50% - 50vw);
@@ -14,11 +14,11 @@ html[data-look='worlds'] #more-page .wband {
   background: linear-gradient(var(--bg), var(--ground) 120px);
 }
 @media (min-width: 600px) {
-  .mw {
+  .mrw {
     margin: 0 calc(-1 * var(--sp-4));
   }
 }
-.mw button {
+.mrw button {
   border: 0;
   background: none;
   font-family: inherit;
@@ -26,52 +26,54 @@ html[data-look='worlds'] #more-page .wband {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.mw button:focus-visible {
+.mrw button:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: -2px;
   border-radius: var(--sp-4);
 }
-.mw-trail {
+.mrw-trail {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 var(--sp-3);
+  gap: 0 var(--sp-2);
   max-width: 440px;
   margin: 0 auto;
   padding: var(--sp-1) var(--sp-3) var(--sp-10);
 }
-.mw-path {
+.mrw-path {
   position: absolute;
   z-index: -1;
   inset: calc(-1 * var(--sp-2)) 0 calc(-1 * var(--sp-8));
   width: 100%;
   height: calc(100% + var(--sp-10));
+  -webkit-mask: linear-gradient(transparent, black 56px);
+  mask: linear-gradient(transparent, black 56px);
 }
-.mw-path path {
+.mrw-path path {
   fill: none;
   stroke: var(--path);
   stroke-width: 44px;
   vector-effect: non-scaling-stroke;
 }
-.mw-path .mw-path-in {
+.mrw-path .mrw-path-in {
   stroke: var(--path-in);
   stroke-width: 30px;
 }
-.mw[data-w='himalaya'] .mw-path-in {
+.mrw[data-w='himalaya'] .mrw-path-in {
   stroke-width: 3px;
   stroke-dasharray: 16 14;
 }
-.mw[data-w='volcano'] .mw-path-in {
+.mrw[data-w='volcano'] .mrw-path-in {
   stroke-width: 18px;
 }
-.mw[data-w='ocean'] .mw-path-in {
+.mrw[data-w='ocean'] .mrw-path-in {
   stroke-width: 9px;
   stroke-dasharray: 0 30;
   stroke-linecap: round;
 }
 
 /* ---- a place ---- */
-.mw .mw-stop {
+.mrw .mrw-stop {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -83,47 +85,47 @@ html[data-look='worlds'] #more-page .wband {
   color: var(--plate-ink);
 }
 /* the right side stands half a step lower, so nothing lines up like a grid */
-.mw .mw-stop:nth-of-type(even) {
+.mrw .mrw-stop:nth-of-type(even) {
   translate: 0 46px;
 }
-.mw .mw-stop:nth-of-type(4n + 1) {
+.mrw .mrw-stop:nth-of-type(4n + 1) {
   padding-right: var(--sp-3);
 }
-.mw .mw-stop:nth-of-type(4n + 4) {
+.mrw .mrw-stop:nth-of-type(4n + 4) {
   padding-left: var(--sp-3);
 }
-.mw-thing {
+.mrw-thing {
   display: grid;
   place-items: end center;
   height: 98px;
   margin-bottom: calc(-1 * var(--sp-2));
   transition: transform var(--dur-med) var(--ease-spring);
 }
-.mw-stop:active .mw-thing {
+.mrw-stop:active .mrw-thing {
   transform: translateY(calc(-8px * var(--motion))) scale(1.06);
 }
-.mw-img {
+.mrw-img {
   display: block;
   flex: none;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
 }
-.mw-sprite {
-  animation: mw-sprite 1s infinite;
+.mrw-sprite {
+  animation: mrw-sprite 1s infinite;
 }
-.mw [data-thing='friends'] .mw-img,
-.ws-thing [data-thing='friends'] .mw-img {
+.mrw [data-thing='friends'] .mrw-img,
+.ws-thing [data-thing='friends'] .mrw-img {
   object-fit: cover;
   object-position: 0 0;
 }
 /* pictures cut from a bigger view get the soft edge of a badge */
-.mw[data-w='volcano'] [data-thing='friends'] .mw-img,
-.mw[data-w='monsoon'] [data-thing='insights'] .mw-img {
+.mrw[data-w='volcano'] [data-thing='friends'] .mrw-img,
+.mrw[data-w='monsoon'] [data-thing='insights'] .mrw-img {
   object-fit: cover;
   border-radius: var(--sp-10) var(--sp-10) 0 0;
 }
-.mw-plate {
+.mrw-plate {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -140,8 +142,8 @@ html[data-look='worlds'] #more-page .wband {
   box-shadow: var(--plate-edge), var(--plate-shadow);
   text-align: center;
 }
-.mw-plate b,
-.mw-plank b {
+.mrw-plate b,
+.mrw-plank b {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
@@ -149,19 +151,19 @@ html[data-look='worlds'] #more-page .wband {
   font-weight: var(--fw-heavy);
   line-height: 1.2;
 }
-.mw-plate .ds-icon {
+.mrw-plate .ds-icon {
   flex: none;
   width: 18px;
   height: 18px;
 }
-.mw-plate small,
-.mw-plank small {
+.mrw-plate small,
+.mrw-plank small {
   font-size: 13px;
   font-weight: var(--fw-semibold);
   line-height: 1.25;
   color: var(--plate-sub);
 }
-.mw-n {
+.mrw-n {
   position: absolute;
   top: var(--sp-4);
   left: calc(50% + 34px);
@@ -174,13 +176,13 @@ html[data-look='worlds'] #more-page .wband {
   line-height: 24px;
   text-align: center;
 }
-.mw-pols {
+.mrw-pols {
   position: relative;
   display: block;
   width: 104px;
   height: 92px;
 }
-.mw-pols i {
+.mrw-pols i {
   position: absolute;
   left: 24px;
   top: 14px;
@@ -192,75 +194,75 @@ html[data-look='worlds'] #more-page .wband {
   box-shadow: var(--plate-shadow);
   transform: rotate(-16deg) translate(-17px, 6px);
 }
-.mw-pols i:nth-child(2) {
+.mrw-pols i:nth-child(2) {
   transform: rotate(13deg) translate(17px, 2px);
 }
-.mw-pols i:nth-child(3) {
+.mrw-pols i:nth-child(3) {
   transform: rotate(-2deg) translateY(-8px);
 }
-.mw-pols b {
+.mrw-pols b {
   display: block;
   width: 100%;
   height: 100%;
   background-size: 200% auto;
   background-position: 20% 30%;
 }
-.mw-pols i:nth-child(2) b {
+.mrw-pols i:nth-child(2) b {
   background-position: 90% 70%;
 }
 
 /* ---- small life ---- */
-.mw-mv {
+.mrw-mv {
   display: block;
 }
-.mw-sway {
+.mrw-sway {
   transform-origin: 50% 100%;
-  animation: mw-sway 5s ease-in-out infinite alternate;
+  animation: mrw-sway 5s ease-in-out infinite alternate;
   animation-delay: calc(var(--i, 0) * -0.9s);
 }
-.mw[data-w='volcano'] .mw-sway:not([data-thing='forest']) {
+.mrw[data-w='volcano'] .mrw-sway:not([data-thing='forest']) {
   transform-origin: 50% 0;
 }
-.mw-bob {
-  animation: mw-bob 3.4s ease-in-out infinite alternate;
+.mrw-bob {
+  animation: mrw-bob 3.4s ease-in-out infinite alternate;
   animation-delay: calc(var(--i, 0) * -0.7s);
 }
-.mw-turn {
-  animation: mw-turn 40s linear infinite;
+.mrw-turn {
+  animation: mrw-turn 40s linear infinite;
 }
-.mw-drift {
+.mrw-drift {
   position: absolute;
   z-index: -1;
   inset: 0;
   pointer-events: none;
 }
-.mw-drift > span {
+.mrw-drift > span {
   position: absolute;
   top: 24%;
   left: -70px;
-  animation: mw-cross 34s linear -9s infinite;
+  animation: mrw-cross 34s linear -9s infinite;
 }
-.mw-drift > span:nth-child(2) {
+.mrw-drift > span:nth-child(2) {
   top: 63%;
   animation-duration: 46s;
   animation-delay: -30s;
 }
-.mw-drift.mw-fall > span {
+.mrw-drift.mrw-fall > span {
   top: 0;
   left: 22%;
-  animation: mw-fall 15s linear -4s infinite;
+  animation: mrw-fall 15s linear -4s infinite;
 }
-.mw-drift.mw-fall > span:nth-child(2) {
+.mrw-drift.mrw-fall > span:nth-child(2) {
   left: 72%;
   animation-duration: 19s;
   animation-delay: -12s;
 }
-@keyframes mw-sprite {
+@keyframes mrw-sprite {
   to {
-    background-position-x: var(--mw-end);
+    background-position-x: var(--mrw-end);
   }
 }
-@keyframes mw-sway {
+@keyframes mrw-sway {
   from {
     transform: rotate(-2.5deg);
   }
@@ -268,7 +270,7 @@ html[data-look='worlds'] #more-page .wband {
     transform: rotate(2.5deg);
   }
 }
-@keyframes mw-bob {
+@keyframes mrw-bob {
   from {
     transform: translateY(3px);
   }
@@ -276,17 +278,17 @@ html[data-look='worlds'] #more-page .wband {
     transform: translateY(-5px);
   }
 }
-@keyframes mw-turn {
+@keyframes mrw-turn {
   to {
     transform: rotate(360deg);
   }
 }
-@keyframes mw-cross {
+@keyframes mrw-cross {
   to {
     transform: translate(620px, -40px);
   }
 }
-@keyframes mw-fall {
+@keyframes mrw-fall {
   from {
     transform: translate(0, -40px) rotate(0);
   }
@@ -296,11 +298,11 @@ html[data-look='worlds'] #more-page .wband {
 }
 
 /* ---- the signpost ---- */
-.mw-end {
+.mrw-end {
   position: relative;
   padding: var(--sp-10) var(--sp-5) calc(var(--tabbar-h) + var(--sp-12) + var(--safe-bottom));
 }
-.mw-view {
+.mrw-view {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -309,13 +311,13 @@ html[data-look='worlds'] #more-page .wband {
   -webkit-mask: linear-gradient(transparent, black 90px);
   mask: linear-gradient(transparent, black 90px);
 }
-.mw-view::after {
+.mrw-view::after {
   content: '';
   position: absolute;
   inset: 0;
-  opacity: var(--mw-dim);
+  opacity: var(--mrw-dim);
 }
-.mw-post {
+.mrw-post {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -323,7 +325,7 @@ html[data-look='worlds'] #more-page .wband {
   max-width: 340px;
   margin: 0 auto;
 }
-.mw-post::before {
+.mrw-post::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -334,14 +336,14 @@ html[data-look='worlds'] #more-page .wband {
   border-radius: 6px 6px 0 0;
   background: var(--post);
 }
-.mw .mw-sign {
+.mrw .mrw-sign {
   padding: 0 var(--sp-6) 0 0;
   filter: drop-shadow(0 4px 5px var(--overlay));
 }
-.mw .mw-sign:nth-child(2) {
+.mrw .mrw-sign:nth-child(2) {
   padding: 0 0 0 var(--sp-6);
 }
-.mw-plank {
+.mrw-plank {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -353,27 +355,27 @@ html[data-look='worlds'] #more-page .wband {
   clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 0 100%, 7px 50%);
   transition: transform var(--dur-fast) var(--ease-out);
 }
-.mw-sign:nth-child(2) .mw-plank {
+.mrw-sign:nth-child(2) .mrw-plank {
   padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-10);
   clip-path: polygon(24px 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 24px 100%, 0 50%);
 }
-.mw-sign:active .mw-plank {
+.mrw-sign:active .mrw-plank {
   transform: translateX(calc(6px * var(--motion)));
 }
-.mw-plank .ds-icon {
+.mrw-plank .ds-icon {
   flex: none;
   width: 24px;
   height: 24px;
 }
-.mw-plank small {
+.mrw-plank small {
   display: block;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mw :is(.mw-mv, .mw-sprite),
-  .mw-drift {
+  .mrw :is(.mrw-mv, .mrw-sprite),
+  .mrw-drift {
     animation: none;
   }
-  .mw-drift {
+  .mrw-drift {
     display: none;
   }
 }

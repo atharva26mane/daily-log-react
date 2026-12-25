@@ -53,7 +53,7 @@ html[data-look='worlds'] #plan-modal .pl-step {
 html[data-look='worlds'] #plan-modal .pl-step::before {
   content: '';
   position: absolute;
-  left: 20px;
+  left: 12px;
   top: 0;
   bottom: 0;
   width: 4px;

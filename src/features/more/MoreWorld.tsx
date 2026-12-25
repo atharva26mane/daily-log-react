@@ -10,6 +10,7 @@ import { invite, sharePicture } from '../settings/shareActions';
 import { useHomeBus, useNow } from '../today/homeBus';
 import { DRIFT, VIEW, type PlaceId } from './art';
 import { placeLines } from './lines';
+import { useApproved } from './look';
 import { MORE_PLACES } from './places';
 import { PlaceThing, Sprite } from './Thing';
 import '../../design/worlds/more.css';
@@ -22,13 +23,13 @@ function Sign({ id, icon, label, sub, onClick }: { id: string; icon: IconName; l
     <button
       type="button"
       id={id}
-      className="mw-sign"
+      className="mrw-sign"
       onClick={() => {
         haptic('tap');
         onClick();
       }}
     >
-      <span className="mw-plank">
+      <span className="mrw-plank">
         <Icon name={icon} />
         <span>
           <b>{label}</b>
@@ -43,6 +44,7 @@ export function MoreWorld({ world }: { world: WorldId }) {
   const s = useStore();
   const bus = useHomeBus();
   const now = useNow(30000);
+  const approved = useApproved();
   useSyncExternalStore(lbSubscribe, lbVersion);
   const line = placeLines({
     data: s.data,
@@ -50,17 +52,17 @@ export function MoreWorld({ world }: { world: WorldId }) {
     goal: s.waterTarget,
     now,
     member: LB.me.member,
-    snippets: bus.snippets,
+    snippets: { ...bus.snippets, ready: bus.snippets.ready || approved },
   });
   const [dSrc, dW, dH, dN, falls] = DRIFT[world];
   return (
-    <div className="mw" data-w={world}>
-      <div className="mw-trail">
-        <svg className="mw-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <div className="mrw" data-w={world}>
+      <div className="mrw-trail">
+        <svg className="mrw-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d={PATH} />
-          <path d={PATH} className="mw-path-in" />
+          <path d={PATH} className="mrw-path-in" />
         </svg>
-        <div className={'mw-drift' + (falls ? ' mw-fall' : '')} aria-hidden="true">
+        <div className={'mrw-drift' + (falls ? ' mrw-fall' : '')} aria-hidden="true">
           {[0, 1].map((i) => (
             <span key={i}>
               <Sprite src={dSrc} w={dW} h={dH} n={dN} />
@@ -74,22 +76,22 @@ export function MoreWorld({ world }: { world: WorldId }) {
               key={id}
               type="button"
               id={'more-' + id}
-              className="mw-stop"
+              className="mrw-stop"
               style={{ '--i': i } as CSSProperties}
               onClick={() => {
                 haptic('tap');
                 ui.open(sheet, arg);
               }}
             >
-              <span className="mw-thing" aria-hidden="true">
+              <span className="mrw-thing" aria-hidden="true">
                 <PlaceThing world={world} id={id as PlaceId} />
               </span>
               {un > 0 && (
-                <span className="mw-n" aria-hidden="true">
+                <span className="mrw-n" aria-hidden="true">
                   {un > 9 ? '9+' : un}
                 </span>
               )}
-              <span className="mw-plate">
+              <span className="mrw-plate">
                 <b>
                   <Icon name={icon} />
                   {label}
@@ -100,9 +102,9 @@ export function MoreWorld({ world }: { world: WorldId }) {
           );
         })}
       </div>
-      <div className="mw-end">
-        <div className="mw-view" aria-hidden="true" style={{ backgroundImage: 'url("' + VIEW[world] + '")' }} />
-        <div className="mw-post">
+      <div className="mrw-end">
+        <div className="mrw-view" aria-hidden="true" style={{ backgroundImage: 'url("' + VIEW[world] + '")' }} />
+        <div className="mrw-post">
           <Sign id="more-share" icon="share" label="Share today" sub="Your day as a picture" onClick={() => void sharePicture()} />
           <Sign id="more-invite" icon="heart" label="Invite a friend" sub="Send the app link" onClick={() => void invite()} />
           <Sign

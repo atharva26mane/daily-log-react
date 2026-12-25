@@ -65,7 +65,7 @@ import { Button } from '../../components/kit';
 import { SheetHead } from '../../components/kit';
 import './friends.css';
 import { useStore } from '../../app/useStore';
-import { useWorldId } from '../more/look';
+import { useApproved, useWorldId } from '../more/look';
 import { PlaceNote, SheetScene } from '../more/SheetScene';
 import { boardTrouble, liveRows } from './live';
 import './friends.worlds.css';
@@ -721,8 +721,10 @@ function useCountUp(host: React.RefObject<HTMLDivElement | null>) {
 function Body() {
   const host = useRef<HTMLDivElement>(null);
   useCountUp(host);
+  const waiting = useApproved() && !!useWorldId();
   let html: React.ReactNode;
-  if (!ready())
+  if (!ready() && waiting && S.me.member && S.tab === 'global') html = <WorldBoard empty={EMPTY_GLOBAL} />;
+  else if (!ready())
     html = (
       <div className="ds-card r5-card">
         <div className="lb-ic">

@@ -35,7 +35,7 @@ export async function worldArt(w: WorldId): Promise<DrawArt | null> {
       c.drawImage(view, 0, (view.height - sh) * (w === 'volcano' ? 0.1 : 0.7), view.width, sh, 0, top, TODAY_W, h);
       const g = c.createLinearGradient(0, top, 0, top + 170);
       g.addColorStop(0, bg);
-      g.addColorStop(1, 'transparent');
+      g.addColorStop(1, /^#[0-9a-f]{6}$/i.test(bg) ? bg + '00' : 'transparent');
       c.fillStyle = g;
       c.fillRect(0, top - 2, TODAY_W, 172);
       const put = (img: HTMLImageElement, t: Thing, x: number, k: number) => {
