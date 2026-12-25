@@ -24,3 +24,29 @@
 .page-skel-card.short {
   height: 56px;
 }
+.page-skel-sky {
+  display: none;
+}
+/* The living worlds: the chosen world's own sky (app/worldFiles.ts) until its scene or band is there. */
+html[data-look='worlds'] .page-skel {
+  padding-top: 0;
+}
+html[data-look='worlds'] .page-skel-sky {
+  display: block;
+  height: calc(188px + var(--safe-top));
+  margin: 0 calc(50% - 50vw) 24px;
+  background: var(--wd-sky);
+}
+html[data-look='worlds'] .page-skel-head {
+  display: none;
+}
+html[data-look='worlds'] .page-skel-card {
+  background: var(--surface-2);
+}
+html[data-look='worlds'] .wd-wait {
+  background: var(--wd-sky, var(--bg));
+}
+/* before the app has drawn anything: the sky painted by index.html stays */
+html.wd-boot[data-look='worlds'] body {
+  background: transparent;
+}

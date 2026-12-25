@@ -6,6 +6,7 @@ import { AiGate } from '../features/ai/Gate';
 import { LoadBoundary } from './LoadBoundary';
 import { PageSkeleton } from './PageSkeleton';
 import { ui as uiState, useUi } from './ui';
+import { startWorldFiles } from './worldFiles';
 
 // Code splitting: the Home / Water page (the first screen) comes with the app's first file. History, Settings
 // and every feature's sheets come in their own files, loaded right after the first screen is on show, so it
@@ -107,6 +108,7 @@ export function Screens({ open = true }: { open?: boolean }) {
     uiState.holdOpens();
     return () => uiState.releaseOpens();
   }, []);
+  useEffect(startWorldFiles, []);
   useEffect(() => {
     if (!later || !open) return;
     // History, Settings and the animation library: load now too, so they are in before the first tap (once the

@@ -5,6 +5,8 @@
 // The JS and CSS files Vite builds have hashed names, so they are not listed here: on install the ones
 // index.html loads are read from it, so the very first visit already works offline. Any other file
 // (lazy chunks, pictures) is stored by the fetch handler the first time the page loads it.
+// The living worlds are big (about 1 MB of pictures each), so only the chosen one is stored whole: the page says which
+// (src/app/worldFiles.ts), and worlds.json, made by the build, says which files it has.
 const CACHE = 'daily-log-next-v1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png', './badge-96.png', './tree-cherry.webp'];
 
@@ -15,6 +17,34 @@ function builtFiles(c) {
     .then(html => Array.from(html.matchAll(/(?:src|href)="(\.?\/assets\/[^"]+)"/g), m => m[1]))
     .catch(() => []);
 }
+
+// Built files never change under their name (a new build has new names), so a stored copy is always right.
+const isBuilt = url => url.pathname.startsWith('/assets/') || url.hostname === 'fonts.gstatic.com';
+// A host may answer a missing file with index.html: that must never be stored as a picture or as code.
+const isPage = res => (res.headers.get('content-type') || '').startsWith('text/html');
+
+// Store the chosen world's pictures and the code of all worlds (small). What is there already is not fetched again.
+async function storeWorld(id) {
+  const c = await caches.open(CACHE);
+  const res = await fetch('./worlds.json').then(r => (r.ok && !isPage(r) ? r : null)).catch(() => null);
+  if (res) await c.put('./worlds.json', res.clone());
+  const list = await (res || (await c.match('./worlds.json', { ignoreVary: true })))?.json();
+  if (!list) return;
+  const want = list.code.concat(list.art[id] || []);
+  const one = async u => {
+    try {
+      if (await c.match(u, { ignoreVary: true })) return;
+      const r = await fetch(u);
+      if (r.ok && !isPage(r)) await c.put(u, r);
+    } catch (_) { /* no internet or no space: the next start tries again */ }
+  };
+  // a few at a time, so it never gets in the way of what the page itself loads
+  while (want.length) await Promise.all(want.splice(0, 4).map(one));
+}
+self.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.type === 'world' && typeof d.id === 'string') e.waitUntil(storeWorld(d.id).catch(() => {}));
+});
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -39,17 +69,19 @@ self.addEventListener('fetch', e => {
   const sameSite = url.origin === self.location.origin;
   const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (!sameSite && !fonts) return; // never touch AI calls, Supabase or anything else
-  e.respondWith(
-    fetch(req)
-      .then(res => {
-        if (res && (res.ok || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(req, { ignoreVary: true }).then(r => r || (sameSite ? caches.match('./index.html') : Response.error())))
-  );
+  const net = () => fetch(req).then(res => {
+    if (res && (res.ok || res.type === 'opaque') && !(isBuilt(url) && isPage(res))) {
+      const copy = res.clone();
+      e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}));
+    }
+    return res;
+  });
+  if (isBuilt(url)) {
+    // stored copy first: a second start does not wait for the network for one single picture
+    e.respondWith(caches.match(req, { ignoreVary: true }).then(r => (r && !isPage(r) ? r : net())));
+    return;
+  }
+  e.respondWith(net().catch(() => caches.match(req, { ignoreVary: true }).then(r => r || (sameSite ? caches.match('./index.html') : Response.error()))));
 });
 
 // Alerts (web push). Each alert opens the part of the app it is about.

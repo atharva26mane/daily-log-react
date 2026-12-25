@@ -27,18 +27,18 @@ export function bootScript(starts: WorldStarts = {}): string {
       const s = starts[w];
       return [
         w,
-        [parts.map((p) => [skyCss(w, p), SKY[w][p].stops[0], SKY[w][p].ink]), s?.code ?? [], s?.art ?? [], s?.later ?? []],
+        [parts.map((p) => [skyCss(w, p), SKY[w][p].stops[0]]), s?.code ?? [], s?.art ?? [], s?.later ?? []],
       ];
     }),
   );
   const js = `(function(W){try{
 var s=localStorage,h=document.documentElement;
-if(s.getItem(${JSON.stringify(KEYS.look)})==='classic')return;
+if(s.getItem(${JSON.stringify(KEYS.look)})==='classic'||/[?&]look=classic(&|$)/.test(location.search))return;
 var t=s.getItem(${JSON.stringify(KEYS.theme)}),w=Object.prototype.hasOwnProperty.call(W,t)?t:'forest',o=W[w];
 var n=new Date(),k=n.getHours()+n.getMinutes()/60,p=k>=5&&k<7.5?0:k>=7.5&&k<17?1:k>=17&&k<19.5?2:3,y=o[0][p];
 h.setAttribute('data-look','worlds');h.setAttribute('data-world',w);
-h.style.setProperty('--wd-sky',y[0]);h.style.setProperty('--wd-ink',y[2]);h.classList.add('wd-boot');
-var m=document.querySelector('meta[name=theme-color]');if(m)m.content=y[1];
+h.style.setProperty('--wd-sky',y[0]);h.classList.add('wd-boot');
+var m=document.querySelector('meta[name=theme-color]');if(m){m.setAttribute('data-was',m.content);m.content=y[1]}
 function add(u,r,i){var l=document.createElement('link');l.rel=r;if(i){l.as='image';l.fetchPriority=i<7?'high':'auto'}else l.crossOrigin='';l.href=u;document.head.appendChild(l)}
 o[1].forEach(function(u){add(u,'modulepreload')});
 o[2].forEach(function(u,i){add(u,'preload',i+1)});
