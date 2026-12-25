@@ -190,6 +190,8 @@ test('online: new snippets are counted on More, the group board and its code sho
   await expect(page.locator('#sn-body .sn-pol')).toHaveCount(4);
   await page.waitForTimeout(6000);
   await noSideways(page, '#sn-modal .sheet');
+  const ws = await page.locator('#sn-body .sn-pol').evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetWidth));
+  expect(new Set(ws).size).toBe(1);
   await shot(page, 'snippets');
   await page.locator('#sn-groups-btn').click();
   await expect(page.locator('#sn-body .sn-gcard')).toContainText('ABC234');

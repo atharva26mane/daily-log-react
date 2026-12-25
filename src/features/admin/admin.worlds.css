@@ -20,3 +20,7 @@ html[data-look='worlds'] #admin-modal .adm-state {
   gap: var(--sp-3);
   justify-items: center;
 }
+html[data-look='worlds'] #admin-modal .adm-btn.main {
+  background: var(--accent-soft);
+  color: var(--text);
+}
