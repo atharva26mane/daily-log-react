@@ -12,7 +12,7 @@ import { WORLDS } from './worlds/seed';
 const PICK = process.env.WORLD || 'forest';
 const RUN = PICK === 'all' ? WORLDS : WORLDS.filter((w) => PICK.split(',').includes(w));
 const DAY = '2026-12-24';
-const at = (t: string, day = DAY) => new Date(`${day}T${t}:00`);
+const at = (t: string, day = DAY) => new Date(`${day}T${t}:00+05:30`);
 const ms = (t: string, day = DAY) => at(t, day).getTime();
 const e = (id: string, time: string, cat: string, text: string, day = DAY) => ({
   id,
@@ -450,12 +450,13 @@ const ROWS: Row[] = [
     clock: true,
     act: (p) => clockTo(p, at('17:01')),
   },
-  { id: 'Midnight', at: at('23:59'), moves: ['hello'], act: (p) => clockTo(p, at('00:01', '2026-12-25')) },
+  // the page's day ends at 4 AM and it is "Good night" on both sides: only the alarms and the widget are redone
+  { id: 'Midnight', at: at('23:59'), moves: [], act: (p) => clockTo(p, at('00:01', '2026-12-25')) },
   {
     id: 'The 4 AM day turn',
     short: true,
     at: at('03:59', '2026-12-25'),
-    moves: [...WATER, 'undo'],
+    moves: ['ml', 'left', 'entries', 'widget', 'undo', 'hello'],
     act: (p) => clockTo(p, at('04:01', '2026-12-25')),
   },
   { id: 'Goal reached and all done', s: DONE, moves: [], only: true, act: (p) => p.waitForTimeout(100) },
