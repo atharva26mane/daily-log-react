@@ -721,7 +721,8 @@ function useCountUp(host: React.RefObject<HTMLDivElement | null>) {
 function Body() {
   const host = useRef<HTMLDivElement>(null);
   useCountUp(host);
-  const waiting = useApproved() && !!useWorldId();
+  const approved = useApproved();
+  const waiting = !!useWorldId() && approved;
   let html: React.ReactNode;
   if (!ready() && waiting && S.me.member && S.tab === 'global') html = <WorldBoard empty={EMPTY_GLOBAL} />;
   else if (!ready())

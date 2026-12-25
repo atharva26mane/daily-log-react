@@ -47,6 +47,7 @@ import { prep } from './photo';
 import { draw, loadFeed, R, S, snEmit, snSubscribe, snVersion, stampNow, UP } from './snStore';
 import { openView } from './Viewer';
 import './snippets.css';
+import { boardTrouble } from '../friends/live';
 import { useApproved, useWorldId } from '../more/look';
 import { PlaceNote, SheetScene } from '../more/SheetScene';
 import './snippets.worlds.css';
@@ -121,7 +122,7 @@ function Tray() {
       <PlaceNote
         place="snippets"
         id="sn-offline"
-        title={navigator.onLine ? 'Snippets did not load' : 'No internet right now'}
+        title={boardTrouble(R.err, navigator.onLine).offline ? 'No internet right now' : 'Snippets did not load'}
         text="Your friends' photos show up here when you are online."
       >
         <Button variant="secondary" id="sn-retry" onClick={() => void loadFeed()}>
@@ -550,7 +551,8 @@ function Mine() {
 }
 
 function Body() {
-  const waiting = useApproved() && !!useWorldId();
+  const approved = useApproved();
+  const waiting = !!useWorldId() && approved;
   let inner: React.ReactNode;
   if (!R.ready && waiting) inner = <Tray />;
   else if (!R.ready)
