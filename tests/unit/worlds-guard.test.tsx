@@ -21,6 +21,10 @@ import { keepTogether } from '../../src/features/worlds';
 import { resolveGo } from '../../src/lib/home/router';
 import { store } from '../../src/lib/storage/store';
 
+// "started well" for in-app updates (lib/native/updates.ts): only the crash page takes it back
+const markCrashed = vi.hoisted(() => vi.fn());
+vi.mock('../../src/lib/native/updates', async (real) => ({ ...(await real<object>()), markCrashed }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root;
 let box: HTMLElement;
@@ -30,6 +34,7 @@ beforeEach(() => {
   store.init();
   setLookCrashed(false);
   clearToasts();
+  markCrashed.mockClear();
   vi.useFakeTimers();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   box = document.body.appendChild(document.createElement('div'));
@@ -92,6 +97,8 @@ describe('WorldGuard', () => {
       expect(text()).toContain('Try again');
       // nothing saved was touched, and the choice of design was not either
       expect(JSON.stringify({ ...localStorage })).toBe(saved);
+      // the app runs, so a new version still counts as started and the phone keeps it
+      expect(markCrashed).not.toHaveBeenCalled();
       broken = false;
       const b = Array.from(box.querySelectorAll('button')).find((x) => x.textContent === 'Try again')!;
       act(() => b.click());
@@ -172,7 +179,7 @@ describe('LookGuard (other screens and sheets)', () => {
 });
 
 describe('the crash page', () => {
-  it('offers the previous design in the new look only', () => {
+  it('offers the previous design, and the update is not reported as started', () => {
     broken = true;
     setLookCrashed(false);
     show(
@@ -181,6 +188,7 @@ describe('the crash page', () => {
       </CrashGuard>,
     );
     expect(box.querySelector('#app-crash-classic')).toBeTruthy();
+    expect(markCrashed).toHaveBeenCalled();
   });
 });
 
