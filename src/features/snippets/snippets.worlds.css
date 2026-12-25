@@ -69,3 +69,12 @@ html[data-look='worlds'] #sn-up .sn-up-i.new :is(.ic, .go) {
     animation: none;
   }
 }
+/* a long nickname wraps on its Polaroid, both columns stay the same width */
+html[data-look='worlds'] #sn-modal .sn-pile {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+html[data-look='worlds'] #sn-modal .sn-cap b {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
