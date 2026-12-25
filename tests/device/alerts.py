@@ -358,7 +358,7 @@ def reject_case():
     sh('locksettings set-pin 1234')
     iid = BASE_ID + 300
     water = pending_water()
-    ring_call(iid, 'Time for water', kind='water', ml=200)
+    ring_call(iid, 'Time for water', kind='water', ml=2000)  # more than the drinks logged by the steps before, or it is rightly kept quiet
     check('reject 1: full-screen alert over the locked phone', 'CallAlertActivity' in top_activity(), top_activity())
     check('reject 1: it vibrates', vibrating()[0])
     xml = ui_dump()
