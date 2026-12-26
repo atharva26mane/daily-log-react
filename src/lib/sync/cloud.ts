@@ -434,7 +434,7 @@ export class Cloud {
     }
   }
   wipeLocal() {
-    store.wipe([KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth, ...LEGACY_AI_KEYS]);
+    store.wipe([KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth, KEYS.watch, KEYS.watchOn, ...LEGACY_AI_KEYS]);
   }
   async signIn() {
     if (!this.sb) return this.boot();
