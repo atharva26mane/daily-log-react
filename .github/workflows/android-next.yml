@@ -35,6 +35,9 @@ jobs:
         run: bash tests/native/run.sh
       - run: npm ci
       - run: npm run build
+        env:
+          # an APK built by hand from another branch is for testing: it must not update itself back to main's version
+          DL_TEST_BUILD: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' && '1' || '' }}
       - name: Pack the website as an in-app update
         run: |
           (cd dist && zip -qr ../web-bundle.zip . -x '*.map')

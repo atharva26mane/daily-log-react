@@ -1,0 +1,36 @@
+.watch-try {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+.watch-face {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.watch-big {
+  font-size: 28px;
+  font-weight: 700;
+}
+.watch-note {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.watch-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.watch-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  background: none;
+  border: 0;
+  padding: var(--sp-2) 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}

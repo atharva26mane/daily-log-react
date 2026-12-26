@@ -80,6 +80,7 @@ import { setSettings, setPref } from '../../app/actions';
 
 import { WorldBand } from '../worlds/band';
 import { DesignRow } from './DesignRow';
+import { WatchRow } from '../watch/WatchRow';
 
 export { SettingsSheets } from './sheets';
 
@@ -637,6 +638,7 @@ export function SettingsPage() {
     ),
   };
   const adv = {
+    watch: has('watch wrist band bluetooth fake watch') && <WatchRow key="watch" />,
     tilt: has('advanced tilt test') && (
       <SettingsRow
         key="tilt"

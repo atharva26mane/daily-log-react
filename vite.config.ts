@@ -155,7 +155,7 @@ export default defineConfig({
   plugins: [react(), splitFilesInHtml()],
   base: '/',
   // which build this is (the Android app compares it with update.json to see if a newer one exists)
-  define: { __BUILD_ID__: JSON.stringify((process.env.GITHUB_SHA ?? 'dev').slice(0, 7)) },
+  define: { __BUILD_ID__: JSON.stringify(process.env.DL_TEST_BUILD ? 'dev' : (process.env.GITHUB_SHA ?? 'dev').slice(0, 7)) },
   build: {
     target: 'es2020',
     sourcemap: true,

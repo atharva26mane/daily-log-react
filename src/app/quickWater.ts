@@ -10,11 +10,13 @@ import { schedSoon } from './native';
 import { ui } from './ui';
 
 /** "water N ml" now, on the day shown; toast "Added N ml". */
-export function addQuickWater(ml: number): void {
-  const now = new Date();
-  const today = getTodayKey(now);
-  const key: DayKey = ui.day || today;
+export function addQuickWater(ml: number, from?: { at: Date; id: string }): void {
+  // from: a log made elsewhere (the watch) keeps its own time and id, and goes to the day it happened
+  const now = from?.at ?? new Date();
+  const today = getTodayKey(from ? new Date() : now);
+  const key: DayKey = from ? getTodayKey(from.at) : ui.day || today;
   const e = quickWaterEntry(ml, now);
+  if (from) e.id = from.id;
   // a bottle is open: this water counts in it, unless the person kept it apart
   const open = key === today ? paceOpen(store.settings.bottleOpen, now.getTime()) : null;
   const apart = open?.mix === 'apart';

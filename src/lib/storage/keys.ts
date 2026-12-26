@@ -31,6 +31,9 @@ export const KEYS = {
   /** '1' while nobody is signed in: no alerts, empty widgets. */
   /** A downloaded update {id, version}, switched to at the next opening. */
   updateWaiting: 'daily_log_update_waiting_v1',
+  /** The Watch switch ('1' = on) and what the watch link must remember. */
+  watchOn: 'daily_log_watch_on_v1',
+  watch: 'daily_log_watch_v1',
   signedOut: 'daily_log_signed_out_v1',
   /** this phone only: 'other' = another of the owner's apps sends reminders and water alerts, this one stays silent */
   alertsFrom: 'dl_alerts_from',
