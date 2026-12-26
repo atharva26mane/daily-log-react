@@ -28,6 +28,8 @@ export const KEYS = {
   lbMe: 'daily_log_lb_me_v1',
   pendingJoin: 'daily_log_pending_join_v1',
   push: 'daily_log_push_v1',
+  /** '1' while nobody is signed in: no alerts, empty widgets. */
+  signedOut: 'daily_log_signed_out_v1',
   /** this phone only: 'other' = another of the owner's apps sends reminders and water alerts, this one stays silent */
   alertsFrom: 'dl_alerts_from',
   remSugSkip: 'daily_log_remsug_skip_v1',

@@ -271,6 +271,7 @@ export interface NativeApi {
   pushSchedule(): Promise<void>;
   enableAlerts(): Promise<boolean>;
   disableAlerts(): Promise<void>;
+  quiet(): Promise<void>;
   testAlert(): Promise<void>;
   takeWater(): Promise<void>;
   takeSignals(): Promise<void>;
@@ -288,7 +289,11 @@ export function createNative(d: NativeDeps): NativeApi {
     if (!d.widget) return;
     let p: { json: string } | null = null;
     try {
-      p = widgetPayload(currentWidgetSummary(d.unseenSnippets()), lastW);
+      p = signedOut()
+        ? lastW === '{}'
+          ? null
+          : { json: '{}' }
+        : widgetPayload(currentWidgetSummary(d.unseenSnippets()), lastW);
     } catch {
       p = null;
     }
@@ -306,7 +311,9 @@ export function createNative(d: NativeDeps): NativeApi {
   async function takeWater(): Promise<void> {
     if (!d.widget) return;
     try {
-      const items = takePending(await d.widget.takePending(), Date.now(), d.rand3);
+      const raw = await d.widget.takePending();
+      if (signedOut()) return;
+      const items = takePending(raw, Date.now(), d.rand3);
       if (!items.length) return;
       const data = { ...store.data };
       items.forEach((it) => {
@@ -359,7 +366,11 @@ export function createNative(d: NativeDeps): NativeApi {
     if (!d.wp2) return;
     let p: { json: string } | null = null;
     try {
-      p = wp2Payload(phoneSummary(new Date()), lastP, ready());
+      p = signedOut()
+        ? ready() && lastP !== '{}'
+          ? { json: '{}' }
+          : null
+        : wp2Payload(phoneSummary(new Date()), lastP, ready());
     } catch {
       p = null;
     }
@@ -379,14 +390,14 @@ export function createNative(d: NativeDeps): NativeApi {
       // visits first: the urine signal below then points at a saved visit
       if (lvl >= CALLS_LEVEL && d.wp2.takeVisits) {
         const vs = parseVisits(await d.wp2.takeVisits());
-        if (vs.length && addVisits(vs)) schedSoon();
+        if (!signedOut() && vs.length && addVisits(vs)) schedSoon();
       }
     } catch {
       /* ignore */
     }
     try {
       const list = parseSignals(await d.wp2.takeSignals());
-      if (!list.length) return;
+      if (!list.length || signedOut()) return;
       const r = addSignals(store.settings, list as unknown[][], Date.now());
       if (r.n) {
         store.commit({ settings: r.settings }, 'phone');
@@ -459,7 +470,8 @@ export function createNative(d: NativeDeps): NativeApi {
   let lastSig = '';
   let chOk = false;
   // alerts on here, and not handed to another of the owner's apps on this phone ("This app sends my alerts")
-  const alertsHere = () => subscribedHere(lsGet(KEYS.push)) && alertsFromHere(lsGet(KEYS.alertsFrom));
+  const signedOut = () => lsGet(KEYS.signedOut) === '1';
+  const alertsHere = () => !signedOut() && subscribedHere(lsGet(KEYS.push)) && alertsFromHere(lsGet(KEYS.alertsFrom));
   function soonSched(): void {
     clearTimeout(schedTimer);
     schedTimer = setTimeout(() => void pushSchedule(), SCHED_DEBOUNCE_MS);
@@ -493,6 +505,7 @@ export function createNative(d: NativeDeps): NativeApi {
         lastSig = ''; // try again at the next change; the phone's own alerts below still go out
       }
       if (!alertsHere()) {
+        if (signedOut() && !lvl && d.wp2) lvl = wp2Level(await d.wp2.info().catch(() => null));
         wp2Clear();
         setBuzz([]);
         return;
@@ -571,6 +584,21 @@ export function createNative(d: NativeDeps): NativeApi {
       return false;
     }
   }
+  /** Log out: cancel every alert and empty the widgets, before the page reloads. */
+  async function quiet(): Promise<void> {
+    clearTimeout(schedTimer);
+    clearTimeout(wTimer);
+    clearTimeout(pTimer);
+    lastSig = '';
+    await takeWater(); // signed out by now: waiting widget taps are dropped
+    await takeSignals();
+    lastW = '';
+    lastP = '';
+    if (d.widget) await d.widget.update({ json: '{}' }).catch(() => {});
+    if (d.wp2) await d.wp2.update({ json: '{}' }).catch(() => {});
+    await nativeSchedule();
+  }
+
   /** Native branch of the old disablePush: the caller removed the flag; cancel everything here and on the phone. */
   async function disableAlerts(): Promise<void> {
     lastSig = '';
@@ -691,6 +719,7 @@ export function createNative(d: NativeDeps): NativeApi {
     pushSchedule,
     enableAlerts,
     disableAlerts,
+    quiet,
     testAlert,
     takeWater,
     takeSignals,
@@ -761,6 +790,11 @@ export function startNative(): () => void {
     clearTimeout(bkTimer);
     document.removeEventListener('visibilitychange', bkVis);
   };
+}
+
+/** Log out in the app (cloud.ts). Does nothing on the website. */
+export async function nativeQuiet(): Promise<void> {
+  await active?.quiet();
 }
 
 /** Old `window.__schedSoon`: rebuild every alert 4 s from now (phone alerts in the app, the web schedule on the site). */

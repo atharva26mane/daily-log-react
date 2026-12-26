@@ -21,6 +21,8 @@ export interface CloudHooks {
   closeBrowser?: () => Promise<void>;
   isNative?: () => boolean;
   reload?: () => void;
+  /** Cancel phone alerts and clear widget data (Android app). */
+  quietPhone?: () => Promise<void>;
 }
 
 const timeout = <T>(ms: number, v: T) => new Promise<T>((r) => setTimeout(() => r(v), ms));
@@ -58,6 +60,9 @@ export class Cloud {
     this.listeners.forEach((l) => l());
   }
   private setGate(st: GateState, msg?: string) {
+    // the phone part reads this: nobody signed in means no alerts and empty widgets
+    if (st === 'signin') store.setLocal(KEYS.signedOut, '1', { quiet: true });
+    else if (st === 'open') store.setLocal(KEYS.signedOut, null, { quiet: true });
     this.gate = st;
     if (msg) this.gateMsg = msg;
     this.emit();
@@ -377,6 +382,15 @@ export class Cloud {
   }
 
   // ---------- sign in / out ----------
+  /** Before the reload of a log out: stop the phone's alarms and empty the widgets. */
+  private async quietPhone() {
+    store.setLocal(KEYS.signedOut, '1', { quiet: true });
+    try {
+      await Promise.race([this.hooks.quietPhone?.(), timeout(4000, null)]);
+    } catch {
+      /* signing out must not fail because of the phone part */
+    }
+  }
   wipeLocal() {
     store.wipe([KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth, ...LEGACY_AI_KEYS]);
   }
@@ -474,6 +488,7 @@ export class Cloud {
     } catch {
       /* ignore */
     }
+    await this.quietPhone();
     this.wipeLocal();
     (this.hooks.reload || (() => location.reload()))();
   }
@@ -485,6 +500,7 @@ export class Cloud {
     } catch {
       /* ignore */
     }
+    await this.quietPhone();
     this.wipeLocal();
     (this.hooks.reload || (() => location.reload()))();
   }
