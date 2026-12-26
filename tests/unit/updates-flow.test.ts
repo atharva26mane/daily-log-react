@@ -72,4 +72,22 @@ describe('in-app update flow', () => {
     const u = await load();
     expect(await u.checkForUpdate()).toBe('broken');
   });
+
+  it('switches to a downloaded update at the next opening', async () => {
+    const first = await load();
+    expect(await first.checkForUpdate()).toBe('ready');
+    const next = await load(); // the app was closed and opened again
+    expect(next.hasWaiting()).toBe(true);
+    expect(await next.applyWaiting()).toBe(true);
+    expect(plugin.set).toHaveBeenCalledWith({ id: 'new' });
+  });
+
+  it('opens normally when the phone no longer has the downloaded update', async () => {
+    const first = await load();
+    await first.checkForUpdate();
+    plugin.set.mockRejectedValueOnce(new Error('gone'));
+    const next = await load();
+    expect(await next.applyWaiting()).toBe(false);
+    expect(next.hasWaiting()).toBe(false);
+  });
 });
