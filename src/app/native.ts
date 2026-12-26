@@ -10,6 +10,8 @@
 // Not ported because the old page did not have it:
 //   - an Android back-button handler. The old page registered none, so Capacitor's default runs (go back in the
 //     WebView history if any, else close the app to the background). The new app keeps that default.
+import { worldOf } from '../lib/settings/look';
+import { readLook } from './body';
 import type { ActionPerformed, Channel, LocalNotificationsPlugin } from '@capacitor/local-notifications';
 import { toast } from '../components/toast';
 import { S as snState } from '../features/snippets/snStore';
@@ -251,7 +253,7 @@ export function currentWidgetSummary(unseen: number, now: Date = new Date()): Wi
   } catch {
     plan = null;
   }
-  return widgetSummary({
+  const summary = widgetSummary({
     todayKey: key,
     waterMl: getWaterTotal(dayEntries(store.data, key)),
     goal: store.waterTarget,
@@ -261,6 +263,8 @@ export function currentWidgetSummary(unseen: number, now: Date = new Date()): Wi
     plan,
     sleepHours: sleepHours(store.data, key),
   });
+  // the phone's call-like alert wears the same world; the previous look keeps its plain page
+  return readLook() === 'worlds' ? { ...summary, world: worldOf(lsGet(KEYS.theme)) } : summary;
 }
 
 export interface NativeApi {

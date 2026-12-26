@@ -161,7 +161,7 @@ public class WaterReminders {
     static synchronized void onSnooze(Context c, Intent in) {
         ReminderCore.Item shown = shownItem(in);
         CallAlert.stop(c);
-        save(c, ReminderCore.snooze(load(c), shown, System.currentTimeMillis()));
+        save(c, ReminderCore.snooze(load(c), shown, System.currentTimeMillis(), in.getIntExtra("mins", 0)));
         cancel(c, shown.id);
         arm(c);
         CallAlertActivity.over(shown.id);

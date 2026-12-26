@@ -224,4 +224,6 @@ body.mw-open {
 }
 
 /* a phone may draw the time boxes a little wider: nothing here ever scrolls sideways */
-.mw .mw-body { overflow-x: clip; }
+.mw .mw-body {
+  overflow-x: clip;
+}
