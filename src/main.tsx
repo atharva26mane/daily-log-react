@@ -6,18 +6,29 @@ import { CrashGuard } from './app/CrashGuard';
 import { bootBody } from './app/body';
 import { startPWA } from './app/pwa';
 import { showToast } from './components/kit';
-import { applyUpdate, onUpdateReady, startUpdates } from './lib/native/updates';
+import { applyUpdate, applyWaiting, hasWaiting, onUpdateReady, startUpdates } from './lib/native/updates';
 
 // <html data-theme data-mode> for the kit and body.no-copy, before the first frame (old: a script in the head).
 bootBody();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <CrashGuard>
-      <App />
-    </CrashGuard>
-  </StrictMode>,
-);
+const draw = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <CrashGuard>
+        <App />
+      </CrashGuard>
+    </StrictMode>,
+  );
+
+// A downloaded update is switched to now, before anything is drawn (the page then reloads into it). If the phone
+// does not answer quickly, the app opens as it is.
+if (hasWaiting())
+  void Promise.race([applyWaiting(), new Promise<boolean>((r) => setTimeout(() => r(false), 2500))])
+    .catch(() => false)
+    .then((reloading) => {
+      if (!reloading) draw();
+    });
+else draw();
 
 // Offline support and web-push alerts (website only; not in dev or the Android app).
 startPWA();

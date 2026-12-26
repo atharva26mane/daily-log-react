@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Cloud } from '../lib/sync/cloud';
 import { closeBrowser, isNative, openBrowser } from '../lib/native/platform';
+import { nativeQuiet } from './native';
 import { store } from '../lib/storage/store';
 import { toast } from '../components/toast';
 
@@ -25,6 +26,7 @@ export const cloud = new Cloud(async (): Promise<SupabaseClient> => (await loadS
   toast,
   isNative,
   openBrowser,
+  quietPhone: nativeQuiet,
   closeBrowser,
   onApplied: () => {},
 });

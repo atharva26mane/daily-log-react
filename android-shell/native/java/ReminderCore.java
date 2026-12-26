@@ -277,11 +277,13 @@ final class ReminderCore {
     }
 
     /** The user tapped Snooze on a shown reminder. */
-    static State snooze(State s, Item shown, long now) {
+    static State snooze(State s, Item shown, long now) { return snooze(s, shown, now, 0); }
+    /** mins: a length picked on the alert page (1-60); 0 = the usual one for this kind. */
+    static State snooze(State s, Item shown, long now, int mins) {
         State n = s.copy();
         if (answered(n, shown)) return n; // rejected or done already: a late second tap does not bring it back
         for (int k = n.snoozes.size() - 1; k >= 0; k--) if (n.snoozes.get(k).id == shown.id) n.snoozes.remove(k);
-        Item i = shown.copy(); i.at = now + snoozeMin(shown.kind) * 60000L; i.end = Long.MAX_VALUE;
+        Item i = shown.copy(); i.at = now + (mins > 0 && mins <= 60 ? mins : snoozeMin(shown.kind)) * 60000L; i.end = Long.MAX_VALUE;
         if (i.postedAt <= 0) i.postedAt = now;
         if (mergesInto(n, i) != null) return n; // the next alert of the same kind is within 5 min: that one alert is enough
         n.snoozes.add(i);

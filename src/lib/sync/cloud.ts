@@ -21,6 +21,8 @@ export interface CloudHooks {
   closeBrowser?: () => Promise<void>;
   isNative?: () => boolean;
   reload?: () => void;
+  /** Cancel phone alerts and clear widget data (Android app). */
+  quietPhone?: () => Promise<void>;
 }
 
 const timeout = <T>(ms: number, v: T) => new Promise<T>((r) => setTimeout(() => r(v), ms));
@@ -58,6 +60,9 @@ export class Cloud {
     this.listeners.forEach((l) => l());
   }
   private setGate(st: GateState, msg?: string) {
+    // the phone part reads this: nobody signed in means no alerts and empty widgets
+    if (st === 'signin') store.setLocal(KEYS.signedOut, '1', { quiet: true });
+    else if (st === 'open') store.setLocal(KEYS.signedOut, null, { quiet: true });
     this.gate = st;
     if (msg) this.gateMsg = msg;
     this.emit();
@@ -109,7 +114,8 @@ export class Cloud {
   async boot(): Promise<void> {
     if (this.booting) return;
     this.booting = true;
-    this.setGate('loading');
+    // Someone who was signed in and approved here sees their log at once; the server is asked behind it.
+    if (!this.openFromSaved()) this.setGate('loading');
     try {
       this.sb = await Promise.race([this.getClient(), timeout(9000, null)]);
       if (!this.sb) throw new Error('slow');
@@ -136,6 +142,7 @@ export class Cloud {
         // instead of asking to sign in again.
         if (isNetworkError(r.error)) return this.offline();
         if (this.exchanging) return;
+        this.firstSyncOver();
         return this.setGate('signin');
       }
       await this.afterSession(r.data.session);
@@ -145,7 +152,28 @@ export class Cloud {
     this.booting = false;
   }
 
+  private openFromSaved(): boolean {
+    const c = this.getCache();
+    if (!c || c.status !== 'approved' || this.savedSessionUid() !== c.uid) return false;
+    if (lsGet(KEYS.uid) !== c.uid || !lsGet(KEYS.sync)) return false; // this phone has not taken their data yet
+    if (/[?&]code=|access_token=/.test(location.search + location.hash)) return false;
+    this.me = c;
+    // nothing is sent up until the cloud's copy has been looked at, so another device's changes are not written over
+    this.firstSync = new Promise<void>((done) => (this.endFirstSync = done));
+    this.openApp();
+    this.setupUi();
+    return true;
+  }
+  private firstSync: Promise<void> | null = null;
+  private endFirstSync: () => void = () => {};
+  private firstSyncOver() {
+    if (!this.firstSync) return;
+    this.firstSync = null;
+    this.endFirstSync();
+  }
+
   private offline() {
+    this.firstSyncOver();
     const c = this.getCache();
     if (c && c.status === 'approved' && this.savedSessionUid() === c.uid) {
       this.me = c;
@@ -174,6 +202,7 @@ export class Cloud {
       prof = Array.isArray(r.data) ? r.data[0] : r.data;
       if (!prof) throw new Error('no profile');
     } catch {
+      this.firstSyncOver();
       const c = this.getCache();
       if (c && c.uid === uid && c.status === 'approved' && this.savedSessionUid() === uid) {
         this.me = c;
@@ -200,21 +229,25 @@ export class Cloud {
       this.stopPoll();
       await this.enter();
     } else if (this.me.status === 'blocked') {
+      this.firstSyncOver();
       this.stopPoll();
       this.setGate('blocked');
     } else {
+      this.firstSyncOver();
       this.setGate('pending');
       this.startPoll();
     }
   }
 
   private async enter() {
-    this.setGate('loading');
+    if (this.gate !== 'open') this.setGate('loading');
     this.setupUi();
     await Promise.race([this.syncOnLogin(), timeout(8000, undefined)]);
     store.setLocal(KEYS.uid, this.me!.uid, { quiet: true });
+    this.firstSyncOver();
     this.openApp();
     this.markReady();
+    if (this.dirty) this.markDirty(); // changed while the first look at the cloud was still going
   }
   private startPoll() {
     this.stopPoll();
@@ -247,6 +280,10 @@ export class Cloud {
     const me = this.me;
     if (!sb || !me || me.status !== 'approved') return;
     clearTimeout(this.timer);
+    if (this.firstSync && !this.pushingFirst) {
+      this.dirty = true;
+      return;
+    }
     try {
       const r = await sb
         .from('user_data')
@@ -274,6 +311,8 @@ export class Cloud {
       return { row: null, ok: false };
     }
   }
+  /** Set while the first sync itself sends (the only push allowed before it is over). */
+  private pushingFirst = false;
   private async syncOnLogin() {
     const { row, ok } = await this.fetchRow();
     if (!ok) return;
@@ -286,12 +325,20 @@ export class Cloud {
         if (h.indexOf('gudlax') < 0) h.push('gudlax');
         this.applyLocal({ data: store.data, settings: { ...store.settings, catHidden: h } });
       }
-      await this.push();
+      await this.pushFirst();
       return;
     }
     this.applyRow(act, row!);
-    if (act === 'merge-push' || act === 'push') await this.push();
+    if (act === 'merge-push' || act === 'push') await this.pushFirst();
     this.setSync('Synced');
+  }
+  private async pushFirst() {
+    this.pushingFirst = true;
+    try {
+      await this.push();
+    } finally {
+      this.pushingFirst = false;
+    }
   }
   private applyRow(act: string, row: CloudRow) {
     if (act === 'merge-push') {
@@ -377,6 +424,15 @@ export class Cloud {
   }
 
   // ---------- sign in / out ----------
+  /** Before the reload of a log out: stop the phone's alarms and empty the widgets. */
+  private async quietPhone() {
+    store.setLocal(KEYS.signedOut, '1', { quiet: true });
+    try {
+      await Promise.race([this.hooks.quietPhone?.(), timeout(4000, null)]);
+    } catch {
+      /* signing out must not fail because of the phone part */
+    }
+  }
   wipeLocal() {
     store.wipe([KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth, ...LEGACY_AI_KEYS]);
   }
@@ -465,6 +521,7 @@ export class Cloud {
   async signOut() {
     this.signingOut = true;
     try {
+      if (this.firstSync) await Promise.race([this.firstSync, timeout(8000, undefined)]);
       if (this.dirty) await this.push();
     } catch {
       /* ignore */
@@ -474,6 +531,7 @@ export class Cloud {
     } catch {
       /* ignore */
     }
+    await this.quietPhone();
     this.wipeLocal();
     (this.hooks.reload || (() => location.reload()))();
   }
@@ -485,6 +543,7 @@ export class Cloud {
     } catch {
       /* ignore */
     }
+    await this.quietPhone();
     this.wipeLocal();
     (this.hooks.reload || (() => location.reload()))();
   }

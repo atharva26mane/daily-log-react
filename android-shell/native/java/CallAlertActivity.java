@@ -17,14 +17,20 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import org.json.JSONObject;
 
 /**
@@ -74,6 +80,7 @@ public class CallAlertActivity extends Activity {
     @Override
     protected void onDestroy() {
         clock.removeCallbacks(dim);
+        closeWeb();
         if (open == this) open = null;
         super.onDestroy();
     }
@@ -140,9 +147,9 @@ public class CallAlertActivity extends Activity {
         main.setContentDescription(drinks ? "Drank it. Logs " + it.ml + " millilitres" : "Done");
         snooze.setContentDescription(WaterReminders.snoozeText(it) + "utes");
         reject.setContentDescription("Reject. Closes this alert, nothing is logged");
-        main.setOnClickListener(v -> send(drinks ? WaterReminders.ACT_DRANK : WaterReminders.ACT_DONE));
-        snooze.setOnClickListener(v -> send(WaterReminders.ACT_SNOOZE));
-        reject.setOnClickListener(v -> send(WaterReminders.ACT_REJECT));
+        main.setOnClickListener(v -> send(drinks ? WaterReminders.ACT_DRANK : WaterReminders.ACT_DONE, 0));
+        snooze.setOnClickListener(v -> send(WaterReminders.ACT_SNOOZE, 0));
+        reject.setOnClickListener(v -> send(WaterReminders.ACT_REJECT, 0));
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.VERTICAL);
         add(buttons, main, 72, 0, d);
@@ -164,6 +171,74 @@ public class CallAlertActivity extends Activity {
         page.setFitsSystemWindows(true);   // clear of the status bar, the camera hole and the navigation bar
         page.addView(root, new FrameLayout.LayoutParams(MATCH, MATCH));
         setContentView(page);
+        worldPage(page, it, small, cf.fontScale);
+    }
+
+    // ---------- the alert page of the look in use (assets/alert/alert.html) ----------
+    private WebView web;
+
+    /**
+     * Each world has its own alert design. The plain page above is drawn first and stays until the design is fully
+     * loaded, so an alert can always be answered. It also stays for the previous look, very large text, a short screen
+     * and anything that goes wrong.
+     */
+    private void worldPage(FrameLayout page, ReminderCore.Item it, boolean small, float fontScale) {
+        closeWeb();
+        String world = "";
+        try {
+            world = new JSONObject(getSharedPreferences(WidgetUtil.PREFS, Context.MODE_PRIVATE).getString("json", "{}")).optString("world");
+        } catch (Exception e) { }
+        if (world.isEmpty() || small || fontScale > 1.3f) return;
+        try {
+            boolean drinks = WaterReminders.drinks(it);
+            final JSONObject data = new JSONObject();
+            data.put("world", world);
+            data.put("time", new SimpleDateFormat("h:mm", Locale.US).format(new Date()));
+            data.put("title", it.title);
+            data.put("body", it.body);
+            data.put("main", drinks ? "Drank it" : "Done");
+            data.put("snooze", WaterReminders.snoozeText(it));
+            data.put("buzzing", CallAlert.isOn(this));
+            final WebView w = new WebView(this);
+            web = w;
+            w.setVisibility(View.INVISIBLE);
+            w.setBackgroundColor(Color.BLACK);
+            w.getSettings().setJavaScriptEnabled(true);
+            w.getSettings().setAllowFileAccess(true);
+            w.getSettings().setBlockNetworkLoads(true);   // only the files packed in the app
+            w.getSettings().setTextZoom(100);
+            w.addJavascriptInterface(new Object() {
+                @JavascriptInterface
+                public void loaded() {
+                    runOnUiThread(() -> { if (web == w) w.evaluateJavascript("window.DLAlert(" + data.toString() + ")", null); });
+                }
+                @JavascriptInterface
+                public void ready() {
+                    runOnUiThread(() -> { if (web == w) w.setVisibility(View.VISIBLE); });
+                }
+                @JavascriptInterface
+                public void act(final String go, final int mins) {
+                    runOnUiThread(() -> {
+                        if (web != w) return;
+                        if ("main".equals(go)) send(WaterReminders.drinks(item) ? WaterReminders.ACT_DRANK : WaterReminders.ACT_DONE, 0);
+                        else if ("snooze".equals(go)) send(WaterReminders.ACT_SNOOZE, mins);
+                        else if ("reject".equals(go)) send(WaterReminders.ACT_REJECT, 0);
+                    });
+                }
+            }, "DL");
+            page.addView(w, new FrameLayout.LayoutParams(MATCH, MATCH));
+            w.loadUrl("file:///android_asset/alert/alert.html");
+        } catch (Exception e) {
+            closeWeb(); // no web view on this phone: the plain page stays
+        }
+    }
+
+    private void closeWeb() {
+        WebView w = web;
+        web = null;
+        if (w == null) return;
+        if (w.getParent() instanceof ViewGroup) ((ViewGroup) w.getParent()).removeView(w);
+        w.destroy();
     }
 
     private static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT, WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
@@ -222,11 +297,12 @@ public class CallAlertActivity extends Activity {
         return super.onKeyUp(code, e);
     }
 
-    private void send(String act) {
+    private void send(String act, int mins) {
         ReminderCore.Item it = item;
         if (it == null || !ReminderCore.tapCounts(shownAt, SystemClock.elapsedRealtime())) return; // a double tap never answers the next alert too
         Intent i = new Intent(this, WaterAlarmReceiver.class); i.setAction(act);
         try { i.putExtra("item", WaterReminders.itemJson(it).toString()); } catch (Exception e) { }
+        if (mins > 0) i.putExtra("mins", mins);
         sendBroadcast(i);
         next(it.id);
     }
