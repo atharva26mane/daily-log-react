@@ -27,3 +27,7 @@ html[data-look='worlds'] body { background: var(--bg); }
 @media (prefers-reduced-motion: reduce) {
   .wd, .wd *, .wd *::before, .wd *::after { animation: none !important; transition: none !important; }
 }
+/* Scrolling: the bar that stays put, and pictures whose colours are changed for the hour, each keep their own drawn
+   copy, so a scroll moves them instead of drawing them again. */
+html[data-look='worlds'] .ds-tabbar { will-change: transform; }
+.wd :is(.him-art, .oc-tint, .oc-tint2, .vo-land, .mg-damwall, .fo-hills) { will-change: transform; }
