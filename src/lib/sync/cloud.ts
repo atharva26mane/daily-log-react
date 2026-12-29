@@ -2,6 +2,7 @@
 // Same Supabase project, same tables (profiles via rpc touch_me, user_data), same timings:
 // push 2.5 s after a change, pull at most every 20 s when the app comes back, pending users re-checked
 // every 15 s, AI access re-checked every 90 s.
+import { wipeDrafts } from '../storage/drafts';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { ADMIN_EMAIL, NATIVE_AUTH_REDIRECT, NATIVE_SCHEME } from '../config';
 import { KEYS, LEGACY_AI_KEYS } from '../storage/keys';
@@ -434,6 +435,7 @@ export class Cloud {
     }
   }
   wipeLocal() {
+    wipeDrafts();
     store.wipe([KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth, ...LEGACY_AI_KEYS]);
   }
   async signIn() {
