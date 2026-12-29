@@ -39,6 +39,8 @@ export async function openSignedIn(
     localStorage.setItem('daily_log_look_v1', 'classic');
     // the one-time "New look" notice (worlds look only); its own spec seeds this empty
     localStorage.setItem('daily_log_look_seen_v1', '1');
+    // this phone has had its first real sync (the network is blocked here, and onboarding waits for that)
+    localStorage.setItem('daily_log_sync_v1', '1');
     if (s.data) localStorage.setItem('daily_log_data_v1', JSON.stringify(s.data));
     if (s.settings) localStorage.setItem('daily_log_settings_v1', JSON.stringify(s.settings));
     for (const [k, v] of Object.entries(s.extra || {})) localStorage.setItem(k, v);

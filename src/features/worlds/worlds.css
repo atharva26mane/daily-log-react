@@ -86,9 +86,9 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 46px;
-  margin-right: 4px;
+  width: 48px;
+  height: 48px;
+  margin-right: 0;
   padding: 0;
   border: 0;
   background: none;
