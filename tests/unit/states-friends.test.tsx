@@ -72,11 +72,11 @@ describe('friends states', () => {
   it('does not call a failed group load "no groups"', async () => {
     res.lb_my_groups = no('Failed to fetch');
     await openGroups();
-    expect(button('Create a group')).toBeUndefined();
+    expect(document.body.textContent).toContain('No internet. Try again.');
     res.lb_my_groups = ok([]);
     await act(async () => button('Try again').click());
     await flush();
-    expect(button('Create a group')).toBeDefined();
+    expect(button('Try again')).toBeUndefined();
   });
 
   it('explains a wrong code by the field, and joins once on a double tap', async () => {

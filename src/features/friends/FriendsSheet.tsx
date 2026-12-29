@@ -706,22 +706,22 @@ function GroupsView() {
         <BoardWait />
       </>
     );
-  if (!g && S.groupsErr) {
-    const offline = boardTrouble(S.groupsErr, navigator.onLine).offline;
-    return (
-      <>
-        {chips}
-        <StateView
-          kind={offline ? 'offline' : 'error'}
-          action={{ label: 'Try again', onClick: () => void once('groups', () => loadGroups().then(loadBoard)) }}
-        />
-      </>
-    );
-  }
   if (!g)
     return (
       <>
         {chips}
+        {S.groupsErr && (
+          <div className="lb-err">
+            <span>{boardTrouble(S.groupsErr, navigator.onLine).offline ? NO_NET : "Couldn't load your groups."}</span>
+            <Button
+              variant="secondary"
+              id="lb-groups-retry"
+              onClick={() => void once('groups', () => loadGroups().then(loadBoard))}
+            >
+              Try again
+            </Button>
+          </div>
+        )}
         <div className="ds-card r5-card">
           <div className="lb-ic">
             <Trophy />

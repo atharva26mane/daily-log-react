@@ -22,6 +22,14 @@ export function liveRows(rows: readonly LbRow[], mine: { points: number; daily: 
 export function boardTrouble(err: string, online: boolean): { offline: boolean; title: string; text: string } {
   const offline = !online || /fetch|network|offline|internet|load failed/i.test(err);
   return offline
-    ? { offline, title: 'No internet right now', text: 'Your points are safe on this phone. The board comes back when you are online.' }
-    : { offline, title: 'The board did not load', text: err.replace(/^Could not load the board\.\s*/, '') || 'Please try once more.' };
+    ? {
+        offline,
+        title: 'No internet right now',
+        text: 'Your points are safe on this phone. The board comes back when you are online.',
+      }
+    : {
+        offline,
+        title: 'The board did not load',
+        text: err.replace(/^Could not load the board\.\s*/, '') || 'Please try once more.',
+      };
 }
