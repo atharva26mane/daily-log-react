@@ -18,7 +18,19 @@ import './more.worlds.css';
 
 const PATH = 'M50 0 C50 6 38 8 36 14 S64 26 64 34 S36 46 36 54 S64 66 64 74 S42 86 44 92 S50 98 50 100';
 
-function Sign({ id, icon, label, sub, onClick }: { id: string; icon: IconName; label: string; sub: string; onClick: () => void }) {
+function Sign({
+  id,
+  icon,
+  label,
+  sub,
+  onClick,
+}: {
+  id: string;
+  icon: IconName;
+  label: string;
+  sub: string;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
@@ -96,6 +108,7 @@ export function MoreWorld({ world }: { world: WorldId }) {
                   <Icon name={icon} />
                   {label}
                 </b>
+                {un > 0 && <span className="ds-sr">, {un} new</span>}
                 <small>{line[id as PlaceId]}</small>
               </span>
             </button>
@@ -105,8 +118,20 @@ export function MoreWorld({ world }: { world: WorldId }) {
       <div className="mrw-end">
         <div className="mrw-view" aria-hidden="true" style={{ backgroundImage: 'url("' + VIEW[world] + '")' }} />
         <div className="mrw-post">
-          <Sign id="more-share" icon="share" label="Share today" sub="Your day as a picture" onClick={() => void sharePicture()} />
-          <Sign id="more-invite" icon="heart" label="Invite a friend" sub="Send the app link" onClick={() => void invite()} />
+          <Sign
+            id="more-share"
+            icon="share"
+            label="Share today"
+            sub="Your day as a picture"
+            onClick={() => void sharePicture()}
+          />
+          <Sign
+            id="more-invite"
+            icon="heart"
+            label="Invite a friend"
+            sub="Send the app link"
+            onClick={() => void invite()}
+          />
           <Sign
             id="more-settings"
             icon="settings"

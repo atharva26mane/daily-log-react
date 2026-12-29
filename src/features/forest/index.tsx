@@ -22,6 +22,7 @@ import { dayEntries, getWaterTotal } from '../../lib/water/amount';
 import { BADGE_EVENT, BadgeRow } from '../insights';
 import { crabCelebrate } from '../water';
 import { SheetHead } from '../../components/kit';
+import { StateView } from '../states/StateView';
 import './forest.css';
 import { useWorldId } from '../more/look';
 import { SheetScene } from '../more/SheetScene';
@@ -43,6 +44,7 @@ function ForestBody() {
   const first = firstDay(store.data, today);
   const st = forestStats(first, today, waterOf, goal);
   const cells = forestCells(first, today, waterOf, goal);
+  const planted = Object.keys(store.data).some((k) => waterOf(k) > 0);
   const K = selKey ? dayKind(selKey, first, today, waterOf, goal) : null;
   return (
     <div id="fr-body" className="r5-stack">
@@ -71,6 +73,7 @@ function ForestBody() {
       <p className="fr-cap" aria-live="polite">
         {forestCaption(selKey, K)}
       </p>
+      {planted ? null : <StateView kind="empty" text="Log water to grow your first tree." />}
       {world ? <WorldLegend world={world} /> : <ForestLegend />}
       <p className="r5-note">{FOREST_NOTE}</p>
     </div>

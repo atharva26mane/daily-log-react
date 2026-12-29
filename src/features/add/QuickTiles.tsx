@@ -38,6 +38,7 @@ function EditRow({ id, l, i }: { id: PlusTileId; l: PlusLayout; i: number }) {
         label={'Move ' + label + ' up'}
         className="qa-ed-up"
         disabled={i === 0}
+        title={i === 0 ? 'Already first' : undefined}
         onClick={() => save(movePlusTile(l, id, -1))}
       />
       <IconButton
@@ -46,6 +47,7 @@ function EditRow({ id, l, i }: { id: PlusTileId; l: PlusLayout; i: number }) {
         label={'Move ' + label + ' down'}
         className="qa-ed-down"
         disabled={i === PLUS_TILES.length - 1}
+        title={i === PLUS_TILES.length - 1 ? 'Already last' : undefined}
         onClick={() => save(movePlusTile(l, id, 1))}
       />
       <Switch
@@ -134,6 +136,7 @@ export function QuickTiles({ sip, onAct, onClose }: { sip: number; onAct: (a: st
             >
               Reset to default
             </Button>
+            {isDefaultPlus(l) && <span className="ds-help">These are the default tiles.</span>}
           </div>
         </>
       ) : (

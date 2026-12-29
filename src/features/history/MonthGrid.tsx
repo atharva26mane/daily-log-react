@@ -37,6 +37,8 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
     { data: s.data, target: s.waterTarget, categoryIds: cats.categories.map((c) => c.id), selected: sel },
     now,
   );
+  const month = cal.y + '-' + String(cal.m + 1).padStart(2, '0') + '-';
+  const bare = !Object.keys(s.data).some((k) => k.startsWith(month) && s.data[k]?.length);
   const nav = (d: number) => {
     if (d < 0 ? !g.canPrev : !g.canNext) return;
     const next = stepMonth(cal, d);
@@ -170,6 +172,7 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
             <span className="hist-d pad" key={'tail' + i} />
           ))}
         </div>
+        {bare && <p className="hist-note">Nothing logged this month.</p>}
         {world ? (
           <DayLegend world={world} />
         ) : (

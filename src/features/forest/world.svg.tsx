@@ -16,11 +16,28 @@ import mB from '../../assets/worlds/monsoon/w5_palmB.webp';
 /** [picture, width, height] of a full-grown plant; the ground stands at 0,0. */
 type Plant = readonly [string, number, number];
 const PLANTS: Record<WorldId, readonly Plant[]> = {
-  forest: [[fA, 28, 58], [fB, 23, 58], [fC, 31, 58]],
-  volcano: [[vA, 28, 58], [vB, 24, 58]],
-  himalaya: [[fA, 28, 58], [fB, 23, 58]],
-  ocean: [[oA, 16, 56], [oB, 16, 56], [oC, 42, 41]],
-  monsoon: [[mA, 38, 56], [mB, 38, 56]],
+  forest: [
+    [fA, 28, 58],
+    [fB, 23, 58],
+    [fC, 31, 58],
+  ],
+  volcano: [
+    [vA, 28, 58],
+    [vB, 24, 58],
+  ],
+  himalaya: [
+    [fA, 28, 58],
+    [fB, 23, 58],
+  ],
+  ocean: [
+    [oA, 16, 56],
+    [oB, 16, 56],
+    [oC, 42, 41],
+  ],
+  monsoon: [
+    [mA, 38, 56],
+    [mB, 38, 56],
+  ],
 };
 /** sky top, sky low, far ground, near ground, mark on the ground, earth of a dry day */
 const PAINT: Record<WorldId, readonly [string, string, string, string, string, string]> = {
@@ -96,10 +113,19 @@ export function WorldForest({
           transform={'translate(' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ') scale(' + c.scale.toFixed(3) + ')'}
           role="button"
           aria-label={c.label}
+          tabIndex={0}
+          aria-pressed={c.key === selKey}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            onPick(c.key);
+          }}
           onClick={() => onPick(c.key)}
         >
           <rect x="-24" y="-40" width="48" height="50" fill="transparent" />
-          {c.key === selKey && <ellipse cy="1" rx="18" ry="5.4" fill={mark} fillOpacity="0.3" stroke={mark} strokeWidth="2.2" />}
+          {c.key === selKey && (
+            <ellipse cy="1" rx="18" ry="5.4" fill={mark} fillOpacity="0.3" stroke={mark} strokeWidth="2.2" />
+          )}
           {plant(world, c.kind.k, c.seed, c.kind.p || 0)}
         </g>
       ))}

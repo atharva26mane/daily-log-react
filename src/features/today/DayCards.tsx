@@ -11,6 +11,7 @@ import { store } from '../../lib/storage/store';
 import { addQuickWater, deleteById, onUndo, openAdd, openEdit, undoDelete } from './actions';
 import { homeBus, reducedMotion, useHomeBus } from './homeBus';
 import { useRowSwipe } from './useRowSwipe';
+import { tooSoon } from './tapOnce';
 import { OPEN_ENTRY_EVENT } from '../history/openDay';
 
 const DROP = 'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z';
@@ -94,12 +95,18 @@ export function DayCards({ dayKey, past }: { dayKey: string; past: boolean }) {
     const em = t.closest<HTMLElement>('[data-empty]');
     if (em) {
       if (em.dataset.empty === 'chat') ui.open('ai');
-      else addQuickWater(250);
+      else if (!tooSoon(em)) addQuickWater(250);
     }
   };
 
+  // keyboard: Enter on a focused entry opens it, like a tap
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const t = e.target as HTMLElement;
+    if (e.key === 'Enter' && t.classList.contains('entry-item')) openEdit(t.dataset.id || '');
+  };
+
   return (
-    <div id="cards-container" className="cards" ref={ref} onClick={onClick}>
+    <div id="cards-container" className="cards" ref={ref} onClick={onClick} onKeyDown={onKeyDown}>
       {lock && <div className="p5-ro">View only. This day is older than {EDIT_DAYS} days.</div>}
       {v.empty === 'past' && <div className="empty-state">Nothing was logged on this day.</div>}
       {v.empty === 'today' && (
@@ -141,7 +148,7 @@ export function DayCards({ dayKey, past }: { dayKey: string; past: boolean }) {
           {c.count > 0 && (
             <ul className="entries">
               {c.rows.map((e) => (
-                <li className="entry-item" data-id={e.id} key={e.id}>
+                <li className="entry-item" data-id={e.id} key={e.id} tabIndex={0}>
                   <span className="entry-time">{e.time}</span>
                   <span className="entry-text">{e.text}</span>
                 </li>
@@ -172,9 +179,9 @@ export function UndoBar() {
   const [show, setShow] = useState(false);
   useEffect(() => onUndo(setShow), []);
   return (
-    <div id="undo-bar" className={show ? 'show' : undefined}>
+    <div id="undo-bar" className={show ? 'show' : undefined} role="status" aria-hidden={!show}>
       <span>Entry deleted</span>
-      <button type="button" onClick={undoDelete}>
+      <button type="button" onClick={undoDelete} tabIndex={show ? 0 : -1}>
         Undo
       </button>
     </div>

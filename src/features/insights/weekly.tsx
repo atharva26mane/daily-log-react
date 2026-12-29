@@ -23,6 +23,7 @@ import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { browserCopy } from './clipboard';
 import { WorldBand } from '../worlds/band';
+import { StateView } from '../states/StateView';
 import './insights.css';
 import { setPref } from '../../app/actions';
 
@@ -140,7 +141,9 @@ function SheetBody() {
     setSeen(arg);
     setOff(0);
   }
-  const v = weekView(weekData(off, ctx(), new Date()));
+  const d = weekData(off, ctx(), new Date());
+  const v = weekView(d);
+  const empty = d.any === 0 && d.todos === 0 && d.badges.length === 0;
   return (
     <div id="wk-body">
       <WorldBand
@@ -168,31 +171,37 @@ function SheetBody() {
         <h3 className="ds-h3">{v.title}</h3>
         <p className="wks-range">{v.range}</p>
       </div>
-      <div className="wks-grid">
-        {v.tiles.map((t) => (
-          <div key={t.label}>
-            <b>{t.value}</b>
-            <span>{t.label}</span>
+      {empty ? (
+        <StateView kind="empty" text='No logs this week. Log water, like "water 250ml".' />
+      ) : (
+        <>
+          <div className="wks-grid">
+            {v.tiles.map((t) => (
+              <div key={t.label}>
+                <b>{t.value}</b>
+                <span>{t.label}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <p className="wks-line">
-        <b>Best day:</b> {v.best}
-      </p>
-      <p className="wks-line">
-        <b>Badges this week:</b> {v.badges}
-      </p>
-      <Button
-        variant="primary"
-        block
-        className="ix-act"
-        icon="copy"
-        haptic="success"
-        data-wk="copy"
-        onClick={() => copyWeek(off)}
-      >
-        Copy summary
-      </Button>
+          <p className="wks-line">
+            <b>Best day:</b> {v.best}
+          </p>
+          <p className="wks-line">
+            <b>Badges this week:</b> {v.badges}
+          </p>
+          <Button
+            variant="primary"
+            block
+            className="ix-act"
+            icon="copy"
+            haptic="success"
+            data-wk="copy"
+            onClick={() => copyWeek(off)}
+          >
+            Copy summary
+          </Button>
+        </>
+      )}
     </div>
   );
 }

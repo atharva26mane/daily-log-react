@@ -326,7 +326,8 @@ body.hx-home:not(.past-day) #hx .hx-friends {
 }
 #hx-custom-sheet .hc-foot {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding-top: var(--sp-3);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -389,4 +390,14 @@ body.hx-home:not(.past-day) #hx .hx-friends {
   background: var(--surface);
   color: var(--text-2);
   font-size: var(--fs-sm);
+}
+
+/* press feedback for the plain buttons and rows the kit does not cover */
+.empty-btn:active,
+#undo-bar button:active,
+.mc-x:active,
+.hx-shore-play:active,
+#hx .hx-friends:active,
+#cards-container .entry-item:active {
+  opacity: 0.7;
 }

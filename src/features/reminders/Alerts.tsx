@@ -191,6 +191,7 @@ function AlertsBody() {
   const healthFirst = !worlds || !!bad;
   const top = useRef<HTMLDivElement>(null);
   const toHealth = ui.arg('alerts') === 'health';
+  const testing = useRef(false);
   useEffect(() => {
     if (!toHealth) return;
     const t = setTimeout(() => {
@@ -258,10 +259,15 @@ function AlertsBody() {
             value="Now"
             chevron={false}
             onClick={() => {
-              void plugin.testCall?.({ secs }).then(
-                () => toast(TEST_CALL_TOAST),
-                () => {},
-              );
+              if (testing.current) return;
+              testing.current = true;
+              void plugin
+                .testCall?.({ secs })
+                .then(
+                  () => toast(TEST_CALL_TOAST),
+                  () => toast('Could not start the test alert'),
+                )
+                .finally(() => (testing.current = false));
             }}
           />
         )}

@@ -52,7 +52,8 @@ import { useApproved, useWorldId } from '../more/look';
 import { PlaceNote, SheetScene } from '../more/SheetScene';
 import './snippets.worlds.css';
 import { Button, haptic } from '../../components/kit';
-import { SheetHead } from '../../components/kit';
+import { SheetHead, showToast } from '../../components/kit';
+import { clearDraft, useDraft } from '../states/draft';
 
 function Mini() {
   return (
@@ -211,36 +212,55 @@ function Tray() {
   );
 }
 
+let joining = false;
+/** One group request at a time; a dropped connection says so and keeps the typed text. */
+async function once(run: () => Promise<unknown>) {
+  if (joining) return;
+  if (!navigator.onLine) return toast('No internet. Try again later.');
+  joining = true;
+  draw();
+  try {
+    await run();
+  } catch {
+    toast('Did not work. Try again.');
+  }
+  joining = false;
+  draw();
+}
 async function gnew(name: string) {
   const bad = checkNewGroup(name);
   if (bad) return toast(bad);
   const c = sb();
   if (!c) return;
-  const r = await lbCreateGroup(c, name.trim());
-  if (r.error) return toast(rpcErrorToast(r.error));
-  toast(GROUP_CREATED);
-  await loadFeed();
-  loadGroups();
-  draw();
+  await once(async () => {
+    const r = await lbCreateGroup(c, name.trim());
+    if (r.error) return toast(rpcErrorToast(r.error));
+    clearDraft('sn-gname');
+    toast(GROUP_CREATED);
+    await loadFeed();
+    loadGroups();
+  });
 }
 async function gjoin(code: string) {
   const bad = checkJoinCode(code);
   if (bad) return toast(bad);
   const c = sb();
   if (!c) return;
-  const r2 = await lbJoinGroup(c, code.trim());
-  if (r2.error) return toast(rpcErrorToast(r2.error));
-  toast(GROUP_JOINED);
-  await loadFeed();
-  loadGroups();
-  S.view = 'tray';
-  draw();
+  await once(async () => {
+    const r2 = await lbJoinGroup(c, code.trim());
+    if (r2.error) return toast(rpcErrorToast(r2.error));
+    clearDraft('sn-gcode');
+    toast(GROUP_JOINED);
+    await loadFeed();
+    loadGroups();
+    S.view = 'tray';
+  });
 }
 
 function Groups() {
   const mem = !!(LB.me && LB.me.member);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const codeRef = useRef<HTMLInputElement>(null);
+  const [name, setName] = useDraft('sn-gname');
+  const [code, setCode] = useDraft('sn-gcode');
   return (
     <>
       {!mem ? (
@@ -299,9 +319,10 @@ function Groups() {
               maxLength={24}
               placeholder="For example: Hub Boys"
               autoComplete="off"
-              ref={nameRef}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
             />
-            <Button variant="primary" block data-act="gnew" onClick={() => gnew(nameRef.current?.value || '')}>
+            <Button variant="primary" block data-act="gnew" disabled={joining} onClick={() => gnew(name)}>
               Create group
             </Button>
           </div>
@@ -316,14 +337,16 @@ function Groups() {
               placeholder="6 letters"
               autoCapitalize="characters"
               autoComplete="off"
-              ref={codeRef}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
             />
             <Button
               variant="outline"
               block
               data-act="gjoin"
 
-              onClick={() => gjoin(codeRef.current?.value || '')}
+              disabled={joining}
+              onClick={() => gjoin(code)}
             >
               Join group
             </Button>
@@ -469,6 +492,9 @@ function Mine() {
   const x = R.mine;
   const [img, setImg] = useState<string | null>(null);
   const [who, setWho] = useState<ReturnType<typeof whoRows> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  const deleting = useRef(false);
   useSyncExternalStore(snSubscribe, snVersion);
   useEffect(() => {
     if (!x) return;
@@ -479,16 +505,17 @@ function Mine() {
       try {
         const im = await snOpen(c, x.id);
         if (live && im.data) setImg(im.data);
+        if (live && im.error) setFailed(true);
         const w = await snWho(c, x.id);
         if (live && w.data) setWho(whoRows(w.data));
       } catch {
-        /* ignore */
+        if (live) setFailed(true);
       }
     })();
     return () => {
       live = false;
     };
-  }, [x]);
+  }, [x, tries]);
   useEffect(() => {
     if (!x) setView('tray');
   }, [x]);
@@ -505,8 +532,16 @@ function Mine() {
     }
     const x2 = S.mine;
     const c = sb();
-    if (x2 && c) {
-      await snDelete(c, x2.id);
+    if (x2 && c && !deleting.current) {
+      deleting.current = true;
+      let ok = false;
+      try {
+        ok = !(await snDelete(c, x2.id)).error;
+      } catch {
+        ok = false;
+      }
+      deleting.current = false;
+      if (!ok) return void showToast('Could not delete. Try again.');
       toast(SN_DELETED);
       S.mine = null;
       S.view = 'tray';
@@ -527,6 +562,19 @@ function Mine() {
         </span>
         {x.stamp ? <span className="sn-stamp">{x.stamp}</span> : null}
       </div>
+      {failed && !img ? (
+        <Button
+          variant="secondary"
+          block
+          data-act="reload"
+          onClick={() => {
+            setFailed(false);
+            setTries((n) => n + 1);
+          }}
+        >
+          Photo did not load. Try again
+        </Button>
+      ) : null}
       <ul className="sn-who" id="sn-who">
         {who === null ? null : typeof who === 'string' ? (
           <li>

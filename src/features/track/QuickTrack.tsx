@@ -1,5 +1,6 @@
 // The + sheet's rows for the new features (ask E, Part B): favourite meals (one tap logs the meal, most used first)
 // and caffeine (four drink tiles, with a gentle note when a drink is past the cutoff).
+import { useRef } from 'react';
 import { toast } from '../../components/toast';
 import { useStore } from '../../app/useStore';
 import { Chip, Chips, Icon, haptic } from '../../components/kit';
@@ -44,9 +45,21 @@ export function logCaf(d: CafDrink): boolean {
   return true;
 }
 
+/** A double tap on a one-tap log button counts once. */
+function useOnce() {
+  const last = useRef({ id: '', at: 0 });
+  return (id: string) => {
+    const at = Date.now();
+    if (last.current.id === id && at - last.current.at < 600) return false;
+    last.current = { id, at };
+    return true;
+  };
+}
+
 export function FavRow({ onDone }: { onDone?: () => void }) {
   const s = useStore();
   const favs = favSorted(s.settings);
+  const once = useOnce();
   if (!favs.length) return null;
   return (
     <>
@@ -58,7 +71,7 @@ export function FavRow({ onDone }: { onDone?: () => void }) {
             className="qa-fav"
             data-fav={f.id}
             onClick={() => {
-              if (logFav(f)) onDone?.();
+              if (once(f.id) && logFav(f)) onDone?.();
             }}
           >
             {f.text}
@@ -70,6 +83,7 @@ export function FavRow({ onDone }: { onDone?: () => void }) {
 }
 
 export function CafRow({ onDone }: { onDone?: () => void }) {
+  const once = useOnce();
   return (
     <>
       <h4 className="r2-h">Caffeine</h4>
@@ -82,7 +96,7 @@ export function CafRow({ onDone }: { onDone?: () => void }) {
             data-caf={d.id}
             aria-label={'Log ' + d.label}
             onClick={() => {
-              if (logCaf(d)) onDone?.();
+              if (once(d.id) && logCaf(d)) onDone?.();
             }}
           >
             <Icon name={d.id === 'cola' ? 'drop' : 'coffee'} />

@@ -175,3 +175,17 @@ html[data-look='worlds'] #onb .onb-primary {
   color: var(--on-accent);
   box-shadow: none;
 }
+
+/* step number and field errors (both looks) */
+#onb .onb-count {
+  font-size: var(--fs-sm);
+  opacity: 0.75;
+}
+#onb .onb-err {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--bad);
+}
+#onb .onb-body {
+  overflow-x: hidden;
+}

@@ -82,6 +82,7 @@ import { getTodayKey } from '../../lib/time/day';
 import { planToday, saveCheckin, setSignal, wp2On } from '../../lib/waterPlan/v2/ui';
 import { isWelcomeOpen, subscribeWelcomeOpen, WELCOME_CLOSED_CHECKIN_MS } from '../../lib/welcome/gate';
 import { todoAdd } from '../todos/model';
+import { useDraft } from '../states/draft';
 import './checkins.css';
 import './checkins.worlds.css';
 import { glimmer, reduceMotion } from './glimmer';
@@ -187,10 +188,20 @@ function AddForm({
   onAdd: (text: string, f: HTMLFormElement) => void;
   children: ReactNode;
 }) {
+  // the typed name stays if the deck is closed before Add
+  const [draft, setDraft, clearDraft] = useDraft('checkin-' + form);
   return (
     <form
       className="ck-add"
       data-form={form}
+      ref={(f) => {
+        const inp = f?.querySelector<HTMLInputElement>('input[type=text]');
+        if (inp && !inp.value && draft) inp.value = draft;
+      }}
+      onInput={(e) => {
+        const t = e.target as HTMLInputElement;
+        if (t.type === 'text') setDraft(t.value);
+      }}
       onSubmit={(e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const f = e.currentTarget;
@@ -199,6 +210,7 @@ function AddForm({
         if (!inp || !v) return;
         onAdd(v, f);
         inp.value = '';
+        clearDraft();
         inp.focus();
       }}
     >
@@ -225,7 +237,7 @@ function CardBody({
   const now = new Date();
   if (c.t === 'faces')
     return (
-      <div className="ck-faces" role="radiogroup">
+      <div className="ck-faces" role="radiogroup" aria-label={c.q}>
         {FACE5.map((l, i) => (
           <button
             key={i}
@@ -290,6 +302,7 @@ function CardBody({
               key={v}
               type="button"
               className={'ck-chip' + (n === v ? ' on' : '')}
+              aria-pressed={n === v}
               data-set={v}
               onClick={() => set(v)}
             >
@@ -304,7 +317,7 @@ function CardBody({
     const u = a as number | undefined;
     return (
       <>
-        <div className="ck-sw" role="radiogroup">
+        <div className="ck-sw" role="radiogroup" aria-label={c.q}>
           {URINE.map((x, i) => (
             <button
               key={i}
@@ -338,7 +351,7 @@ function CardBody({
   }
   if (c.t === 'choice')
     return (
-      <div className="ck-opts" role="radiogroup">
+      <div className="ck-opts" role="radiogroup" aria-label={c.q}>
         {(c.o || []).map((o, i) => (
           <button
             key={i}
@@ -412,6 +425,7 @@ function CardBody({
             key={i}
             type="button"
             className={'ck-chip' + (a === i ? ' on' : '')}
+            aria-pressed={a === i}
             data-v={i}
             onClick={() => pick(i)}
           >
@@ -441,6 +455,7 @@ function CardBody({
               key={x}
               type="button"
               className={'ck-chip' + (f.items.indexOf(x) >= 0 ? ' on' : '')}
+              aria-pressed={f.items.indexOf(x) >= 0}
               data-food={x}
               onClick={() => set(toggleFood(a, x))}
             >
@@ -465,11 +480,12 @@ function CardBody({
           <button type="submit">Add</button>
         </AddForm>
         <div className="ck-lab">How much</div>
-        <div className="ck-seg" role="radiogroup">
+        <div className="ck-seg" role="group" aria-label="How much">
           {QTY.map((q) => (
             <button
               key={q[0]}
               type="button"
+              aria-pressed={f.qty === q[0]}
               data-qty={q[0]}
               className={f.qty === q[0] ? 'on' : undefined}
               onClick={() => set(setQty(a, q[0]))}
@@ -490,6 +506,7 @@ function CardBody({
             key={x[0]}
             type="button"
             className={'ck-chip' + (s[x[0]] ? ' on' : '')}
+            aria-pressed={!!s[x[0]]}
             data-sig={x[0]}
             onClick={() => set(toggleSignal(a, x[0]))}
           >
@@ -500,6 +517,7 @@ function CardBody({
         <button
           type="button"
           className={'ck-chip' + (s.fine ? ' on' : '')}
+          aria-pressed={!!s.fine}
           data-sig="fine"
           onClick={() => set(toggleSignal(a, 'fine'))}
         >
@@ -523,6 +541,7 @@ function CardBody({
                 key={x}
                 type="button"
                 className={'ck-chip' + (md.took.indexOf(x) >= 0 ? ' on' : '')}
+                aria-pressed={md.took.indexOf(x) >= 0}
                 data-med={x}
                 onClick={() => set(toggleMed(a, x))}
               >
@@ -948,7 +967,14 @@ export function CheckinsLayer() {
                   <CardBody c={c} a={a} settings={settings} set={c.t === 'food' ? setFood : setAns} pick={pick} />
                 </div>
                 <div className="ck-foot">
-                  <button type="button" className="ck-skip" data-ck="skip" onClick={() => go(-1, true)}>
+                  <button
+                    type="button"
+                    className="ck-skip"
+                    data-ck="skip"
+                    onClick={(e) => {
+                      if (e.detail < 2) go(-1, true);
+                    }}
+                  >
                     Skip
                   </button>
                   <span className="ck-dots" aria-hidden="true">
@@ -961,7 +987,9 @@ export function CheckinsLayer() {
                     className="ck-next"
                     data-ck="next"
                     disabled={!answered(c, a)}
-                    onClick={() => go(1, false)}
+                    onClick={(e) => {
+                      if (e.detail < 2) go(1, false);
+                    }}
                   >
                     {nextLabel(i, total)}
                   </button>

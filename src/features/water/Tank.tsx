@@ -41,6 +41,7 @@ import {
   patchSettings,
 } from './actions';
 import { useHold } from './hold';
+import { useOnce } from './once';
 import { bottleStepLabel, bottleStepSub, bottleStepText } from '../../lib/water/bottleSteps';
 import { bottleLive, bottleRate } from '../../lib/home/inputs';
 import { buzz, calm, countUp, glimmer, pour, splashTap } from './fx';
@@ -146,6 +147,7 @@ export function Ghost({ w }: { w: WaterNow }) {
 
 /** The water plan row (v1 card): a list-row card under the hero. Not set up: "Set up". Set up: its status and "Drank it". */
 export function WpCard({ w }: { w: WaterNow }) {
+  const once = useOnce();
   const T = v1Today(w.now);
   const m = cardModel(T);
   const text = m.title + m.sub + (m.log ? 'Drank it' : m.setup ? 'Set up' : '');
@@ -166,6 +168,7 @@ export function WpCard({ w }: { w: WaterNow }) {
         const b = (e.target as Element).closest<HTMLElement>('[data-wp]');
         if (b && b.dataset.wp === 'log') {
           e.stopPropagation();
+          if (!once()) return;
           logWater(+(b.dataset.ml || 0), b);
           splashTap();
           return;
@@ -363,6 +366,7 @@ function BottleAlertsOff() {
 }
 
 export function BottlePace({ w }: { w: WaterNow }) {
+  const once = useOnce();
   const hold = useHold(() => {
     const cur = bottleLive(store.data, store.settings, store.waterTarget, new Date());
     ui.open('bottle', { mode: 'step', ml: cur && cur.b && cur.b.next ? cur.b.next.ml : 100 });
@@ -379,7 +383,7 @@ export function BottlePace({ w }: { w: WaterNow }) {
   const tick = (ev: MouseEvent<HTMLButtonElement>) => {
     const btn = ev.currentTarget;
     if (hold.took()) return;
-    if (!bottleStepDrank()) return;
+    if (!once() || !bottleStepDrank()) return;
     const rr = btn.getBoundingClientRect();
     glimmer(rr.left + rr.width / 2, rr.top + rr.height / 2, { n: 10, spread: 40 });
   };

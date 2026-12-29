@@ -2,13 +2,13 @@
 // of the app and the next; never for passwords or PINs.
 import { useState } from 'react';
 import { DRAFT_PREFIX } from '../../lib/storage/drafts';
-import { lsDel, lsGet, lsSet } from '../../lib/storage/local';
+import { lsGet } from '../../lib/storage/local';
+import { store } from '../../lib/storage/store';
 
 const key = (name: string) => DRAFT_PREFIX + name;
 export const readDraft = (name: string): string => lsGet(key(name)) || '';
 export function saveDraft(name: string, text: string): void {
-  if (text.trim()) lsSet(key(name), text);
-  else lsDel(key(name));
+  store.setLocal(key(name), text.trim() ? text : null, { quiet: true });
 }
 export const clearDraft = (name: string): void => saveDraft(name, '');
 

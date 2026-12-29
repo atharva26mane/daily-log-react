@@ -119,7 +119,7 @@ export function LockScreen() {
         <p className="lk-msg" id="lk-msg" aria-live="polite">
           {p.msg}
         </p>
-        <div className="lk-dots" id="lk-dots" aria-hidden="true">
+        <div className="lk-dots" id="lk-dots" role="img" aria-label={p.buf.length + ' of 4 digits entered'}>
           {[0, 1, 2, 3].map((i) => (
             <i key={i} className={i < p.buf.length ? 'on' : undefined}></i>
           ))}

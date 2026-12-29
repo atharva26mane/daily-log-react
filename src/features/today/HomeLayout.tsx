@@ -164,11 +164,17 @@ export function CustomiseHome() {
             ))}
           </ul>
           <div className="hc-foot">
+            {isDefaultLayout(l) && (
+              <p className="hc-hint" id="hc-why">
+                Reset is grey: this is already the default.
+              </p>
+            )}
             <Button
               variant="ghost"
               icon="undo"
               id="hc-reset"
               disabled={isDefaultLayout(l)}
+              aria-describedby={isDefaultLayout(l) ? 'hc-why' : undefined}
               onClick={() => save({ order: [...HOME_CARDS], hidden: [] })}
             >
               Reset to default

@@ -32,6 +32,7 @@ import { SheetScene } from '../more/SheetScene';
 import { Trophy } from './icons';
 import './friends.worlds.css';
 import { Button } from '../../components/kit';
+import { StateView } from '../states/StateView';
 import { buzz, lbSubscribe, lbVersion, loadGroups, loadMe, openFriends, S, sb, submitNow } from './lbStore';
 // The `?join=` / `?go=` links are read when the app starts (./start.ts); the address is cleaned on mount.
 import { START } from './start';
@@ -243,6 +244,17 @@ function Card({ s }: { s: Sheet }) {
         </div>
       );
     case 'error':
+      return (
+        <div className="inv-card">
+          <StateView
+            kind="error"
+            title={s.title}
+            text={s.text}
+            action={{ label: 'Try again', onClick: () => shown && void showInvite(shown.code) }}
+          />
+          <NoBtn />
+        </div>
+      );
     case 'invalid':
     case 'full':
       return (

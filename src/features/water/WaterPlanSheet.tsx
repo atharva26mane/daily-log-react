@@ -22,6 +22,7 @@ import {
 } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
+import { useDraft } from '../states/draft';
 import { isNative } from '../../lib/native/platform';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
@@ -57,6 +58,7 @@ import { earlierLabel, planSheet, PLAN_FINE_PRINT } from '../../lib/waterPlan/v1
 import { aiClient, aiOn } from '../ai/world';
 import { addEntries, logWater, saveSettingsWith } from './actions';
 import { IcAct, IcBusy, IcFork } from './icons';
+import { useOnce } from './once';
 import { v1TodayAny } from './model';
 import { WC } from './palette.svg';
 import { useTick } from './state';
@@ -124,6 +126,10 @@ function PlanBody({ start }: { start: View | null }) {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiOut, setAiOut] = useState<AiOut | null>(null);
   const alive = useRef(true);
+  const once = useOnce();
+  const [aName, setAName, clearAName] = useDraft('water-act-name');
+  const [saveErr, setSaveErr] = useState('');
+  const [actErr, setActErr] = useState('');
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -168,9 +174,11 @@ function PlanBody({ start }: { start: View | null }) {
   function save(): boolean {
     const r = saveSetup(store.settings, D, getTodayKey(), alertsOk());
     if (!r.ok) {
+      setSaveErr(r.toast);
       toast(r.toast);
       return false;
     }
+    setSaveErr('');
     saveSettingsWith(r.settings);
     schedSoon();
     setView('plan');
@@ -222,7 +230,14 @@ function PlanBody({ start }: { start: View | null }) {
               <b className="wq-big">{n.ml} ml</b>
               <span className="wq-sips">{n.sip}</span>
             </div>
-            <Button variant="primary" data-wp="log" data-ml={n.ml} onClick={(e) => logWater(n.ml, e.currentTarget)}>
+            <Button
+              variant="primary"
+              data-wp="log"
+              data-ml={n.ml}
+              onClick={(e) => {
+                if (once()) logWater(n.ml, e.currentTarget);
+              }}
+            >
               Drank it
             </Button>
             {n.why ? <p className="wq-why">{n.why}</p> : null}
@@ -256,6 +271,7 @@ function PlanBody({ start }: { start: View | null }) {
                 data-u={u[0]}
                 dot={u[1]}
                 onClick={() => {
+                  if (!once()) return;
                   const r = urineEntry(u[0], new Date());
                   addEntries(getTodayKey(), [r.entry]);
                   toast(r.toast);
@@ -378,6 +394,7 @@ function PlanBody({ start }: { start: View | null }) {
       onChange={(e) => {
         const v = e.target.value;
         setRaw({ ...raw, [f]: v });
+        setSaveErr('');
         if (TIME_RE.test(v)) setD({ ...D, [f]: v });
       }}
     />
@@ -404,6 +421,11 @@ function PlanBody({ start }: { start: View | null }) {
           {timeInput('bed')}
         </FormRow>
         <Note>Drinks stop 1 hour before sleep, so you do not wake up at night.</Note>
+        {saveErr.startsWith('Wake') ? (
+          <p className="wa-err" role="alert">
+            {saveErr}
+          </p>
+        ) : null}
       </SettingsGroup>
       <SettingsGroup title="Meals">
         {MEALS.map((m) => {
@@ -434,6 +456,11 @@ function PlanBody({ start }: { start: View | null }) {
             </Fragment>
           );
         })}
+        {saveErr.startsWith('Meals') ? (
+          <p className="wa-err" role="alert">
+            {saveErr}
+          </p>
+        ) : null}
         <Note>
           If you forget to log a meal, the plan uses these times. When you log a meal, the plan moves to the real time.
         </Note>
@@ -531,8 +558,8 @@ function PlanBody({ start }: { start: View | null }) {
             maxLength={24}
             placeholder="For example Gym or Meeting"
             autoComplete="off"
-            value={D.aName || ''}
-            onChange={(e) => setField({ aName: e.target.value })}
+            value={aName}
+            onChange={(e) => setAName(e.target.value)}
           />
           <div className="ws-two">
             <Field
@@ -543,6 +570,7 @@ function PlanBody({ start }: { start: View | null }) {
               onChange={(e) => {
                 const v = e.target.value;
                 setRaw({ ...raw, aTime: v });
+                setActErr('');
                 if (TIME_RE.test(v)) setField({ aTime: v });
               }}
             />
@@ -562,6 +590,11 @@ function PlanBody({ start }: { start: View | null }) {
               </select>
             </label>
           </div>
+          {actErr ? (
+            <p className="wa-err" role="alert">
+              {actErr}
+            </p>
+          ) : null}
           <Seg
             name="aType"
             opts={
@@ -590,12 +623,15 @@ function PlanBody({ start }: { start: View | null }) {
             data-wp="addact"
             onClick={() => {
               const tm = raw.aTime ?? (D.aTime || '18:00');
-              const r = addAct(D, D.aName || '', tm, D.aDur || 60, Date.now(), getTodayKey());
+              const r = addAct(D, aName, tm, D.aDur || 60, Date.now(), getTodayKey());
               if ('toast' in r) {
+                setActErr(r.toast);
                 toast(r.toast);
                 return;
               }
-              setField({ acts: r.acts, aName: '' });
+              setField({ acts: r.acts });
+              clearAName();
+              toast('Added. Save the plan to keep it.');
             }}
           >
             Add

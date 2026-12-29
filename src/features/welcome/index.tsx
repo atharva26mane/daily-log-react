@@ -22,6 +22,7 @@ import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import { setWelcomeOpen, welcome } from '../../lib/welcome';
 import { aiClient } from '../ai/world';
+import { readDraft, useDraft } from '../states/draft';
 import { WorldBand } from '../worlds/band';
 import './welcome.css';
 import './welcome.worlds.css';
@@ -62,7 +63,20 @@ function blocked(): boolean {
   return false;
 }
 
+/** Today's unsaved night, so Skip or closing the app loses nothing. */
+function savedNight(): { bed?: string; wake?: string; quality?: number } {
+  try {
+    const d = JSON.parse(readDraft('welcome')) as { day?: string; bed?: string; wake?: string; quality?: number };
+    return d && d.day === getTodayKey() ? d : {};
+  } catch {
+    return {};
+  }
+}
+
 export function WelcomeLayer() {
+  const [, setDraft, clearDraft] = useDraft('welcome');
+  const keep = (night: { bed: string; wake: string; quality: number }) =>
+    setDraft(JSON.stringify({ day: getTodayKey(), ...night }));
   const sheet = useSheet<unknown>('welcome');
   const [shown, setShown] = useState(false);
   const [step, setStep] = useState(1);
@@ -94,7 +108,7 @@ export function WelcomeLayer() {
   };
 
   const openNow = (at: number) => {
-    const d = welcome.defaults();
+    const d = { ...welcome.defaults(), ...savedNight() };
     setBed(d.bed || '22:30');
     setWake(d.wake || '06:30');
     setQuality(d.quality || 3);
@@ -153,6 +167,7 @@ export function WelcomeLayer() {
       return;
     }
     doneRef.current = true;
+    clearDraft();
     setDone(welcome.summaryLine() || '');
     haptic('success');
     clearTimeout(closeT.current);
@@ -235,10 +250,13 @@ export function WelcomeLayer() {
       onKeyDown={onKey}
     >
       <div className="mw-top">
-        <div className="mw-dots" aria-hidden="true">
-          {[1, 2, 3].map((n) => (
-            <i key={n} className={step === n ? 'on' : undefined}></i>
-          ))}
+        <div className="mw-where">
+          <div className="mw-dots" aria-hidden="true">
+            {[1, 2, 3].map((n) => (
+              <i key={n} className={step === n ? 'on' : undefined}></i>
+            ))}
+          </div>
+          {done === null && <span className="mw-count">Step {step} of 3</span>}
         </div>
         <Button variant="ghost" id="mw-skip" onClick={skip}>
           Skip
@@ -297,7 +315,10 @@ export function WelcomeLayer() {
                 value={quality}
                 labels={SLEEP_LABELS}
                 ariaLabel="How did you sleep"
-                onChange={setQuality}
+                onChange={(q) => {
+                  setQuality(q);
+                  keep({ bed, wake, quality: q });
+                }}
               />
             )}
           </div>
@@ -330,20 +351,26 @@ export function WelcomeLayer() {
               label="Bedtime"
               type="time"
               id="mw-bed"
+              aria-invalid={(!!err && !err.startsWith('Wake time is')) || undefined}
+              aria-describedby="mw-err"
               value={bed}
               onChange={(e) => {
                 setBed(e.target.value);
                 setErr('');
+                keep({ bed: e.target.value, wake, quality });
               }}
             />
             <TextField
               label="Wake time"
               type="time"
               id="mw-wake"
+              aria-invalid={(!!err && !err.startsWith('Bedtime is')) || undefined}
+              aria-describedby="mw-err"
               value={wake}
               onChange={(e) => {
                 setWake(e.target.value);
                 setErr('');
+                keep({ bed, wake: e.target.value, quality });
               }}
             />
           </div>

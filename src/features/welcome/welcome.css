@@ -11,6 +11,7 @@
   flex-direction: column;
   padding: calc(var(--sp-3) + var(--safe-top)) var(--sp-4) calc(var(--sp-6) + var(--safe-bottom));
   overflow-y: auto;
+  overflow-x: hidden;
   outline: none;
 }
 .mw[hidden],
@@ -23,6 +24,15 @@
   justify-content: space-between;
   gap: var(--sp-3);
   min-height: var(--tap);
+}
+.mw-where {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.mw-count {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
 }
 .mw-dots {
   display: flex;

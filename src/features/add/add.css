@@ -258,6 +258,8 @@
 }
 #qa-modal .qa-ed-foot {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
   padding-top: var(--sp-2);
 }

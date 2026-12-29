@@ -13,6 +13,7 @@ import {
   searchCategories,
   searchCountText,
 } from '../../lib/history';
+import { StateView } from '../states/StateView';
 import { keep } from './keep';
 import { openDay } from './openDay';
 
@@ -40,6 +41,14 @@ export function SearchPanel() {
   };
   const on = searchActive(qRun, cat, from, to);
   const r = on ? search(s.data, qRun, cat, from, to) : [];
+  const none = on && !r.length;
+  const clear = () => {
+    setQ('');
+    runNow('');
+    setCat('');
+    setFrom('');
+    setTo('');
+  };
   return (
     <div id="p5-search" className="hist-sheet-body" role="search" aria-label="Search entries">
       <div className="hist-fields">
@@ -120,19 +129,9 @@ export function SearchPanel() {
           </button>
         ))}
       </div>
-      {on && (
-        <Button
-          variant="ghost"
-          id="p5-clear"
-          className="hist-card-act"
-          onClick={() => {
-            setQ('');
-            runNow('');
-            setCat('');
-            setFrom('');
-            setTo('');
-          }}
-        >
+      {none && <StateView kind="noResults" action={{ label: 'Clear search', onClick: clear }} />}
+      {on && !none && (
+        <Button variant="ghost" id="p5-clear" className="hist-card-act" onClick={clear}>
           Clear search
         </Button>
       )}

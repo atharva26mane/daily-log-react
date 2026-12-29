@@ -25,6 +25,7 @@ import { AiMark } from '../ai/assets.svg';
 import { pour } from '../water/fx';
 import { addQuickWater, openAdd } from './actions';
 import { useNow } from './homeBus';
+import { tooSoon } from './tapOnce';
 import { setPref } from '../../app/actions';
 
 // ---------- proverb ----------
@@ -120,7 +121,7 @@ export function Morning({ past }: { past: boolean }) {
                   data-mc="drink"
                   data-ml={card.drink.ml}
                   onClick={(e) => {
-                    if (!card.drink) return;
+                    if (!card.drink || tooSoon(e.currentTarget)) return;
                     // old: __fx.pour(b) (the water splash), then addQuickWater
                     try {
                       pour(e.currentTarget);

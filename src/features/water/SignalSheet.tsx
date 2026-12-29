@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { schedSoon } from '../../app/native';
 import { Button, Icon, IconButton, MoodShape } from '../../components/kit';
 import { readLook } from '../../app/body';
+import { useDraft } from '../states/draft';
 import { ui } from '../../app/ui';
 import { store } from '../../lib/storage/store';
 import {
@@ -49,7 +50,8 @@ export function SignalSheet() {
 }
 
 function SignalBody() {
-  const [A, setA] = useState<SignalAnswers>({});
+  const [note, setNote, clearNote] = useDraft('water-signal-note');
+  const [A, setA] = useState<SignalAnswers>(() => (note.trim() ? { note: note.trim() } : {}));
   const [view, setView] = useState<'form' | 'done'>('form');
   const [last, setLast] = useState<{ words: string[]; note: string } | null>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -109,6 +111,7 @@ function SignalBody() {
     if (!r) return;
     saveSettingsWith(r.settings);
     addEntries(r.key, [r.entry]);
+    clearNote();
     setLast({ words: r.words, note: typeof A.note === 'string' ? A.note : '' });
     setView('done');
     schedSoon();
@@ -269,8 +272,12 @@ function SignalBody() {
                 rows={2}
                 maxLength={NOTE_MAX}
                 placeholder={NOTE_PLACEHOLDER}
-                defaultValue=""
-                onInput={(e) => setA({ ...A, note: e.currentTarget.value.trim() })}
+                aria-label="Anything else"
+                defaultValue={note}
+                onInput={(e) => {
+                  setNote(e.currentTarget.value);
+                  setA({ ...A, note: e.currentTarget.value.trim() });
+                }}
               ></textarea>
             </section>
           </>

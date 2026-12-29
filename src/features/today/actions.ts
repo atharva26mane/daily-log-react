@@ -1,5 +1,6 @@
 // What taps on the today page do. Each calls src/lib and saves through the store, like the old handlers.
 import { ui } from '../../app/ui';
+import { showToast } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { canEdit, removeEntry, restoreEntry, VIEW_ONLY_MSG, type DeletedEntry } from '../../lib/entries/entries';
 import { CHEER_BUZZ, CHEER_TEXT, SPARKLE_BIG, SPARKLE_SMALL } from '../../lib/home/hero';
@@ -64,6 +65,7 @@ export function undoDelete(): void {
   clearTimeout(undoTimer);
   showUndo(false);
   store.commit({ data: restoreEntry(store.data, d) });
+  showToast('Entry is back', { icon: 'check-circle' });
 }
 
 // ---- the to-do sparkle: a capture click listener on every .td-check (old home-hero ~13255-13267) ----

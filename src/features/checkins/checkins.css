@@ -314,6 +314,11 @@
   transform: scale(var(--press-scale, 0.96));
 }
 
+#ck :is(button, input):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 /* faces */
 #ck .ck-faces {
   display: flex;

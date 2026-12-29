@@ -31,7 +31,10 @@ import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Plan } from '../../lib/storage/types';
 import { todoAdd } from '../todos/model';
-import { Button, Card, EmptyState, Icon, haptic } from '../../components/kit';
+import { Button, Card, EmptyState, Icon, haptic, showToast } from '../../components/kit';
+import { StateView } from '../states/StateView';
+import { useDraft } from '../states/draft';
+import { getTodayKey } from '../../lib/time/day';
 import './plans.css';
 import { useWorldId } from '../more/look';
 import { PlaceNote, SheetScene } from '../more/SheetScene';
@@ -55,6 +58,37 @@ const todosOf = (): PlanTodo[] | undefined => store.settings.todos as PlanTodo[]
 const copyPlans = (): PlanItem[] => plansOf().map((p) => ({ ...p, steps: p.steps.map((s) => ({ ...s })) }));
 function savePlans(plans: PlanItem[]) {
   patchSettings({ plans: plans as Plan[] });
+}
+
+/** Put a deleted plan back where it was. */
+function restorePlan(plan: PlanItem, at: number) {
+  const plans = copyPlans();
+  if (plans.some((x) => x.id === plan.id)) return;
+  plans.splice(at, 0, plan);
+  savePlans(plans);
+}
+
+/** Delete one step, with Undo. A second tap finds nothing and does nothing. */
+function removeStep(planId: string, stepId: string) {
+  const plans = copyPlans();
+  const plan = plans.find((x) => x.id === planId);
+  const at = plan ? plan.steps.findIndex((x) => x.id === stepId) : -1;
+  if (!plan || at < 0) return;
+  const step = plan.steps[at];
+  const doneAt = plan.doneAt;
+  deleteStep(plan, stepId);
+  savePlans(plans);
+  showToast('Step removed', {
+    action: 'Undo',
+    onAction: () => {
+      const now = copyPlans();
+      const back = now.find((x) => x.id === planId);
+      if (!back || back.steps.some((x) => x.id === stepId)) return;
+      back.steps.splice(at, 0, step);
+      back.doneAt = doneAt;
+      savePlans(now);
+    },
+  });
 }
 
 /** Old `inChat(text)`: close Plans, open the AI page in plan mode, with the text in the box. */
@@ -96,6 +130,11 @@ function PlansBody({ startId }: { startId: string }) {
   const titleRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const stepRef = useRef<HTMLInputElement>(null);
+  const [draftTitle, setDraftTitle, clearTitle] = useDraft('plan-title');
+  const [draftDate, setDraftDate, clearDate] = useDraft('plan-date');
+  const [titleErr, setTitleErr] = useState('');
+  const [dateErr, setDateErr] = useState('');
+  const [stepErr, setStepErr] = useState('');
   const focusTitle = useRef(false);
 
   useEffect(
@@ -118,6 +157,7 @@ function PlansBody({ startId }: { startId: string }) {
     setId(pid);
     setForm(false);
     setSure('');
+    setStepErr('');
   };
 
   /** Run a change on a copy of the open plan and save. */
@@ -142,6 +182,7 @@ function PlansBody({ startId }: { startId: string }) {
           onClick={() => {
             setView('list');
             setSure('');
+            setStepErr('');
           }}
         >
           Back
@@ -162,10 +203,15 @@ function PlansBody({ startId }: { startId: string }) {
           <Card className="r5-card">
             <h3 className="ds-h3">{p.title}</h3>
             {p.why ? <p className="pl-why">{p.why}</p> : null}
-            <div className="pl-bar">
+            <div className="pl-bar" aria-hidden="true">
               <i style={{ width: g.pct + '%' }}></i>
             </div>
             <p className="pl-why">{g.d + ' of ' + g.n + ' steps done' + (p.due ? ' · goal ' + planNice(p.due) : '')}</p>
+            {g.n && g.d === g.n ? (
+              <p className="pl-why pl-complete" role="status">
+                All steps done. Well done!
+              </p>
+            ) : null}
           </Card>
           {p.how ? (
             <div className="pl-how">
@@ -173,7 +219,8 @@ function PlansBody({ startId }: { startId: string }) {
               {p.how}
             </div>
           ) : null}
-          <Card className="pl-steps-card">
+          {!p.steps.length ? <StateView kind="empty" title="No steps yet" text="Add your first step below." /> : null}
+          <Card className="pl-steps-card" hidden={!p.steps.length}>
             <ul className="pl-steps">
               {p.steps.map((st) => {
                 const done = stepDone(st, todos);
@@ -187,6 +234,7 @@ function PlansBody({ startId }: { startId: string }) {
                       aria-checked={done}
                       data-act="tog"
                       aria-label={done ? 'Mark not done' : 'Mark done'}
+                      aria-describedby={'pl-st-' + st.id}
                       onClick={() => {
                         haptic(done ? 'tap' : 'success');
                         change((plan) => {
@@ -200,7 +248,7 @@ function PlansBody({ startId }: { startId: string }) {
                     >
                       <Icon name="check" />
                     </button>
-                    <span className="pl-tx">
+                    <span className="pl-tx" id={'pl-st-' + st.id}>
                       {st.text}
                       {st.due ? <small>{planNice(st.due)}</small> : null}
                     </span>
@@ -211,11 +259,12 @@ function PlansBody({ startId }: { startId: string }) {
                         variant="ghost"
                         className="pl-mini"
                         data-act="todo"
+                        aria-describedby={'pl-st-' + st.id}
                         onClick={() => {
                           const plans = copyPlans();
                           const plan = plans.filter((x) => x.id === id)[0];
                           const s2 = plan && plan.steps.filter((x) => x.id === st.id)[0];
-                          if (!s2) return;
+                          if (!s2 || todoOf(s2, todosOf())) return;
                           const r = stepToTodo(s2, new Date(), (a, b, c, d) => todoAdd(a, b, c, d));
                           if (!r) return;
                           savePlans(plans);
@@ -230,9 +279,10 @@ function PlansBody({ startId }: { startId: string }) {
                       className="ds-icon-btn pl-mini"
                       data-act="del"
                       aria-label="Remove step"
+                      aria-describedby={'pl-st-' + st.id}
                       onClick={() => {
                         haptic('tap');
-                        change((plan) => deleteStep(plan, st.id));
+                        removeStep(p.id, st.id);
                       }}
                     >
                       <Icon name="x" />
@@ -249,7 +299,12 @@ function PlansBody({ startId }: { startId: string }) {
             onSubmit={(e) => {
               e.preventDefault();
               const v = stepRef.current ? stepRef.current.value : '';
-              if (!v.trim()) return;
+              if (!v.trim()) {
+                setStepErr('Type a step first');
+                stepRef.current?.focus();
+                return;
+              }
+              setStepErr('');
               change((plan) => {
                 addStep(plan, v);
               });
@@ -266,7 +321,10 @@ function PlansBody({ startId }: { startId: string }) {
               maxLength={100}
               placeholder="Add a step"
               aria-label="Add a step"
+              aria-invalid={!!stepErr}
+              aria-describedby={stepErr ? 'pl-step-err' : undefined}
               enterKeyHint="done"
+              onChange={() => setStepErr('')}
             />
             <button
               type="submit"
@@ -277,6 +335,11 @@ function PlansBody({ startId }: { startId: string }) {
               <Icon name="plus" />
             </button>
           </form>
+          {stepErr ? (
+            <p className="pl-err" id="pl-step-err" role="alert">
+              {stepErr}
+            </p>
+          ) : null}
           <div className="lb-pair">
             <Button variant="secondary" block data-act="adjust" onClick={() => inChat(adjustPrompt(p))}>
               Adjust with AI
@@ -293,11 +356,14 @@ function PlansBody({ startId }: { startId: string }) {
                   sureT.current = setTimeout(() => setSure((s) => (s === 'plan' ? '' : s)), DELETE_ARM_MS);
                   return;
                 }
+                const at = plansOf().findIndex((x) => x.id === p.id);
+                if (at < 0) return;
+                const gone = copyPlans()[at];
                 const r = deletePlan(plansOf(), p.id);
                 savePlans(r.plans);
                 setView('list');
                 setSure('');
-                toast(r.toast);
+                showToast(r.toast, { action: 'Undo', onAction: () => restorePlan(gone, at) });
               }}
             >
               {sure === 'plan' ? 'Tap again' : 'Delete plan'}
@@ -366,11 +432,43 @@ function PlansBody({ startId }: { startId: string }) {
                     className="ds-input"
                     maxLength={60}
                     placeholder="For example: Gain 3 kg"
+                    defaultValue={draftTitle}
+                    aria-label="Goal"
+                    aria-invalid={!!titleErr}
+                    aria-describedby={titleErr ? 'pl-t-err' : undefined}
+                    onChange={(e) => {
+                      setTitleErr('');
+                      setDraftTitle(e.target.value);
+                    }}
                   />
+                  {titleErr ? (
+                    <span className="pl-err" id="pl-t-err" role="alert">
+                      {titleErr}
+                    </span>
+                  ) : null}
                 </label>
                 <label className="ds-field" htmlFor="pl-d">
                   <span className="ds-label">Goal date (optional)</span>
-                  <input id="pl-d" ref={dateRef} className="ds-input" type="date" />
+                  <input
+                    id="pl-d"
+                    ref={dateRef}
+                    className="ds-input"
+                    type="date"
+                    min={getTodayKey(new Date())}
+                    defaultValue={draftDate}
+                    aria-label="Goal date (optional)"
+                    aria-invalid={!!dateErr}
+                    aria-describedby={dateErr ? 'pl-d-err' : undefined}
+                    onChange={(e) => {
+                      setDateErr('');
+                      setDraftDate(e.target.value);
+                    }}
+                  />
+                  {dateErr ? (
+                    <span className="pl-err" id="pl-d-err" role="alert">
+                      {dateErr}
+                    </span>
+                  ) : null}
                 </label>
                 <Button
                   variant="primary"
@@ -378,17 +476,21 @@ function PlansBody({ startId }: { startId: string }) {
                   haptic="success"
                   data-act="create"
                   onClick={() => {
-                    const r = createPlan(
-                      plansOf(),
-                      titleRef.current ? titleRef.current.value : '',
-                      dateRef.current ? dateRef.current.value : '',
-                      new Date(),
-                    );
+                    const due = dateRef.current ? dateRef.current.value : '';
+                    const r = createPlan(plansOf(), titleRef.current ? titleRef.current.value : '', due, new Date());
                     if (!r.ok) {
+                      setTitleErr('Use at least 2 letters');
+                      titleRef.current?.focus();
                       toast(r.toast);
                       return;
                     }
+                    if (due && due < getTodayKey(new Date())) {
+                      setDateErr('Pick today or later');
+                      return;
+                    }
                     savePlans(r.plans);
+                    clearTitle();
+                    clearDate();
                     openPlan(r.plan.id);
                   }}
                 >

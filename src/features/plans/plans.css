@@ -201,3 +201,15 @@
   fill: currentColor;
   stroke: none;
 }
+#plan-modal .pl-err {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--bad);
+}
+#plan-modal .pl-complete {
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+#plan-modal .pl-steps-card[hidden] {
+  display: none;
+}

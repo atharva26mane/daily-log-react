@@ -1,7 +1,7 @@
 // The + sheet (sheet 'add', old #qa-modal), for logging only: Ask AI box with suggestions, the Track signal card,
 // Quick tiles (the user's pick and order, the rest under More; QuickTiles.tsx), favourite meals and Log by category.
 // Old quick-sheet script ~2540-2630, Track signal card ~13110-13112.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
 import { ui } from '../../app/ui';
@@ -18,6 +18,7 @@ import { activeDay } from '../ai/world';
 import type { EntryArg } from './EntrySheet';
 import { QuickTiles } from './QuickTiles';
 import { FavRow } from '../track/QuickTrack';
+import { useDraft } from '../states/draft';
 import { useWorldLook } from './world/look';
 import { WorldScene } from './world/Scene';
 import './add.css';
@@ -80,7 +81,7 @@ function act(a: string) {
 function QuickBody() {
   const s = useStore();
   const world = useWorldLook();
-  const [text, setText] = useState('');
+  const [text, setText, clearText] = useDraft('add-ask');
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const sh = ref.current && (ref.current.closest('.sheet') as HTMLElement | null);
@@ -120,8 +121,10 @@ function QuickBody() {
           onSubmit={(e) => {
             e.preventDefault();
             const v = text.trim();
-            if (v) ask(v);
-            else chat();
+            if (v) {
+              clearText();
+              ask(v);
+            } else chat();
           }}
         >
           <input

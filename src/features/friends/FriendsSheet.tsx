@@ -2,7 +2,7 @@
 // handlers of the leaderboard block (~7856-7994): sign-in card, join / edit form, board (hero, podium, list,
 // skeleton, error), footer (edit name, leave / join global), groups (chips, new, join, code + Invite, leave),
 // "How points work". The body is rebuilt on every draw (keyed), like the old innerHTML.
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ui, useSheet } from '../../app/ui';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
@@ -64,6 +64,7 @@ import { shareGroup } from './share';
 import { Button } from '../../components/kit';
 import { SheetHead } from '../../components/kit';
 import './friends.css';
+import { StateView } from '../states/StateView';
 import { useStore } from '../../app/useStore';
 import { useApproved, useWorldId } from '../more/look';
 import { PlaceNote, SheetScene } from '../more/SheetScene';
@@ -230,7 +231,9 @@ function WorldBoard({ empty }: { empty: string }) {
     <>
       {t && (
         <div className="lb-err lw-err" id="lb-offline">
-          <span>{t.offline ? 'No internet. This is the last board you saw, with your own points up to date.' : t.title}</span>
+          <span>
+            {t.offline ? 'No internet. This is the last board you saw, with your own points up to date.' : t.title}
+          </span>
           {again}
         </div>
       )}
@@ -254,11 +257,21 @@ function Board({ empty }: { empty: string }) {
       </ul>
     );
   const rows = S.rows || [];
-  const err = S.err ? <div className="lb-err">{S.err}</div> : null;
+  const t = S.err ? boardTrouble(S.err, navigator.onLine) : null;
+  const again = { label: 'Try again', onClick: () => void loadBoard() };
+  if (!rows.length && t)
+    return <StateView kind={t.offline ? 'offline' : 'error'} text={t.offline ? undefined : t.text} action={again} />;
+  const err = t ? (
+    <div className="lb-err">
+      <span>{S.err}</span>
+      <Button variant="secondary" id="lb-retry" onClick={again.onClick}>
+        {again.label}
+      </Button>
+    </div>
+  ) : null;
   if (!rows.length)
     return (
       <>
-        {err}
         <div className="ds-card r5-card">
           <p>{empty}</p>
         </div>
@@ -292,6 +305,23 @@ const setBusy = (id: string) => {
   S.busy = id;
   lbEmit();
 };
+
+const running = new Set<string>();
+/** A second tap while the first call is still running does nothing. */
+async function once(id: string, job: () => Promise<void>) {
+  if (running.has(id)) return;
+  running.add(id);
+  try {
+    await job();
+  } catch {
+    setBusy('');
+    toast(NO_NET);
+  } finally {
+    running.delete(id);
+  }
+}
+const NO_NET = 'No internet. Try again.';
+const plain = (msg: string) => (boardTrouble(msg, navigator.onLine).offline ? NO_NET : msg);
 
 async function leaveGlobal() {
   if (S.sure !== 'lb-gl-off') return arm('lb-gl-off', true);
@@ -348,7 +378,11 @@ async function leave() {
   if (S.sure !== 'lb-leave') return arm('lb-leave', false);
   const c = sb();
   if (!c) return;
-  await lbLeave(c);
+  const r = await lbLeave(c);
+  if (r.error) {
+    toast(plain(errMsg(r.error)));
+    return;
+  }
   S.me = { member: false };
   jset(KEYS.lbMe, S.me);
   jset(KEYS.lbCache, {});
@@ -380,10 +414,11 @@ async function createGroup(name: string) {
   toast(LB_TOASTS.groupCreated);
   loadBoard();
 }
-async function joinGroup(code: string) {
+async function joinGroup(code: string, wrong: (why: string) => void) {
+  wrong('');
   const bad = checkGroupCode(code);
   if (bad) {
-    toast(bad);
+    wrong(bad);
     return;
   }
   const c = sb();
@@ -392,7 +427,7 @@ async function joinGroup(code: string) {
   const r3 = await lbJoinGroup(c, code.trim());
   setBusy('');
   if (r3.error) {
-    toast(errMsg(r3.error));
+    wrong(plain(errMsg(r3.error)));
     return;
   }
   await loadGroups();
@@ -405,7 +440,11 @@ async function leaveGroup() {
   if (S.sure !== 'lb-gleave') return arm('lb-gleave', false);
   const c = sb();
   if (!c) return;
-  await lbLeaveGroup(c, S.gid as string);
+  const r = await lbLeaveGroup(c, S.gid as string);
+  if (r.error) {
+    toast(plain(errMsg(r.error)));
+    return;
+  }
   await loadGroups();
   S.rows = null;
   toast(LB_TOASTS.leftGroup);
@@ -483,7 +522,11 @@ function JoinForm({ editing }: { editing: boolean }) {
           id="lb-save"
           type="button"
           disabled={S.busy === 'lb-save'}
-          onClick={() => save(nickRef.current?.value || '', !!anonRef.current?.checked, !!globRef.current?.checked)}
+          onClick={() =>
+            once('save', () =>
+              save(nickRef.current?.value || '', !!anonRef.current?.checked, !!globRef.current?.checked),
+            )
+          }
         >
           {editing ? 'Save' : 'Join the leaderboard'}
         </Button>
@@ -501,7 +544,7 @@ function JoinForm({ editing }: { editing: boolean }) {
               >
                 Cancel
               </Button>
-              <Button variant="danger" id="lb-leave" type="button" onClick={leave}>
+              <Button variant="danger" id="lb-leave" type="button" onClick={() => once('leave', leave)}>
                 {S.sure === 'lb-leave' ? LB_TOASTS.tapAgain : 'Delete my profile'}
               </Button>
             </div>
@@ -531,11 +574,11 @@ function Footer() {
           Edit my name
         </Button>
         {inGlobal ? (
-          <Button variant="danger" id="lb-gl-off" type="button" onClick={leaveGlobal}>
+          <Button variant="danger" id="lb-gl-off" type="button" onClick={() => once('global', leaveGlobal)}>
             {S.sure === 'lb-gl-off' ? LB_TOASTS.tapAgain : 'Leave global board'}
           </Button>
         ) : (
-          <Button variant="primary" id="lb-gl-on" type="button" onClick={joinGlobal}>
+          <Button variant="primary" id="lb-gl-on" type="button" onClick={() => once('global', joinGlobal)}>
             Join global board
           </Button>
         )}
@@ -562,6 +605,7 @@ const pickForm = (f: 'new' | 'join') => {
 function GroupsView() {
   const nameRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  const [codeErr, setCodeErr] = useState('');
   const chips = (
     <div className="lb-chips">
       {S.groups.map((g) => (
@@ -610,7 +654,7 @@ function GroupsView() {
             id="lb-gcreate"
             type="button"
             disabled={S.busy === 'lb-gcreate'}
-            onClick={() => createGroup(nameRef.current?.value || '')}
+            onClick={() => once('create', () => createGroup(nameRef.current?.value || ''))}
           >
             Create group
           </Button>
@@ -631,15 +675,23 @@ function GroupsView() {
             autoCapitalize="characters"
             autoComplete="off"
             placeholder="ABC123"
+            aria-invalid={!!codeErr}
+            aria-describedby={codeErr ? 'lb-gcode-err' : undefined}
+            onChange={() => setCodeErr('')}
             ref={codeRef}
           />
+          {codeErr && (
+            <p className="lb-note-sm" id="lb-gcode-err" role="alert">
+              {codeErr}
+            </p>
+          )}
           <Button
             variant="primary"
             block
             id="lb-gjoin"
             type="button"
             disabled={S.busy === 'lb-gjoin'}
-            onClick={() => joinGroup(codeRef.current?.value || '')}
+            onClick={() => once('join', () => joinGroup(codeRef.current?.value || '', setCodeErr))}
           >
             Join group
           </Button>
@@ -647,6 +699,25 @@ function GroupsView() {
       </>
     );
   const g = S.groups.filter((x) => x.id === S.gid)[0];
+  if (!g && S.groupsLoading)
+    return (
+      <>
+        {chips}
+        <BoardWait />
+      </>
+    );
+  if (!g && S.groupsErr) {
+    const offline = boardTrouble(S.groupsErr, navigator.onLine).offline;
+    return (
+      <>
+        {chips}
+        <StateView
+          kind={offline ? 'offline' : 'error'}
+          action={{ label: 'Try again', onClick: () => void once('groups', () => loadGroups().then(loadBoard)) }}
+        />
+      </>
+    );
+  }
   if (!g)
     return (
       <>
@@ -685,7 +756,7 @@ function GroupsView() {
       </div>
       <Board empty={EMPTY_GROUP} />
       <div className="lb-pair">
-        <Button variant="danger" id="lb-gleave" type="button" onClick={leaveGroup}>
+        <Button variant="danger" id="lb-gleave" type="button" onClick={() => once('gleave', leaveGroup)}>
           {S.sure === 'lb-gleave' ? LB_TOASTS.tapAgain : 'Leave this group'}
         </Button>
       </div>

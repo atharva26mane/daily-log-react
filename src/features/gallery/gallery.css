@@ -176,6 +176,10 @@
   border: 0;
   padding: 0;
 }
+.g-sw:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .g-sw.is-changed {
   box-shadow:
     var(--sh-1),

@@ -341,6 +341,7 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
         {editing ? (
           <input
             className="ds-input r2-edit"
+            aria-label="Edit text"
             defaultValue={p.text}
             maxLength={140}
             autoFocus
@@ -626,7 +627,7 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
           );
         })}
         {chat.busy ? (
-          <div className="r2-msg r2-msg--ai r2-thinking is-pop" aria-label="Thinking">
+          <div className="r2-msg r2-msg--ai r2-thinking is-pop" role="status" aria-label="Thinking">
             <i></i>
             <i></i>
             <i></i>

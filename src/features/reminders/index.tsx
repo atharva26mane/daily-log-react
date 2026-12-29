@@ -9,7 +9,7 @@ import { cloud } from '../../app/cloud';
 import { nativeAlertsOff, nativeAlertsOn, nativeTestAlert, schedSoon, webAlertsOn } from '../../app/native';
 import { ui } from '../../app/ui';
 import { useStore } from '../../app/useStore';
-import { Button, Chip, Chips, haptic, Icon, SettingsGroup, SettingsRow, Switch } from '../../components/kit';
+import { Button, Chip, Chips, haptic, Icon, SettingsGroup, SettingsRow, showToast, Switch } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
 import { isNative } from '../../lib/native/platform';
@@ -53,6 +53,7 @@ import type { CustomReminder } from '../../lib/storage/types';
 import { wpIsOn } from '../../lib/waterPlan/v1/diary';
 import { buzz, useSettingsEffects } from '../settings/effects';
 import { AttrSeg, DoneHead as SheetHead, Field, FormRow, Note } from '../../components/kit';
+import { useDraft } from '../states/draft';
 import '../../design/worlds/flows.css';
 import './reminders.worlds.css';
 import { MealPick } from './MealPick';
@@ -198,6 +199,30 @@ async function testAlert(): Promise<void> {
 
 // ---------- rows ----------
 
+/** A second tap this soon after Add is the same tap. */
+const DOUBLE_MS = 700;
+export const NAME_ERR = 'Type a name';
+export const TIME_ERR = 'Pick a full time';
+type FieldErr = { name?: boolean; time?: boolean };
+
+function Err({ id, text }: { id: string; text: string }) {
+  return (
+    <p className="rem-err" id={id} role="alert">
+      {text}
+    </p>
+  );
+}
+const invalid = (bad: boolean | undefined, id: string) => (bad ? { 'aria-invalid': true, 'aria-describedby': id } : {});
+
+/** Put a deleted reminder back where it was. */
+function restoreReminder(x: CustomReminder, at: number): void {
+  const r = remSettings(store.settings);
+  if (r.custom.some((c) => c.id === x.id)) return;
+  const list = r.custom.slice();
+  list.splice(at, 0, x);
+  saveRem(r.water, list);
+}
+
 function DayButtons({
   id,
   picked,
@@ -317,6 +342,7 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
   useEffect(() => {
     labelRef.current?.focus();
   }, []);
+  const [err, setErr] = useState<FieldErr>({});
   const save = () => {
     const r = remSettings(store.settings);
     const res = saveReminder(
@@ -328,7 +354,7 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
       link,
     );
     if (!res.ok) {
-      toast(res.toast);
+      setErr({ name: !labelRef.current?.value.trim(), time: !link && !timeRef.current?.value });
       return;
     }
     onDone();
@@ -338,10 +364,16 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
   };
   const del = () => {
     const r = remSettings(store.settings);
+    const at = r.custom.findIndex((c) => c.id === x.id);
+    const gone = r.custom[at];
     const res = deleteReminder(r.custom, x.id);
     onDone();
     saveRem(r.water, res.list);
-    toast(res.toast);
+    showToast(res.toast, {
+      icon: 'trash',
+      action: 'Undo',
+      onAction: gone ? () => restoreReminder(gone, at) : undefined,
+    });
   };
   return (
     <div className="r4-edit" data-id={x.id}>
@@ -353,7 +385,10 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
         defaultValue={x.label}
         autoComplete="off"
         inputRef={labelRef}
+        {...invalid(err.name, 're-label-err')}
+        onChange={() => setErr((e) => ({ ...e, name: false }))}
       />
+      {err.name && <Err id="re-label-err" text={NAME_ERR} />}
       {link ? (
         <>
           <MealPick id="re-meal" link={link} onChange={setLink} />
@@ -362,8 +397,16 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
           </Button>
         </>
       ) : (
-        <Field id="re-time" label="Time" type="time" defaultValue={x.time} inputRef={timeRef} />
+        <Field
+          id="re-time"
+          label="Time"
+          type="time"
+          defaultValue={x.time}
+          inputRef={timeRef}
+          {...invalid(err.time, 're-time-err')}
+        />
       )}
+      {!link && err.time && <Err id="re-time-err" text={TIME_ERR} />}
       <DayButtons id="re-days" edit picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
       <Note>Pick the days, or leave all off for every day.</Note>
       <AlertPick id="re-alert" value={alert} onChange={setAlert} />
@@ -430,7 +473,7 @@ function ReminderRow({ x, now, onEdit }: { x: CustomReminder; now: Date; onEdit:
         </small>
       </span>
       <Switch
-        label="Turn on or off"
+        label={'Turn on or off: ' + x.label}
         checked={on}
         onChange={(v) => {
           const r = remSettings(store.settings);
@@ -470,8 +513,15 @@ function RemindersBody() {
     return () => clearTimeout(t);
   }, [addFirst]);
   // "vitamin D after lunch": linked to a meal, picked below instead of a clock time
-  const [link, setLink] = useState<MealLink | null>(null);
-  const [linkFrom, setLinkFrom] = useState('');
+  const [draft, setDraft, clearLabel] = useDraft('reminder-new');
+  const [link, setLink] = useState<MealLink | null>(() =>
+    draft ? mealLinkOf(draft, store.settings, new Date()) : null,
+  );
+  const [linkFrom, setLinkFrom] = useState(() => (link ? link.meal + link.rel + link.gap : ''));
+  const [err, setErr] = useState<FieldErr>({});
+  const addedAt = useRef(0);
+  const pushBusy = useRef(false);
+  const testBusy = useRef(false);
   const [alert, setAlert] = useState<AlertPickValue>('default');
 
   // new look: the time typed in the add form (for its "first one" line), the whole list, and phone problems
@@ -489,6 +539,7 @@ function RemindersBody() {
   const items = sortedReminders(r.custom);
 
   const add = () => {
+    if (Date.now() - addedAt.current < DOUBLE_MS) return;
     const cur = remSettings(store.settings);
     const raw = labelRef.current?.value || '';
     const res = link
@@ -502,9 +553,12 @@ function RemindersBody() {
         )
       : addReminder(cur.custom, raw, timeRef.current?.value || '', pickedDays(days));
     if (!res.ok) {
-      toast(res.toast);
+      setErr({ name: !(link ? stripMeal(raw) || raw : raw).trim(), time: !link && !timeRef.current?.value });
       return;
     }
+    addedAt.current = Date.now();
+    setErr({});
+    clearLabel();
     const added = res.list[res.list.length - 1];
     saveRem(cur.water, added ? withAlert(res.list, added.id, alert) : res.list);
     if (labelRef.current) labelRef.current.value = '';
@@ -569,7 +623,11 @@ function RemindersBody() {
           placeholder="For example: take vitamins"
           autoComplete="off"
           inputRef={labelRef}
+          defaultValue={draft}
+          {...invalid(err.name, 'rem-label-err')}
           onChange={(e) => {
+            setDraft(e.currentTarget.value);
+            setErr((x) => ({ ...x, name: false }));
             // meal words ("after lunch") pick the meal; other words later do not undo a pick made by hand
             const l = mealLinkOf(e.currentTarget.value, store.settings, new Date());
             const key = l ? l.meal + l.rel + l.gap : '';
@@ -579,6 +637,7 @@ function RemindersBody() {
             }
           }}
         />
+        {err.name && <Err id="rem-label-err" text={NAME_ERR} />}
         {link ? <MealPick id="rem-meal" link={link} onChange={setLink} /> : null}
         <div className="r4-add-row">
           {link ? null : (
@@ -587,7 +646,11 @@ function RemindersBody() {
               className="ds-input"
               type="time"
               defaultValue="09:00"
-              onChange={(e) => setAddTime(e.currentTarget.value)}
+              onChange={(e) => {
+                setAddTime(e.currentTarget.value);
+                setErr((x) => ({ ...x, time: false }));
+              }}
+              {...invalid(err.time, 'rem-time-err')}
               aria-label="Time"
               ref={timeRef}
             />
@@ -596,6 +659,7 @@ function RemindersBody() {
             Add
           </Button>
         </div>
+        {!link && err.time && <Err id="rem-time-err" text={TIME_ERR} />}
         <DayButtons id="rem-days" picked={days} onToggle={(d) => setDays({ ...days, [d]: !days[d] })} />
         <Note>Pick the days, or leave all off for every day.</Note>
         {worlds && !link && firstTime(addTime, pickedDays(days), now) && (
@@ -607,17 +671,45 @@ function RemindersBody() {
       </div>
     </SettingsGroup>
   );
+  const togglePush = async (on: boolean) => {
+    if (pushBusy.current) return;
+    pushBusy.current = true;
+    setPushOn(on);
+    try {
+      if (on) setPushOn(await enablePush());
+      else await disablePush();
+    } finally {
+      pushBusy.current = false;
+    }
+  };
+  const sendTest = async () => {
+    if (testBusy.current) return;
+    testBusy.current = true;
+    try {
+      await testAlert();
+    } finally {
+      setTimeout(() => (testBusy.current = false), DOUBLE_MS);
+    }
+  };
+  const blocked = !isNative() && notifPermission() === 'denied';
+  const blockedNote = blocked && (
+    <div className="rem-blocked">
+      <p className="fl-why fl-why--warn" id="rem-blocked" role="status">
+        <Icon name="warning" />
+        <span>Notifications are blocked. Allow them in your browser's site settings, then tap below.</span>
+      </p>
+      <Button variant="outline" id="rem-blocked-retry" onClick={() => void togglePush(true)}>
+        Turn on alerts
+      </Button>
+    </div>
+  );
   const pushSwitch = (
     <Switch
       as="span"
       id="rem-push"
       label="Alerts on this phone"
       checked={pushOn}
-      onChange={async (on) => {
-        setPushOn(on);
-        if (on) setPushOn(await enablePush());
-        else await disablePush();
-      }}
+      onChange={(on) => void togglePush(on)}
     />
   );
   const rows = (list: CustomReminder[]) =>
@@ -640,7 +732,6 @@ function RemindersBody() {
     };
     const quiet = quietOn(settings, now);
     const qk = quietKinds(settings, now);
-    const blocked = !isNative() && notifPermission() === 'denied';
     // the row being edited stays in view whatever the list shows
     const shown = all || items.length <= REMS_FIRST ? items : items.filter((x, i) => i < REMS_FIRST || x.id === editId);
     return (
@@ -678,17 +769,7 @@ function RemindersBody() {
           >
             {pushSwitch}
           </FormRow>
-          {blocked && (
-            <div className="rem-blocked">
-              <p className="fl-why fl-why--warn" id="rem-blocked" role="status">
-                <Icon name="warning" />
-                <span>
-                  Notifications are blocked for this app, so nothing can reach you. Allow them in your browser or phone
-                  settings, then turn this on again.
-                </span>
-              </p>
-            </div>
-          )}
+          {blockedNote}
           <SettingsRow
             id="rem-alerts-row"
             icon="vibrate"
@@ -766,7 +847,7 @@ function RemindersBody() {
             sub="See how an alert looks on this phone."
             value="Now"
             chevron={false}
-            onClick={() => void testAlert()}
+            onClick={() => void sendTest()}
           />
         </SettingsGroup>
         {addGroup}
@@ -785,6 +866,7 @@ function RemindersBody() {
           {pushSwitch}
         </FormRow>
         <Note id="rem-push-note">Reminders can reach you even when the app is closed.</Note>
+        {blockedNote}
         <SettingsRow
           id="rem-test"
           icon="send"
@@ -792,7 +874,7 @@ function RemindersBody() {
           label="Send a test alert"
           value="Now"
           chevron={false}
-          onClick={() => void testAlert()}
+          onClick={() => void sendTest()}
         />
         <SettingsRow
           id="rem-alerts-row"
