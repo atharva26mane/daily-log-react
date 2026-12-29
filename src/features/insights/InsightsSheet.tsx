@@ -8,6 +8,7 @@ import { useStore } from '../../app/useStore';
 import { Overlay } from '../../components/Overlay';
 import { Button, haptic, pop, SegmentedControl } from '../../components/kit';
 import { toast } from '../../components/toast';
+import { StateView } from '../states/StateView';
 import { categoryState } from '../../lib/categories/categories';
 import { formatDayForCopy } from '../../lib/copy/dayCopy';
 import {
@@ -59,14 +60,14 @@ function openDate(k: string) {
   window.scrollTo(0, 0);
 }
 
-function Bars({ v }: { v: BarView }) {
+function Bars({ v, name }: { v: BarView; name: string }) {
   return (
     <>
       <div className="ixt-top">
         <b>{v.top}</b>
         <span>{v.label}</span>
       </div>
-      <div className="ixt-bars">
+      <div className="ixt-bars" role="img" aria-label={`${name}: ${v.top} ${v.label}`}>
         {v.bars.map((b, i) => (
           <i key={i} className={b.good ? 'hi' : ''} style={{ height: b.h + '%' }} title={b.title} />
         ))}
@@ -92,7 +93,13 @@ function trend(tab: TrendTab, now: Date): { html: ReactNode; note: string } {
             <b>{w.top}</b>
             <span>{w.sub}</span>
           </div>
-          <svg className="ixt-svg" viewBox="0 0 300 110" preserveAspectRatio="none" aria-label="Weight, last 30 days">
+          <svg
+            className="ixt-svg"
+            viewBox="0 0 300 110"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`Weight, last 30 days: ${w.top}, ${w.sub}`}
+          >
             <line className="ixt-axis" x1="0" x2="300" y1="96" y2="96" />
             <path className="ixt-area" d={w.area} />
             <path className="ixt-line" d={w.line} />
@@ -106,8 +113,13 @@ function trend(tab: TrendTab, now: Date): { html: ReactNode; note: string } {
     };
   }
   const v = tab === 'sleep' ? sleepView(data, now) : stoolView(data, now);
-  if (!v.view) return { html: <div className="ixt-empty">{v.empty}</div>, note: '' };
-  return { html: <Bars v={v.view} />, note: v.note };
+  if (!v.view)
+    return {
+      html: <div className="ixt-empty">{v.empty}</div>,
+      // the stool words alone don't say what to type
+      note: tab === 'stool' ? 'Log "stool" after you go.' : '',
+    };
+  return { html: <Bars v={v.view} name={tab === 'sleep' ? 'Sleep' : 'Stool'} />, note: v.note };
 }
 
 function Body() {
@@ -160,6 +172,7 @@ function Body() {
           </div>
         }
       />
+      {!first && <StateView kind="empty" text='Log water, like "water 250ml", to see your charts.' />}
       <div className="ix-stats" id="ins-stats">
         {STAT_LABELS.map((l, i) => (
           <div className="ix-stat" key={l}>
@@ -170,7 +183,7 @@ function Body() {
         ))}
       </div>
       <h3 className="ix-sec">Water, last 7 days</h3>
-      <div className="ix-chart" id="ins-chart">
+      <div className="ix-chart" id="ins-chart" role="group" aria-label="Water, last 7 days">
         <div className="ix-goal" style={{ bottom: bars.goalBottom + 'px' }} />
         {bars.bars.map((b) => (
           <button
@@ -191,10 +204,10 @@ function Body() {
         ))}
       </div>
       <p className="ix-note" id="ins-chart-note">
-        {bars.note}
+        {bars.bars.some((b) => b.ml > 0) ? bars.note : 'No water in 7 days. Log "water 250ml" to fill the bars.'}
       </p>
       <h3 className="ix-sec">Last 5 weeks</h3>
-      <div className="ix-heat" id="ins-heat">
+      <div className="ix-heat" id="ins-heat" role="group" aria-label="Water by day, last 5 weeks">
         {heat.map((h, i) =>
           h.k == null ? (
             <span key={'e' + i} className="ix-cell empty" />

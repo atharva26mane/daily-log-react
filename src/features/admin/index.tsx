@@ -2,7 +2,7 @@
 // ~6850-6864). Only for the admin (cloud.me.admin): the people list (waiting, then approved, then blocked), the
 // Approve / Approve with AI / Block buttons, the AI access switch, and all feedback. Opened from Settings > Admin with
 // ui.open('admin'); each open reloads people and feedback, like the old row click did.
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { Overlay } from '../../components/Overlay';
@@ -48,14 +48,17 @@ function PersonCardView({ p, myId, onAction }: { p: Person; myId: string; onActi
   const c = personCard(p, myId, Date.now());
   // The switch flips at once; a failed save flips it back (old `i.checked = !i.checked`).
   const [aiOn, setAiOn] = useState(c.aiOn);
+  const [saving, setSaving] = useState(false);
   const toggleAi = async (on: boolean) => {
+    setSaving(true);
     setAiOn(on);
     const err = await patch(p.id, { ai_access: on });
     if (err) setAiOn(!on);
+    setSaving(false);
     toast(aiToggleToast(err, on));
   };
   return (
-    <div className="adm-card">
+    <div className="adm-card" role="group" aria-label={c.title}>
       <div className="adm-top">
         <div>
           <b>{c.title}</b>
@@ -77,6 +80,7 @@ function PersonCardView({ p, myId, onAction }: { p: Person; myId: string; onActi
                     data-a="ai"
                     data-id={p.id}
                     checked={aiOn}
+                    disabled={saving}
                     onChange={(e) => {
                       haptic('tap');
                       void toggleAi(e.target.checked);
@@ -116,6 +120,8 @@ export function AdminLayer() {
   const waiting = Array.isArray(people) ? people.filter((p) => p.status === 'pending').length : 0;
 
   const reload = useCallback(async () => {
+    // Try again: back to Loading, so the button cannot be tapped twice.
+    setPeople((p) => (p === 'error' ? 'loading' : p));
     let r: Awaited<ReturnType<typeof loadPeople>> = null;
     try {
       r = await loadPeople(db());
@@ -144,11 +150,15 @@ export function AdminLayer() {
     if (open && isAdmin) void reload();
   }, [open, isAdmin, reload]);
 
+  // One save per person at a time (a second tap would save twice).
+  const saving = useRef(new Set<string>());
   const onAction = async (id: string, a: string) => {
     const values = actionPatch(a);
-    if (!values) return;
+    if (!values || saving.current.has(id)) return;
+    saving.current.add(id);
     toast(saveToast(await patch(id, values)));
-    void reload();
+    await reload();
+    saving.current.delete(id);
   };
 
   if (!isAdmin) return null;
@@ -169,10 +179,14 @@ export function AdminLayer() {
       <div className="adm-section" hidden={section !== 'people'}>
         <div id="adm-list">
           {people === 'loading' ? (
-            <p className="r5-note">Loading</p>
+            <p className="r5-note" role="status">
+              Loading
+            </p>
           ) : people === 'error' ? (
             <div className="adm-state">
-              <p className="r5-note">{PEOPLE_LOAD_FAILED}</p>
+              <p className="r5-note" role="alert">
+                {PEOPLE_LOAD_FAILED}
+              </p>
               {world && (
                 <Button variant="secondary" id="adm-retry" onClick={() => void reload()}>
                   Try again

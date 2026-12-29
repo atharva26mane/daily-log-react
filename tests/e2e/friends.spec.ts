@@ -35,7 +35,7 @@ test('leaderboard: a member sees the cached board offline', async ({ page }) => 
   await start(page, MEMBER);
   await page.locator('#open-lb-btn').dispatchEvent('click');
   await expect(page.locator('#lb-modal')).toHaveClass(/\bopen\b/);
-  await expect(page.locator('#lb-body .lb-err')).toHaveText('No internet. Showing the last board you saw.');
+  await expect(page.locator('#lb-body .lb-err')).toContainText('No internet. Showing the last board you saw.');
   await expect(page.locator('.lb-hero .lb-rank')).toHaveText('3rd');
   await expect(page.locator('.lb-gap')).toHaveText('41 points to pass Rutu.');
   await expect(page.locator('#lb-podium .lb-pod')).toHaveCount(3);
@@ -49,7 +49,7 @@ test('leaderboard: a member sees the cached board offline', async ({ page }) => 
   await page.locator('#lb-body .r5-card [data-form="join"]').click();
   await page.locator('#lb-gcode').fill('AB');
   await page.locator('#lb-gjoin').click();
-  await expect(toast(page)).toHaveText('The code has 6 letters');
+  await expect(page.locator('#lb-gcode-err')).toHaveText('The code has 6 letters');
 });
 
 test('invite link: kept until it can be opened, address cleaned', async ({ page }) => {

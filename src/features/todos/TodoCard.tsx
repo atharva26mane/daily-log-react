@@ -8,6 +8,7 @@ import { rowTags, todoCard, todoStrip, type TodoItem } from '../../lib/todos';
 import { TdBird } from './bird.svg';
 import { IcCheck, IcList, IcPlus } from './icons';
 import {
+  doubleTap,
   drawnDone,
   isPastDay,
   openTodos,
@@ -28,11 +29,16 @@ function CardRow({ t, today, done }: { t: TodoItem; today: string; done: boolean
         className="td-check"
         type="button"
         aria-label={t.done ? 'Mark not done' : 'Mark done'}
-        onClick={() => tickTodo(t.id)}
+        aria-describedby={'td-card-text-' + t.id}
+        onClick={() => {
+          if (!doubleTap('tick:' + t.id)) tickTodo(t.id);
+        }}
       >
         <IcCheck />
       </button>
-      <span className="td-text">{t.text}</span>
+      <span className="td-text" id={'td-card-text-' + t.id}>
+        {t.text}
+      </span>
       {tags.overdue && <span className="td-tag late">Overdue</span>}
       {tags.daily && <span className="td-tag daily">Daily</span>}
       {tags.time && <span className="td-tag">{tags.time}</span>}
@@ -89,7 +95,14 @@ export function TodoCard() {
           <IcPlus />
         </button>
       </div>
-      <div className="td-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={c.pct}>
+      <div
+        className="td-bar"
+        role="progressbar"
+        aria-label="To-do progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={c.pct}
+      >
         <i ref={barRef} style={{ width: from + '%' }} />
       </div>
       {c.allDoneText && (

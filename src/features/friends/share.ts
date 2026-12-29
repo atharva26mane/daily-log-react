@@ -25,7 +25,18 @@ function execCopy(text: string): boolean {
   return ok;
 }
 
+let sharing = false;
 export async function shareGroup(g: Pick<LbGroup, 'name' | 'code'>): Promise<void> {
+  if (sharing) return;
+  sharing = true;
+  try {
+    await send(g);
+  } finally {
+    sharing = false;
+  }
+}
+
+async function send(g: Pick<LbGroup, 'name' | 'code'>): Promise<void> {
   const text = groupInviteText(g.name, g.code);
   // The old APK had a navigator.share shim; here the platform share does the same.
   const canShare = typeof navigator.share === 'function' || isNative();

@@ -8,6 +8,7 @@ import { bellBadge, bellRings } from '../../lib/home/tabs';
 import { TRAY_AFTER_ACTION_MS, TRAY_AUTO_CLOSE_MS } from '../../lib/forest/tree';
 import { store } from '../../lib/storage/store';
 import { shortDate, weekdayLong } from '../../lib/time/day';
+import { SyncLine } from '../syncline';
 import { useHomeBus, useNow } from './homeBus';
 
 /** The tray (hidden by CSS under has-tabs, kept like the old page). */
@@ -79,6 +80,7 @@ export function Header({ dayKey, past }: { dayKey: string; past: boolean }) {
         <div id="clock" className="clock" aria-label="Greeting" style={past ? { display: 'none' } : undefined}>
           {greet}
         </div>
+        <SyncLine />
       </div>
       <div className="top-actions" id="today-actions" style={{ display: past ? 'none' : 'flex' }}>
         <button className="icon-btn" id="open-history-btn" aria-label="History" onClick={() => ui.setTab('history')}>

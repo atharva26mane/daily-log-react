@@ -29,6 +29,7 @@ import {
 } from '../../lib/waterPlan/walk';
 import { addQuickWater, closeOtherSheets } from './actions';
 import { calm } from './fx';
+import { useOnce } from './once';
 import type { WaterNow } from './model';
 import { resetStatic, sceneSvg, type WalkAnim } from './walkScene.svg';
 import { useTick } from './state';
@@ -230,6 +231,7 @@ export function WalkSheet({ P }: { P: Wp2PlanOn | null }) {
   useStore();
   const { open } = useSheet('water-walk');
   const opener = useRef<Element | null>(null);
+  const once = useOnce();
   const M = open && P ? model(store.data, store.settings, P, nowMinOf(new Date()), getTodayKey()) : null;
   useEffect(() => {
     if (!open) return;
@@ -299,7 +301,7 @@ export function WalkSheet({ P }: { P: Wp2PlanOn | null }) {
                           data-ml={r.log}
                           aria-label={'Log ' + r.log + ' millilitres'}
                           onClick={() => {
-                            if ((r.log as number) > 0) addQuickWater(r.log as number);
+                            if ((r.log as number) > 0 && once()) addQuickWater(r.log as number);
                           }}
                         >
                           Log
@@ -322,7 +324,7 @@ export function WalkSheet({ P }: { P: Wp2PlanOn | null }) {
                 data-ml={f.ml ?? undefined}
                 disabled={f.ml === null}
                 onClick={() => {
-                  if (f.ml && f.ml > 0) addQuickWater(f.ml);
+                  if (f.ml && f.ml > 0 && once()) addQuickWater(f.ml);
                 }}
               >
                 {f.button}

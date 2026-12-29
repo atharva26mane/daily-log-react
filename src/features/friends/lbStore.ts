@@ -94,6 +94,9 @@ export interface LbState {
   sure: string;
   /** Button id disabled while its call runs. */
   busy: string;
+  /** My groups are being fetched / why that failed (empty = fine). */
+  groupsLoading?: boolean;
+  groupsErr?: string;
   /** Bumped on every draw (count-up and podium animation run again, like the old innerHTML redraw). */
   drawn: number;
 }
@@ -189,12 +192,18 @@ export async function loadGroups(): Promise<void> {
     S.groups = [];
     return;
   }
+  S.groupsErr = '';
+  S.groupsLoading = true;
+  lbEmit();
   try {
     const r = await lbMyGroups(c);
-    if (!r.error) S.groups = r.data || [];
-  } catch {
-    /* ignore */
+    if (r.error) S.groupsErr = r.error.message || 'error';
+    else S.groups = r.data || [];
+  } catch (e) {
+    S.groupsErr = (e as Error)?.message || 'error';
   }
+  S.groupsLoading = false;
+  lbEmit();
   if (S.groups.length && !S.groups.some((g) => g.id === S.gid)) S.gid = S.groups[0].id;
   if (!S.groups.length) S.gid = null;
 }

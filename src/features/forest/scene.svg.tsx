@@ -33,8 +33,15 @@ export function ForestScene({
             className={'fr-c' + (sel ? ' sel' : '') + (c.kind.today ? ' today' : '')}
             data-k={c.key}
             transform={'translate(' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ') scale(' + c.scale.toFixed(3) + ')'}
-            role="img"
+            role="button"
             aria-label={c.label}
+            tabIndex={0}
+            aria-pressed={c.key === selKey}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              onPick(c.key);
+            }}
             onClick={() => onPick(c.key)}
             dangerouslySetInnerHTML={{ __html: cellInner(c, sel) }}
           ></g>

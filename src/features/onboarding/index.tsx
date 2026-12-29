@@ -44,8 +44,18 @@ import { Ic } from '../checkins/icons';
 import { WorldBand } from '../worlds/band';
 import './onboarding.worlds.css';
 import { patchSettings, setSettings } from '../../app/actions';
+import { readDraft, useDraft } from '../states/draft';
 
 const NAME = 'onboarding';
+
+/** Answers typed so far, kept so closing the app loses nothing. */
+function savedRun(): { P?: Partial<OnbAnswers>; step?: number } {
+  try {
+    return (JSON.parse(readDraft(NAME)) as { P?: Partial<OnbAnswers>; step?: number } | null) || {};
+  } catch {
+    return {};
+  }
+}
 const inWorlds = () => readLook() === 'worlds';
 
 /** New look: drawn icons in place of the emojis. */
@@ -243,6 +253,7 @@ function Rank({ goals, onDone }: { goals: string[]; onDone: (order: string[]) =>
 function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
   // the rank list is drawn again (new key) after each drag, because the drag moved its items
   const [rankKey, setRankKey] = useState(0);
+  const [badTime, setBadTime] = useState('');
   if (id === 'welcome')
     return (
       <>
@@ -355,18 +366,27 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
     );
   if (id === 'rhythm') {
     const row = (l: string, k: 'wake' | 'breakfast' | 'lunch' | 'dinner' | 'bed') => (
-      <label className="onb-time">
-        <span>{l}</span>
-        <input
-          type="time"
-          data-k={k}
-          defaultValue={P[k]}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v) upd((p) => ({ ...p, [k]: v }));
-          }}
-        />
-      </label>
+      <>
+        <label className="onb-time">
+          <span>{l}</span>
+          <input
+            type="time"
+            data-k={k}
+            defaultValue={P[k]}
+            aria-invalid={badTime === k || undefined}
+            onChange={(e) => {
+              const v = e.target.value;
+              setBadTime(v ? '' : k);
+              if (v) upd((p) => ({ ...p, [k]: v }));
+            }}
+          />
+        </label>
+        {badTime === k ? (
+          <p className="onb-err" role="alert">
+            Set a time. Still {P[k]}.
+          </p>
+        ) : null}
+      </>
     );
     return (
       <>
@@ -446,7 +466,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
                   <input
                     type="checkbox"
                     data-c={c.id}
-                    defaultChecked={!!show[c.id]}
+                    defaultChecked={P.show?.[c.id] ?? !!show[c.id]}
                     onChange={(e) => {
                       const on = e.target.checked;
                       upd((p) => ({ ...p, show: { ...(p.show || {}), [c.id]: on } }));
@@ -467,7 +487,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
                     <input
                       type="checkbox"
                       data-ai={i}
-                      defaultChecked
+                      defaultChecked={!c.off}
                       onChange={(e) => {
                         const off = !e.target.checked;
                         upd((p) => ({ ...p, aiCats: p.aiCats.map((x, j) => (j === i ? { ...x, off } : x)) }));
@@ -495,9 +515,16 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
 }
 
 function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings) => void }) {
+  const [, setDraft, clearDraft] = useDraft(NAME);
+  const [saved] = useState(savedRun);
   // live-ok: the answers being filled in
-  const [P, setP] = useState<OnbAnswers>(() => onbDefaults(store.settings));
-  const [step, setStep] = useState(0);
+  const [P, setP] = useState<OnbAnswers>(() => ({ ...onbDefaults(store.settings), ...saved.P }));
+  const [step, setStep] = useState(() => Math.max(0, Math.min(Number(saved.step) || 0, liveSteps(P.goals).length - 1)));
+  const [start] = useState(() => ({ P, step }));
+  useEffect(() => {
+    if (P !== start.P || step !== start.step) setDraft(JSON.stringify({ P, step }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [P, step]);
   const [busy, setBusy] = useState(false);
   /** Every old `draw()` restarts the body animation and scrolls it to the top. */
   const [drawn, setDrawn] = useState(0);
@@ -529,6 +556,7 @@ function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings)
 
   const next = async () => {
     if (id === 'plan') {
+      clearDraft();
       onClose('done', finishOnboarding(store.settings, P, store.data, Math.random));
       return;
     }
@@ -557,8 +585,11 @@ function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings)
             <i key={i} className={c}></i>
           ))}
         </div>
+        <span className="onb-count">
+          Step {step + 1} of {list.length}
+        </span>
         <button className="onb-link" id="onb-skipall" hidden={!btn.skipAll} onClick={() => onClose('skipped')}>
-          Skip all
+          Skip for now
         </button>
       </div>
       {inWorlds() && <WorldBand screen="welcome" title={<h1 className="onb-h">{stepTitle(id, P)}</h1>} />}
@@ -616,7 +647,7 @@ export function OnboardingLayer() {
   const close = (status: 'done' | 'skipped', s?: Settings) => {
     setSettings({ ...(s || store.settings), onboarded: status });
     ui.close(NAME);
-    if (status === 'done') toast(ONB_TEXTS.ready);
+    toast(status === 'done' ? ONB_TEXTS.ready : 'Set up later in Settings > My plan');
   };
   return (
     <div id="onb" className="onb" hidden={!open}>

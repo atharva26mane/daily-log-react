@@ -1122,3 +1122,32 @@ body.hx-water #shore .shell.met .sh-rib {
 .wr .wr-pace-off p {
   margin: 0;
 }
+
+/* press and focus feedback for the water screens' own buttons (the kit buttons have theirs) */
+.wa-err {
+  margin: var(--sp-1) 0;
+  padding: 0 var(--sp-3);
+  color: var(--bad);
+  font-size: var(--fs-sm);
+}
+:is(
+    #ts-modal :is(.ts-seg button, .ts-drop, .ts-face, .ts-parts button),
+    #wt-modal :is(.wt-x, .wt-log, .wt-foot-btn),
+    #pd-close,
+    .wr .wr2-fold,
+    .wr .wr-walk .wt-open,
+    .wr .pal
+  ):active:not(:disabled) {
+  opacity: 0.7;
+}
+:is(
+  #ts-modal :is(.ts-seg button, .ts-drop, .ts-face, .ts-parts button, .ts-text),
+  #wt-modal :is(.wt-x, .wt-log, .wt-foot-btn),
+  #pd-close,
+  .wr .wr2-fold,
+  .wr .pal,
+  .wr .tank-quick .quick-btn
+):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

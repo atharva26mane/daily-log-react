@@ -14,6 +14,7 @@ import {
 } from '../../lib/waterPlan/v2/ui';
 import { addQuickWater } from './actions';
 import { IcFork } from './icons';
+import { useOnce } from './once';
 
 /** The plan's hero while an open bottle gives the steps. */
 export const BOTTLE_PAUSE = 'Your bottle plan is on';
@@ -83,6 +84,7 @@ function Timeline({ P, b }: { P: Wp2PlanOn; b: BottleTlInput | null }) {
 export function Wp2Plan({ P, bottle = null }: { P: Wp2PlanOn | null; bottle?: BottleTlInput | null }) {
   // the bottle's steps start closed: the person opens the list only when they want it
   const [stepsOpen, setStepsOpen] = useState(false);
+  const once = useOnce();
   const m = P ? planCardModel(P) : null;
   const up = P ? (bottle ? bottleUpcomingRows(bottle, Date.now()) : upcomingRows(P, store.settings)) : [];
   return (
@@ -118,7 +120,7 @@ export function Wp2Plan({ P, bottle = null }: { P: Wp2PlanOn | null; bottle?: Bo
                 data-ml={m.hero.ml}
                 aria-label={m.hero.logAria}
                 onClick={() => {
-                  if (m.hero.kind === 'next' && m.hero.ml > 0) addQuickWater(m.hero.ml);
+                  if (m.hero.kind === 'next' && m.hero.ml > 0 && once()) addQuickWater(m.hero.ml);
                 }}
               >
                 {m.hero.logLabel}

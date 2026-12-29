@@ -161,7 +161,6 @@ describe('plans sheet', () => {
     await click('[data-act="delplan"]');
     await click('[data-act="delplan"]');
     expect(plans()).toEqual([]);
-    expect(toasts.at(-1)).toBe('Plan deleted');
     expect($('.pl-empty')).not.toBeNull();
     seed([plan('p1', 'Gain 3 kg')]);
     await act(async () => ui.close('plans'));

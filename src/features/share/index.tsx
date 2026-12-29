@@ -42,6 +42,7 @@ function Body() {
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tries, setTries] = useState(0);
   const key = getTodayKey();
   const world = useWorldId();
   // the new look draws the picture again when the day changes while it is open
@@ -63,7 +64,7 @@ function Body() {
       live = false;
       if (u) URL.revokeObjectURL(u);
     };
-  }, [sig]);
+  }, [sig, tries]);
   const run = async (f: (b: Blob, n: string) => Promise<unknown>) => {
     if (!png || busy) return;
     setBusy(true);
@@ -83,10 +84,25 @@ function Body() {
         {url ? (
           <img id="share-img" src={url} alt="Today's picture: water, to-dos, sleep and streak" />
         ) : (
-          <p className="sh-note">{failed ? 'Could not make the picture.' : world ? 'Making your picture' : 'Making your picture…'}</p>
+          <p className="sh-note">
+            {failed ? 'Could not make the picture.' : world ? 'Making your picture' : 'Making your picture…'}
+          </p>
         )}
       </div>
       <div className="sh-acts">
+        {failed && !url && (
+          <Button
+            id="share-retry"
+            variant="primary"
+            block
+            onClick={() => {
+              setFailed(false);
+              setTries((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
+        )}
         <Button
           id="share-go"
           variant="primary"

@@ -8,7 +8,7 @@ import { LoadBoundary } from '../../app/LoadBoundary';
 import { cloud } from '../../app/cloud';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
-import { Button, haptic, Icon, SettingsGroup, Switch } from '../../components/kit';
+import { Button, haptic, Icon, SettingsGroup, showToast, Switch } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
 import { AiClient } from '../../lib/ai/client';
@@ -161,15 +161,27 @@ export function exportBackup(): void {
   toast(BACKUP_TEXTS.downloaded);
 }
 
+/** Parts of a backup that the merge leaves out: a bad day, or an entry with no text. */
+function skippedCount(imported: Record<string, unknown>): number {
+  let n = 0;
+  for (const [key, items] of Object.entries(imported)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !Array.isArray(items)) n++;
+    else n += items.filter((i) => !i || typeof (i as { text?: unknown }).text !== 'string').length;
+  }
+  return n;
+}
+
 /** Old importJsonFile. */
 export function importBackupText(text: string): void {
   try {
     const imported = readBackup(text);
     if (!confirm(importConfirmText(imported))) return;
     const ids = categoryState(store.settings).categories.map((c) => c.id);
+    const skipped = skippedCount(imported);
     setData(mergeBackup({ ...store.data }, imported, ids));
     ui.close('backup');
-    toast(BACKUP_TEXTS.imported);
+    if (skipped) showToast('Restored, but ' + skipped + ' could not be read', { duration: 8000 });
+    else toast(BACKUP_TEXTS.imported);
   } catch {
     alert(BACKUP_TEXTS.badFile);
   }
@@ -296,6 +308,7 @@ export function BackupSheet() {
             if (!f) return;
             const r = new FileReader();
             r.onload = () => importBackupText(String(r.result));
+            r.onerror = () => showToast('Could not open that file');
             r.readAsText(f);
           }}
         />
@@ -435,6 +448,8 @@ export function CategoriesSheet() {
   const [pick, setPick] = useState<string>(CUSTOM_COLORS[0]);
   const nameRef = useRef<HTMLInputElement>(null);
   const kwRef = useRef<HTMLInputElement>(null);
+  const [nameError, setNameError] = useState('');
+  const [blank, setBlank] = useState('');
   const st = categoryState(s.settings);
   return (
     <Overlay name="categories" id="cats-modal" label="Categories" sheetClass="r4-sheet">
@@ -451,8 +466,16 @@ export function CategoriesSheet() {
                 className="r4-cat-name ds-input"
                 defaultValue={c.name}
                 maxLength={24}
-                aria-label="Category name"
-                onInput={(e) => saveSettings(renameCat(store.settings, c.id, e.currentTarget.value))}
+                aria-label={'Name of ' + c.name}
+                aria-describedby={blank === c.id ? 'cat-blank' : undefined}
+                onInput={(e) => {
+                  setBlank(e.currentTarget.value.trim() ? '' : c.id);
+                  saveSettings(renameCat(store.settings, c.id, e.currentTarget.value));
+                }}
+                onBlur={(e) => {
+                  if (!e.currentTarget.value.trim()) e.currentTarget.value = c.name;
+                  setBlank('');
+                }}
               />
               {c.custom ? (
                 <button
@@ -465,6 +488,7 @@ export function CategoriesSheet() {
                     const r = deleteCat(store.data, store.settings, c.id);
                     setData(r.data);
                     saveSettings(r.settings);
+                    showToast('Deleted ' + c.name);
                   }}
                 >
                   <Icon name="trash" />
@@ -484,6 +508,11 @@ export function CategoriesSheet() {
           ))}
         </div>
       </SettingsGroup>
+      {blank && (
+        <p className="r4-text" id="cat-blank" role="alert">
+          Name is empty. The first name comes back.
+        </p>
+      )}
       <div className="r4-block">
         <h3 className="r4-h3">Add your own</h3>
         <Field
@@ -494,7 +523,15 @@ export function CategoriesSheet() {
           autoComplete="off"
           placeholder="For example: Coffee"
           inputRef={nameRef}
+          aria-invalid={!!nameError}
+          aria-describedby={nameError ? 'cat-new-err' : undefined}
+          onInput={() => setNameError('')}
         />
+        {nameError && (
+          <p className="r4-text" id="cat-new-err" role="alert">
+            {nameError}
+          </p>
+        )}
         <Field
           id="cat-new-kw"
           label="Keywords"
@@ -504,7 +541,7 @@ export function CategoriesSheet() {
           inputRef={kwRef}
         />
         <div className="r4-swatches" id="cat-swatches" role="radiogroup" aria-label="Colour">
-          {CUSTOM_COLORS.map((c) => (
+          {CUSTOM_COLORS.map((c, i) => (
             <button
               key={c}
               type="button"
@@ -513,7 +550,7 @@ export function CategoriesSheet() {
               aria-checked={c === pick}
               className={c === pick ? 'on' : ''}
               style={{ background: c }}
-              aria-label="Colour"
+              aria-label={'Colour ' + (i + 1)}
               onClick={() => {
                 haptic('tick');
                 setPick(c);
@@ -532,9 +569,11 @@ export function CategoriesSheet() {
             if (!n || !k) return;
             const r = addCat(store.settings, n.value, k.value, pick);
             if (!r.ok) {
-              toast(r.toast);
+              setNameError(r.toast);
+              n.focus();
               return;
             }
+            setNameError('');
             n.value = '';
             k.value = '';
             saveSettings(r.settings);

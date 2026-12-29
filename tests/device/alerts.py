@@ -229,6 +229,10 @@ def main():
     except Exception as e:
         check('reject: ran without an error', False, repr(e))
     try:
+        world_case()
+    except Exception as e:
+        check('world pages: ran without an error', False, repr(e))
+    try:
         call_case()
     except Exception as e:
         check('call: ran without an error', False, repr(e))
@@ -428,6 +432,34 @@ def reject_case():
     rejected('reject 5', iid)
     sh('wm size reset; wm density reset; settings put system font_scale 1.0')
     time.sleep(3)
+
+
+def set_world(world):
+    """The look the app last sent to the phone (WidgetBridge): each world has its own alert page."""
+    xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"json\">"
+           + json.dumps({'world': world} if world else {}).replace('"', '&quot;') + '</string>\n</map>\n')
+    path = '/data/data/%s/shared_prefs/dl_widget.xml' % PKG
+    with open(OUT + '/widget.xml', 'w') as f:
+        f.write(xml)
+    sh('am force-stop ' + PKG)
+    adb('push', OUT + '/widget.xml', '/data/local/tmp/widget.xml')
+    sh('cp /data/local/tmp/widget.xml ' + path)
+    uid = sh('stat -c %u /data/data/' + PKG).strip()
+    sh('chown %s:%s %s; chmod 660 %s' % (uid, uid, path, path))
+
+
+def world_case():
+    """The world's alert page loads over the plain one, and its Reject works."""
+    for n, world in enumerate(('forest', 'volcano')):
+        set_world(world)
+        iid = BASE_ID + 500 + n * 10
+        ring_call(iid, 'Stretch break')
+        time.sleep(4)  # the page and its pictures
+        shot('world-%s' % world)
+        check('%s: the alert page is up' % world, 'CallAlertActivity' in top_activity(), top_activity())
+        check('%s: Reject tapped' % world, tap_text('Reject'))
+        rejected(world, iid)
+    set_world('')
 
 
 def call_case():

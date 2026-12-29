@@ -2,9 +2,10 @@
 // more days each tap, and goes away when nothing older is left.
 import { useState } from 'react';
 import { useStore } from '../../app/useStore';
-import { Button, EmptyState, enter } from '../../components/kit';
+import { Button, enter } from '../../components/kit';
 import { dayState, getWaterTotal } from '../../lib/history';
 import { getTodayKey, shiftDateKey, shortDate, weekdayLong } from '../../lib/time/day';
+import { StateView } from '../states/StateView';
 import { DayObject, useHistoryWorld } from './DayObject';
 import { openDay } from './openDay';
 
@@ -23,11 +24,11 @@ export function AllDays() {
   const from = shiftDateKey(todayKey, -(days - 1));
   const keys = all.filter((k) => k >= from);
   const older = all.length - keys.length;
-  if (!keys.length)
+  if (!all.length)
     return (
       <div id="p5-all" className="hist-sheet-body">
         <div id="history-list">
-          <EmptyState title="No saved days yet" text="Log something on the main page and it will show up here." />
+          <StateView kind="empty" title="No saved days yet" text="Log something on the main page." />
         </div>
       </div>
     );

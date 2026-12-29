@@ -80,6 +80,7 @@ import { setSettings, setPref } from '../../app/actions';
 
 import { WorldBand } from '../worlds/band';
 import { DesignRow } from './DesignRow';
+import { StateView } from '../states/StateView';
 
 export { SettingsSheets } from './sheets';
 
@@ -435,6 +436,7 @@ export function SettingsPage() {
           const t = e.target as HTMLInputElement;
           if (t.type !== 'time') return;
           save(applyWp2Time(store.settings, t.id, t.value));
+          showToast('Saved');
         }}
       >
         <OpenRow
@@ -541,6 +543,7 @@ export function SettingsPage() {
           const t = e.target as HTMLInputElement;
           if (t.id !== 'set-caf-cut' || !/^\d{2}:\d{2}$/.test(t.value)) return;
           save({ ...store.settings, caffeine: { ...(store.settings.caffeine || {}), cutoff: t.value } });
+          showToast('Saved');
         }}
       >
         <FormRow icon="coffee" color="var(--cat-food)" label="Caffeine cutoff" sub="A gentle note after this time" tap>
@@ -845,7 +848,14 @@ export function SettingsPage() {
           </SettingsGroup>
         )}
 
-        {!any && <p className="r4-empty">Nothing matches &quot;{query.trim()}&quot;.</p>}
+        {!any && (
+          <StateView
+            kind="noResults"
+            className="r4-empty"
+            text={'Nothing matches "' + query.trim() + '".'}
+            action={{ label: 'Clear search', onClick: () => setQuery('') }}
+          />
+        )}
       </main>
     </div>
   );

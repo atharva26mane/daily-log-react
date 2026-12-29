@@ -54,7 +54,7 @@ test('a step goes to the to-dos, and the plan can be deleted with two taps', asy
   await page.locator('[data-act="delplan"]').click();
   await expect(page.locator('[data-act="delplan"]')).toHaveText('Tap again');
   await page.locator('[data-act="delplan"]').click();
-  await expect(page.locator('#toast')).toHaveText('Plan deleted');
+  await expect(page.locator('.ds-toast-msg').filter({ hasText: 'Plan deleted' })).toBeVisible();
   await expect(page.locator('.pl-card[data-plan="pl1"]')).toHaveCount(0);
   await page.locator('#pl-close').click();
   await openFromPlus(page, 'todo');

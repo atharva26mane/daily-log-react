@@ -428,3 +428,13 @@ body.hx-hist .edge-blur {
     column-gap: 0;
   }
 }
+
+/* the delete button beside a timeline line: press and focus feedback */
+#p5-day .hist-del:active {
+  transform: scale(var(--press-scale));
+}
+#p5-day .hist-del:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--r-sm);
+}

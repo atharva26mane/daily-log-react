@@ -48,6 +48,7 @@ export function WaterSizesSheet() {
 function WaterSizesBody() {
   const body = useRef<HTMLDivElement>(null);
   const u = waterUnits(store.settings);
+  const [err, setErr] = useState('');
   const close = () => ui.close('water-sizes');
   const save = () => {
     const input: Record<string, string> = {};
@@ -55,7 +56,12 @@ function WaterSizesBody() {
       input[i.dataset.k as string] = i.value;
     });
     const r = validateWaterSizes(input);
+    body.current?.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((i) => {
+      const n = Math.round(Number(i.value));
+      i.setAttribute('aria-invalid', String(!(n >= 10 && n <= 2000)));
+    });
     if (!r.ok) {
+      setErr(r.toast);
       toast(r.toast);
       return;
     }
@@ -87,10 +93,19 @@ function WaterSizesBody() {
               step="10"
               data-k={k}
               defaultValue={u[k]}
+              onChange={(e) => {
+                e.target.removeAttribute('aria-invalid');
+                setErr('');
+              }}
             />
           </FormRow>
         ))}
       </SettingsGroup>
+      {err ? (
+        <p className="wa-err" role="alert">
+          {err}
+        </p>
+      ) : null}
       <Button variant="primary" block data-ws="save" onClick={save}>
         Save
       </Button>
@@ -248,6 +263,11 @@ function BottleStepAmount({ ml }: { ml: number }) {
         value={v}
         onChange={(e) => setV(e.target.value)}
       />
+      {n >= 5 && n <= 1500 ? null : (
+        <p className="wa-err" id="bs-why" role="status">
+          Type 5 to 1500 ml to log.
+        </p>
+      )}
       <Button
         variant="primary"
         block
@@ -268,6 +288,7 @@ function BottleSize({ after }: { after: boolean }) {
   const s = bottleSize(store.settings);
   const [v, setV] = useState(s ? String(s) : '');
   const [on, setOn] = useState(s);
+  const [err, setErr] = useState('');
   return (
     <>
       <p className="r5-note">How much does your bottle hold? Use the size printed on it.</p>
@@ -282,6 +303,7 @@ function BottleSize({ after }: { after: boolean }) {
             onClick={() => {
               setV(String(n));
               setOn(n);
+              setErr('');
             }}
           >
             {n} ml
@@ -297,8 +319,17 @@ function BottleSize({ after }: { after: boolean }) {
         max="5000"
         placeholder="For example 675"
         value={v}
-        onChange={(e) => setV(e.target.value)}
+        aria-invalid={!!err}
+        onChange={(e) => {
+          setV(e.target.value);
+          setErr('');
+        }}
       />
+      {err ? (
+        <p className="wa-err" role="alert">
+          {err}
+        </p>
+      ) : null}
       <Button
         variant="primary"
         block
@@ -306,6 +337,7 @@ function BottleSize({ after }: { after: boolean }) {
         onClick={() => {
           const r = validateBottleSize(v);
           if (!r.ok) {
+            setErr(r.toast);
             toast(r.toast);
             return;
           }

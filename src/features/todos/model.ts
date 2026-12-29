@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
+import { showToast } from '../../components/kit';
 import { toast } from '../../components/toast';
 import type { Todo } from '../../lib/storage/types';
 import { store } from '../../lib/storage/store';
@@ -81,6 +82,16 @@ export function drawnDone(t: TodoItem): boolean {
   return !!t.done !== !!(hold && hold.flips.has(t.id));
 }
 
+// a double tap must not tick and un-tick at once
+const lastTap = new Map<string, number>();
+export function doubleTap(key: string): boolean {
+  const now = Date.now();
+  const d = now - (lastTap.get(key) ?? -Infinity);
+  if (d >= 0 && d < 350) return true;
+  lastTap.set(key, now);
+  return false;
+}
+
 export function tickTodo(id: string) {
   const before = ((store.settings.todos || []) as TodoItem[]).map((t) => ({ ...t }));
   const r = toggleTodo(readTodos(), id, new Date());
@@ -131,9 +142,23 @@ export function moveFromSheet(id: string, to: string) {
 }
 
 export function deleteFromSheet(id: string) {
-  const r = deleteTodo(readTodos(), id, new Date());
+  const before = readTodos();
+  const i = before.todos.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  const item = before.todos[i];
+  const pattern = before.todoDaily.find((d) => d.id === item.daily);
+  const r = deleteTodo(before, id, new Date());
   writeTodos(r.state);
-  toast(r.toast);
+  showToast(r.toast, {
+    action: 'Undo',
+    onAction: () => {
+      const s = readTodos();
+      if (s.todos.some((x) => x.id === id)) return;
+      if (pattern && !s.todoDaily.some((d) => d.id === pattern.id)) s.todoDaily.push(pattern);
+      writeTodos(undoTodoDelete(s, { idx: i, item }, new Date()));
+      emit();
+    },
+  });
 }
 
 // ---- Home swipe: left = delete (5 s undo), right = edit ----

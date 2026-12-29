@@ -34,6 +34,7 @@ import { readWorld, useWorldLook } from '../add/world/look';
 import { WorldScene } from '../add/world/Scene';
 import './ai.css';
 import './worlds.css';
+import { useDraft } from '../states/draft';
 import { setSettings } from '../../app/actions';
 
 export interface AiArg {
@@ -487,6 +488,7 @@ function ChatBody({
           className={'ds-icon-btn ds-ai-send r2-send' + (text.trim() ? '' : ' empty')}
           type="button"
           aria-label="Send"
+          aria-disabled={chat.busy || undefined}
           onClick={() => {
             if (text.trim()) haptic('success');
             send();
@@ -531,8 +533,8 @@ export function ChatSheet() {
   const chat = useChat();
   const s = useStore();
   const { open } = useSheet('ai');
-  // the typing box keeps its text when the page closes, like the old input
-  const [text, setText] = useState('');
+  // the typing box keeps its text when the page closes or the app restarts; sending empties it
+  const [text, setText] = useDraft('ai-chat');
   // v3-typing follows the box's 'input' events (old ~12735) and goes off when the page closes (~12736).
   // OLD-BUG: sending empties the box without an 'input' event, so v3-typing stays on after every send and the
   // suggested replies stay hidden until the box is typed in and emptied again, or the page is closed.

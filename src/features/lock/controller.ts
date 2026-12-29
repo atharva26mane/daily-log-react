@@ -221,6 +221,7 @@ export async function forgotGo() {
       await sleep(FG_RETRY_MS);
       a = account();
     }
+    if (!getLock().confirm) return; // Cancel was tapped while we were checking
     const step = forgotStep(a);
     if (step.do === 'msg') return set({ fgMsg: step.msg });
     clear();

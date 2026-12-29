@@ -80,6 +80,13 @@ export function gust(root: HTMLElement | null): void {
   }
 }
 
+/** A finger is scrolling: extra one-off movements wait, so the phone's time goes to the scroll. */
+const SCROLL_QUIET_MS = 350;
+let scrolledAt = -SCROLL_QUIET_MS;
+if (typeof window !== 'undefined')
+  window.addEventListener('scroll', () => (scrolledAt = performance.now()), { capture: true, passive: true });
+export const scrolling = () => performance.now() - scrolledAt < SCROLL_QUIET_MS;
+
 /** Calls f now and then while the app is in front (never with calm motion). */
 export function useEvery(ms: number, f: () => void): void {
   const cb = useRef(f);
@@ -89,7 +96,7 @@ export function useEvery(ms: number, f: () => void): void {
   useEffect(() => {
     if (reducedMotion()) return;
     const t = setInterval(() => {
-      if (!document.hidden) cb.current();
+      if (!document.hidden && !scrolling()) cb.current();
     }, ms);
     return () => clearInterval(t);
   }, [ms]);

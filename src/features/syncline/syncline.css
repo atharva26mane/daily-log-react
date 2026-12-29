@@ -1,0 +1,20 @@
+.syncline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  color: var(--head-sub);
+  font-size: var(--fs-sm);
+}
+
+.syncline button {
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--head);
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  text-decoration: underline;
+}

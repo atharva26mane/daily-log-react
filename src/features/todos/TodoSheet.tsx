@@ -13,11 +13,13 @@ import { SheetHead } from '../../components/kit';
 import { useWorldLook } from '../add/world/look';
 import { WorldScene } from '../add/world/Scene';
 import { useSwipe } from './TodoCard';
+import { useDraft } from '../states/draft';
 import './todos.css';
 import './worlds.css';
 import {
   addFromSheet,
   deleteFromSheet,
+  doubleTap,
   drawnDone,
   getShowDone,
   moveFromSheet,
@@ -64,14 +66,29 @@ function SheetRow({
           aria-label={world ? t.text : t.done ? 'Mark not done' : 'Mark done'}
           role={world ? 'checkbox' : undefined}
           aria-checked={world ? drawnDone(t) : undefined}
+          aria-describedby={world ? undefined : 'td-sheet-text-' + t.id}
           onClick={() => {
+            if (doubleTap('tick:' + t.id)) return;
             haptic(t.done ? 'tap' : 'success');
             tickTodo(t.id);
           }}
         >
           <IcCheck />
         </button>
-        <span className="td-text" data-open="1" onClick={onText}>
+        <span
+          className="td-text"
+          id={'td-sheet-text-' + t.id}
+          data-open="1"
+          role="button"
+          tabIndex={0}
+          aria-expanded={open}
+          onClick={onText}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            onText();
+          }}
+        >
           {t.text}
         </span>
         {tags.overdue && <span className="td-tag late">Overdue</span>}
@@ -116,11 +133,15 @@ function SheetBody() {
   const [openId, setOpenId] = useState<string | null>(arg && typeof arg === 'object' ? arg.edit || null : null);
   const [popId, setPop] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [draft, setDraft, clearDraft] = useDraft('todo-new');
+  const [error, setError] = useState('');
+  const addedAt = useRef(0);
   // Opened again (old openSheet): reset the form and the open row.
   if (arg !== seen) {
     setSeen(arg);
     setWhen('today');
     setTime('');
+    setError('');
     setOpenId(arg && typeof arg === 'object' ? arg.edit || null : null);
   }
 
@@ -140,12 +161,17 @@ function SheetBody() {
     const inp = input.current as HTMLInputElement;
     const val = inp.value.trim();
     if (!val) {
+      // the second tap of a double tap on + finds the box already empty: no error for that
+      if (Date.now() - addedAt.current > 600) setError('Write a to-do first.');
       inp.focus();
       return;
     }
     const t = addFromSheet(val, whenSel, timeSel);
     setPop(t ? t.id : null);
     inp.value = '';
+    clearDraft();
+    addedAt.current = Date.now();
+    setError('');
     setTime('');
     inp.focus();
     vibrate(10);
@@ -189,6 +215,14 @@ function SheetBody() {
             className="td-field"
             type="text"
             maxLength={140}
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setError('');
+            }}
+            aria-label="New to-do"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'td-input-error' : undefined}
             enterKeyHint="done"
             placeholder="What do you want to get done?"
           />
@@ -201,6 +235,11 @@ function SheetBody() {
             <Icon name="plus" />
           </button>
         </div>
+        {error && (
+          <div className="td-error" id="td-input-error" role="alert">
+            {error}
+          </div>
+        )}
         <div className="td-when" id="td-when" role="radiogroup" aria-label="When">
           {WHEN.map((w) => (
             <button

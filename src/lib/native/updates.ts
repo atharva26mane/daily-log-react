@@ -51,6 +51,8 @@ interface Tried {
 }
 /** A version that did not start after this many tries is not offered again (the next one is). */
 export const MAX_TRIES = 2;
+/** Away this long, then back: a waiting update is switched to. */
+export const APPLY_AFTER_AWAY_MS = 10 * 60 * 1000;
 const tried = (): Tried => lsJson<Tried>(KEYS.updateTried, { version: '', times: 0 });
 
 let pending: { id: string; version: string } | null = null;
@@ -91,6 +93,7 @@ export async function checkForUpdate(): Promise<UpdateResult> {
     );
     const b = have ?? (await CapacitorUpdater.download({ url: m.url, version: m.version }));
     pending = { id: b.id, version: m.version };
+    store.setLocal(KEYS.updateWaiting, JSON.stringify(pending), { quiet: true });
     tell();
     return 'ready';
   } catch {
@@ -116,6 +119,28 @@ export async function applyUpdate(): Promise<void> {
     tell();
   }
 }
+
+/**
+ * As the app opens (main.tsx, before anything is drawn): switch to the update that was downloaded last time.
+ * True = the page is reloading into it, so draw nothing. A version that keeps failing is left alone.
+ */
+export async function applyWaiting(): Promise<boolean> {
+  const w = lsJson<{ id?: string; version?: string } | null>(KEYS.updateWaiting, null);
+  if (!isNative() || !w?.id || !w.version) return false;
+  const forget = () => store.setLocal(KEYS.updateWaiting, null, { quiet: true });
+  const t = tried();
+  if (!isNewer({ version: w.version, url: '' }, BUILD_ID) || (t.version === w.version && t.times >= MAX_TRIES)) {
+    forget();
+    return false;
+  }
+  pending = { id: w.id, version: w.version };
+  await applyUpdate();
+  if (!pending) forget(); // the phone no longer has it: it is downloaded again later
+  return !!pending;
+}
+
+/** Is there a downloaded update that has not been switched to? */
+export const hasWaiting = (): boolean => !!lsJson<{ id?: string } | null>(KEYS.updateWaiting, null)?.id;
 
 /** Set by the crash page (app/CrashGuard.tsx): the running version is broken. */
 let crashed = false;
@@ -152,7 +177,13 @@ export async function startUpdates(): Promise<void> {
     if (tried().version === BUILD_ID) store.setLocal(KEYS.updateTried, null);
     setTimeout(() => void checkForUpdate(), 4000);
     const { App } = await import('@capacitor/app');
+    let leftAt = 0;
+    await App.addListener('pause', () => {
+      leftAt = Date.now();
+    });
     await App.addListener('resume', () => {
+      // back after a long break counts as opening the app again
+      if (pending && leftAt && Date.now() - leftAt > APPLY_AFTER_AWAY_MS) return void applyUpdate();
       if (Date.now() - lastCheck > 30 * 60 * 1000) void checkForUpdate();
     });
   } catch {

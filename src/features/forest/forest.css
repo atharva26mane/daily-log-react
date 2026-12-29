@@ -101,3 +101,12 @@
 #fr-modal .bd:not(.on) small {
   opacity: 0.7;
 }
+#fr-modal .fr-c {
+  cursor: pointer;
+}
+#fr-modal .fr-c:focus-visible {
+  outline: 2px solid var(--accent);
+}
+#fr-modal .fr-c:active {
+  opacity: 0.7;
+}

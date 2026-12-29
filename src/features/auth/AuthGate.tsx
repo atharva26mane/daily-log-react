@@ -1,8 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { readLook } from '../../app/body';
 import { cloud } from '../../app/cloud';
 import { IconGoogle } from '../../design/icons';
 import { Button, haptic, Icon } from '../../components/kit';
+import { KEYS } from '../../lib/storage/keys';
+import { lsGet } from '../../lib/storage/local';
 import { WorldBand } from '../worlds/band';
 import './auth.css';
 import '../../design/worlds/flows.css';
@@ -11,6 +13,8 @@ import './auth.worlds.css';
 /** New look: the cover waits this long at most for Home to be drawn behind it, then fades out this fast. */
 export const COVER_MAX_MS = 1200;
 export const COVER_FADE_MS = 260;
+/** A tapped button is usable again after this long, if nothing else happened. */
+export const BUSY_MAX_MS = 15000;
 
 const onLine = (f: () => void) => {
   window.addEventListener('online', f);
@@ -21,6 +25,56 @@ const onLine = (f: () => void) => {
   };
 };
 const isOffline = () => navigator.onLine === false;
+
+/**
+ * One tap at a time. The button stays busy until the screen changes, the person comes back to the app (they closed
+ * the Google page), or BUSY_MAX_MS. `after` runs when the work ends; without it the button waits for one of those.
+ */
+function useOneTap(screen: string) {
+  const [busy, setBusy] = useState(false);
+  const held = useRef(false);
+  const free = useCallback(() => {
+    held.current = false;
+    setBusy(false);
+  }, []);
+  useEffect(() => free, [screen, free]);
+  useEffect(() => {
+    if (!busy) return;
+    const back = () => {
+      if (document.visibilityState === 'visible') free();
+    };
+    const t = setTimeout(free, BUSY_MAX_MS);
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('pageshow', free);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('pageshow', free);
+    };
+  }, [busy, free]);
+  const run = (work: () => Promise<unknown> | void, after?: () => void) => {
+    if (held.current) return;
+    held.current = true;
+    setBusy(true);
+    const done = work();
+    if (!after) return;
+    const end = () => {
+      free();
+      after();
+    };
+    void Promise.resolve(done).then(end, end);
+  };
+  return { busy, run };
+}
+
+function Offline({ id, children }: { id: string; children: string }) {
+  return (
+    <p className="fl-why fl-why--warn" id={id} role="status">
+      <Icon name="warning" />
+      <span>{children}</span>
+    </p>
+  );
+}
 
 /** Home (or the page asked for) is on the page and the pictures at its top are in. */
 function homeDrawn(): boolean {
@@ -66,36 +120,56 @@ export function AuthGate() {
   const worlds = readLook() === 'worlds';
   const open = gate === 'open';
   const cover = useCover(open, worlds);
-  if (open && (!worlds || cover === 'gone')) return null;
   const st = open ? 'loading' : gate;
-  const signIn = () => {
-    // without internet the browser would leave the app for an error page
-    if (worlds && isOffline()) {
-      haptic('warn');
-      return;
-    }
-    void cloud.signIn();
+  const google = useOneTap(st);
+  const check = useOneTap(st);
+  const out = useOneTap(st);
+  const [waiting, setWaiting] = useState(false);
+  if (open && (!worlds || cover === 'gone')) return null;
+  // signing out clears this, so an account still noted here means the sign-in ran out
+  const expired = st === 'signin' && !!lsGet(KEYS.uid);
+  // without internet the browser would leave the app for an error page
+  const noNet = () => {
+    if (!worlds || !isOffline()) return false;
+    haptic('warn');
+    return true;
   };
+  const signIn = () => {
+    if (!noNet()) google.run(() => cloud.signIn());
+  };
+  const checkAgain = () => {
+    if (noNet()) return;
+    setWaiting(false);
+    check.run(
+      () => cloud.recheck(),
+      () => setWaiting(true),
+    );
+  };
+  const signOut = () => out.run(() => cloud.plainSignOut());
   return (
     <div id="auth-gate" className={'auth-gate' + (open && cover === 'leaving' ? ' is-leaving' : '')} data-st={st}>
       <div className="auth-inner">
         <WorldBand screen="auth" title={<div className="auth-brand">Daily Log</div>} />
-        <div data-s="loading">
+        <div data-s="loading" role="status">
           <div className="auth-spin" aria-hidden="true"></div>
           <p className="auth-sub">Opening your log</p>
         </div>
         <div data-s="signin">
           <p className="auth-sub">A calm place for water, food, sleep and the small things you want to remember.</p>
           <p className="auth-sub auth-sub-small">Pick the Google account you want to use on the next screen.</p>
-          <Button variant="primary" block id="auth-google" onClick={signIn}>
+          {expired && (
+            <p className="auth-sub" id="auth-expired" role="status">
+              Your sign-in ran out. Your log is still on this phone. Use the same account to carry on.
+            </p>
+          )}
+          <Button variant="primary" block id="auth-google" loading={google.busy} onClick={signIn}>
             <IconGoogle />
             <span>Continue with Google</span>
           </Button>
           {worlds && offline && (
-            <p className="fl-why fl-why--warn" id="auth-offline" role="status">
-              <Icon name="warning" />
-              <span>No internet right now. Signing in needs it, so try again once you are back online.</span>
-            </p>
+            <Offline id="auth-offline">
+              No internet right now. Signing in needs it, so try again once you are back online.
+            </Offline>
           )}
           <ul className="auth-points">
             <li>
@@ -112,25 +186,35 @@ export function AuthGate() {
             You are signed in as <b id="auth-email">{cloud.me?.email}</b>. Once you are approved, this page opens by
             itself.
           </p>
-          <Button variant="primary" block id="auth-check" onClick={() => cloud.recheck()}>
+          <p className="auth-sub auth-sub-small">Nothing else to do. The person who runs this app has to say yes.</p>
+          {worlds && offline && st === 'pending' && (
+            <Offline id="auth-offline-wait">No internet right now. Checking needs it.</Offline>
+          )}
+          {waiting && st === 'pending' && !check.busy && (
+            <p className="auth-sub auth-sub-small" id="auth-still" role="status">
+              Not approved yet.
+            </p>
+          )}
+          <Button variant="primary" block id="auth-check" loading={check.busy} onClick={checkAgain}>
             Check again
           </Button>
-          <Button variant="ghost" block id="auth-out" onClick={() => cloud.plainSignOut()}>
+          <Button variant="ghost" block id="auth-out" loading={out.busy} onClick={signOut}>
             Sign out
           </Button>
         </div>
         <div data-s="blocked">
           <h2 className="auth-h">No access</h2>
           <p className="auth-sub">This account can't use the app. Ask the person who shared the link.</p>
-          <Button variant="secondary" block id="auth-out2" onClick={() => cloud.plainSignOut()}>
+          <Button variant="secondary" block id="auth-out2" loading={out.busy} onClick={signOut}>
             Sign out
           </Button>
         </div>
         <div data-s="error">
           <h2 className="auth-h">Can't connect</h2>
-          <p className="auth-sub" id="auth-msg">
+          <p className="auth-sub" id="auth-msg" role="alert">
             {msg || 'Check your internet and try again.'}
           </p>
+          {worlds && offline && st === 'error' && <Offline id="auth-offline-err">No internet right now.</Offline>}
           <Button variant="primary" block id="auth-retry" onClick={() => cloud.retry()}>
             Try again
           </Button>

@@ -20,6 +20,8 @@ export interface WidgetSummary {
   sleepMin: number;
   /** The sleep ring's full mark, minutes. */
   sleepGoal: number;
+  /** The living world in use, so the phone's call-like alert wears it too. Not sent with the previous look. */
+  world?: string;
 }
 
 /** The Today widget's sleep ring is full at 8 hours. */

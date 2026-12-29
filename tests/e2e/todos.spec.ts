@@ -75,7 +75,7 @@ test('moves a to-do to every day and deletes another', async ({ page }) => {
   await expect(page.locator('#td-list [data-id="td5"] .td-tag.daily')).toBeVisible();
   await page.locator('#td-list [data-id="td6"] .td-text').click();
   await page.locator('#td-list [data-id="td6"] .td-del').click();
-  await expect(page.locator('#toast')).toHaveText('Deleted');
+  await expect(page.locator('.ds-toast-msg').filter({ hasText: 'Deleted' })).toBeVisible();
   await expect(page.locator('#td-list [data-id="td6"]')).toHaveCount(0);
 });
 

@@ -256,3 +256,26 @@
   background: var(--bg);
   color: var(--text);
 }
+
+/* states: wrong input, keyboard focus, press */
+#todo-modal .td-error {
+  margin: 0 var(--sp-4);
+  color: var(--bad);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+#todo-modal .td-text[role='button']:focus-visible,
+#todo-modal .td-check:focus-visible,
+.todo-card button:focus-visible,
+.todo-strip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+#todo-modal .td-timechip:focus-within {
+  box-shadow: var(--focus-ring);
+}
+#todo-modal .td-check:active,
+.todo-card button:active,
+.todo-strip:active {
+  transform: scale(var(--press-scale));
+}

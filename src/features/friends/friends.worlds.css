@@ -54,7 +54,9 @@ html[data-look='worlds'] #lb-modal .lb-pod.p3 .lb-pb {
   background: color-mix(in srgb, var(--accent) 20%, var(--surface));
 }
 html[data-look='worlds'] #lb-modal .lb-pod.p1 .lb-av {
-  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 6px var(--accent);
 }
 /* the rest walk in one line, no box */
 html[data-look='worlds'] #lb-modal .lb-list {

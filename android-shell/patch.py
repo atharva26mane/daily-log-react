@@ -84,6 +84,16 @@ for sub in ['layout', 'xml', 'drawable', 'values', 'values-night']:
     d = os.path.join(res, sub); os.makedirs(d, exist_ok=True)
     for f in os.listdir(os.path.join(nat, 'res', sub)):
         shutil.copy(os.path.join(nat, 'res', sub, f), os.path.join(d, f))
+# the call-like alert's own pages, with the few pictures they draw
+alert_src = os.path.join(nat, 'alert')
+alert_dst = os.path.join(app, 'src', 'main', 'assets', 'alert')
+os.makedirs(alert_dst, exist_ok=True)
+alert_html = read(os.path.join(alert_src, 'alert.html'))
+shutil.copy(os.path.join(alert_src, 'alert.html'), alert_dst)
+art = os.path.join(nat, '..', '..', 'src', 'assets', 'worlds')
+for pic in sorted(set(re.findall(r'w[1-5]_[A-Za-z0-9_]+\.webp', alert_html))):
+    world = {'w1': 'forest', 'w2': 'volcano', 'w3': 'himalaya', 'w4': 'ocean', 'w5': 'monsoon'}[pic[:2]]
+    shutil.copy(os.path.join(art, world, pic), os.path.join(alert_dst, pic))
 WIDGETS = [('WaterWidget', 'widget_water_info'), ('TimelineWidget', 'widget_timeline_info'), ('QuickWidget', 'widget_quick_info'),
            ('TodoWidget', 'widget_todo_info'), ('SnippetsWidget', 'widget_snippets_info'), ('NextSipWidget', 'widget_nextsip_info'),
            ('SignalsWidget', 'widget_signals_info'), ('UrineWidget', 'widget_urine_info'),

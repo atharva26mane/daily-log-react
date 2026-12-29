@@ -31,6 +31,7 @@ import { favAdd, favMeals, favRemove, favSorted, favUsed, isFav } from '../../li
 import { buzz } from '../ai/fx';
 import { activeDay, aiClient, aiOn } from '../ai/world';
 import { deleteById } from '../today/actions';
+import { useDraft } from '../states/draft';
 import { useWorldLook } from './world/look';
 import { WorldScene } from './world/Scene';
 import './add.css';
@@ -94,8 +95,18 @@ function EntryBody({ a }: { a: EntryArg }) {
   const s = useStore();
   const world = useWorldLook();
   const [first] = useState(() => init(a));
-  const [text, setText] = useState(first.text);
-  const [cat, setCat] = useState(first.cat);
+  // a new line is kept as a draft until it is saved; an entry being edited keeps its own text
+  const [draft, setDraft, clearDraft] = useDraft('add-entry' + (a.cat ? '-' + a.cat : ''));
+  const [edited, setEdited] = useState(first.text);
+  const text = first.editId ? edited : draft;
+  const [error, setError] = useState('');
+  const setText = (v: string) => {
+    setError('');
+    (first.editId ? setEdited : setDraft)(v);
+  };
+  const [cat, setCat] = useState(() =>
+    !first.locked && text ? detectCategory(text, categoryState(store.settings)) : first.cat,
+  );
   const [time, setTime] = useState(first.time);
   const [locked, setLocked] = useState(first.locked);
   const [tag, setTag] = useState(first.tag);
@@ -129,6 +140,7 @@ function EntryBody({ a }: { a: EntryArg }) {
     if (busy.current) return;
     const t = text.trim();
     if (!t) {
+      setError('Type what happened first.');
       inp.current?.focus();
       return;
     }
@@ -137,10 +149,8 @@ function EntryBody({ a }: { a: EntryArg }) {
     const tm = (time || defaultEntryTime()) as string;
     // "Sorting…" only while the AI is asked (old: not for lines sorted here)
     const asks = !editId && !locked && aiOn() && !localCat(t, st);
-    if (asks) {
-      busy.current = true;
-      setSorting(true);
-    }
+    busy.current = true; // rapid taps make one entry
+    if (asks) setSorting(true);
     let r: Awaited<ReturnType<typeof sortOnSave>>;
     try {
       r = await sortOnSave({
@@ -151,11 +161,14 @@ function EntryBody({ a }: { a: EntryArg }) {
         st,
         client: aiClient,
       });
-    } finally {
+    } catch (e) {
       busy.current = false;
+      throw e;
+    } finally {
       if (asks) setSorting(false);
     }
     if (!r.save) {
+      busy.current = false;
       setLocked(true);
       setTag('');
       toast(r.toast);
@@ -173,8 +186,9 @@ function EntryBody({ a }: { a: EntryArg }) {
       setSettings(favUsed(store.settings, fav.id, Date.now()));
     }
     buzz(10);
+    if (!editId) clearDraft();
     ui.close('entry');
-    if (r.toastAfter) toast(r.toastAfter);
+    toast(r.toastAfter || (editId ? 'Saved' : 'Added'));
   };
 
   return (
@@ -184,7 +198,7 @@ function EntryBody({ a }: { a: EntryArg }) {
         {adding ? 'Add entry' : 'Edit entry'}
       </h2>
 
-      <div className="ds-field">
+      <div className={'ds-field' + (error ? ' is-error' : '')}>
         <label className="ds-label" htmlFor="entry-text-input">
           What happened?
         </label>
@@ -196,6 +210,8 @@ function EntryBody({ a }: { a: EntryArg }) {
           placeholder={first.placeholder}
           ref={inp}
           value={text}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'entry-text-error' : undefined}
           onChange={(e) => {
             const v = e.target.value;
             setText(v);
@@ -211,6 +227,11 @@ function EntryBody({ a }: { a: EntryArg }) {
             }
           }}
         />
+        {error ? (
+          <span className="ds-help" id="entry-text-error" role="alert">
+            {error}
+          </span>
+        ) : null}
       </div>
       {cat === 'food' && text.trim() ? (
         <Button

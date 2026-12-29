@@ -51,6 +51,7 @@ import { welcome } from '../../lib/welcome';
 import { showHistoryDay } from '../history/showDay';
 import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos/model';
 import { addQuickWater, tickFromHome } from './actions';
+import { tooSoon } from './tapOnce';
 import { FriendsCard } from './HomeCards';
 import { CustomiseHome, TodayStrip } from './HomeLayout';
 import { homeLayout, shownCards, type HomeCardId } from '../../lib/home/layout';
@@ -133,7 +134,10 @@ function NextUp() {
   });
 
   const onAct = (b: NextButton, el: HTMLButtonElement) => {
-    if (b.act === 'log' || b.act === 'done' || b.act === 'bstep') pop(el);
+    if (b.act === 'log' || b.act === 'done' || b.act === 'bstep') {
+      if (tooSoon(el)) return;
+      pop(el);
+    }
     if (b.act === 'log') {
       hxPop(el);
       if (b.ml && b.ml > 0) addQuickWater(b.ml);

@@ -1,11 +1,11 @@
 // Sheets for the new tracking features (ask E, Part B): Weight ('weight'), Medicines ('meds') and Habits
 // ('habits'). Each opens by name with ui.open(name); an alert for a medicine dose opens 'meds' (go 'meds').
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { readLook } from '../../app/body';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { schedSoon } from '../../app/native';
-import { Button, Chip, Chips, Icon, Tick, haptic } from '../../components/kit';
+import { Button, Chip, Chips, Icon, Tick, haptic, showToast } from '../../components/kit';
 import { DoneHead, Field, Note } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
@@ -17,6 +17,7 @@ import {
   HABIT_ICONS,
   habitCheck,
   habitRemove,
+  HABIT_MAX,
   habits,
   habitSave,
   habitStreak,
@@ -38,6 +39,7 @@ import {
 } from '../../lib/track/meds';
 import { num, weightCheck, weightStats, weightText } from '../../lib/track/weight';
 import { cafTime } from '../../lib/track/caffeine';
+import { useDraft } from '../states/draft';
 import { Frozen } from './HomeTrack';
 import './track.css';
 import '../../design/worlds/flows.css';
@@ -80,14 +82,48 @@ function Empty({ children }: { children: string }) {
   );
 }
 
+/** Point the box at the error line when the error is about it. */
+const bad = (is: boolean, errId: string) => (is ? { 'aria-invalid': true, 'aria-describedby': errId } : {});
+
+/** Delete a medicine or habit, with Undo putting it back in its place (a habit gets its ticks back too). */
+function removeWithUndo(key: 'meds' | 'habits', id: string) {
+  const before = store.settings;
+  const list = (key === 'meds' ? meds(before) : habits(before)) as { id: string; name: string }[];
+  const at = list.findIndex((x) => x.id === id);
+  if (at < 0) return;
+  const gone = list[at];
+  const ticks = (before.habitLog || {}) as Record<string, string[]>;
+  saveSettings(key === 'meds' ? medRemove(before, id) : habitRemove(before, id));
+  showToast('Deleted ' + gone.name, {
+    icon: 'trash',
+    action: 'Undo',
+    onAction: () => {
+      const now = store.settings;
+      const next = ((key === 'meds' ? meds(now) : habits(now)) as { id: string }[]).filter((x) => x.id !== id);
+      next.splice(at, 0, gone);
+      const out: typeof now = { ...now, [key]: next };
+      if (key === 'habits') {
+        const log = { ...((now.habitLog || {}) as Record<string, string[]>) };
+        Object.keys(ticks).forEach((k) => {
+          if (ticks[k].includes(id) && !(log[k] || []).includes(id)) log[k] = (log[k] || []).concat(id);
+        });
+        out.habitLog = log;
+      }
+      saveSettings(out);
+      if (key === 'meds') schedSoon();
+    },
+  });
+}
+
 const daysText = (d: number[]) => (!d.length || d.length === 7 ? 'Every day' : d.map((x) => DN3[x]).join(', '));
 
 // ---------- weight ----------
 
 function WeightBody() {
   const s = useStore();
-  const [kg, setKg] = useState('');
-  const [waist, setWaist] = useState('');
+  const [kg, setKg, clearKg] = useDraft('track-weight-kg');
+  const [waist, setWaist, clearWaist] = useDraft('track-weight-waist');
+  const saved = useRef(''); // a second tap before the redraw must not log twice
   const [err, setErr] = useState('');
   const st = weightStats(s.data, new Date());
   const save = () => {
@@ -97,6 +133,8 @@ function WeightBody() {
       haptic('warn');
       return;
     }
+    if (saved.current === kg + '|' + waist) return;
+    saved.current = kg + '|' + waist;
     const now = new Date();
     const w = waist.trim() ? num(waist) : null;
     setData(
@@ -108,8 +146,8 @@ function WeightBody() {
     );
     haptic('success');
     toast('Weight saved');
-    setKg('');
-    setWaist('');
+    clearKg();
+    clearWaist();
   };
   return (
     <>
@@ -138,7 +176,12 @@ function WeightBody() {
             inputMode="decimal"
             value={kg}
             placeholder="72.5"
-            onChange={(e) => setKg(e.target.value)}
+            {...bad(!!err && !err.startsWith('Waist'), 'tk-w-err')}
+            onChange={(e) => {
+              saved.current = '';
+              setErr('');
+              setKg(e.target.value);
+            }}
           />
           <Field
             label="Waist (cm, optional)"
@@ -146,7 +189,12 @@ function WeightBody() {
             inputMode="decimal"
             value={waist}
             placeholder="82"
-            onChange={(e) => setWaist(e.target.value)}
+            {...bad(err.startsWith('Waist'), 'tk-w-err')}
+            onChange={(e) => {
+              saved.current = '';
+              setErr('');
+              setWaist(e.target.value);
+            }}
           />
         </div>
         {err && (
@@ -185,10 +233,25 @@ const medForm = (m: Med): MedForm => ({
 });
 
 function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
-  const [v, setV] = useState(f);
+  const [name, setName, clearName] = useDraft('track-med-name');
+  const [dose, setDose, clearDose] = useDraft('track-med-dose');
+  const [v, setV] = useState(() => (f.id ? f : { ...f, name, dose }));
   const [err, setErr] = useState('');
-  const set = (p: Partial<MedForm>) => setV({ ...v, ...p });
+  const done = useRef(false);
+  const set = (p: Partial<MedForm>) => {
+    setV({ ...v, ...p });
+    setErr('');
+    if (f.id) return;
+    if (p.name !== undefined) setName(p.name);
+    if (p.dose !== undefined) setDose(p.dose);
+  };
+  const dropDraft = () => {
+    if (f.id) return;
+    clearName();
+    clearDose();
+  };
   const save = () => {
+    if (done.current) return;
     const e = medCheck(v);
     setErr(e);
     if (e) {
@@ -205,14 +268,22 @@ function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
       low: v.low.trim() ? +v.low : null,
       on: true,
     };
+    done.current = true;
     saveSettings(medSave(store.settings, m));
+    dropDraft();
     schedSoon();
     haptic('success');
     onDone();
   };
   return (
     <div className="tk-form" id="tk-m-form">
-      <Field label="Name" id="tk-m-name" value={v.name} onChange={(e) => set({ name: e.target.value })} />
+      <Field
+        label="Name"
+        id="tk-m-name"
+        value={v.name}
+        {...bad(/name/i.test(err), 'tk-m-err')}
+        onChange={(e) => set({ name: e.target.value })}
+      />
       <Field
         label="Dose (optional)"
         id="tk-m-dose"
@@ -229,6 +300,7 @@ function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
                 type="time"
                 className="ds-input"
                 aria-label={'Time ' + (i + 1)}
+                {...bad(/one time|same time|times a day/.test(err), 'tk-m-err')}
                 data-mt={i}
                 value={t}
                 onChange={(e) => set({ times: v.times.map((x, j) => (j === i ? e.target.value : x)) })}
@@ -262,6 +334,7 @@ function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
           inputMode="numeric"
           value={v.stock}
           placeholder="30"
+          {...bad(/^Stock|how many/.test(err), 'tk-m-err')}
           onChange={(e) => set({ stock: e.target.value })}
         />
         <Field
@@ -270,6 +343,7 @@ function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
           inputMode="numeric"
           value={v.low}
           placeholder="5"
+          {...bad(err.startsWith('"Running'), 'tk-m-err')}
           onChange={(e) => set({ low: e.target.value })}
         />
       </div>
@@ -292,7 +366,9 @@ function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
             variant="danger"
             id="tk-m-del"
             onClick={() => {
-              saveSettings(medRemove(store.settings, v.id));
+              if (done.current) return;
+              done.current = true;
+              removeWithUndo('meds', v.id);
               schedSoon();
               onDone();
             }}
@@ -300,7 +376,13 @@ function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
             Delete
           </Button>
         )}
-        <Button variant="ghost" onClick={onDone}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            dropDraft();
+            onDone();
+          }}
+        >
           Cancel
         </Button>
       </div>
@@ -346,7 +428,12 @@ function MedsBody() {
                       )}
                     </small>
                   </span>
-                  <Button variant="ghost" data-med={m.id} onClick={() => setEdit(medForm(m))}>
+                  <Button
+                    variant="ghost"
+                    data-med={m.id}
+                    aria-label={'Edit ' + m.name}
+                    onClick={() => setEdit(medForm(m))}
+                  >
                     Edit
                   </Button>
                 </li>
@@ -378,16 +465,28 @@ interface HabitForm {
 }
 
 function HabitEdit({ f, onDone }: { f: HabitForm; onDone: () => void }) {
-  const [v, setV] = useState(f);
+  const [name, setName, clearName] = useDraft('track-habit-name');
+  const [v, setV] = useState(() => (f.id ? f : { ...f, name }));
   const [err, setErr] = useState('');
-  const set = (p: Partial<HabitForm>) => setV({ ...v, ...p });
+  const done = useRef(false);
+  const set = (p: Partial<HabitForm>) => {
+    setV({ ...v, ...p });
+    setErr('');
+    if (!f.id && p.name !== undefined) setName(p.name);
+  };
+  const dropDraft = () => {
+    if (!f.id) clearName();
+  };
   const save = () => {
+    if (done.current) return;
     const e = habitCheck(v.name, habits(store.settings), v.id || undefined);
     setErr(e);
     if (e) {
       haptic('warn');
       return;
     }
+    done.current = true;
+    dropDraft();
     saveSettings(
       habitSave(store.settings, {
         id: v.id || 'h' + newEntryId(),
@@ -407,6 +506,7 @@ function HabitEdit({ f, onDone }: { f: HabitForm; onDone: () => void }) {
         id="tk-h-name"
         value={v.name}
         placeholder="Read 10 pages"
+        {...bad(!!err, 'tk-h-err')}
         onChange={(e) => set({ name: e.target.value })}
       />
       <div>
@@ -445,14 +545,22 @@ function HabitEdit({ f, onDone }: { f: HabitForm; onDone: () => void }) {
             variant="danger"
             id="tk-h-del"
             onClick={() => {
-              saveSettings(habitRemove(store.settings, v.id));
+              if (done.current) return;
+              done.current = true;
+              removeWithUndo('habits', v.id);
               onDone();
             }}
           >
             Delete
           </Button>
         )}
-        <Button variant="ghost" onClick={onDone}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            dropDraft();
+            onDone();
+          }}
+        >
           Cancel
         </Button>
       </div>
@@ -505,6 +613,7 @@ function HabitsBody() {
                     <Button
                       variant="ghost"
                       data-habit={h.id}
+                      aria-label={'Edit ' + h.name}
                       onClick={() =>
                         setEdit({ id: h.id, name: h.name, icon: h.icon, days: h.days.slice(), created: h.created })
                       }
@@ -523,10 +632,17 @@ function HabitsBody() {
             <Button
               variant="primary"
               id="tk-h-add"
+              disabled={list.length >= HABIT_MAX}
+              aria-describedby={list.length >= HABIT_MAX ? 'tk-h-full' : undefined}
               onClick={() => setEdit({ id: '', name: '', icon: HABIT_ICONS[0], days: [], created: '' })}
             >
               Add habit
             </Button>
+            {list.length >= HABIT_MAX && (
+              <p className="tk-note" id="tk-h-full">
+                Up to {HABIT_MAX} habits. Delete one to add more.
+              </p>
+            )}
           </div>
         </>
       )}

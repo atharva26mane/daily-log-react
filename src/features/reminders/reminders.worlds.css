@@ -45,3 +45,22 @@ html[data-look='worlds'] #al-modal .r4-note + .r4-note {
 html[data-look='worlds'] #rem-modal [data-style] {
   white-space: nowrap;
 }
+/* both looks: a reminder row answers to press and keyboard focus; field and permission messages */
+#rem-modal .r4-rem {
+  transition: transform 120ms ease;
+}
+#rem-modal .r4-rem:active {
+  transform: scale(var(--press-scale));
+}
+#rem-modal .r4-rem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+#rem-modal .rem-err {
+  margin: 0;
+  color: var(--bad);
+  font-size: 13px;
+}
+#rem-modal .rem-blocked {
+  padding: 0 14px 12px;
+}
