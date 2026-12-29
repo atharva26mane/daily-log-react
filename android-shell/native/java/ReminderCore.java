@@ -255,20 +255,22 @@ final class ReminderCore {
     }
     /**
      * The clock or the time zone changed: repeating reminders move to their local time again (9:00 stays 9:00),
-     * from now on. Other items keep their moment; the app rebuilds them when it opens.
+     * from now on, and never more than 12 h before the time they had (a dose ticked early stays ticked).
+     * Left as they are: one that is due and has not rung yet (the alarm rings it), a coming one with a once-a-day key
+     * (a late lunch moved it), and other items (the app rebuilds them when it opens).
      */
     static State retime(State s, long now, java.util.TimeZone tz) {
         State n = s.copy();
         List<Item> l = new ArrayList<Item>(), rolled = new ArrayList<Item>();
         for (Item i : n.list) {
-            if (i.rep == 0) { l.add(i); continue; }
-            long t = nextRepeat(now - 60000L, i.hm, i.rep, tz);
+            if (i.rep == 0 || (i.at <= now && now < i.end) || (i.once.length() > 0 && i.at > now)) { l.add(i); continue; }
+            long t = nextRepeat(Math.max(now - 60000L, i.at - 12 * 3600000L), i.hm, i.rep, tz);
             // it rang at this very time already (the phone corrects its clock by a second now and then): the next one
             if (t != 0 && has(n.fired, alertId(t, i.tag()))) t = nextRepeat(t, i.hm, i.rep, tz);
             if (t == 0) continue;
             Item r = i.copy(); r.at = t; r.end = t + ALERT_KEEP_MS; r.id = alertId(t, r.tag()); r.once = onceAt(i, t, tz);
             boolean dup = false;
-            for (Item x : rolled) if (x.src.equals(r.src)) { dup = true; break; }
+            for (int k = 0; k < rolled.size(); k++) if (rolled.get(k).src.equals(r.src)) { dup = true; if (t < rolled.get(k).at) rolled.set(k, r); break; }
             if (!dup) rolled.add(r);
         }
         l.addAll(rolled);

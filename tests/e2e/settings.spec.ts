@@ -125,13 +125,11 @@ test('check-in: a face moves on by itself, Later snoozes, the deck finishes', as
   const z = await page.evaluate(() => JSON.parse(localStorage.getItem('dl_ck_snooze') || 'null'));
   expect(z).toMatchObject({ day: TODAY, slot: 'wake' });
 
-  // Opened again, the deck starts over with no answers (old open(): S.a = {}), so answer the sleep card again
+  // Opened again the same day, the deck goes on where it was, with its answers
   await page.locator('.tab[data-tab="add"]').click();
   await page.locator('.qa-t[data-qa="checkin"]').click();
-  await expect(page.locator('#ck .ck-count')).toHaveText('1 of 8');
-  await page.locator('#ck .ck-face[data-v="0"]').click();
-  await expect(page.locator('#ck .ck-count')).toHaveText('2 of 8');
-  for (let k = 0; k < 6; k++) {
+  await expect(page.locator('#ck .ck-count')).toHaveText('3 of 8');
+  for (let k = 0; k < 5; k++) {
     await page.locator('#ck .ck-skip').click();
     await page.waitForTimeout(300);
   }

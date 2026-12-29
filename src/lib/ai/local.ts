@@ -13,7 +13,14 @@ import type { Proposal } from './types';
 
 export { REL_RE };
 export const NEG_RE =
-  /\b(not|never|skip|skipped|skipping|forgot|forget|missed|miss|without|didn'?t|did not|don'?t|nahi|nahin|nhi|bhool|bhul|bhoola)\b|\bno\b/i;
+  /\b(not|never|skip|skipped|skipping|forgot|forget|missed|miss|without|didn['’]?t|did not|don['’]?t|haven['’]?t|hasn['’]?t|couldn['’]?t|can['’]?t|cannot|won['’]?t|nahi|nahin|nhi|bhool|bhul|bhoola)\b|\bno\b/i;
+/** Something still to come is not logged as done. */
+export const FUTURE_RE = /\b(will|shall|gonna|going to)\b|\b(?:i|we)['’]ll\b/i;
+/** Repeats the local parser cannot express ("every monday", "on 5th", "monthly"): left to the AI. */
+const REM_AI_RE =
+  /\b(?:every|each)\s+(?!day\b|morning\b|evening\b|night\b)\w+|\b(?:weekly|monthly|yearly|fortnightly)\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days\b|\b\d{1,2}(?:st|nd|rd|th)\b(?!\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/i;
+/** "daily" / "every day" at the start or end of the words (not "daily wear shirts"). */
+const DAILY_EDGE_RE = /^(?:daily|every ?day)\b|\b(?:daily|every ?day)[\s.!)]*$/i;
 export const DAYW_RE = /\b(yesterday|last night|day before|kal|parso)\b/i;
 export const QUEST_RE = /\?|^\s*(how|what|when|why|which|where|should|can|could|is|are|kya|kab|kaise|kitna)\b/i;
 export const CMD_RE =
@@ -67,12 +74,23 @@ export function fixTypos(t: unknown): string {
 /** Removes clock times and day words from a label. */
 export function stripWhenBits(s: unknown): string {
   return String(s || '')
-    .replace(/\b(?:at|by|@)\s*\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?/gi, ' ')
+    .replace(/\b\d{1,2}(?::\d{2})?\s*baje\b/gi, ' ')
+    .replace(/\b(?:at|by|@)\s*\d{1,2}(?!\d)(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?/gi, ' ')
     .replace(/\b\d{1,2}[:.]\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)?/gi, ' ')
     .replace(/\b\d{1,2}\s*(?:am|pm)\b/gi, ' ')
-    .replace(/\b(today|tomorrow|tmrw|tonight|daily|every ?day)\b/gi, ' ')
+    .replace(/\b(today|tomorrow|tmrw|tonight)\b/gi, ' ')
     .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(?:daily|every ?day)\b|\b(?:daily|every ?day)[\s.!)]*$/gi, '')
     .replace(/^[\s,.-]+|[\s,.-]+$/g, '');
+}
+
+/** The words without clock times and today / tomorrow, "daily" kept. */
+function stripTimes(s: string): string {
+  return s
+    .replace(/\b(?:at|by|@)\s*\d{1,2}(?!\d)(?:[:.]\d{2})?\s*(?:am|pm)?|\b\d{1,2}(?::\d{2})?\s*(?:am|pm|baje)\b/gi, ' ')
+    .replace(/\b(today|tomorrow|tmrw|tonight)\b/gi, ' ')
+    .trim();
 }
 
 export type LocalParse = { sure: true; items: Proposal[]; reply: string } | { sure: false; why: string; ask: string };
@@ -94,6 +112,7 @@ export function localParse(raw: unknown, ctx: LocalParseCtx): LocalParse {
   if (QUEST_RE.test(text)) return no('question');
   // "remind me to take vitamin D after lunch": a meal-linked reminder needs no clock time
   const lead = REM_LEAD.exec(text);
+  if (lead && REM_AI_RE.test(text)) return no('a repeat for the AI');
   if (lead && findMeal(text)) {
     if (COMPOUND_RE.test(text)) return no('more than one thing');
     const link = mealLinkOf(text, ctx.settings, ctx.now);
@@ -142,7 +161,7 @@ export function localParse(raw: unknown, ctx: LocalParseCtx): LocalParse {
       cat: 'reminder',
       text: label.slice(0, REM_LABEL_MAX),
       time: distinct[0],
-      repeat: /\b(daily|every ?day)\b/i.test(text) ? 'daily' : 'today',
+      repeat: DAILY_EDGE_RE.test(stripTimes(text.slice(m[0].length))) ? 'daily' : 'today',
       replaces: '',
       remove: false,
       day: 'today',
@@ -172,6 +191,7 @@ export function localParse(raw: unknown, ctx: LocalParseCtx): LocalParse {
   const cats = matchedCats(text, ctx.st);
   if (cats.length !== 1) return no(cats.length ? 'more than one category' : 'no keyword matched');
   const cat = cats[0];
+  if (FUTURE_RE.test(text) && !(cat === 'sleep' && /\bgoing to (?:sleep|bed)\b/i.test(text))) return no('not done yet');
   const def = findCategory(ctx.st, cat);
   if (!def || def.hidden) return no('hidden category');
   let body = text;

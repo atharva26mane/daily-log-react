@@ -42,6 +42,7 @@ export interface ChatOut {
   action?: 'propose' | 'add_pending' | 'none';
   open?: string;
   remember?: unknown;
+  summary?: unknown;
   plan?: unknown;
   reminders?: Array<{
     label: string;

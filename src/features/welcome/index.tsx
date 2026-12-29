@@ -51,10 +51,13 @@ export function welcomeHeading(msg: string, name: string, now: Date = new Date()
   return g + (name ? ', ' + name : '');
 }
 
-/** The old blocked(): the check-in cards are open, the sign-in cover shows, or the app is not set up yet. */
+/** The old blocked() (check-in cards, sign-in cover, not set up yet), and also: a sheet is open or a field has the
+ * cursor (a widget tap opens Add at once), so the welcome never covers what is being typed. */
 function blocked(): boolean {
   if (document.body.classList.contains('ck-open')) return true;
   if (cloud.gate !== 'open') return true;
+  if (ui.openNames().length) return true;
+  if (document.activeElement?.matches('input, textarea, [contenteditable="true"]')) return true;
   try {
     if (!store.settings.onboarded) return true;
   } catch {

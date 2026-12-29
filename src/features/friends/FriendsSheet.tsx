@@ -789,6 +789,32 @@ function useCountUp(host: React.RefObject<HTMLDivElement | null>) {
   }, [host]);
 }
 
+/** lb_me failed: I may already be a member, and joining again would overwrite my nickname. */
+function MeRetry() {
+  return (
+    <div className="ds-card r5-card">
+      <p>Could not check your leaderboard profile.</p>
+      <Button
+        variant="secondary"
+        block
+        id="lb-me-retry"
+        type="button"
+        onClick={() => void once('me', () => onOpen(S.tab === 'groups' ? { tab: 'groups', gid: S.gid } : null))}
+      >
+        Try again
+      </Button>
+    </div>
+  );
+}
+
+/** A form keeps one key, so a redraw does not remount it and erase what is typed. */
+function bodyKey(): string | number {
+  if (!S.me.member) return 'join';
+  if (S.edit) return 'edit';
+  if (S.tab === 'groups' && S.form) return 'form-' + S.form;
+  return S.drawn;
+}
+
 function Body() {
   const host = useRef<HTMLDivElement>(null);
   useCountUp(host);
@@ -806,6 +832,8 @@ function Body() {
         <p>The leaderboard works with your Daily Log account. Sign in and get approved to join.</p>
       </div>
     );
+  else if (!S.me.member && S.meState === 'loading') html = <BoardWait />;
+  else if (!S.me.member && S.meState === 'failed') html = <MeRetry />;
   else if (!S.me.member) html = <JoinForm editing={false} />;
   else if (S.edit) html = <JoinForm editing={true} />;
   else if (S.tab === 'global')
@@ -902,7 +930,7 @@ export function FriendsSheet() {
           Groups
         </button>
       </div>
-      <Body key={S.drawn} />
+      <Body key={bodyKey()} />
     </Overlay>
   );
 }

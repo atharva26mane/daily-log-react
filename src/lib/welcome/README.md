@@ -16,7 +16,7 @@ Logic only: no screen. Tests: `tests/unit/welcome.test.ts` (mirrors the old `tes
 ## Storage (same keys and shapes as the old app)
 
 - The answer is a normal **Sleep entry** in today's diary (`daily_log_data_v1`):
-  `{ id: "<ms>-slp<rand4>", text: "slept 23:00, woke 07:00 (8h, quality 4/5)", cat: "sleep", time: "07:00", createdAt, sleep: { bed, wake, hours, quality, skipped: false, src: "welcome" } }`.
+  `{ id: "slp-<day>", text: "slept 23:00, woke 07:00 (8h, quality 4/5)", cat: "sleep", time: "07:00", createdAt, sleep: { bed, wake, hours, quality, skipped: false, src: "welcome" } }`.
   Saving again the same day changes that entry (and adds `editedAt`). The day is the 4 AM day of waking.
 - `settings.welcome` (`daily_log_settings_v1`, synced): `{ days: { "<day>": { s: "done" | "skip", at } }, hist: [{ k, i }], msg: { k, text, i?, ai } }`.
   A skip writes no diary entry.

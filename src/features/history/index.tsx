@@ -16,6 +16,7 @@ import { useHistoryWorld } from './DayObject';
 import { DayPanel } from './DayPanel';
 import { keep } from './keep';
 import { MonthGrid } from './MonthGrid';
+import { SHOW_TODAY_EVENT } from './openDay';
 import { SearchPanel } from './SearchPanel';
 import './history.css';
 
@@ -55,6 +56,18 @@ export function HistoryPage() {
   useEffect(() => {
     document.body.classList.add('hx-hist');
     return () => document.body.classList.remove('hx-hist', 'kb-open');
+  }, []);
+  useEffect(() => {
+    const show = () => {
+      document.body.classList.remove('kb-open');
+      setSheet(null);
+      keep.cal = null;
+      keep.sel = getTodayKey();
+      keep.selToday = true;
+      setSel(keep.sel);
+    };
+    window.addEventListener(SHOW_TODAY_EVENT, show);
+    return () => window.removeEventListener(SHOW_TODAY_EVENT, show);
   }, []);
   const head = (
     <PageHeader

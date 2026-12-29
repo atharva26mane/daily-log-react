@@ -193,11 +193,11 @@ describe('order, done/undo, overdue', () => {
     expect(rowTags(late, DAY)).toEqual({ overdue: true, daily: false, time: '3:00 pm', activeWhen: null });
     expect(rowTags(todo('d', 'a', '', DAY, { daily: 'd1' }), DAY).activeWhen).toBe('daily');
   });
-  it('stats and summary; OLD-BUG: done-today uses the calendar date', () => {
+  it('stats and summary; done-today uses the 4 AM day', () => {
     const done = todo('x', 'a', '', DAY, { done: true, doneAt: new Date(2026, 11, 11, 23, 0).getTime() });
     expect(todoStat([...TODOS, done], NOW)).toEqual({ done: 1, total: 5 });
-    // 01:00 on the 12th is still the 11th (4 AM day) but the calendar date moved on
-    expect(isDoneToday(done, DAY, new Date(2026, 11, 12, 1, 0))).toBe(false);
+    // 01:00 on the 12th is still the 11th (4 AM day)
+    expect(isDoneToday(done, DAY, new Date(2026, 11, 12, 1, 0))).toBe(true);
     expect(todoSummary([todo('l', 'old', '', '2026-12-09'), todo('t', 'now', '09:00')], NOW)).toBe(
       '- [overdue] old\n- [today] now at 09:00',
     );

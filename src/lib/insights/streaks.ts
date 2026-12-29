@@ -57,6 +57,28 @@ export function gentleWaterStreak(c: InsCtx, now: Date): FreezeStreak {
   );
 }
 
+/** The best gentle run ever: freezes count here the same way they do for the current streak. */
+export function gentleWaterBest(c: InsCtx, now: Date): number {
+  const keys = Object.keys(c.data).sort();
+  const today = getTodayKey(now);
+  const met = new Set(keys.filter((k) => k <= today && metDay(c, k)));
+  let best = 0;
+  met.forEach((k) => {
+    // a run can only peak on a goal day that is not followed by another one
+    if (met.has(shiftDateKey(k, 1))) return;
+    best = Math.max(
+      best,
+      freezeStreak(
+        () => true,
+        (d) => met.has(d),
+        k,
+        keys[0],
+      ).n,
+    );
+  });
+  return best;
+}
+
 /** Today and the 6 days before, oldest first. */
 export function last7(now: Date): string[] {
   const t = getTodayKey(now);

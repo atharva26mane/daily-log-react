@@ -57,18 +57,47 @@ export function planUid(nowMs: number = Date.now(), rand: () => number = Math.ra
 export function todoOf(st: Step, todos: readonly PlanTodo[] | undefined): PlanTodo | null {
   return st.todoId ? (todos || []).filter((t) => t && t.id === st.todoId)[0] || null : null;
 }
-/**
- * Is the step done? A step whose to-do was ticked counts as done.
- * Old `sd`: it also SETS st.done = true in that case (reading progress changes the plan); kept as-is.
- */
+/** Is the step done? A step whose to-do was ticked counts as done (`settlePlans` saves that). */
 export function stepDone(st: Step, todos: readonly PlanTodo[] | undefined): boolean {
   if (st.done) return true;
   const t = todoOf(st, todos);
-  if (t && t.done) {
-    st.done = true;
-    return true;
-  }
-  return false;
+  return !!(t && t.done);
+}
+
+/**
+ * Write what the to-dos say into the plans, so it stays after the to-do is deleted or cleaned up: a ticked to-do
+ * marks its step done, un-ticking it takes that back, and a plan with every step done gets `doneAt`.
+ * `before` = the to-dos before the change. Returns new plans, or null when nothing changed.
+ */
+export function settlePlans(
+  plans: readonly PlanItem[] | undefined,
+  todos: readonly PlanTodo[],
+  before: readonly PlanTodo[],
+  now: Date,
+): PlanItem[] | null {
+  let any = false;
+  const out = (plans || []).map((p) => {
+    let changed = false;
+    const steps = (p.steps || []).map((st) => {
+      if (!st.todoId) return st;
+      const t = todos.find((x) => x.id === st.todoId);
+      const was = before.find((x) => x.id === st.todoId);
+      let done = !!st.done;
+      if (t) done = t.done ? true : was?.done ? false : done;
+      else if (was?.done) done = true;
+      if (done === !!st.done) return st;
+      changed = true;
+      return { ...st, done };
+    });
+    const all = steps.length > 0 && steps.every((s) => s.done);
+    let doneAt = p.doneAt;
+    if (all && !doneAt) doneAt = now.getTime();
+    else if (!all && changed) doneAt = 0;
+    if (!changed && doneAt === p.doneAt) return p;
+    any = true;
+    return { ...p, steps, doneAt };
+  });
+  return any ? out : null;
 }
 export function progress(p: PlanItem, todos: readonly PlanTodo[] | undefined): { n: number; d: number; pct: number } {
   const n = p.steps.length;
@@ -114,6 +143,8 @@ export interface PlanCtx {
   todoAdd?: TodoAddFn;
 }
 
+const MAX_PLANS = 12;
+
 export interface PlanAddResult {
   plans: PlanItem[];
   plan: PlanItem;
@@ -124,7 +155,7 @@ export interface PlanAddResult {
 
 /**
  * `window.__planAdd`. `replaces` (same title, any case) merges into that plan and keeps done / to-do links of steps
- * with the same text. Max 12 plans (the oldest at the end are dropped). Steps due today or tomorrow become to-dos.
+ * with the same text. Max 12 plans: finished ones make room, else null. Steps due today or tomorrow become to-dos.
  */
 export function planAdd(plans: readonly PlanItem[] | undefined, o: unknown, c: PlanCtx): PlanAddResult | null {
   const uid = c.newId || (() => planUid(c.now.getTime()));
@@ -165,8 +196,13 @@ export function planAdd(plans: readonly PlanItem[] | undefined, o: unknown, c: P
       created: c.now.getTime(),
       doneAt: 0,
     };
+    // make room by dropping finished plans only (oldest, at the end, first); refuse when all are unfinished
+    for (let i = list.length - 1; i >= 0 && list.length >= MAX_PLANS; i--) {
+      const x = list[i];
+      if (x.doneAt || (x.steps.length && x.steps.every((st) => stepDone(st, c.todos)))) list.splice(i, 1);
+    }
+    if (list.length >= MAX_PLANS) return null;
     list.unshift(pl);
-    if (list.length > 12) list.length = 12;
   }
   let n = 0;
   const today = getTodayKey(c.now);

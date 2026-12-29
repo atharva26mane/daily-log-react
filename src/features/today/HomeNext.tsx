@@ -49,7 +49,15 @@ import { sipText } from '../../lib/waterPlan/v1/util';
 import { wp2On } from '../../lib/waterPlan/v2/ui';
 import { welcome } from '../../lib/welcome';
 import { showHistoryDay } from '../history/showDay';
-import { homeRemove, homeRestore, openTodos, swipeEdit, tickTodo as todosTick, type HomeUndo } from '../todos/model';
+import {
+  doubleTap,
+  homeRemove,
+  homeRestore,
+  openTodos,
+  swipeEdit,
+  tickTodo as todosTick,
+  type HomeUndo,
+} from '../todos/model';
 import { addQuickWater, tickFromHome } from './actions';
 import { tooSoon } from './tapOnce';
 import { FriendsCard } from './HomeCards';
@@ -329,6 +337,7 @@ function TodayTodos() {
   const v = held.current !== undefined ? held.current : live;
 
   const onTick = (t: TodoRow) => {
+    if (doubleTap('tick:' + t.id)) return;
     const tick = document.querySelector<HTMLElement>('#hx-todos .ds-swipe[data-id="' + t.id + '"] .ds-tick');
     if (tick) pop(tick);
     held.current = v

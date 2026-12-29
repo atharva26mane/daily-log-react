@@ -73,13 +73,13 @@ describe('backup file: old <-> new', () => {
     expect(twice[day]).toHaveLength(fixture.data[day].length);
   });
 
-  it('accepts a bare day map, rejects arrays and broken JSON, drops extra flags, maps unknown categories', () => {
+  it('accepts a bare day map, rejects arrays and broken JSON, keeps extra flags, maps unknown categories', () => {
     const bare = {
       '2026-01-02': [{ id: 'x', text: 'water 200ml', cat: 'water', time: '10:00', createdAt: 5, bottle: true }],
       junk: [1],
     };
     const out = mergeBackup({}, readBackup(JSON.stringify(bare)), CATS);
-    expect(out['2026-01-02'][0]).toEqual({ id: 'x', text: 'water 200ml', cat: 'water', time: '10:00', createdAt: 5 });
+    expect(out['2026-01-02'][0]).toEqual({ id: 'x', text: 'water 200ml', cat: 'water', time: '10:00', createdAt: 5, bottle: true });
     expect(out.junk).toBeUndefined();
     const odd = mergeBackup({}, { '2026-01-03': [{ id: 'y', text: 'hi', cat: 'c_gone' }] }, CATS, () => 7);
     expect(odd['2026-01-03'][0]).toEqual({ id: 'y', text: 'hi', cat: 'notes', time: '00:00', createdAt: 7 });

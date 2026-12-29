@@ -19,6 +19,8 @@ export interface Med {
   /** "running low" at this many left; null = no note */
   low: number | null;
   on: boolean;
+  /** the day it was added: no doses before it (absent on older ones) */
+  created?: DayKey;
 }
 
 export const MED_NOTE =
@@ -76,7 +78,7 @@ export function dosesOn(s: Settings, k: DayKey): Dose[] {
   const log = medLog(s)[k] || {};
   const out: Dose[] = [];
   meds(s).forEach((m) => {
-    if (!medDue(m, k)) return;
+    if (!medDue(m, k) || (m.created && k < m.created)) return;
     (m.times || []).forEach((t) => {
       const key = m.id + '@' + t;
       out.push({ med: m, time: t, key, at: +log[key] || 0 });
@@ -148,12 +150,43 @@ export function toggleDose(
   };
 }
 
-/** Save a new or changed medicine. */
+/** Dose keys that changed because a time was edited: old "<id>@<HH:MM>" -> new. */
+function retimed(before: Med | undefined, m: Med): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!before) return out;
+  const gone = (before.times || []).filter((t) => !m.times.includes(t)).sort();
+  const added = m.times.filter((t) => !(before.times || []).includes(t)).sort();
+  gone.slice(0, added.length).forEach((t, i) => out.set(m.id + '@' + t, m.id + '@' + added[i]));
+  return out;
+}
+
+/** Save a new or changed medicine. A dose whose time was edited keeps its ticks. */
 export function medSave(s: Settings, m: Med): Settings {
   const list = meds(s);
   const i = list.findIndex((x) => x.id === m.id);
   const next = i < 0 ? list.concat(m) : list.map((x) => (x.id === m.id ? m : x));
-  return { ...s, meds: next };
+  const moved = retimed(list[i], m);
+  if (!moved.size) return { ...s, meds: next };
+  const log: MedLog = {};
+  Object.entries(medLog(s)).forEach(([k, day]) => {
+    log[k] = Object.fromEntries(Object.entries(day).map(([key, at]) => [moved.get(key) || key, at]));
+  });
+  return { ...s, meds: next, medLog: log };
+}
+/** The same edit for the ticks' log entries, so unticking still removes them. Same `data` when nothing moved. */
+export function medRetimeEntries(s: Settings, data: AllData, m: Med): AllData {
+  const moved = retimed(
+    meds(s).find((x) => x.id === m.id),
+    m,
+  );
+  if (!moved.size) return data;
+  let out = data;
+  Object.keys(data).forEach((k) => {
+    const list = data[k];
+    if (!Array.isArray(list) || !list.some((e) => moved.has(String(e.dose)))) return;
+    out = { ...out, [k]: list.map((e) => (moved.has(String(e.dose)) ? { ...e, dose: moved.get(String(e.dose)) } : e)) };
+  });
+  return out;
 }
 export function medRemove(s: Settings, id: string): Settings {
   return { ...s, meds: meds(s).filter((x) => x.id !== id) };

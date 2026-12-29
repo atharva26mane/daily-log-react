@@ -46,6 +46,7 @@ import {
   wpRowText,
   type MealLink,
 } from '../../lib/reminders';
+import { appDow } from '../../lib/reminders/schedule';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
@@ -87,8 +88,10 @@ export const ALERT_WHY: Record<'call' | 'normal', string> = {
 export function firstTime(time: string, days: number[], now: Date): string {
   const nx = time ? nextFire({ time, days }, now) : '';
   if (!nx) return '';
-  const today = !days.length || days.indexOf(now.getDay()) >= 0;
   const p = time.split(':');
+  // the 4 AM day decides the weekday, as for the alert itself
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +p[0], +p[1]).getTime();
+  const today = !days.length || days.indexOf(appDow(at)) >= 0;
   const passed = today && +p[0] * 60 + +p[1] <= now.getHours() * 60 + now.getMinutes();
   if (passed)
     return (

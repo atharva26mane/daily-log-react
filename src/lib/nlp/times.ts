@@ -26,8 +26,8 @@ export function findTimes(raw: unknown): FoundTime[] {
   const found: FoundTime[] = [];
   let m: RegExpExecArray | null;
   let re: RegExp;
-  const evening = /\b(evening|afternoon|night|tonight)\b/.test(t);
-  const morning = /\bmorning\b/.test(t);
+  const evening = /\b(evening|afternoon|night|tonight|shaa?m|raat|dopahar)\b/.test(t);
+  const morning = /\b(morning|subah)\b/.test(t);
   // Ask E: a meal or bed word next to the hour says which half of the day ("8 dinner" is 20:00, "8 breakfast" 08:00).
   const near = (at: number): 'am' | 'pm' | '' => {
     let best = 99;
@@ -66,6 +66,13 @@ export function findTimes(raw: unknown): FoundTime[] {
   }
   re = /\b(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?m\b/g;
   while ((m = re.exec(t))) put(m.index, +m[1], +(m[2] || 0), m[3]);
+  // "6 baje" (before the HH:MM pass, so "6:30 baje" is read here); "raat 1 baje" is at night
+  re = /\b(\d{1,2})(?::([0-5]\d))?\s*baje\b/g;
+  while ((m = re.exec(t))) {
+    const h = +m[1];
+    if (/\braat\b/.test(t) && (h <= 4 || h === 12)) found.push({ time: pad(h % 12) + ':' + (m[2] || '00'), ambiguous: false, at: m.index });
+    else put(m.index, h, +(m[2] || 0), '', true);
+  }
   re = /\b(0\d|1[3-9]|2[0-3]|[01]?\d):([0-5]\d)\b(?!\s*[ap]\.?m)/g;
   while ((m = re.exec(t))) {
     const h0 = +m[1];
@@ -74,6 +81,12 @@ export function findTimes(raw: unknown): FoundTime[] {
   }
   re = /\b(quarter|half|\d{1,2})\s+(to|past)\s+(\d{1,2})\b(?!\s*[:.]\d)(?:\s*([ap])\.?m\b)?/g;
   while ((m = re.exec(t))) {
+    // "2 to 3 rotis", "8 to 10 pushups" are counts, not times
+    if (/^\d/.test(m[1]) && !m[4] && !/\b(?:at|by|@)\s*$/.test(t.slice(0, m.index))) {
+      const after = t.slice(m.index + m[0].length);
+      if (+m[1] % 5 || !/^\s*(?:$|(?:to|in|for|at|today|tonight|tomorrow|morning|evening|daily|and)\b)/.test(after))
+        continue;
+    }
     let n = m[1] === 'quarter' ? 15 : m[1] === 'half' ? 30 : +m[1];
     let hh = +m[3];
     if (m[2] === 'to') {

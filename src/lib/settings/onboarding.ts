@@ -92,7 +92,7 @@ export function onbDefaults(s: Settings): OnbAnswers {
     breakfast: mt.breakfast || '08:30',
     lunch: mt.lunch || '13:00',
     dinner: mt.dinner || '20:30',
-    extra: '',
+    extra: pr.extra || '',
     aiCats: [],
     touched: {},
   };
@@ -122,6 +122,37 @@ export function visibleCats(P: Pick<OnbAnswers, 'goals' | 'aiPlan'>): Record<str
   if (g.indexOf('meds') >= 0) show.medicines = 1;
   if (g.indexOf('gain') >= 0 || g.indexOf('lose') >= 0) show.weight = 1;
   return show;
+}
+
+/** A redo with the same goals and words: the person's own choice of categories stays. */
+export function keepsCats(P: Pick<OnbAnswers, 'goals' | 'extra'>, s: Settings): boolean {
+  if (!s.onboarded) return false;
+  const was = s.profile?.goals || [];
+  return was.length === P.goals.length && was.every((g) => P.goals.includes(g)) && (s.profile?.extra || '') === P.extra;
+}
+
+/** What the plan step's switches show (before any flip on that step). */
+export function planShown(P: OnbAnswers, s: Settings): Record<string, unknown> {
+  if (!keepsCats(P, s)) return visibleCats(P);
+  const hidden = s.catHidden || [];
+  return Object.fromEntries(BASE_CAT_IDS.map((id) => [id, !hidden.includes(id)]));
+}
+
+/** The goal already set, while weight and activity are as saved; else null. */
+function keptWater(P: OnbAnswers, s: Settings): number | null {
+  const was = onbDefaults(s);
+  return s.waterTarget && +P.weight === +was.weight && P.activity === was.activity ? s.waterTarget : null;
+}
+
+/** AI suggestions that are not already among the person's own categories. */
+export function newAiCats(cats: AiCat[], s: Settings): AiCat[] {
+  const have = new Set((s.catCustom || []).map((c) => c.name.trim().toLowerCase()));
+  return cats.filter((c) => {
+    const n = c.name.trim().toLowerCase();
+    if (have.has(n)) return false;
+    have.add(n);
+    return true;
+  });
 }
 
 export const ONB_STEPS = ['welcome', 'goals', 'rank', 'body', 'activity', 'rhythm', 'extra', 'plan'] as const;
@@ -182,13 +213,14 @@ export interface PlanView {
 }
 
 /** The plan step: fills in the water goal the first time. */
-export function planView(P: OnbAnswers): PlanView {
-  const w = P.touched.water || calcWater(P.weight, P.activity);
+export function planView(P: OnbAnswers, s: Settings = {}): PlanView {
+  const kept = keptWater(P, s);
+  const w = P.touched.water || kept || calcWater(P.weight, P.activity);
   return {
     title: 'Your plan' + (P.name ? ', ' + P.name : ''),
     water: P.water || w,
-    waterNote: P.touched.weight ? 'From your weight and activity' : 'Standard goal',
-    catsHead: P.aiPlan ? 'PICKED FOR YOU' : "WHAT YOU'LL SEE",
+    waterNote: kept ? 'Your current goal' : P.touched.weight ? 'From your weight and activity' : 'Standard goal',
+    catsHead: P.aiPlan && !keepsCats(P, s) ? 'PICKED FOR YOU' : "WHAT YOU'LL SEE",
   };
 }
 
@@ -307,10 +339,10 @@ function hasAnyData(data: AllData): boolean {
  * Returns a new Settings object; the caller saves it and shows ONB_TEXTS.ready.
  */
 export function finishOnboarding(s: Settings, P: OnbAnswers, data: AllData, rand: () => number): Settings {
-  const show: Record<string, unknown> = Object.assign(visibleCats(P), P.show || {});
+  const show: Record<string, unknown> = Object.assign(planShown(P, s), P.show || {});
   const out: Settings = { ...s };
   out.name = P.name;
-  out.waterTarget = Math.min(6000, Math.max(500, P.water || calcWater(P.weight, P.activity)));
+  out.waterTarget = Math.min(6000, Math.max(500, P.water || planView(P, s).water));
   out.profile = {
     goals: P.goals,
     age: P.age,
@@ -326,14 +358,15 @@ export function finishOnboarding(s: Settings, P: OnbAnswers, data: AllData, rand
   BASE_CAT_IDS.forEach((id) => {
     if (id === 'water') return;
     if (id === 'gudlax') {
-      if (!hasAnyData(data) || (s.catHidden || []).indexOf('gudlax') >= 0) hide.push('gudlax');
+      const fresh = !keepsCats(P, s) && !hasAnyData(data);
+      if (fresh || (s.catHidden || []).indexOf('gudlax') >= 0) hide.push('gudlax');
       return;
     }
     if (!show[id]) hide.push(id);
   });
   out.catHidden = hide.concat((s.catHidden || []).filter((id) => id.indexOf('c_') === 0));
   let custom: CustomCategory[] | undefined = s.catCustom;
-  P.aiCats.forEach((c) => {
+  newAiCats(P.aiCats, s).forEach((c) => {
     if (c.off) return;
     const id =
       'c_' +

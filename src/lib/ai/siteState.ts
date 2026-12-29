@@ -86,7 +86,10 @@ export function buildSiteState(w: AiWorld, now: Date, wp2Plan?: () => Wp2PlanInf
     .filter((s) => s && now.getTime() - s.at < 36 * 3600000 && has(SIG_LABELS, s.kind))
     .map((s) => SIG_NAMES[s.kind] + ' ' + (SIG_LABELS[s.kind][s.v] || s.v));
   L.push('- body signals: ' + (sig.length ? sig.join(', ') : 'none saved'));
-  const rems = ((S.reminders && S.reminders.custom) || []).slice(0, 12);
+  // those that are on first, by time
+  const rems = [...((S.reminders && S.reminders.custom) || [])]
+    .sort((a, b) => Number(a.on === false) - Number(b.on === false) || String(a.time).localeCompare(String(b.time)))
+    .slice(0, 25);
   L.push('- reminders: ' + (rems.length ? '' : 'none'));
   rems.forEach((r, i) => {
     const id = 'R' + (i + 1);
@@ -101,18 +104,39 @@ export function buildSiteState(w: AiWorld, now: Date, wp2Plan?: () => Wp2PlanInf
         : 'every day';
     L.push('  ' + id + ' "' + r.label + '" at ' + r.time + ' ' + days + (r.on === false ? ' (off)' : ''));
   });
-  const tds = (Array.isArray(S.todos) ? S.todos : []).filter((t) => !t.done).slice(0, 15);
+  // soonest due first
+  const tds = (Array.isArray(S.todos) ? S.todos : [])
+    .filter((t) => !t.done)
+    .sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')))
+    .slice(0, 30);
   L.push('- open to-dos: ' + (tds.length ? '' : 'none'));
   tds.forEach((t, i) => {
     const id = 'T' + (i + 1);
     idMap[id] = { t: 'todo', id: t.id };
-    L.push('  ' + id + ' "' + t.text + '" ' + t.when + (t.time ? ' at ' + t.time : ''));
+    // "when" was picked on the day it was made; say what the due date means now
+    const due = !t.due
+      ? t.when
+      : t.due < today
+        ? 'overdue (was due ' + t.due + ')'
+        : t.due === today
+          ? 'due today'
+          : t.due === shiftDateKey(today, 1)
+            ? 'due tomorrow'
+            : 'due ' + t.due;
+    L.push('  ' + id + ' "' + t.text + '" ' + due + (t.time ? ' at ' + t.time : ''));
   });
   let n = 0;
   const logs: string[] = [];
-  [today, yest].forEach((k) =>
-    sortEntries(getDayEntries(w.data, k)).forEach((e) => {
-      if (n >= 30) return;
+  // the newest 30: up to 10 places are kept for yesterday, more when today has fewer
+  const tLogs = sortEntries(getDayEntries(w.data, today));
+  const yLogs = sortEntries(getDayEntries(w.data, yest));
+  const yKeep = Math.min(yLogs.length, Math.max(10, 30 - tLogs.length));
+  const picked: [string, typeof tLogs][] = [
+    [today, tLogs.slice(-(30 - yKeep))],
+    [yest, yKeep ? yLogs.slice(-yKeep) : []],
+  ];
+  picked.forEach(([k, list]) =>
+    list.forEach((e) => {
       n++;
       const id = 'L' + n;
       idMap[id] = { t: 'log', key: k, id: e.id };

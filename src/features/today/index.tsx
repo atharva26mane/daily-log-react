@@ -11,7 +11,7 @@ import { HOME_ENTER_ANIM_MS } from '../../lib/home/tabs';
 import { scopeThemes } from '../../lib/home/themeScope';
 import { TodoCard, TodoStrip } from '../todos/TodoCard';
 import { activeKey, onTdCheckCapture, viewingPastDay } from './actions';
-import { DayCards, UndoBar } from './DayCards';
+import { DayCards } from './DayCards';
 import { Header } from './Header';
 import { HomeActions, Morning, OfflineBar, Proverb } from './HomeCards';
 import { HomeNext } from './HomeNext';
@@ -118,7 +118,6 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
             <WorldPage view={view} />
           </Suspense>
         </WorldGuard>
-        <UndoBar />
         <OfflineBar />
       </>
     );
@@ -178,7 +177,6 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
           <i></i>
         </div>
       </div>
-      <UndoBar />
       <OfflineBar />
     </>
   );

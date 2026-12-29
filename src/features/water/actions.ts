@@ -72,9 +72,12 @@ export function bottleStart(atMs?: number): void {
 /** Old `logDrink`: the bottle's parts as water entries (bottle: true). Returns the number of parts. */
 export function bottleLogDrink(total: number, startMs: number, endMs?: number | null): number {
   const r = bottleLog(total, startMs, endMs, new Date());
-  const list = Array.isArray(store.data[r.key]) ? store.data[r.key] : [];
+  const data = { ...store.data };
+  r.days.forEach((d) => {
+    data[d.key] = [...(Array.isArray(data[d.key]) ? data[d.key] : []), ...d.entries];
+  });
   store.commit({
-    data: { ...store.data, [r.key]: [...list, ...r.entries] },
+    data,
     settings: { ...store.settings, bottleOpen: null, bottleLast: r.last },
   });
   const tank = document.getElementById('tank');
@@ -122,6 +125,13 @@ export function bottleStepDrank(ml?: number): boolean {
 /** "Drank it" had nothing to log: say why, and offer the next move. */
 export function bottleNothingToast(): void {
   const why = bottleNothing(store.data, store.settings, store.waterTarget, new Date());
+  if (why === 'bed') {
+    showToast('No more sips this close to bedtime.', {
+      action: 'Finish bottle',
+      onAction: () => ui.open('bottle', { mode: 'finish' }),
+    });
+    return;
+  }
   if (why === 'done') {
     showToast('All sips of this bottle are done.', {
       action: 'Finish bottle',
@@ -151,7 +161,7 @@ export function bottleUndo(): void {
   if (!L) return;
   const r = undoBottle(store.data, L);
   store.commit({
-    data: r ? { ...store.data, [r.key]: r.list } : undefined,
+    data: r ? { ...store.data, [r.key]: r.list, ...(r.more ? { [r.more.key]: r.more.list } : {}) } : undefined,
     settings: { ...store.settings, bottleLast: null },
   });
   toast(BOTTLE_UNDO_TOAST);

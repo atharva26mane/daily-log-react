@@ -7,15 +7,15 @@
 // The website's own alerts schedule (old pushSchedule without LN: the next alerts go to the shared `reminders`
 // table) is at the end of this file (startWebAlerts), because it shares currentSchedule and schedSoon.
 //
-// Not ported because the old page did not have it:
-//   - an Android back-button handler. The old page registered none, so Capacitor's default runs (go back in the
-//     WebView history if any, else close the app to the background). The new app keeps that default.
+// New here: the Android Back button (lib/native/screen.ts).
 import { worldOf } from '../lib/settings/look';
 import { readLook } from './body';
 import type { ActionPerformed, Channel, LocalNotificationsPlugin } from '@capacitor/local-notifications';
 import { toast } from '../components/toast';
 import { S as snState } from '../features/snippets/snStore';
 import { isNative } from '../lib/native/platform';
+import { goBack } from '../lib/native/screen';
+import { noteLaunchTarget } from '../lib/native/updates';
 import {
   phoneSetup,
   widgetBridge,
@@ -313,11 +313,12 @@ export function createNative(d: NativeDeps): NativeApi {
   }
   /** Water added from a widget while the app was closed: into the 4 AM day of each tap. */
   async function takeWater(): Promise<void> {
-    if (!d.widget) return;
+    // signed out (also an expired session): the taps stay on the phone until someone signs in again
+    if (!d.widget || signedOut()) return;
     try {
       const raw = await d.widget.takePending();
       if (signedOut()) return;
-      const items = takePending(raw, Date.now(), d.rand3);
+      const items = takePending(raw, Date.now(), d.rand3, store.settings.bottleOpen);
       if (!items.length) return;
       const data = { ...store.data };
       items.forEach((it) => {
@@ -365,7 +366,18 @@ export function createNative(d: NativeDeps): NativeApi {
   let lvl = 0;
   let lastP = '';
   let pTimer: ReturnType<typeof setTimeout> | undefined;
+  let lvlKnown = false;
   const ready = () => wp2Ready(lvl, !!d.wp2);
+  /** The app level, asked once. Before it is known nothing may be scheduled: plan alerts would ring twice. */
+  async function readLevel(): Promise<void> {
+    if (!d.wp2 || lvlKnown) return;
+    try {
+      lvl = wp2Level(await d.wp2.info());
+      lvlKnown = true;
+    } catch {
+      lvl = 0;
+    }
+  }
   function pushWp2(): void {
     if (!d.wp2) return;
     let p: { json: string } | null = null;
@@ -389,7 +401,7 @@ export function createNative(d: NativeDeps): NativeApi {
     pTimer = setTimeout(pushWp2, WP2_PUSH_DEBOUNCE_MS);
   }
   async function takeSignals(): Promise<void> {
-    if (!ready() || !d.wp2) return;
+    if (!ready() || !d.wp2 || signedOut()) return; // signed out: they wait on the phone
     try {
       // visits first: the urine signal below then points at a saved visit
       if (lvl >= CALLS_LEVEL && d.wp2.takeVisits) {
@@ -412,11 +424,7 @@ export function createNative(d: NativeDeps): NativeApi {
   }
   async function initWp2(): Promise<void> {
     if (!d.wp2) return;
-    try {
-      lvl = wp2Level(await d.wp2.info());
-    } catch {
-      lvl = 0;
-    }
+    await readLevel();
     if (!ready()) return;
     if (lvl >= CALLS_LEVEL) {
       // once after the update: the reminders you already had become call-like (the rest of each stays)
@@ -508,8 +516,8 @@ export function createNative(d: NativeDeps): NativeApi {
       } catch {
         lastSig = ''; // try again at the next change; the phone's own alerts below still go out
       }
+      if (d.wp2 && !lvlKnown) await readLevel();
       if (!alertsHere()) {
-        if (signedOut() && !lvl && d.wp2) lvl = wp2Level(await d.wp2.info().catch(() => null));
         wp2Clear();
         setBuzz([]);
         return;
@@ -537,6 +545,7 @@ export function createNative(d: NativeDeps): NativeApi {
   }
   async function pushSchedule(): Promise<void> {
     if (!d.notes) return;
+    if (d.wp2 && !lvlKnown) await readLevel();
     let sg = '';
     try {
       const list = currentSchedule(new Date(), ownList());
@@ -594,8 +603,16 @@ export function createNative(d: NativeDeps): NativeApi {
     clearTimeout(wTimer);
     clearTimeout(pTimer);
     lastSig = '';
-    await takeWater(); // signed out by now: waiting widget taps are dropped
-    await takeSignals();
+    // an explicit log out: waiting widget taps are dropped, so they never reach the next account
+    try {
+      await d.widget?.takePending();
+      if (ready() && d.wp2) {
+        if (lvl >= CALLS_LEVEL) await d.wp2.takeVisits?.();
+        await d.wp2.takeSignals();
+      }
+    } catch {
+      /* logging out goes on */
+    }
     lastW = '';
     lastP = '';
     if (d.widget) await d.widget.update({ json: '{}' }).catch(() => {});
@@ -750,6 +767,19 @@ async function askGeo(): Promise<void> {
     );
 }
 
+let backOn = false;
+/** Android Back. A listener replaces Capacitor's default, which did nothing here (the app keeps no page history). */
+async function listenBack(): Promise<void> {
+  if (backOn) return;
+  backOn = true;
+  try {
+    const { App } = await import('@capacitor/app');
+    await App.addListener('backButton', () => goBack(() => void App.exitApp()));
+  } catch {
+    backOn = false;
+  }
+}
+
 /** Start the phone side (App.tsx, once). Does nothing on the website. Returns a stop function. */
 export function startNative(): () => void {
   healthTestBoot();
@@ -769,7 +799,10 @@ export function startNative(): () => void {
       wp2: wp2Bridge(),
       setup: phoneSetup(),
       notes,
-      go,
+      go: (target) => {
+        noteLaunchTarget();
+        go(target);
+      },
       toast,
       unseenSnippets: () => snState.feed.filter((x) => !x.mine && !x.seen).length,
       rand3: () => Math.random().toString(36).slice(2, 5),
@@ -778,6 +811,7 @@ export function startNative(): () => void {
     });
     active = api;
     stop = api.start();
+    void listenBack();
     healthRefresh(); // app opened: are notifications, alarms, full screen and battery still allowed?
   })();
   // weekly backup on the phone: a little after opening (the day's data is loaded), and when the app comes back

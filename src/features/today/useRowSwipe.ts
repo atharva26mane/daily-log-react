@@ -1,7 +1,7 @@
 // Swipe a row: left past 88 px = delete, right = edit; the row moves at most 150 px.
 // Ports the touch handlers of the entry swipe (old index.html ~7233-7278) and the Home to-do swipe (~7719-7758).
 // Works on the DOM directly, like the old code, so the row follows the finger without re-rendering.
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { swipeAction, swipeClamp } from '../../lib/home/dayCards';
 import { buzz } from './homeBus';
 
@@ -11,6 +11,11 @@ export function useRowSwipe(
   canSwipe: () => boolean,
   onAction: (act: 'del' | 'edit', id: string) => void,
 ) {
+  // the listeners are bound once, so a redraw in the middle of a swipe does not forget the finger
+  const cb = useRef({ canSwipe, onAction });
+  useLayoutEffect(() => {
+    cb.current = { canSwipe, onAction };
+  });
   useEffect(() => {
     const box = ref.current;
     if (!box) return;
@@ -19,7 +24,7 @@ export function useRowSwipe(
     let lastSwipe = 0;
     const start = (e: TouchEvent) => {
       const li = (e.target as HTMLElement).closest(rowSelector) as HTMLElement | null;
-      if (!li || e.touches.length !== 1 || !canSwipe()) {
+      if (!li || e.touches.length !== 1 || !cb.current.canSwipe()) {
         st = null;
         return;
       }
@@ -60,6 +65,7 @@ export function useRowSwipe(
       lastSwipe = Date.now();
       s.li.classList.remove('drag');
       const act = swipeAction(s.dx);
+      const { onAction: run } = cb.current;
       const id = s.li.dataset.id || '';
       s.li.style.setProperty('--sx', act === 'del' ? '-110%' : '0px');
       setTimeout(
@@ -67,7 +73,7 @@ export function useRowSwipe(
           s.li.classList.remove('swiping', 'armed');
           s.li.style.removeProperty('--sx');
           delete s.li.dataset.dir;
-          if (act) onAction(act, id);
+          if (act) run(act, id);
         },
         act ? 180 : 230,
       );
@@ -91,5 +97,5 @@ export function useRowSwipe(
       box.removeEventListener('touchcancel', end);
       box.removeEventListener('click', click, true);
     };
-  });
+  }, [ref, rowSelector]);
 }

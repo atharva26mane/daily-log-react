@@ -40,6 +40,8 @@ export interface LockUi {
   /** the Forgot PIN? confirm card shows instead of the pad */
   confirm: boolean;
   fgMsg: string;
+  /** Forgot PIN: entries have not reached the account, the next tap signs out and loses them */
+  unsent: boolean;
   /** pad greyed out while a wait runs */
   padWait: boolean;
   /** bumped on each wrong PIN / mismatch: the screen shakes */
@@ -78,6 +80,7 @@ function initial(): LockUi {
     pin: pinStart('unlock', ''),
     confirm: false,
     fgMsg: '',
+    unsent: false,
     padWait: false,
     bad: 0,
     rev: 0,
@@ -125,7 +128,7 @@ export function countdown() {
 /** Old `show(m, title, msg)`. */
 export function show(mode: PinMode, title: string, msg = '') {
   busy = false;
-  set({ visible: true, confirm: false, pin: pinStart(mode, title, msg) });
+  set({ visible: true, confirm: false, unsent: false, pin: pinStart(mode, title, msg) });
   countdown();
 }
 /** Old `setInert`: everything on the page but the lock screen is made inert (timers keep running underneath). */
@@ -145,7 +148,7 @@ export function setInert(on: boolean) {
 export function lockNow() {
   if (!cfg()) return;
   busy = false;
-  set({ locked: true, visible: true, confirm: false, pin: lockScreen(!!subtle()) });
+  set({ locked: true, visible: true, confirm: false, unsent: false, pin: lockScreen(!!subtle()) });
   countdown();
 }
 export function unlock() {
@@ -204,8 +207,8 @@ export function switchChanged(on: boolean) {
 export const changePin = () => show('old-change', 'Enter your current PIN');
 
 // ---- Forgot PIN
-export const forgotOpen = () => set({ confirm: true, fgMsg: '' });
-export const forgotCancel = () => set({ confirm: false });
+export const forgotOpen = () => set({ confirm: true, fgMsg: '', unsent: false });
+export const forgotCancel = () => set({ confirm: false, unsent: false });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const account = () => accState(accView(cloud.gate, !!cloud.me, cloud.syncText, navigator.onLine !== false));
 
@@ -214,7 +217,18 @@ export async function forgotGo() {
   if (fgBusy) return;
   fgBusy = true;
   set({ fgMsg: '' });
+  // the lock goes only after the sign-out went through (it wipes the lock key itself, then reloads)
+  const removeLock = () => {
+    clear();
+    unlock();
+    redraw();
+  };
   try {
+    if (getLock().unsent) {
+      // second confirm, after the warning
+      await cloud.signOut({ force: true });
+      return removeLock();
+    }
     let a = account();
     for (let i = 0; i < FG_RETRIES && a === 'unknown'; i++) {
       if (!i) set({ fgMsg: FG_CHECKING });
@@ -224,13 +238,14 @@ export async function forgotGo() {
     if (!getLock().confirm) return; // Cancel was tapped while we were checking
     const step = forgotStep(a);
     if (step.do === 'msg') return set({ fgMsg: step.msg });
-    clear();
-    unlock();
-    redraw();
-    if (step.do === 'removeLock') return toast(step.toast);
-    // Signed in and synced: the lock key goes first, then the real sign-out (the Sign out row's confirmed tap:
-    // pushes unsent changes, wipes this device, reloads).
-    await cloud.signOut();
+    if (step.do === 'removeLock') {
+      removeLock();
+      return toast(step.toast);
+    }
+    // Signed in and synced: the real sign-out (pushes unsent changes, wipes this device, reloads). 'unsent':
+    // nothing was wiped, so the lock stays and the card asks once more.
+    if ((await cloud.signOut()) === 'unsent') return set({ unsent: true });
+    removeLock();
   } catch {
     set({ fgMsg: FG_UNKNOWN });
   } finally {

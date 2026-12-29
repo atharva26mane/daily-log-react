@@ -3,23 +3,27 @@
 // render, saveData) stay with the caller; this pushes to `history` like the old chatHistory and
 // returns the new world, the toasts to show and the undo steps of changes that were applied.
 import { categoryState } from '../categories/categories';
-import { getCurrentHHMM } from '../time/day';
+import { getCurrentHHMM, getTodayKey } from '../time/day';
+import { findTimes } from '../nlp/times';
 import { nlpFix } from '../nlp/when';
 import { checkActions, type CheckedActions } from './actions';
 import { aiFriendly, CHAT_TIMEOUT_MS, type AiClient } from './client';
 import { cardTimesOk, checkChatOut, type ChatOut } from './check';
 import { LOGCHG_RE, localCommand } from './command';
-import { fixTypos, localParse } from './local';
-import { memAdd } from './memory';
+import { COMPOUND_RE, DAYW_RE, fixTypos, localParse, NEG_RE } from './local';
+import { memAdd, summaryAdd } from './memory';
 import { planClean } from './plans';
 import { OPEN_TARGETS, REPEAT_ENUM, TODO_WHEN_ENUM, chatRequest, type ChatPromptCtx } from './prompt';
-import { addAllPending, addedToast, replacePending, type ProposalEnv } from './proposals';
+import { addAllPending, addedToast, expireCards, replacePending, type ProposalEnv } from './proposals';
 import type { AiWorld, ChatMsg, Proposal } from './types';
 import { aiMealLink, mealPlannedHHMM, stripMeal } from '../reminders/meal';
 import { ASK_WHAT_MSG, KEPT_MSG, askedBefore, understandFix } from './fix';
 import { COMPLAINT_RE, drinkOf, drinkText, looksLikeComplaint, mealParse, tagCard } from './meals';
 
 export const YES_RE = /^(yes|yeah|yep|ok|okay|add it|add|confirm|haan|ha)[.! ]*$/i;
+export const OLD_CARDS_MSG = 'Those cards are from another day, so I did not add them. Tell me again.';
+export const NOT_ADDED_MSG = 'I did not add it.';
+export const HELD_MSG = 'Tap Apply on the card to make that change.';
 export const NO_AI_MSG = 'AI is not switched on for your account yet. Ask the admin to switch it on.';
 export const TIME_ASK_MSG = 'I am not sure about the time. What time should I use? For example "3:45 pm".';
 export const NOT_FOUND_MSG = 'I could not find that entry today or yesterday.';
@@ -45,6 +49,8 @@ export interface ChatDeps extends ProposalEnv, Omit<ChatPromptCtx, 'now' | 'dayK
    * waiting were kept). When missing, the world from the start of the turn is used.
    */
   getWorld?: () => AiWorld;
+  /** The person stopped this turn: nothing more is added to the chat. */
+  cancelled?: () => boolean;
 }
 
 export interface ChatTurn {
@@ -57,11 +63,45 @@ export interface ChatTurn {
 
 const fixHHMM = (t: unknown) => (/^\d{1,2}:\d{2}$/.test(String(t || '')) ? String(t).padStart(5, '0') : '');
 
+/** The answer to "how much water?": one water card that keeps the time of the line that was asked about. */
+function waterAnswer(text: string, today: ChatMsg[], world: AiWorld, d: ChatDeps) {
+  const ask = today[today.length - 2];
+  const line = today[today.length - 3];
+  if (!ask || ask.role !== 'model' || !/how much/i.test(ask.text) || !line || line.role !== 'user') return null;
+  const was = fixTypos(line.text);
+  if (!/water|paani|pani|glass|bottle|sip|drank|drink/i.test(was)) return null;
+  if (COMPOUND_RE.test(was) || DAYW_RE.test(was) || NEG_RE.test(was)) return null;
+  const m =
+    /^\s*(?:(?:water|about|around|just)\s+)*((?:\d+(?:\.\d+)?|a|an|one|two|three|half|ek|do)\s*(?:ml|l|ltr|lit(?:er|re)s?|glass(?:es)?|cups?|katoris?|bottles?)?)(?:\s+(?:of\s+)?water)?[.!]?\s*$/i.exec(
+      text,
+    );
+  if (!m) return null;
+  const lp = localParse('water ' + m[1], { st: categoryState(world.settings), settings: world.settings, now: d.now });
+  if (!lp.sure || lp.items[0].cat !== 'water') return null;
+  const said = findTimes(was).filter((f) => !f.ambiguous);
+  const time = said.length === 1 ? said[0].time : getCurrentHHMM(line.at ? new Date(line.at) : d.now);
+  lp.items[0].time = time;
+  return { items: lp.items, reply: lp.reply.replace(/\. Okay\?$/, ' at ' + time + '. Okay?') };
+}
+
 export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorld, d: ChatDeps): Promise<ChatTurn> {
+  const res = await runTurn(textIn, history, world, d);
+  history.forEach((m) => {
+    (m.proposals || []).forEach((p) => {
+      if (!p.dayKey) p.dayKey = d.dayKey;
+    });
+  });
+  return res;
+}
+
+async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: ChatDeps): Promise<ChatTurn> {
   const res: ChatTurn = { world, toasts: [], undos: [], calledAi: false };
   const text = textIn.trim();
   if (!text) return res;
-  history.push({ role: 'user', text });
+  const expired = expireCards(history, d.dayKey);
+  history.push({ role: 'user', text, at: d.now.getTime() });
+  // yesterday's talk is not what "make it 2" or a repeated question is about
+  const todays = () => history.filter((m) => !m.at || getTodayKey(new Date(m.at)) === getTodayKey(d.now));
 
   if (d.bottleChat) {
     const br = d.bottleChat(text);
@@ -81,9 +121,14 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
       history.push({ role: 'model', text: 'Done. Added ' + r.n + '.', debug: 'local, no AI call' });
       return res;
     }
+    if (r.toasts.length || expired) {
+      res.toasts.push(...r.toasts);
+      history.push({ role: 'model', local: true, text: r.toasts.length ? NOT_ADDED_MSG : OLD_CARDS_MSG });
+      return res;
+    }
   }
   // Ask G: a correction or complaint about the cards just shown changes them (never a new entry)
-  const fx = understandFix(text, history, res.world);
+  const fx = understandFix(text, todays(), res.world);
   if (fx) {
     res.world = fx.world;
     res.undos.push(...fx.undos);
@@ -97,6 +142,12 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
       replacePending(history);
       history.push({ role: 'model', text: lcmd.reply, proposals: lcmd.cards, debug: 'local command, no AI call' });
     } else history.push({ role: 'model', local: true, text: lcmd.msg, debug: 'local command, nothing changed' });
+    return res;
+  }
+  const wa = waterAnswer(text, todays(), res.world, d);
+  if (wa) {
+    replacePending(history);
+    history.push({ role: 'model', text: wa.reply, proposals: wa.items, debug: 'water answer, no AI call' });
     return res;
   }
   // common lines are handled here with no AI call
@@ -135,10 +186,12 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     return res;
   }
 
+  if (d.cancelled?.()) return res;
   res.calledAi = true;
-  const req = chatRequest(history, res.world, { ...d, now: d.now, dayKey: d.dayKey });
+  const req = chatRequest(todays(), res.world, { ...d, now: d.now, dayKey: d.dayKey });
   d.onThinking?.();
   const raw = await client.generate(req.body, CHAT_TIMEOUT_MS);
+  if (d.cancelled?.()) return res;
   if (d.getWorld) res.world = d.getWorld();
 
   let out: ChatOut | null = null;
@@ -166,11 +219,16 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     });
     return res;
   }
+  // what the person told us is kept even when the rest of the answer is not used
+  const mem = memAdd(res.world.settings, (out as ChatOut).remember);
+  res.world = { ...res.world, settings: summaryAdd(mem.settings, (out as ChatOut).summary, d.now) };
+  const noted = mem.added;
   if ('ask' in chk) {
     history.push({
       role: 'model',
       local: true,
-      text: askedBefore(history, chk.ask) ? KEPT_MSG : chk.ask,
+      noted,
+      text: askedBefore(todays(), chk.ask) ? KEPT_MSG : chk.ask,
       debug: client.routeInfo() + ' | check: ' + (chk.debug || 'asked'),
     });
     return res;
@@ -193,7 +251,7 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
       text: e.label.trim().slice(0, 40),
       time: fixHHMM(e.time),
       repeat: (REPEAT_ENUM as readonly string[]).includes(e.repeat as string) ? (e.repeat as string) : 'daily',
-      replaces: (e.replaces || '').trim(),
+      replaces: String(e.replaces || '').trim(),
       remove: e.remove === true,
       day: 'today',
       status: 'pending',
@@ -233,6 +291,7 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
         role: 'model',
         local: true,
         text: TIME_ASK_MSG,
+        noted,
         debug:
           'time check failed. reply="' +
           String(o.reply).slice(0, 120) +
@@ -254,14 +313,15 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     history.push({
       role: 'model',
       local: true,
-      text: askedBefore(history, ASK_WHAT_MSG) ? KEPT_MSG : ASK_WHAT_MSG,
+      text: askedBefore(todays(), ASK_WHAT_MSG) ? KEPT_MSG : ASK_WHAT_MSG,
+      noted,
       debug: client.routeInfo() + ' | a complaint was not saved as an entry',
     });
     return res;
   }
   // a question the AI already asked is not asked again: the default stays
-  if (nothing && o.action !== 'add_pending' && /\?\s*$/.test(String(o.reply || '')) && askedBefore(history, o.reply)) {
-    history.push({ role: 'model', local: true, text: KEPT_MSG, debug: client.routeInfo() + ' | same question again' });
+  if (nothing && o.action !== 'add_pending' && /\?\s*$/.test(String(o.reply || '')) && askedBefore(todays(), o.reply)) {
+    history.push({ role: 'model', local: true, noted, text: KEPT_MSG, debug: client.routeInfo() + ' | same question again' });
     return res;
   }
   const refused = Array.from(new Set(act.refused)).join(' ');
@@ -273,19 +333,19 @@ export async function sendChat(textIn: string, history: ChatMsg[], world: AiWorl
     (OPEN_TARGETS as readonly string[]).includes(o.open as string)
       ? (o.open as string)
       : '';
-  const mem = memAdd(res.world.settings, o.remember);
-  res.world = { ...res.world, settings: mem.settings };
-  const noted = mem.added;
   const extra = { open: openT, noted, debug: client.routeInfo() + (act.debug ? ' |' + act.debug : '') };
 
   if (o.action === 'add_pending') {
-    const r = addAllPending(history, res.world, penv);
-    if (r.n > 0) {
-      res.world = r.world;
-      res.toasts.push(...r.toasts, addedToast(r.n));
-      res.undos.push(...r.undos);
-    }
-    history.push({ role: 'model', text: o.reply, ...extra });
+    // the AI's word is not a yes: changes and removals wait for Apply or the person's own "yes"
+    const isChange = (p: Proposal) => p.cat === 'action' || !!p.remove || !!p.replaces || !!p.plan?.replaces;
+    const r = addAllPending(history, res.world, penv, (p) => !isChange(p));
+    res.world = r.world;
+    res.toasts.push(...r.toasts);
+    if (r.n > 0) res.toasts.push(addedToast(r.n));
+    res.undos.push(...r.undos);
+    const held = history.some((m) => (m.proposals || []).some((p) => p.status === 'pending' && isChange(p)));
+    const said = held ? (r.n > 0 ? 'Added ' + r.n + '. ' : '') + HELD_MSG : o.reply;
+    history.push({ role: 'model', text: said, ...extra });
   } else if (
     entries.length > 0 ||
     todoProps.length > 0 ||

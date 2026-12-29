@@ -4,7 +4,8 @@
 // Icons are named (sun, moon, ...) instead of SVG; the screens draw them.
 import { C } from '../../design/jsPalette';
 import type { AllData, CustomReminder, Settings } from '../storage/types';
-import { getTodayKey, shiftDateKey } from '../time/day';
+import { appDow } from '../reminders/schedule';
+import { getTodayKey, shiftDateKey, timeToSortMinutes } from '../time/day';
 import { welcomeAnswered } from '../welcome/state';
 import { ckDay, ckMeals, type Meal, type Slot } from './slots';
 import { ckToMin, fix, fmtT } from './time';
@@ -96,10 +97,10 @@ export function foods(data: AllData, meal: Meal, now: Date): string[] {
 /** Reminders that ring today (on, and today's weekday or every day), by time. */
 export function todayRems(settings: Settings, now: Date): CustomReminder[] {
   const r = (settings.reminders || {}).custom || [];
-  const d = now.getDay();
+  const d = appDow(now.getTime()); // the 4 AM day, as for the alerts
   return r
     .filter((x) => x && x.on !== false && (!x.days || !x.days.length || x.days.indexOf(d) >= 0))
-    .sort((a, b) => String(a.time).localeCompare(String(b.time)));
+    .sort((a, b) => timeToSortMinutes(a.time) - timeToSortMinutes(b.time));
 }
 
 /** Was this meal eaten today: answered in a later check-in, or a food entry within 90 min of the meal time. */

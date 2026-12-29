@@ -5,7 +5,7 @@ import type { AllData, Entry, Settings } from '../storage/types';
 import { getCurrentHHMM, getTodayKey } from '../time/day';
 import { URINE, URINE_TO_PLAN, SIGS, type FoodAnswer } from './cards';
 import type { MedsAnswer, MealsAnswer, Signals } from './answers';
-import { ckMeals, nextSlot, TITLE, windows, type Meal, type Slot } from './slots';
+import { ckMeals, nextSlot, TITLE, windows, type Meal, type MealUndo, type Slot } from './slots';
 import { ckNowMin, ckToMin, fmtT, hm } from './time';
 import { welcomeAnswered, welcomeSleepFace } from '../welcome/state';
 
@@ -42,6 +42,8 @@ export interface FinishResult {
   out: Record<string, unknown>;
   /** new SETTINGS.mealTimes, or null when unchanged */
   mealTimes: Record<string, string> | null;
+  /** new SETTINGS.mealUndo when a meal was moved for today only, else null */
+  mealUndo: MealUndo | null;
   /** for `__wp2ui.saveCheckin`, or null when nothing to send */
   wp2Ci: Wp2Checkin | null;
   entries: NewEntry[];
@@ -66,6 +68,7 @@ export function finishCheckin(i: FinishInput): FinishResult {
   const marks: [Slot, Record<string, unknown>][] = [];
   let mealTimes: Record<string, string> | null = null;
   let wp2Ci: Wp2Checkin | null = null;
+  let mealUndo: MealUndo | null = null;
   const curMeals = (): Record<Meal, string> => ckMeals(mealTimes ? { ...i.settings, mealTimes } : i.settings);
 
   if (slot === 'wake') {
@@ -132,6 +135,15 @@ export function finishCheckin(i: FinishInput): FinishResult {
         if (typeof o === 'number' && o !== 0) {
           const mt: Record<string, string> = Object.assign({}, curMeals());
           mt[ml2] = hm((ckToMin(mt[ml2]) ?? 0) + o);
+          const day = getTodayKey(i.now);
+          const old = (i.settings as { mealUndo?: MealUndo | null }).mealUndo;
+          const u: MealUndo = mealUndo || (old && old.day === day ? old : { day, prev: {}, set: {} });
+          const before = (i.settings.mealTimes || {})[ml2] || null;
+          mealUndo = {
+            day,
+            prev: { ...u.prev, [ml2]: ml2 in u.prev ? u.prev[ml2] : before },
+            set: { ...u.set, [ml2]: mt[ml2] },
+          };
           mealTimes = Object.assign({}, mealTimes || i.settings.mealTimes || {}, mt);
           lines.push(cap(ml2) + ' moved to ' + fmtT(mt[ml2]) + '. The water plan follows.');
         } else if (o === 'skip') lines.push('Okay, no ' + ml2 + '. Keep sipping water.');
@@ -152,7 +164,7 @@ export function finishCheckin(i: FinishInput): FinishResult {
     if (tm && tm.length) lines.push(tm.length + (tm.length === 1 ? ' to-do' : ' to-dos') + ' ready for tomorrow.');
   }
   marks.push([slot, out]);
-  return { out, mealTimes, wp2Ci, entries, signals, marks, lines };
+  return { out, mealTimes, mealUndo, wp2Ci, entries, signals, marks, lines };
 }
 
 export interface Wp2PlanLike {

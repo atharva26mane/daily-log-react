@@ -183,7 +183,7 @@ describe('AI page v3-typing', () => {
     expect($('#chat-modal').classList.contains('v3-typing')).toBe(false);
     const inp = $('#chat-input') as HTMLInputElement;
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(inp, 'Drank 500 ml water');
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inp), 'value')!.set!.call(inp, 'Drank 500 ml water');
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect($('#chat-modal').classList.contains('v3-typing')).toBe(true);

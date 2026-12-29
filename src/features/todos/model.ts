@@ -7,7 +7,8 @@ import { schedSoon } from '../../app/native';
 import { ui } from '../../app/ui';
 import { showToast } from '../../components/kit';
 import { toast } from '../../components/toast';
-import type { Todo } from '../../lib/storage/types';
+import { settlePlans, type PlanItem } from '../../lib/plans/plans';
+import type { Plan, Todo } from '../../lib/storage/types';
 import { store } from '../../lib/storage/store';
 import { getTodayKey } from '../../lib/time/day';
 import {
@@ -61,8 +62,17 @@ export function readTodos(): TodoState {
 
 /** Old `persist` / `saveSettings` (the lib functions already did the 14-day clean up). */
 export function writeTodos(s: TodoState) {
-  store.patchSettings({ todos: s.todos as Todo[], todoDaily: s.todoDaily });
+  const plans = settledPlans(s.todos);
+  store.patchSettings({ todos: s.todos as Todo[], todoDaily: s.todoDaily, ...(plans && { plans }) });
   schedSoon();
+}
+
+/** Plans brought in line with `todos` (null: no change). */
+function settledPlans(todos: TodoItem[]): Plan[] | null {
+  const plans = store.settings.plans;
+  if (!Array.isArray(plans)) return null;
+  const before = (store.settings.todos || []) as TodoItem[];
+  return settlePlans(plans as PlanItem[], todos, before, new Date()) as Plan[] | null;
 }
 
 /** Viewing an older day on the today page (old `#past-actions` shown). */
@@ -72,6 +82,7 @@ export function isPastDay(): boolean {
 
 // ---- a tick shows "done" at once but the lists are redrawn 620 ms later (old `toggle`) ----
 let hold: { todos: TodoItem[]; flips: Set<string> } | null = null;
+let allDoneTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** The list the card / sheet draw from: the store's, or the one from before a tick for 620 ms. */
 export function shownTodos(): TodoItem[] {
@@ -102,12 +113,20 @@ export function tickTodo(id: string) {
   vibrate(r.todo.done ? 12 : 6);
   writeTodos(r.state);
   emit();
-  const msg = r.toast;
   setTimeout(() => {
     hold = null;
     emit();
-    if (msg) toast(msg);
   }, 620);
+  // "All done": only if it is still true once the taps have settled
+  if (r.toast) {
+    const msg = r.toast;
+    clearTimeout(allDoneTimer);
+    allDoneTimer = setTimeout(() => {
+      const today = getTodayKey();
+      const list = (store.settings.todos || []) as TodoItem[];
+      if (list.some((x) => x.id === id && x.done) && !list.some((x) => !x.done && x.due <= today)) toast(msg);
+    }, 620);
+  }
 }
 
 // ---- the sheet ----
@@ -205,6 +224,11 @@ export function swipeEdit(id: string) {
 export function runEnsureDaily() {
   const r = ensureDaily(readTodos(), { now: new Date() });
   if (r.changed) writeTodos(r.state);
+  else {
+    // a to-do ticked elsewhere (sync, an older version) still has to reach its plan
+    const plans = settledPlans(r.state.todos);
+    if (plans) store.patchSettings({ plans });
+  }
 }
 
 // ---- Home's kit swipe rows (old `window.__todoSwipe`, index.html at 87fa6e1): the same edit, delete and undo ----

@@ -98,6 +98,7 @@ export async function refreshWx(): Promise<void> {
   if (!w) {
     applyWx(null);
     redraw(KEYS.weather);
+    fetchHere();
     return;
   }
   if (wxStale(w, Date.now())) {
@@ -106,6 +107,23 @@ export async function refreshWx(): Promise<void> {
   }
   applyWx(wxKind(w.code));
   redraw(KEYS.weather);
+}
+let locating = false;
+/** On but no reading yet (GPS or network failed before, or On came from the cloud): try again, without toasts. */
+function fetchHere(): void {
+  if (locating || !navigator.geolocation) return;
+  locating = true;
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const o = await fetchWx(pos.coords.latitude, pos.coords.longitude);
+      locating = false;
+      if (o) void refreshWx();
+    },
+    () => {
+      locating = false;
+    },
+    WX_GEO_OPTIONS,
+  );
 }
 /** The Weather sky row. */
 export function setWx(on: boolean): void {
@@ -129,7 +147,12 @@ export function setWx(on: boolean): void {
       }
       refreshWx();
     },
-    () => {
+    (err) => {
+      // only a real "no" (code 1) turns it off; no signal or a timeout keeps it on and tries again later
+      if (err?.code !== 1) {
+        toast(WX_TOASTS.failed);
+        return;
+      }
       setSettings({ ...store.settings, weather: { on: false } });
       toast(WX_TOASTS.denied);
     },

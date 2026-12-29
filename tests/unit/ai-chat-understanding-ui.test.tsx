@@ -34,7 +34,7 @@ async function openAi(arg?: unknown) {
 async function type(v: string) {
   const inp = $('#chat-input') as HTMLInputElement;
   await act(async () => {
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inp), 'value')!.set!;
     set.call(inp, v);
     inp.dispatchEvent(new Event('input', { bubbles: true }));
   });

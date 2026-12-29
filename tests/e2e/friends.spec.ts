@@ -14,6 +14,15 @@ const toast = (page: Page) => page.locator('#toast');
 
 test('leaderboard: join form from the Home friends card, nickname check, Done closes', async ({ page }) => {
   await start(page);
+  // the join form shows only once the server has said "not a member" (a failed look offers Try again instead)
+  await page.route('**/rest/v1/rpc/lb_me*', (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      body: r.request().method() === 'OPTIONS' ? '' : '{"member":false}',
+    }),
+  );
   await page.locator('#hx-friends').dispatchEvent('click');
   await expect(page.locator('#lb-modal')).toHaveClass(/\bopen\b/);
   await expect(page.locator('#lb-week')).toHaveText('This week. 1 day left, resets Monday');

@@ -506,8 +506,6 @@ function Mine() {
         const im = await snOpen(c, x.id);
         if (live && im.data) setImg(im.data);
         if (live && im.error) setFailed(true);
-        const w = await snWho(c, x.id);
-        if (live && w.data) setWho(whoRows(w.data));
       } catch {
         if (live) setFailed(true);
       }
@@ -515,7 +513,25 @@ function Mine() {
     return () => {
       live = false;
     };
-  }, [x, tries]);
+  }, [x?.id, tries]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the small "who saw it" list is asked again on every redraw
+  useEffect(() => {
+    if (!x) return;
+    let live = true;
+    (async () => {
+      const c = sb();
+      if (!c) return;
+      try {
+        const w = await snWho(c, x.id);
+        if (live && w.data) setWho(whoRows(w.data));
+      } catch {
+        /* the next redraw asks again */
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [x?.id, R.drawn, tries]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!x) setView('tray');
   }, [x]);
@@ -687,7 +703,8 @@ export function SnippetsSheet() {
           </Button>
         </div>
       </div>
-      <Body key={R.drawn} />
+      {/* "Your snippet" stays mounted across feed redraws, so its photo is not downloaded again */}
+      <Body key={v === 'mine' ? 'mine-' + R.mine?.id : R.drawn} />
       <input id="sn-file-cam" type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
       <input id="sn-file-gal" type="file" accept="image/*" hidden onChange={onFile} />
     </Overlay>

@@ -57,6 +57,8 @@ export const ui = {
   setTab(t: TabName) {
     if (t === tab) return;
     tab = t;
+    // away from Home / Water / History a past day is left: + must not write to it from another page
+    if (t !== 'home' && t !== 'water' && t !== 'history') day = null;
     emit();
   },
   /**

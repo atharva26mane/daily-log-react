@@ -6,7 +6,6 @@ import { ui, useSheet } from '../../app/ui';
 import { Button, Chip, Chips, Field, FormRow, Icon, SettingsGroup, SheetHead, haptic } from '../../components/kit';
 import { toast } from '../../components/toast';
 import { store } from '../../lib/storage/store';
-import { getTodayKey } from '../../lib/time/day';
 import { waterUnits } from '../../lib/water/amount';
 import {
   BOTTLE_DROP_CONFIRM,
@@ -20,7 +19,7 @@ import {
   bottleSizeSavedToast,
   bottleTimesOk,
   hmOfMs,
-  timeToMsToday,
+  bottleSheetTimes,
   validateBottleSize,
 } from '../../lib/water/bottle';
 import {
@@ -365,7 +364,8 @@ function BottleFinish({ toSize }: { toSize: () => void }) {
   const [btn, setBtn] = useState<{ text: string; disabled: boolean }>({ text: 'Log', disabled: false });
   const ml = bottleFracMl(tot, drank);
   const now = new Date();
-  const pv = bottlePreview(ml, timeToMsToday(from, now), timeToMsToday(to, now), now.getTime(), getTodayKey(now));
+  const at = bottleSheetTimes(from, to, now);
+  const pv = bottlePreview(ml, at.start, at.end, now.getTime());
   let shown = btn;
   if (pv.button !== null) shown = { text: pv.button, disabled: pv.disabled };
   else if (pv.disabled) shown = { text: btn.text, disabled: true };
@@ -401,8 +401,7 @@ function BottleFinish({ toSize }: { toSize: () => void }) {
         disabled={shown.disabled}
         onClick={() => {
           const n2 = new Date();
-          const a = timeToMsToday(from, n2);
-          const z = timeToMsToday(to, n2);
+          const { start: a, end: z } = bottleSheetTimes(from, to, n2);
           if (!bottleTimesOk(a, z, n2.getTime())) return;
           ui.close('bottle');
           bottleFinish(ml, a, z);

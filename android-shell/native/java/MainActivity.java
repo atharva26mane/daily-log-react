@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PhoneBackupPlugin.class);
         registerPlugin(SharePicturePlugin.class);
         super.onCreate(savedInstanceState);
+        // the phone's font size does not stretch the app's layouts (the app has its own sizes)
+        if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().getSettings().setTextZoom(100);
     }
 
     /** A call-like alert is buzzing while the app is open: volume up or down stops the buzz (the alert stays). */

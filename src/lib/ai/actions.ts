@@ -292,19 +292,31 @@ export const AI_ACTIONS: Readonly<Record<string, ActionDef>> = {
       const ref = a.ref;
       return {
         title: 'Delete to-do',
-        detail: '"' + f.t.text + '"',
+        detail: '"' + f.t.text + '"' + (f.t.daily ? ' (it will not come back tomorrow)' : ''),
         run(w0) {
           const g = findTodo(ref, w0.settings) || gone();
           const t = g.t;
           const i = g.i;
           const next = g.list.slice();
           next.splice(i, 1);
+          // a daily to-do also loses its pattern, or it is made again
+          const pattern = t.daily ? (w0.settings.todoDaily || []).find((x) => x.id === t.daily) : undefined;
+          let world = withTodos(w0, next);
+          if (pattern)
+            world = withSettings(world, {
+              ...world.settings,
+              todoDaily: (world.settings.todoDaily || []).filter((x) => x.id !== pattern.id),
+            });
           return {
-            world: withTodos(w0, next),
+            world,
             undo: (w1) => {
               const cur = Array.isArray(w1.settings.todos) ? w1.settings.todos.slice() : [];
               cur.splice(Math.min(i, cur.length), 0, t);
-              return withTodos(w1, cur);
+              const back = withTodos(w1, cur);
+              const daily = back.settings.todoDaily || [];
+              return pattern && !daily.some((x) => x.id === pattern.id)
+                ? withSettings(back, { ...back.settings, todoDaily: daily.concat([pattern]) })
+                : back;
             },
           };
         },
@@ -334,6 +346,9 @@ export const AI_ACTIONS: Readonly<Record<string, ActionDef>> = {
       if (hasRep && JSON.stringify(days) !== JSON.stringify(f.r.days || []))
         d.push('repeat → ' + REPEAT_NAME[a.repeat as string]);
       if (on !== (f.r.on !== false)) d.push(on ? 'turn on' : 'turn off');
+      // a set clock time ends the meal link, or the reminder would keep following the meal
+      const unlink = hasTime && !!f.r.meal;
+      if (unlink) d.push('no longer follows ' + f.r.meal!.meal + ', rings at ' + time);
       if (!d.length) return { err: 'That reminder already looks like that.' };
       const ref = a.ref;
       return {
@@ -343,8 +358,10 @@ export const AI_ACTIONS: Readonly<Record<string, ActionDef>> = {
         run(w0) {
           const g = findRem(ref, w0.settings) || gone();
           const old = { ...g.r };
+          const next: CustomReminder = { ...g.r, label, time, days, on };
+          if (unlink) delete next.meal;
           return {
-            world: withRems(w0, replaceAt(g.list, g.i, { ...g.r, label, time, days, on })),
+            world: withRems(w0, replaceAt(g.list, g.i, next)),
             undo: (w1) => {
               const h = findRem(ref, w1.settings);
               return h ? withRems(w1, replaceAt(h.list, h.i, old)) : w1;

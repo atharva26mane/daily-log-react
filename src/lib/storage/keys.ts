@@ -11,6 +11,8 @@ export const KEYS = {
   auth: 'daily_log_auth_v1',
   uid: 'daily_log_uid_v1',
   sync: 'daily_log_sync_v1',
+  /** '1' while a change made here has not reached the cloud yet (kept across restarts) */
+  dirty: 'daily_log_dirty_v1',
   badges: 'daily_log_badges_v1',
   lock: 'daily_log_lock_v1',
   morning: 'daily_log_morning_v1',

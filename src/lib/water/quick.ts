@@ -110,6 +110,8 @@ export function widgetWaterEntries(
   list: unknown,
   nowMs: number,
   rand: RandFn = Math.random,
+  /** The open bottle: with mix 'apart', water drunk since its start stays out of it. */
+  bottle?: { start: number; mix?: 'in' | 'apart' } | null,
 ): { adds: WidgetWaterAdd[]; total: number; toast: string | null } {
   const ml = Math.round(+(pendingMl as number) || 0);
   const items: unknown[] = Array.isArray(list) ? list.slice() : [];
@@ -131,6 +133,7 @@ export function widgetWaterEntries(
         cat: 'water',
         time: pad2(d.getHours()) + ':' + pad2(d.getMinutes()),
         createdAt: at,
+        ...(bottle && bottle.mix === 'apart' && at >= bottle.start ? { apart: true as const } : {}),
       },
     });
     total += v;

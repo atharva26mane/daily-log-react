@@ -384,6 +384,18 @@ public class ReminderCoreTest {
         ReminderCore.Item shs = item(2203, T0, 200); shs.postedAt = T0;
         t("27i a sip alert closes when you drank after it", ReminderCore.stale(shs, null, logs(T0 + MIN, 100), T0 + 2 * MIN) && !ReminderCore.stale(shs, null, logs(T0 - MIN, 100), T0 + 2 * MIN));
 
+        // 28. Clock or time zone change: nothing rings twice, moves back or gets lost
+        ReminderCore.Item tm = dly.copy(); tm.at = mon9 + 24 * H; tm.end = tm.at + 3 * H; tm.once = "cday@2026-12-15";
+        ReminderCore.State te = ReminderCore.setList(new ReminderCore.State(), L(tm), mon9 - 2 * H);
+        t("28a a dose ticked early today does not ring again", ReminderCore.retime(te, mon9 - H, IST).list.get(0).at == mon9 + 24 * H);
+        ReminderCore.Item pl = tm.copy(); pl.once = "";
+        t("28b the same without a once-a-day key", ReminderCore.retime(ReminderCore.setList(new ReminderCore.State(), L(pl), mon9 - 2 * H), mon9 - H, IST).list.get(0).at == mon9 + 24 * H);
+        ReminderCore.Item lunch = mo.copy(); lunch.at = mon9 + 2 * H; lunch.end = lunch.at + 3 * H;
+        ReminderCore.State lm = ReminderCore.retime(ReminderCore.setList(new ReminderCore.State(), L(lunch), mon9 - H), mon9 + H, IST);
+        t("28c a reminder moved later by a late lunch keeps its new time", lm.list.size() == 1 && lm.list.get(0).at == mon9 + 2 * H);
+        ReminderCore.State du = ReminderCore.retime(d0, mon9 + 5 * MIN, IST);
+        t("28d due but not rung yet: it still rings", du.list.size() == 1 && du.list.get(0).at == mon9 && ReminderCore.fire(du, mon9 + 5 * MIN, logs(), 0, IST).post.size() == 1);
+
         System.out.println(bad == 0 ? "ALL PASSED" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }

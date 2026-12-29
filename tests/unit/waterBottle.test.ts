@@ -102,29 +102,29 @@ describe('bottle', () => {
   });
   it('bottle plan rules', () => {
     const s = T0.getTime();
-    expect(bottlePlan(500, s, s + 10 * MIN, DAY)).toEqual([{ ml: 500, at: s + 10 * MIN }]);
-    expect(bottlePlan(100, s, s + 60 * MIN, DAY)).toHaveLength(1);
-    const p = bottlePlan(333, s, s + 60 * MIN, DAY);
+    expect(bottlePlan(500, s, s + 10 * MIN)).toEqual([{ ml: 500, at: s + 10 * MIN }]);
+    expect(bottlePlan(100, s, s + 60 * MIN)).toHaveLength(1);
+    const p = bottlePlan(333, s, s + 60 * MIN);
     expect(p.reduce((a, x) => a + x.ml, 0)).toBe(333);
     expect(p).toHaveLength(3);
-    const early = bottlePlan(500, new Date(2026, 11, 11, 2, 0).getTime(), s, DAY);
+    const early = bottlePlan(500, new Date(2026, 11, 10, 20, 0).getTime(), s); // forgotten (over 8 h)
     expect(early[0].at).toBeGreaterThan(new Date(2026, 11, 11, 4, 0).getTime());
   });
   it('preview, time checks, sizes and the 3 h nudge', () => {
     const s = T0.getTime();
-    expect(bottlePreview(750, s, s + 90 * MIN, s + 90 * MIN, DAY)).toEqual({
+    expect(bottlePreview(750, s, s + 90 * MIN, s + 90 * MIN)).toEqual({
       text: '8 sips of about 90 ml, from 10:11 to 11:30.',
       disabled: false,
       button: 'Log 750 ml',
     });
-    expect(bottlePreview(750, s, s + 5 * MIN, s + 90 * MIN, DAY).text).toBe('750 ml logged at 10:05.');
-    expect(bottlePreview(750, s, s + 200 * MIN, s, DAY)).toEqual({
+    expect(bottlePreview(750, s, s + 5 * MIN, s + 90 * MIN).text).toBe('750 ml logged at 10:05.');
+    expect(bottlePreview(750, s, s + 200 * MIN, s)).toEqual({
       text: 'The finish time is in the future.',
       disabled: true,
       button: null,
     });
-    expect(bottlePreview(750, s + MIN, s, s + MIN, DAY).text).toBe('The bottle must start before it finishes.');
-    expect(bottlePreview(750, NaN, s, s, DAY).text).toBe('Pick the start and finish time.');
+    expect(bottlePreview(750, s + MIN, s, s + MIN).text).toBe('The bottle must start before it finishes.');
+    expect(bottlePreview(750, NaN, s, s).text).toBe('Pick the start and finish time.');
     expect(bottleTimesOk(s, s + MIN, s + MIN)).toBe(true);
     expect(bottleTimesOk(s, s, s)).toBe(false);
     expect(validateBottleSize('750')).toEqual({ ok: true, size: 750 });

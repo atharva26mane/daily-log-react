@@ -30,13 +30,13 @@ export interface SuggestCtx {
 export function aiSuggest(history: readonly ChatMsg[], c: SuggestCtx): Chip[] {
   const out: Chip[] = [];
   const add = (label: string, text: string, extra?: Partial<Chip>) => {
-    if (out.length < 3 && !out.some((x) => x.label === label)) out.push({ label, text, ...(extra || {}) });
+    if (out.length < 3 && !out.some((x) => x.label === label || (!!text && x.text === text))) out.push({ label, text, ...(extra || {}) });
   };
   const last = history[history.length - 1];
   const pend: Proposal[] = [];
   history.forEach((m) =>
     (m.proposals || []).forEach((p) => {
-      if (p.status === 'pending') pend.push(p);
+      if (p.status === 'pending' && (!p.dayKey || p.dayKey === c.dayKey)) pend.push(p);
     }),
   );
   if (pend.length) {
@@ -61,8 +61,10 @@ export function aiSuggest(history: readonly ChatMsg[], c: SuggestCtx): Chip[] {
     add('500 ml', 'water 500');
   }
   let P: Wp2NextInfo | null | undefined = null;
+  // water now and "my plan" are about today only
+  const today = c.dayKey === getTodayKey(d);
   try {
-    P = c.wp2Plan ? c.wp2Plan() : null;
+    P = today && c.wp2Plan ? c.wp2Plan() : null;
   } catch {
     P = null;
   }
@@ -72,7 +74,7 @@ export function aiSuggest(history: readonly ChatMsg[], c: SuggestCtx): Chip[] {
     sipDone = true;
   }
   const hr = d.getHours();
-  if (!sipDone && hr >= 6 && hr < 22) {
+  if (today && !sipDone && hr >= 6 && hr < 22) {
     const nowM = hr * 60 + d.getMinutes();
     const w = getDayEntries(c.data, c.dayKey)
       .filter((e) => e.cat === 'water' && /^\d{1,2}:\d{2}$/.test(e.time || ''))
@@ -87,8 +89,8 @@ export function aiSuggest(history: readonly ChatMsg[], c: SuggestCtx): Chip[] {
     if (hr < 11 && !ci) add('Change wake time', 'Change my wake time');
     else add('How is my plan?', 'How is my plan today?');
   }
-  add('Add a reminder', 'Remind me to take my vitamin at 9 am');
-  add('How is my plan?', 'How is my plan today?');
+  add('Add a reminder', 'I want to add a reminder');
+  if (today) add('How is my plan?', 'How is my plan today?');
   add('What did I log today?', 'What did I log today?');
   return out;
 }

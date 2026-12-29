@@ -414,8 +414,9 @@ export function BottlePace({ w }: { w: WaterNow }) {
             {!n ? (
               <div className="wr-pace-main">
                 <p className="wr-pace-lab">Bottle plan</p>
-                <p className="wr-pace-now">All sips done</p>
+                <p className="wr-pace-now">{b.short ? 'No more sips before bed' : 'All sips done'}</p>
                 <p className="wr-pace-sub">
+                  {b.short ? `${b.short} ml can stay in the bottle. ` : null}
                   Tap <b>Finish</b> above to close the bottle.
                 </p>
               </div>

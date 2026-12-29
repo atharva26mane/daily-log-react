@@ -4,7 +4,7 @@
 // Every function works on a copy and returns the new lists; nothing reads SETTINGS or the clock by itself.
 import type { Todo } from '../storage/types';
 import { getTodayKey } from '../time/day';
-import { dk, dueFor, isWhen, todoDays, type When } from './dates';
+import { dueFor, isWhen, todoDays, type When } from './dates';
 
 /** A to-do as the old code stores it: `doneAt` is set to null when a to-do is un-ticked. */
 export type TodoItem = Omit<Todo, 'doneAt'> & { doneAt?: number | null };
@@ -12,6 +12,8 @@ export interface TodoPattern {
   id: string;
   text: string;
   time: string;
+  /** day whose copy was swiped away: not made again that day */
+  skip?: string;
 }
 /** SETTINGS.todos + SETTINGS.todoDaily */
 export interface TodoState {
@@ -53,7 +55,7 @@ export function ensureDailyIn(s: TodoState, c: TodoCtx): boolean {
       ch = true;
     }
   s.todoDaily.forEach((d) => {
-    if (a.some((x) => x.daily === d.id && x.due === t)) return;
+    if (d.skip === t || a.some((x) => x.daily === d.id && x.due === t)) return;
     a.unshift({
       id: idOf(c),
       text: d.text,
@@ -82,9 +84,16 @@ export function pruneDone(todos: TodoItem[], nowMs: number): TodoItem[] {
   return todos.filter((t) => !(t.done && t.doneAt && t.doneAt < cut));
 }
 
-/** "every day" / "daily" / "roz" in the words makes it a daily to-do. */
-export const DAILY_RE =
-  /\s*[,.(-]?\s*\b(every ?day|daily|each day|roz|every morning|every night|every evening)\b\s*[).]?\s*/i;
+/** "every day" / "daily" / "roz" at the start or the end of the words makes it a daily to-do. */
+const DAILY_WORDS = '(?:every ?day|daily|each day|roz|every morning|every night|every evening)';
+export const DAILY_RE = new RegExp(
+  '^\\s*\\(?\\s*' +
+    DAILY_WORDS +
+    '\\b\\s*[),.:-]?\\s*|\\s*[,.(-]?\\s*\\b' +
+    DAILY_WORDS +
+    '\\b\\s*[).!]?\\s*$',
+  'i',
+);
 
 const TIME_RE = /^\d{1,2}:\d{2}$/;
 const cleanTime = (time: string | undefined | null) =>
@@ -124,11 +133,13 @@ export function addTodo(
   const today = getTodayKey(c.now);
   if (w === 'daily') {
     const dt: TodoPattern = { id: 'd' + idOf(c), text: text.slice(0, 140), time: cleanTime(time) };
-    if (state.todoDaily.some((x) => x.text.toLowerCase() === dt.text.toLowerCase())) {
-      const ex = state.todos.filter(
-        (x) => x.daily && x.text.toLowerCase() === dt.text.toLowerCase() && x.due === today,
-      )[0];
-      return { state, todo: ex || null, changed: false };
+    const same = state.todoDaily.find((x) => x.text.toLowerCase() === dt.text.toLowerCase());
+    if (same) {
+      // adding it again brings back a copy that was swiped away today
+      delete same.skip;
+      const made = ensureDailyIn(state, c);
+      const ex = state.todos.find((x) => x.daily === same.id && x.due === today);
+      return { state, todo: ex || null, changed: made };
     }
     state.todoDaily.push(dt);
     ensureDailyIn(state, c);
@@ -198,13 +209,21 @@ export function moveTodo(
   if (!t) return { state, toast: null };
   let toast: string | null = null;
   if (to === 'daily') {
-    if (!t.daily) {
-      const nd: TodoPattern = { id: 'd' + idOf(c), text: t.text, time: t.time || '' };
-      state.todoDaily.push(nd);
-      t.daily = nd.id;
+    const today = getTodayKey(c.now);
+    let p = state.todoDaily.find((d) => d.id === t.daily);
+    if (!p) p = state.todoDaily.find((d) => d.text.toLowerCase() === t.text.toLowerCase());
+    if (!p) {
+      p = { id: 'd' + idOf(c), text: t.text, time: t.time || '' };
+      state.todoDaily.push(p);
     }
+    delete p.skip;
+    t.daily = p.id;
     t.when = 'today';
-    t.due = getTodayKey(c.now);
+    t.due = today;
+    // that every-day to-do already has a row today: keep one
+    const pid = p.id;
+    if (state.todos.some((x) => x !== t && x.daily === pid && x.due === today))
+      state.todos = state.todos.filter((x) => x !== t);
     toast = 'This to-do now comes back every day';
   } else {
     if (t.daily) {
@@ -220,16 +239,17 @@ export function moveTodo(
   return { state, toast };
 }
 
-/** The Delete button in the sheet. A daily to-do also loses its pattern. */
+/** The Delete button in the sheet. A daily to-do also loses its pattern (not when it is an old done row). */
 export function deleteTodo(s: Partial<TodoState>, id: string, now: Date): { state: TodoState; toast: string } {
   const state = cloneState(s);
   const t4 = state.todos.filter((x) => x.id === id)[0];
-  if (t4 && t4.daily) state.todoDaily = state.todoDaily.filter((d) => d.id !== t4.daily);
+  const ends = !!(t4 && t4.daily && !(t4.done && t4.due < getTodayKey(now)));
+  if (t4 && ends) state.todoDaily = state.todoDaily.filter((d) => d.id !== t4.daily);
   state.todos = pruneDone(
     state.todos.filter((x) => x.id !== id),
     now.getTime(),
   );
-  return { state, toast: t4 && t4.daily ? 'Deleted. It will not come back tomorrow.' : 'Deleted' };
+  return { state, toast: ends ? 'Deleted. It will not come back tomorrow.' : 'Deleted' };
 }
 
 /** What a Home swipe delete keeps for its 5 s Undo. */
@@ -238,7 +258,7 @@ export interface TodoUndo {
   item: TodoItem;
 }
 
-/** Home swipe left: remove (the daily pattern stays, as in the old code). */
+/** Home swipe left: remove. A daily pattern stays; only today's copy is not made again. */
 export function swipeDeleteTodo(
   s: Partial<TodoState>,
   id: string,
@@ -249,6 +269,11 @@ export function swipeDeleteTodo(
   if (i < 0) return { state, undo: null };
   const undo = { idx: i, item: state.todos[i] };
   state.todos.splice(i, 1);
+  const item = undo.item;
+  if (item.daily && item.due === getTodayKey(now)) {
+    const p = state.todoDaily.find((d) => d.id === item.daily);
+    if (p) p.skip = item.due;
+  }
   state.todos = pruneDone(state.todos, now.getTime());
   return { state, undo };
 }
@@ -256,16 +281,21 @@ export function swipeDeleteTodo(
 /** Undo puts it back at the same place (or at the end if the list got shorter). */
 export function undoTodoDelete(s: Partial<TodoState>, u: TodoUndo, now: Date): TodoState {
   const state = cloneState(s);
+  const { daily, due } = u.item;
+  if (daily) {
+    const p = state.todoDaily.find((d) => d.id === daily);
+    if (p && p.skip === due) delete p.skip;
+    // a fresh copy made in the meantime gives way to the one that comes back
+    state.todos = state.todos.filter((x) => !(x.daily === daily && x.due === due && !x.done));
+  }
   state.todos.splice(Math.min(u.idx, state.todos.length), 0, { ...u.item });
   state.todos = pruneDone(state.todos, now.getTime());
   return state;
 }
 
-/** Done today = done, due today or earlier, and doneAt on today's CALENDAR date. */
+/** Done today = done, due today or earlier, and ticked on today's 4 AM day. */
 function doneToday(x: TodoItem, today: string, now: Date): boolean {
-  // OLD-BUG: compares the calendar date of doneAt with the calendar date of now (not 4 AM days), so between
-  // 00:00 and 03:59 the to-dos ticked before midnight no longer count as "done today".
-  return !!(x.done && x.due <= today && x.doneAt && dk(new Date(x.doneAt)) === dk(now));
+  return !!(x.done && x.due <= today && x.doneAt && getTodayKey(new Date(x.doneAt)) === getTodayKey(now));
 }
 
 /** `window.__todoStat`: done today / (done today + still open for today or earlier). */

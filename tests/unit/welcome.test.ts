@@ -200,7 +200,7 @@ describe('show-once, save, skip in the app (12 Dec 2026, 07:10)', () => {
     expect(es[0].text).toBe('slept 23:00, woke 07:00 (8h, quality 4/5)');
     // the same keys, in the same order, as the old entry
     expect(Object.keys(es[0])).toEqual(['id', 'text', 'cat', 'time', 'createdAt', 'sleep']);
-    expect(es[0].id).toMatch(new RegExp('^' + DEC12.getTime() + '-slp[0-9a-z]{0,4}$'));
+    expect(es[0].id).toMatch(/^slp-2026-12-12$/);
     expect(es[0].createdAt).toBe(DEC12.getTime());
     // it is in the saved data (so in sync and backups)
     const saved = JSON.parse(localStorage.getItem('daily_log_data_v1') as string) as AllData;
@@ -249,9 +249,9 @@ describe('show-once, save, skip in the app (12 Dec 2026, 07:10)', () => {
     const data: AllData = { '2026-12-12': [ent('w', 'water', 'water 250ml', '06:50')] };
     const s = SET();
     const before = JSON.stringify([data, s]);
-    const r = welcomeSave(data, s, { bed: '23:00', wake: '07:00', quality: 3 }, DEC12, () => 'abcd');
+    const r = welcomeSave(data, s, { bed: '23:00', wake: '07:00', quality: 3 }, DEC12);
     expect(JSON.stringify([data, s])).toBe(before);
-    expect(r.ok && r.data['2026-12-12'].map((e) => e.id)).toEqual(['w', DEC12.getTime() + '-slpabcd']);
+    expect(r.ok && r.data['2026-12-12'].map((e) => e.id)).toEqual(['w', 'slp-2026-12-12']);
   });
 });
 

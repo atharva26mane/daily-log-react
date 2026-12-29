@@ -322,6 +322,6 @@ test('the previous design keeps its own + sheet and AI page', async ({ page }) =
   await plus(page);
   await expect(page.locator('#qa-modal .ds-tile.qa-t')).toHaveCount(6);
   await page.locator('#qa-ask .go').tap();
-  await expect(page.locator('input#chat-input')).toBeVisible();
+  await expect(page.locator('#chat-input')).toBeVisible();
   await expect(page.locator('.wa-scene, .wa-obj')).toHaveCount(0);
 });

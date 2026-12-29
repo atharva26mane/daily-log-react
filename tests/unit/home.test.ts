@@ -205,12 +205,13 @@ describe('home next', () => {
     expect(laterRow(I.timed[0]).icon).toBe('drop');
   });
 
-  it('reminders still to come show (they ignore days, as in the old code)', () => {
+  it('reminders still to come show, on their days only', () => {
     const I = homeItems(
       input({
         todos: [],
         reminders: [
-          { id: 'r1', label: 'Pill', time: '20:00', days: [6], on: true },
+          { id: 'r1', label: 'Pill', time: '20:00', days: [], on: true },
+          { id: 'r4', label: 'Other day', time: '22:00', days: [(new Date(2026, 11, 11).getDay() + 1) % 7], on: true },
           { id: 'r2', label: '', time: '08:00', days: [], on: true },
           { id: 'r3', label: 'Off', time: '21:00', days: [], on: false },
         ],

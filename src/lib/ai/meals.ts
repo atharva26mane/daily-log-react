@@ -10,6 +10,7 @@ import type { Settings } from '../storage/types';
 import { cafOf } from '../track/caffeine';
 import { dayMinutes, getCurrentHHMM, type HHMM } from '../time/day';
 import { findTimes } from '../nlp/times';
+import { FUTURE_RE, NEG_RE } from './local';
 import type { Proposal } from './types';
 
 export type MealTag = 'breakfast' | 'lunch' | 'snack' | 'dinner';
@@ -181,8 +182,6 @@ export interface MealParse {
 }
 
 const Q_RE = /\?|^\s*(how|what|when|why|which|where|should|can|could|is|are|kya|kab|kaise|kitna)\b/i;
-const NO_RE =
-  /\b(not|never|skip|skipped|skipping|forgot|forget|missed|miss|without|didn'?t|did not|don'?t|nahi|nahin|nhi)\b|\bno\b/i;
 const OTHER_RE =
   /\b(felt|feel|feeling|after|before|because|while|since|due to|made me|yesterday|last night|kal|parso|remind|reminder|need to|have to|want to|will|tomorrow|change|edit|delete|remove|update|move|set)\b/i;
 
@@ -195,7 +194,7 @@ export function mealParse(raw: string, st: CategoryState, settings: Settings, no
   const text = String(raw || '')
     .trim()
     .replace(/\s+/g, ' ');
-  if (!text || text.length > 160 || Q_RE.test(text) || NO_RE.test(text) || OTHER_RE.test(text)) return null;
+  if (!text || text.length > 160 || Q_RE.test(text) || NEG_RE.test(text) || FUTURE_RE.test(text) || OTHER_RE.test(text)) return null;
   const times = timesIn(text);
   const distinct = Array.from(new Set(times.map((f) => f.time)));
   if (distinct.length > 1) return null;

@@ -2,7 +2,7 @@
 // tone row (aiToneDraw ~4445), mascot + status (aiPageSync ~4475), suggested replies (aiChipsDraw ~4532) with
 // their v3 icons (~12693), starters (~12228-12247), send button state and voice (~7395-7455), plan mode (~8377).
 // Argument: { send?: text to send at once, text?: text to put in the box, plan?: turn plan mode on, mic?: start voice }.
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
 import { isNative } from '../../lib/native/platform';
@@ -19,8 +19,11 @@ import { AiMark, chipIcon } from './assets.svg';
 import { ChatLog } from './ChatLog';
 import {
   chatClosed,
+  cancel,
+  cardAct,
   chatOpened,
   clearChat,
+  expireOldCards,
   maybeAuto,
   renderChat,
   sendChat,
@@ -98,12 +101,25 @@ function speechCtor(): (new () => Rec) | null {
 function useVoice(getText: () => string, setText: (v: string) => void, focus: () => void) {
   const [live, setLive] = useState(false);
   const rec = useRef<Rec | null>(null);
+  // set on send: words that arrive late from the stopped mic are dropped
+  const muted = useRef(false);
   const SR = speechCtor();
   // In the Android app the phone's own speech recognition is used first, like the old page (NSR before SR).
   const [nat] = useState(() =>
-    isNative() ? createNativeVoice(nativeSpeechPlugin, { getText, setText, setLive, focus, toast }) : null,
+    isNative()
+      ? createNativeVoice(nativeSpeechPlugin, {
+          getText,
+          setText: (v) => {
+            if (!muted.current) setText(v);
+          },
+          setLive,
+          focus,
+          toast,
+        })
+      : null,
   );
   const toggle = () => {
+    muted.current = false;
     if (nat) return void nat.toggle();
     if (!SR) {
       if (readWorld()) {
@@ -127,7 +143,8 @@ function useVoice(getText: () => string, setText: (v: string) => void, focus: ()
       r.onresult = (ev) => {
         let t = '';
         for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
-        setText(base + t);
+        // only the mic that is listening now may write
+        if (rec.current === r && !muted.current) setText(base + t);
       };
       r.onstart = () => setLive(true);
       r.onend = () => {
@@ -155,7 +172,18 @@ function useVoice(getText: () => string, setText: (v: string) => void, focus: ()
     },
     [nat],
   );
-  return { has: !!nat || !!SR, live, toggle };
+  const stop = () => {
+    muted.current = true;
+    nat?.stop();
+    try {
+      rec.current?.stop();
+    } catch {
+      /* ignore */
+    }
+    rec.current = null;
+    setLive(false);
+  };
+  return { has: !!nat || !!SR, live, toggle, stop };
 }
 
 function ToneRow({ id }: { id: string }) {
@@ -241,7 +269,7 @@ function ChatBody({
   const { arg } = useSheet<AiArg | true>('ai');
   const world = useWorldLook();
   const [menu, setMenu] = useState(false);
-  const inp = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const inp = useRef<HTMLTextAreaElement>(null);
   const textRef = useRef(text);
   textRef.current = text;
   const menuBtn = useRef<HTMLSpanElement>(null);
@@ -252,20 +280,41 @@ function ChatBody({
   );
 
   const send = (t?: string) => {
-    const v = (t ?? textRef.current).trim();
-    if (!v || chat.busy) return;
-    // a second Enter before the box redraws must not send the same text again
-    if (t === undefined) textRef.current = '';
-    else if (world) {
-      // a suggestion does not wipe what the person was typing
-      void sendChat(v);
+    // a chip, starter or opener sends its own words and leaves what is in the box
+    if (t !== undefined) {
+      if (!t.trim()) return;
+      // the previous design hides the suggestions after one, as the old page did
+      if (!world) setTyping(true);
+      void sendChat(t.trim());
       return;
     }
-    // the old chips, starters and openers put the text in the box with an 'input' event before sending (v3-typing on)
-    if (t !== undefined) setTyping(true);
+    const v = textRef.current.trim();
+    if (!v) return;
+    voice.stop();
+    // a second Enter before the box redraws must not send the same text again
+    textRef.current = '';
     setText('');
     void sendChat(v);
   };
+  // Stop: drop the answer on its way and put the typed line back
+  const stop = () => {
+    const said = [...chat.history].reverse().find((m) => m.role === 'user');
+    if (cancel() && said && !textRef.current.trim()) setText(said.text);
+  };
+  // the box grows with its lines (CSS caps the height)
+  useLayoutEffect(() => {
+    const n = inp.current;
+    if (!n) return;
+    n.style.height = '';
+    if (text && n.scrollHeight) n.style.height = n.scrollHeight + 'px';
+  }, [text]);
+  const waiting: { mi: number; pi: number }[] = [];
+  chat.history.forEach((m, mi) =>
+    (m.proposals || []).forEach((p, pi) => {
+      // settings changes keep their own Apply tap
+      if (p.status === 'pending' && p.cat !== 'action') waiting.push({ mi, pi });
+    }),
+  );
   // starters: send the text, or put "I had " in the box (old send())
   const start = (i: number) => {
     const st = START[i];
@@ -356,6 +405,8 @@ function ChatBody({
   };
   const plan = chat.planMode;
   const H = chat.history;
+  // yesterday's waiting cards are not offered again
+  expireOldCards();
   const greet = hello(new Date(), (s.settings.name || '').trim(), plan);
   const chips = chat.busy ? [] : suggestions(H, plan);
   const status = statusLine(chat.busy, chat.happy, H);
@@ -367,12 +418,12 @@ function ChatBody({
     'aria-label': 'Message for the AI',
     ref: inp,
     value: text,
-    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    onChange: (e: ChangeEvent<HTMLTextAreaElement>) => {
       setText(e.target.value);
       setTyping(!!e.target.value.trim());
     },
-    onKeyDown: (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      if (e.key === 'Enter' && !(world && (e.shiftKey || e.nativeEvent.isComposing))) {
+    onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === 'Enter' && !(e.shiftKey || e.nativeEvent.isComposing)) {
         e.preventDefault();
         send();
       }
@@ -428,7 +479,30 @@ function ChatBody({
         </div>
       </div>
       <ToneRow id="ai-tone-row" />
-      <ChatLog onGo={goTo} onStart={start} />
+      <ChatLog onGo={goTo} onStart={start} onSend={send} />
+      {waiting.length > 1 && !chat.busy ? (
+        <div className="r2-pending" role="group" aria-label="Waiting cards">
+          <span>{waiting.length} waiting to add</span>
+          <button
+            type="button"
+            id="chat-pending-skip"
+            onClick={() => waiting.forEach((w) => cardAct(w.mi, 'skip', w.pi))}
+          >
+            Dismiss
+          </button>
+          <button
+            type="button"
+            id="chat-pending-add"
+            className="is-main"
+            onClick={() => {
+              haptic('success');
+              waiting.forEach((w) => cardAct(w.mi, 'add', w.pi));
+            }}
+          >
+            Add
+          </button>
+        </div>
+      ) : null}
       <Chips scroll id="ai-chips" className="r2-chips">
         {chips.map((c, i) => {
           const k = chipIcon(c.label);
@@ -441,7 +515,6 @@ function ChatBody({
               data-ai-skip={c.skip ? '1' : undefined}
               data-text={c.text}
               onClick={() => {
-                if (chat.busy) return;
                 if (c.skip) skipAll();
                 else send(c.text);
               }}
@@ -464,11 +537,11 @@ function ChatBody({
         </div>
       )}
       <div className="ds-ai-bar r2-bar">
-        {world ? (
-          <textarea {...box} rows={1} placeholder={plan ? 'Tell me a goal to plan' : 'Tell me what you did'} />
-        ) : (
-          <input {...box} type="text" placeholder={plan ? 'Tell me a goal to plan...' : 'Tell me what you did...'} />
-        )}
+        <textarea
+          {...box}
+          rows={1}
+          placeholder={(plan ? 'Tell me a goal to plan' : 'Tell me what you did') + (world ? '' : '...')}
+        />
         <button
           id="chat-mic-btn"
           className={'ds-icon-btn ds-ai-mic r2-mic' + (voice.live ? ' live is-listening' : '')}
@@ -487,8 +560,8 @@ function ChatBody({
           id="chat-send-btn"
           className={'ds-icon-btn ds-ai-send r2-send' + (text.trim() ? '' : ' empty')}
           type="button"
+          hidden={chat.busy && !text.trim()}
           aria-label="Send"
-          aria-disabled={chat.busy || undefined}
           onClick={() => {
             if (text.trim()) haptic('success');
             send();
@@ -496,6 +569,11 @@ function ChatBody({
         >
           <Icon name="send" fill />
         </button>
+        {chat.busy ? (
+          <button id="chat-stop-btn" className="ds-icon-btn r2-stop" type="button" aria-label="Stop" onClick={stop}>
+            <Icon name="x" />
+          </button>
+        ) : null}
       </div>
       <div id="ai-menu" role="menu" className={menu ? 'open' : undefined}>
         <button
@@ -510,6 +588,19 @@ function ChatBody({
         >
           <Icon name="list" />
           Plan mode<em id="ai-menu-plan">{plan ? 'On' : 'Off'}</em>
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          data-v3="memory"
+          onClick={() => {
+            haptic('tap');
+            setMenu(false);
+            ui.open('memory');
+          }}
+        >
+          <Icon name="book" />
+          What the AI remembers
         </button>
         <button
           type="button"

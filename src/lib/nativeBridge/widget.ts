@@ -97,7 +97,13 @@ export interface WidgetWater {
  * time HH:MM of `ms`. A legacy single `ml` total (older app, time unknown) is added at `nowMs`.
  * `rand3` gives the 3 random id characters (old `Math.random().toString(36).slice(2, 5)`).
  */
-export function takePending(r: PendingWater | null | undefined, nowMs: number, rand3: () => string): WidgetWater[] {
+export function takePending(
+  r: PendingWater | null | undefined,
+  nowMs: number,
+  rand3: () => string,
+  /** The open bottle: with mix 'apart', water drunk since its start stays out of it. */
+  bottle?: { start: number; mix?: 'in' | 'apart' } | null,
+): WidgetWater[] {
   const ml = Math.round(+((r && r.ml) || 0) || 0);
   let list: unknown[] = [];
   try {
@@ -124,6 +130,7 @@ export function takePending(r: PendingWater | null | undefined, nowMs: number, r
         cat: 'water',
         time: pad2(d.getHours()) + ':' + pad2(d.getMinutes()),
         createdAt: at,
+        ...(bottle && bottle.mix === 'apart' && at >= bottle.start ? { apart: true as const } : {}),
       },
     });
   });

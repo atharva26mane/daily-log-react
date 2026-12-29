@@ -188,14 +188,14 @@ export function sleepText(bed: HHMM, wake: HHMM, hours: number, quality: number 
 
 /**
  * Save the answer on today (4 AM day). Saving again the same day changes the same entry. Returns the new data and
- * settings to store, or { ok: false, err } and nothing changes. `rand` gives the 4 letters of the new entry id.
+ * settings to store, or { ok: false, err } and nothing changes. The new entry's id is fixed by the day, so the same
+ * night saved on two phones stays one entry when they sync.
  */
 export function welcomeSave(
   data: AllData,
   settings: Settings,
   a: WelcomeAnswer | null | undefined,
   now: Date,
-  rand: () => string = () => Math.random().toString(36).slice(2, 6),
 ): WelcomeSaveResult {
   a = a || {};
   const bed = normT(a.bed);
@@ -214,7 +214,12 @@ export function welcomeSave(
   const list = entries(data, key).slice();
   const at = sleepEntryIndex(data, key);
   if (at >= 0) list[at] = { ...list[at], text, time: wake, sleep: rec, editedAt: ms };
-  else list.push({ id: ms + '-slp' + rand(), text, cat: 'sleep', time: wake, createdAt: ms, sleep: rec });
+  else {
+    let id = 'slp-' + key;
+    // an entry with this id that is no longer a welcome one was changed by hand: leave it alone
+    if (list.some((e) => e.id === id)) id += '-' + ms;
+    list.push({ id, text, cat: 'sleep', time: wake, createdAt: ms, sleep: rec });
+  }
   const nextData: AllData = { ...data, [key]: list };
   const w = editW(settings);
   w.days[key] = { s: 'done', at: ms };

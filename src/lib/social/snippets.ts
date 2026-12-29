@@ -6,6 +6,7 @@
 // the updates panel (ago, drawUp) and the group create/join checks.
 // Water and to-do numbers for the stamp come from other areas, so they are passed in.
 import type { CustomReminder } from '../storage/types';
+import { getTodayKey, keyToDate } from '../time/day';
 import type { SnItem, SnWho, LbGroup, RpcError } from './rpc';
 
 export const SN_KINDS = { proud: 'Proud of you', same: 'Same here', join: 'Join me', drink: 'Drink up' } as const;
@@ -39,7 +40,7 @@ export interface DueSoon {
   soon: boolean;
 }
 
-/** Custom reminders still to come today (by the clock, not the 4 AM day), nearest first. */
+/** Custom reminders still to come today (by the clock), nearest first. The weekday is the 4 AM day's. */
 export function dueSoon(reminders: readonly CustomReminder[] | undefined, now: Date): DueSoon[] {
   const out: DueSoon[] = [];
   (reminders || []).forEach((x) => {
@@ -47,7 +48,7 @@ export function dueSoon(reminders: readonly CustomReminder[] | undefined, now: D
     const p = String(x.time || '0:0').split(':');
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +p[0] || 0, +p[1] || 0, 0);
     if (d <= now) return;
-    if (x.days && x.days.length && x.days.indexOf(d.getDay()) < 0) return;
+    if (x.days && x.days.length && x.days.indexOf(keyToDate(getTodayKey(d)).getDay()) < 0) return;
     const mins = Math.round((d.getTime() - now.getTime()) / 60000);
     out.push({ label: x.label || 'Reminder', time: x.time, mins, soon: mins <= 60 });
   });

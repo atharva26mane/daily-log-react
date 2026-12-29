@@ -109,7 +109,7 @@ export function cardFrom(
 }
 
 export const TIMEPAIR =
-  /\b(wake(?:\s*up)?|sleep|bed(?:\s*time)?|bedtime|breakfast|lunch|dinner)(?:\s*time)?\s*(?:to|at|=|is)?\s*(\d{1,2}(?:\s*[:.]\s*\d{2})?\s*(?:[ap]\.?\s*m\.?)?)/gi;
+  /\b(wake(?:\s*up)?|sleep|bed(?:\s*time)?|bedtime|breakfast|lunch|dinner)(?:\s*time)?\s*(?:to|at|=|is)?\s*(\d{1,2}(?:\s*[:.]\s*\d{2})?\s*(?:[ap]\.?\s*m\.?)?)(?!\d)(?!\s*(?!(?:a\.?m|p\.?m|and|in|from|today|tomorrow|tonight|please|now|daily|every|onwards|sharp|baje|o'?clock|wake|sleep|bed|bedtime|breakfast|lunch|dinner)\b)[a-z])/gi;
 
 /** null: not a command handled here. { msg }: an answer with nothing to apply. { cards, reply }: cards to Apply. */
 export type LocalCommand = null | { msg: string } | { cards: Proposal[]; reply: string };
@@ -192,7 +192,11 @@ export function localCommand(raw: unknown, w: AiWorld, env: AiEnv): LocalCommand
     return one('set_times', pairs, 'change your times');
   // water goal
   m = /\b(?:water\s+)?goal\b.*?\b(?:to|at|=)\s*(\d[\d,.]*)\s*(ml|l|litres?|liters?)?/i.exec(t);
-  if (m) {
+  // "steps goal" or "protein goal" is not the water goal
+  const kind = /\b([a-z]+)\s+goal\b/i.exec(t)?.[1];
+  const otherGoal =
+    !!kind && !/\b(?:water|paani|pani)\b/i.test(t) && !/^(?:my|the|a|daily|set|change|update|edit|make)$/i.test(kind);
+  if (m && !otherGoal) {
     let v = parseFloat(m[1].replace(/,/g, ''));
     if (m[2] && /^l/i.test(m[2])) v *= 1000;
     return one('set_water_goal', { ml: Math.round(v) }, 'change the water goal');

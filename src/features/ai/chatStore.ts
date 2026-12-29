@@ -5,8 +5,8 @@
 // The rules themselves live in src/lib/ai; this keeps the screen state and saves through the store.
 import { useSyncExternalStore } from 'react';
 import { toast } from '../../components/toast';
-import { NO_AI_MSG, sendChat as libSendChat, type ChatDeps } from '../../lib/ai/chat';
-import { addProposal } from '../../lib/ai/proposals';
+import { NO_AI_MSG, sendChat as libSendChat, YES_RE, type ChatDeps } from '../../lib/ai/chat';
+import { addProposal, expireCards } from '../../lib/ai/proposals';
 import { setCups } from '../../lib/ai/meals';
 import { toTomorrow } from '../../lib/ai/context';
 import { REMSUG_SKIP_KEY, remSkip, remSuggest, remSuggestMessage, type SkipMap } from '../../lib/ai/reminders';
@@ -43,7 +43,8 @@ import { cloud } from '../../app/cloud';
 import { readLook } from '../../app/body';
 import { aiFriendly, aiWhyText } from '../../lib/ai/client';
 import { addEntry, canEdit, makeEntry, VIEW_ONLY_MSG } from '../../lib/entries/entries';
-import { getCurrentHHMM } from '../../lib/time/day';
+import { getCurrentHHMM, getTodayKey, type DayKey } from '../../lib/time/day';
+import { DRAFT_PREFIX } from '../../lib/storage/drafts';
 import { buzz } from './fx';
 import { setData, setSettings, setDataAndSettings, setPref, setPrefJson } from '../../app/actions';
 
@@ -51,6 +52,7 @@ type Listener = () => void;
 const listeners = new Set<Listener>();
 let version = 0;
 function emit() {
+  persist();
   version++;
   listeners.forEach((l) => l());
 }
@@ -82,6 +84,49 @@ const st = {
   queue: [] as string[],
 };
 
+// ---------- the chat is kept on this phone (a draft key, so sign-out wipes it) ----------
+export const HISTORY_KEY = DRAFT_PREFIX + 'chat_history';
+export const HISTORY_MAX = 30;
+let restored = false;
+function restore() {
+  if (restored) return;
+  restored = true;
+  if (st.history.length) return;
+  const saved = lsJson<ChatMsg[]>(HISTORY_KEY, []);
+  if (Array.isArray(saved))
+    st.history = saved.filter((m) => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'model'));
+}
+function persist() {
+  if (!restored) return;
+  const keep = st.history.slice(-HISTORY_MAX).map((m) => ({ ...m, debug: undefined }));
+  store.setLocal(HISTORY_KEY, keep.length ? JSON.stringify(keep) : null, { quiet: true });
+}
+/** Messages and cards made here (not by a chat turn) get their date and day. */
+function stamp(m: ChatMsg): ChatMsg {
+  m.at = m.at || Date.now(); // the date it was said
+  (m.proposals || []).forEach((p) => (p.dayKey = p.dayKey || activeDay()));
+  return m;
+}
+/** Waiting cards from another day expire. Screens may call this before they draw. */
+export function expireOldCards(): number {
+  restore();
+  return expireCards(st.history, activeDay());
+}
+// each turn has a number: a stopped turn's late answer is thrown away
+let turnSeq = 0;
+// the water card that is about to save itself
+let autoPending: (() => void) | null = null;
+// signed out or another account: the chat in memory goes too
+store.onChange((c) => {
+  if (c.source !== 'sync' || !c.local.includes(KEYS.uid)) return;
+  turnSeq++;
+  st.busy = false;
+  st.queue = [];
+  st.history = [];
+  restored = false;
+  emit();
+});
+
 // save water right away (v3)
 const autoDone = new WeakMap<Proposal, AutoDone>();
 const autoMsgs = new WeakSet<ChatMsg>();
@@ -99,6 +144,7 @@ export const chat = {
   },
   getVersion: () => version,
   get history() {
+    restore();
     return st.history;
   },
   get busy() {
@@ -168,6 +214,7 @@ function sync() {
 }
 /** Old renderChat(): redraw and sync the mascot. */
 export function renderChat() {
+  expireOldCards();
   sync();
   emit();
   speakNew();
@@ -243,10 +290,11 @@ export function chatOpened() {
   st.open = true;
   renderChat();
   try {
-    if (!st.history.length) {
+    const today = getTodayKey(new Date());
+    if (!st.history.some((m) => !m.at || getTodayKey(new Date(m.at)) === today)) {
       const sg = remSuggest(store.data, store.settings, skipMap(), new Date());
       if (sg) {
-        st.history.push(remSuggestMessage(sg));
+        st.history.push(stamp(remSuggestMessage(sg)));
         renderChat();
       }
     }
@@ -261,10 +309,14 @@ export function chatClosed() {
   emit();
 }
 
-/** Clear chat (not while thinking). */
+/** Clear chat. While thinking, the answer on its way is dropped too. */
 export function clearChat() {
-  if (st.busy) return;
+  restore();
+  turnSeq++;
+  st.busy = false;
+  st.queue = [];
   st.history = [];
+  lastSent.text = '';
   renderChat();
 }
 
@@ -289,9 +341,11 @@ function bottleAnswer(text: string): string | null {
         toast(BOTTLE_ALREADY_TOAST_TEXT);
       } else {
         const lg = bottleLog(rest, f.from, null, now);
-        const list = Array.isArray(store.data[lg.key]) ? store.data[lg.key] : [];
+        // a bottle that crossed 4 AM belongs to two days
+        const data = { ...store.data };
+        lg.days.forEach((d) => (data[d.key] = (Array.isArray(data[d.key]) ? data[d.key] : []).concat(d.entries)));
         setDataAndSettings(
-          { ...store.data, [lg.key]: list.concat(lg.entries) },
+          data,
           { ...store.settings, bottleOpen: null, bottleLast: lg.last },
         );
         buzz(15);
@@ -300,6 +354,33 @@ function bottleAnswer(text: string): string | null {
     }
   }
   return r.reply;
+}
+
+const clock = (m: number) =>
+  String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
+/** The AI's line about the water plan: the plan on Home (v2), else the older one. */
+function waterSummary(ctx: Parameters<typeof wpSummary>[0]): string {
+  const P = planToday(ctx);
+  if (!P) return wpSummary(ctx);
+  const next =
+    P.status === 'done'
+      ? 'Goal reached today.'
+      : P.next
+        ? (P.next.now ? 'Due now: ' : 'Next: ') + P.next.ml + ' ml' + (P.next.now ? '.' : ' at ' + clock(P.next.at) + '.')
+        : '';
+  return (
+    'WATER PLAN (on): wake ' +
+    clock(P.wake) +
+    ', stop drinking ' +
+    clock(P.stop) +
+    ', goal ' +
+    P.goal +
+    ' ml, drunk ' +
+    P.drunk +
+    ' ml. ' +
+    next +
+    (P.message ? ' ' + P.message : '')
+  );
 }
 
 function deps(now: Date): ChatDeps {
@@ -317,7 +398,7 @@ function deps(now: Date): ChatDeps {
         return undefined;
       }
     })(),
-    waterPlanSummary: () => wpSummary(wctx()),
+    waterPlanSummary: () => waterSummary(wctx()),
     wp2Plan: () => planToday(wctx()),
     bottleCtx: () => bottleCtx(store.settings),
     bottleChat: bottleAnswer,
@@ -340,55 +421,100 @@ function deps(now: Date): ChatDeps {
   };
 }
 
-/** Old sendChat (the screen part). Returns false when it did nothing. */
+/** A line that waits for the answer before it (a double Enter is not a second line). */
+function enqueue(text: string) {
+  if (st.queue.includes(text) || (text === lastSent.text && Date.now() - lastSent.at < SAME_SEND_MS)) return;
+  st.queue.push(text);
+  emit();
+}
+function sendNext() {
+  const next = st.queue.shift();
+  if (next === undefined) return;
+  lastSent.text = '';
+  void sendChat(next);
+}
+
+/** Old sendChat (the screen part). Returns false when it did not send now (empty, double, or waiting). */
 export async function sendChat(textIn: string): Promise<boolean> {
-  if (st.busy) return false;
   const text = textIn.trim();
   if (!text) return false;
+  restore();
+  if (st.busy) {
+    enqueue(text);
+    return false;
+  }
   // Ask G: one send = one reply. The phone keyboard can fire Enter twice, and a tap can land while the first
   // send is still starting: the second one is dropped (busy is set at once, and the same text within 1.5 s).
   const t0 = Date.now();
   if (text === lastSent.text && t0 - lastSent.at < SAME_SEND_MS) return false;
   lastSent.text = text;
   lastSent.at = t0;
+  // a water card about to save itself is saved first, so the new line cannot replace it ("yes" adds it itself)
+  if (!YES_RE.test(text)) {
+    maybeAuto();
+    autoPending?.();
+  }
   st.busy = true;
+  const mine = ++turnSeq;
   const worlds = readLook() === 'worlds';
   const now = new Date();
   let turn: Awaited<ReturnType<typeof libSendChat>> | null = null;
   const start: AiWorld = getWorld();
   try {
-    const p = libSendChat(text, st.history, start, deps(now));
+    const base = deps(now);
+    const p = libSendChat(text, st.history, start, {
+      ...base,
+      cancelled: () => mine !== turnSeq,
+      onThinking: () => {
+        if (mine === turnSeq) base.onThinking?.();
+      },
+    });
     // the person's line shows at once, also while the app asks whether AI is on
     if (worlds) renderChat();
     turn = await p;
   } catch (e) {
-    if (!worlds) throw e;
     console.error('chat failed', e);
-    const m: ChatMsg = { role: 'model', local: true, text: aiFriendly('other') };
-    st.history.push(m);
-  } finally {
-    st.busy = false;
+    if (mine === turnSeq) st.history.push(stamp({ role: 'model', local: true, text: aiFriendly('other') }));
   }
-  if (worlds) keepLine(text);
+  if (mine !== turnSeq) return true;
+  st.history.forEach(stamp);
+  st.busy = false;
+  if (worlds) keepLine(text, now);
   if (turn) {
     if (turn.world !== start) applyWorld(turn.world);
     turn.toasts.forEach((t) => toast(t));
     turn.undos.forEach((u) => aiUndoPush(u.p, u.undo));
   }
   renderChat();
-  if (st.queue.length) {
-    const next = st.queue.shift() as string;
-    lastSent.text = '';
-    void sendChat(next);
-  }
+  sendNext();
   return true;
 }
+
+/** Stop the answer that is still coming. The line is kept. Returns false when nothing was coming. */
+export function cancel(): boolean {
+  if (!st.busy) return false;
+  turnSeq++;
+  st.busy = false;
+  const said = st.history[st.history.length - 1];
+  const m = stamp({ role: 'model', local: true, text: STOPPED_MSG });
+  st.history.push(m);
+  if (said && said.role === 'user') kept.set(m, keptLine(said.text, new Date(said.at || Date.now())));
+  lastSent.text = '';
+  renderChat();
+  sendNext();
+  return true;
+}
+export const STOPPED_MSG = 'Stopped. Nothing was added.';
 
 // ---------- living worlds: a typed line is never lost ----------
 interface Kept {
   text: string;
   saved: boolean;
+  /** The day and time the line was sent: "Save as a note" puts it there. */
+  day: DayKey;
+  at: number;
 }
+const keptLine = (text: string, at: Date): Kept => ({ text, saved: false, day: activeDay(at), at: at.getTime() });
 const kept = new WeakMap<ChatMsg, Kept>();
 const FAIL_TEXTS = new Set<string>([
   NO_AI_MSG,
@@ -398,19 +524,14 @@ const FAIL_TEXTS = new Set<string>([
   ...['busy', 'offline', 'slow', 'shape', 'notallowed', 'auth', 'key', 'other'].map((w) => aiFriendly(w)),
 ]);
 /** The line got no answer (AI off, no internet, too slow...): keep it with its message, to try again or save it. */
-function keepLine(text: string) {
+function keepLine(text: string, sent: Date) {
   const m = st.history[st.history.length - 1];
-  if (m && m.role === 'model' && m.local && FAIL_TEXTS.has(m.text)) kept.set(m, { text, saved: false });
+  if (m && m.role === 'model' && m.local && FAIL_TEXTS.has(m.text)) kept.set(m, keptLine(text, sent));
 }
 /** Send a line, or let it wait for the answer that is still coming. */
 export function sendOrWait(textIn: string) {
   const text = textIn.trim();
-  if (!text) return;
-  if (!st.busy) return void sendChat(text);
-  const t = Date.now();
-  if (st.queue.includes(text) || (text === lastSent.text && t - lastSent.at < SAME_SEND_MS)) return;
-  st.queue.push(text);
-  emit();
+  if (text) void sendChat(text);
 }
 /** "Try again" under a line that got no answer: the same line is sent once more, in its old place. */
 export function retryLine(m: ChatMsg) {
@@ -427,11 +548,9 @@ export function retryLine(m: ChatMsg) {
 export function saveLine(m: ChatMsg) {
   const k = kept.get(m);
   if (!k || k.saved) return;
-  const now = new Date();
-  const day = activeDay(now);
-  if (!canEdit(day)) return toast(VIEW_ONLY_MSG);
+  if (!canEdit(k.day)) return toast(VIEW_ONLY_MSG);
   k.saved = true;
-  setData(addEntry(store.data, day, makeEntry(k.text, 'notes', getCurrentHHMM(now), now.getTime())));
+  setData(addEntry(store.data, k.day, makeEntry(k.text, 'notes', getCurrentHHMM(new Date(k.at)), k.at)));
   buzz(10);
   toast('Saved in your day');
   emit();
@@ -441,12 +560,13 @@ export function saveLine(m: ChatMsg) {
 export function cardAct(mi: number, act: 'add' | 'skip' | 'all', pi = 0) {
   const m = st.history[mi];
   if (!m || !m.proposals) return;
+  if (expireOldCards()) renderChat();
   if (act === 'all') {
     let n = 0;
     m.proposals.forEach((p) => {
       if (p.status !== 'pending') return;
       applyOne(p);
-      if (p.cat !== 'action') n++;
+      if (p.cat !== 'action' && (p.status as Proposal['status']) === 'added') n++;
     });
     if (n) toast('Added ' + n + ' entries');
   } else {
@@ -454,7 +574,7 @@ export function cardAct(mi: number, act: 'add' | 'skip' | 'all', pi = 0) {
     if (!pr || pr.status !== 'pending') return;
     if (act === 'add') {
       applyOne(pr);
-      if (pr.cat !== 'action') toast('Added');
+      if (pr.cat !== 'action' && (pr.status as Proposal['status']) === 'added') toast('Added');
     } else {
       pr.status = 'skipped';
       if (pr.cat === 'reminder') {
@@ -532,21 +652,22 @@ export function maybeAuto() {
   )
     return;
   const p = (m.proposals || [])[0];
-  setTimeout(() => {
-    if (st.history[mi] !== m || p.status !== 'pending' || st.busy) return;
-    const key = activeDay();
-    cardAct(mi, 'add', 0);
-    if ((p.status as Proposal['status']) !== 'added') return;
-    const list = store.data[key] || [];
-    const e = list[list.length - 1];
-    if (!e || e.text !== p.text) return;
-    autoDone.set(p, { key, id: e.id, until: Date.now() + AUTO_WATER_UNDO_MS });
+  const save = () => {
+    if (autoPending !== save) return;
+    autoPending = null;
+    const at = st.history.indexOf(m);
+    if (at < 0 || p.status !== 'pending' || st.busy) return;
+    cardAct(at, 'add', 0);
+    if ((p.status as Proposal['status']) !== 'added' || !p.entryId || !p.entryKey) return;
+    autoDone.set(p, { key: p.entryKey, id: p.entryId, until: Date.now() + AUTO_WATER_UNDO_MS });
     autoMsgs.add(m);
     setTimeout(() => {
       if (st.open) renderChat();
     }, AUTO_WATER_UNDO_MS + 100);
     emit();
-  }, AUTO_WATER_DELAY_MS);
+  };
+  autoPending = save;
+  setTimeout(save, AUTO_WATER_DELAY_MS);
 }
 /** The Undo under a water card that was saved by itself. */
 export function autoUndo(mi: number, pi: number) {
@@ -568,6 +689,9 @@ export function autoUndo(mi: number, pi: number) {
 
 /** For tests: start again with an empty chat. */
 export function _resetChat() {
+  restored = false;
+  turnSeq++;
+  autoPending = null;
   st.history = [];
   st.queue = [];
   st.busy = false;

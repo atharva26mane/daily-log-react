@@ -130,10 +130,21 @@ function useKeyboardFit() {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
+    // In the app the whole window shrinks for the keyboard, so compare with the tallest it has been at this width.
+    let full = window.innerHeight;
+    let width = window.innerWidth;
     const fit = () => {
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        full = 0;
+      }
+      full = Math.max(full, window.innerHeight);
       const kb = Math.round(window.innerHeight - vv.height - vv.offsetTop);
-      const on = kb > 90;
-      document.documentElement.style.setProperty('--kb', on ? kb + 'px' : '0px');
+      const typing = !!document.activeElement?.matches(
+        'textarea, input:not([type=checkbox], [type=radio], [type=range], [type=button])',
+      );
+      const on = kb > 90 || (typing && full - window.innerHeight > 90);
+      document.documentElement.style.setProperty('--kb', kb > 90 ? kb + 'px' : '0px');
       document.body.classList.toggle('kb-open', on);
       if (!on) return;
       const log = document.getElementById('chat-log');

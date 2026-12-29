@@ -12,8 +12,15 @@ export function setCatHidden(s: Settings, id: string, show: boolean): Settings {
   return { ...s, catHidden: h };
 }
 
-/** Typing in a name box: trimmed, max 24; empty goes back to the built-in name. */
+/** Another category already has this name (any case). */
+export function nameTaken(s: Settings, id: string, value: string): boolean {
+  const v = value.trim().slice(0, CAT_NAME_MAX).toLowerCase();
+  return !!v && categoryState(s).categories.some((c) => c.id !== id && c.name.toLowerCase() === v);
+}
+
+/** Typing in a name box: trimmed, max 24; empty goes back to the built-in name; a taken name changes nothing. */
 export function renameCat(s: Settings, id: string, value: string): Settings {
+  if (nameTaken(s, id, value)) return s;
   const v = value.trim().slice(0, CAT_NAME_MAX);
   const names = { ...(s.catNames || {}) };
   if (v) names[id] = v;

@@ -8,6 +8,7 @@ import { KEYS } from '../storage/keys';
 import { lsJson } from '../storage/local';
 import { store } from '../storage/store';
 import { isNative } from './platform';
+import { screenBusy } from './screen';
 
 declare const __BUILD_ID__: string;
 /** Which build of the website is running (short commit id). 'dev' when run locally. */
@@ -166,6 +167,14 @@ async function startedWell(): Promise<boolean> {
   return false;
 }
 
+/** A widget, notification or link asked for a screen: a reload now would lose where it goes. */
+let targets = 0;
+export function noteLaunchTarget(): void {
+  targets++;
+}
+/** After coming back, this long for the tapped widget or notification to arrive before switching. */
+export const APPLY_SETTLE_MS = 1500;
+
 /** Once, from main.tsx. */
 export async function startUpdates(): Promise<void> {
   if (!isNative()) return;
@@ -178,12 +187,21 @@ export async function startUpdates(): Promise<void> {
     setTimeout(() => void checkForUpdate(), 4000);
     const { App } = await import('@capacitor/app');
     let leftAt = 0;
+    let targetsThen = targets;
     await App.addListener('pause', () => {
       leftAt = Date.now();
+      targetsThen = targets;
     });
+    await App.addListener('appUrlOpen', noteLaunchTarget);
     await App.addListener('resume', () => {
       // back after a long break counts as opening the app again
-      if (pending && leftAt && Date.now() - leftAt > APPLY_AFTER_AWAY_MS) return void applyUpdate();
+      // not over an open sheet, typing or a tapped link: then it waits for the next opening
+      if (pending && leftAt && Date.now() - leftAt > APPLY_AFTER_AWAY_MS) {
+        setTimeout(() => {
+          if (targets === targetsThen && !screenBusy()) void applyUpdate();
+        }, APPLY_SETTLE_MS);
+        return;
+      }
       if (Date.now() - lastCheck > 30 * 60 * 1000) void checkForUpdate();
     });
   } catch {

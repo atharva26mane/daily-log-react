@@ -12,12 +12,35 @@ export interface BackupInfo {
   size?: number;
 }
 
-export function weeklyName(dayKey: string): string {
-  return WEEKLY_PREFIX + dayKey + '.json';
+/** Short hash of the account id for the file name ('' when nobody is known): a shared phone keeps them apart. */
+export function userTag(uid: string | null | undefined): string {
+  if (!uid) return '';
+  let h = 0x811c9dc5;
+  for (let i = 0; i < uid.length; i++) h = Math.imul(h ^ uid.charCodeAt(i), 0x01000193);
+  return 'u' + (h >>> 0).toString(16).padStart(8, '0');
+}
+
+export function weeklyName(dayKey: string, tag = ''): string {
+  return WEEKLY_PREFIX + (tag ? tag + '-' : '') + dayKey + '.json';
+}
+
+function tagOf(name: string): string {
+  return /^daily-log-weekly-(u[0-9a-f]{8})-/.exec(name)?.[1] || '';
+}
+
+/** What this account may see and restore: its own files, and older ones with no tag. */
+export function visibleTo(name: string, tag: string): boolean {
+  const t = tagOf(name);
+  return !t || t === tag;
+}
+
+/** Only this account's files (what counts for "due" and for removing old ones). */
+export function ownedBy(list: readonly BackupInfo[], tag: string): BackupInfo[] {
+  return list.filter((b) => tagOf(b.name) === tag);
 }
 
 export function isWeeklyName(n: string): boolean {
-  return /^daily-log-weekly-\d{4}-\d{2}-\d{2}\.json$/.test(n);
+  return /^daily-log-weekly-(?:u[0-9a-f]{8}-)?\d{4}-\d{2}-\d{2}\.json$/.test(n);
 }
 
 /** Newest first, only weekly backup files. */

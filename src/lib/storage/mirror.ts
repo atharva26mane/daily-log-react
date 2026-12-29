@@ -1,5 +1,5 @@
 // Second safety copy in IndexedDB (daily_log_mirror / kv), same as the old app.
-// Only the data key is ever restored; settings are mirrored but not restored (old behaviour).
+// Data is restored when localStorage lost it; settings only when their stored copy is broken or was not saved.
 import { MIRROR_DB, MIRROR_STORE } from './keys';
 
 function idbOpen(): Promise<IDBDatabase> {
@@ -15,16 +15,25 @@ function idbOpen(): Promise<IDBDatabase> {
   });
 }
 
-/** Put (or delete when value is empty) a raw string. Fire and forget, like the old mirrorSet. */
-export function mirrorSet(key: string, value: string | null | undefined): void {
-  if (typeof indexedDB === 'undefined') return;
-  idbOpen()
-    .then((db) => {
-      const tx = db.transaction(MIRROR_STORE, 'readwrite');
-      if (value) tx.objectStore(MIRROR_STORE).put(value, key);
-      else tx.objectStore(MIRROR_STORE).delete(key);
-      tx.oncomplete = () => db.close();
-    })
+/** Put (or delete when value is empty) a raw string. Callers may ignore the promise; it never fails. */
+export function mirrorSet(key: string, value: string | null | undefined): Promise<void> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve();
+  return idbOpen()
+    .then(
+      (db) =>
+        new Promise<void>((resolve) => {
+          const tx = db.transaction(MIRROR_STORE, 'readwrite');
+          if (value) tx.objectStore(MIRROR_STORE).put(value, key);
+          else tx.objectStore(MIRROR_STORE).delete(key);
+          const end = () => {
+            db.close();
+            resolve();
+          };
+          tx.oncomplete = end;
+          tx.onerror = end;
+          tx.onabort = end;
+        }),
+    )
     .catch(() => {});
 }
 

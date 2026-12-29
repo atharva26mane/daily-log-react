@@ -1,7 +1,7 @@
 // Trends: weight (30 days), sleep (14 days) and stool (14 days). Ports `lastDays`, `entriesOf`, `parseWeight`,
 // `toMin`, `timesIn`, `sleepHours`, `weightView`, `barView`, `sleepView`, `stoolView` (index.html ~6068-6127) as data.
 import type { AllData, Entry } from '../storage/types';
-import { DAYS, getTodayKey, keyToDate, pad2, shiftDateKey, shortDate, sortEntries } from '../time/day';
+import { DAYS, dayMinutes, getTodayKey, keyToDate, pad2, shiftDateKey, shortDate, sortEntries } from '../time/day';
 import { dayEntries } from '../history/days';
 
 export function lastDays(n: number, now: Date): string[] {
@@ -14,8 +14,12 @@ export function entriesOf(data: AllData, k: string, cat: string): Entry[] {
   return sortEntries(dayEntries(data, k).filter((e) => e.cat === cat));
 }
 
+/** "72,5" -> "72.5" (a comma typed as the decimal point). */
+export const dotDecimals = (t: string): string => t.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+
 /** "62.5 kg" or a bare 2-3 digit number; only 20-300 counts, else NaN. */
-export function parseWeight(t: string): number {
+export function parseWeight(text: string): number {
+  const t = dotDecimals(text);
   const m = /(\d+(?:\.\d+)?)\s*kg/i.exec(t) || /\b(\d{2,3}(?:\.\d+)?)\b/.exec(t);
   const v = m ? parseFloat(m[1]) : NaN;
   return v >= 20 && v <= 300 ? v : NaN;
@@ -44,29 +48,74 @@ export function timesIn(t: string): { at: number; min: number }[] {
   return out;
 }
 
-/** Hours slept that day from sleep entries ("slept 11pm woke 6:30"); 2 to 16 hours, else NaN. */
-export function sleepHours(data: AllData, k: string): number {
-  const text = entriesOf(data, k, 'sleep')
-    .map((e) => e.text + ' @' + e.time)
-    .join(' ; ');
-  const parts = text.split(';');
-  let bed: number | null = null;
-  let wake: number | null = null;
-  parts.forEach((p) => {
-    const lw = p.toLowerCase();
-    // OLD-BUG: positions come from the text with "@HH:MM" removed but are read against the full text (harmless
-    // while the time stamp is at the end of each part).
-    timesIn(p.replace(/@\d{1,2}:\d{2}/, '')).forEach((t) => {
-      const before = lw.slice(0, t.at);
-      const wi = Math.max(before.lastIndexOf('woke'), before.lastIndexOf('wake'), before.lastIndexOf('up at'));
-      const si = Math.max(before.lastIndexOf('slept'), before.lastIndexOf('sleep'), before.lastIndexOf('bed'));
-      if (wi < 0 && si < 0) return;
-      if (wi > si) wake = t.min;
-      else if (bed === null) bed = t.min;
+/** From 6 pm (to 4 AM) a "slept ..." entry is about the coming night. */
+const EVENING = 18 * 60;
+
+interface SleepEntry {
+  entry: Entry;
+  bed: number | null;
+  wake: number | null;
+}
+
+function sleepEntries(data: AllData, k: string): SleepEntry[] {
+  return entriesOf(data, k, 'sleep').map((entry) => {
+    let bed: number | null = null;
+    let wake: number | null = null;
+    (entry.text || '').split(';').forEach((p) => {
+      const lw = p.toLowerCase();
+      timesIn(p).forEach((t) => {
+        const before = lw.slice(0, t.at);
+        const wi = Math.max(before.lastIndexOf('woke'), before.lastIndexOf('wake'), before.lastIndexOf('up at'));
+        const si = Math.max(before.lastIndexOf('slept'), before.lastIndexOf('sleep'), before.lastIndexOf('bed'));
+        if (wi < 0 && si < 0) return;
+        if (wi > si) wake = t.min;
+        else if (bed === null) bed = t.min;
+      });
     });
+    return { entry, bed, wake };
   });
-  if (bed === null || wake === null) return NaN;
-  const d = ((((wake as number) - (bed as number)) % 1440) + 1440) % 1440;
+}
+
+const stampedLate = (e: Entry) => dayMinutes(e.time || '00:00') >= EVENING;
+
+/** The day's last entry that names a bed time, with or without a wake. */
+export function lastBed(data: AllData, k: string): { bed: number; bedEntry: Entry } | null {
+  const x = sleepEntries(data, k)
+    .filter((e) => e.bed !== null)
+    .pop();
+  return x ? { bed: x.bed as number, bedEntry: x.entry } : null;
+}
+
+/**
+ * The night that ended on day k: the wake time is logged that day; the bed time either with it, or that morning, or
+ * the evening before (which sits on the previous 4 AM day).
+ */
+export function sleepNight(data: AllData, k: string): { bed: number; wake: number; bedEntry: Entry } | null {
+  const day = sleepEntries(data, k);
+  let w = day.length - 1;
+  while (w >= 0 && day[w].wake === null) w--;
+  if (w < 0) return null;
+  const wake = day[w].wake as number;
+  let from = day.find((x) => x.bed !== null && x.wake !== null);
+  if (!from)
+    from = day.find((x, i) => {
+      if (x.bed === null) return false;
+      // typed after the wake: only a morning note about last night counts
+      return i < w || (!stampedLate(x.entry) && (x.bed >= EVENING || x.bed < 12 * 60));
+    });
+  if (!from) {
+    const prev = sleepEntries(data, shiftDateKey(k, -1));
+    for (let i = prev.length - 1; i >= 0 && prev[i].wake === null && !from; i--)
+      if (prev[i].bed !== null && stampedLate(prev[i].entry)) from = prev[i];
+  }
+  return from ? { bed: from.bed as number, wake, bedEntry: from.entry } : null;
+}
+
+/** Hours of the night that ended that day ("slept 11pm" + "woke 6:30"); 2 to 16 hours, else NaN. */
+export function sleepHours(data: AllData, k: string): number {
+  const n = sleepNight(data, k);
+  if (!n) return NaN;
+  const d = (((n.wake - n.bed) % 1440) + 1440) % 1440;
   return d >= 120 && d <= 960 ? d / 60 : NaN;
 }
 

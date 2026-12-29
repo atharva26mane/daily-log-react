@@ -438,3 +438,6 @@ body.hx-hist .edge-blur {
   box-shadow: var(--focus-ring);
   border-radius: var(--r-sm);
 }
+
+/* an entry of today found by search */
+.hist .hist-row.p5-hit { box-shadow: 0 0 0 2px var(--accent); }
