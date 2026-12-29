@@ -107,7 +107,17 @@ export function alertId(at: number, tag: string): number {
 
 /** `setReminders({json})` payload for what the phone shows by itself. */
 export function remindersJson(items: readonly SchedItem[], all = false): string {
-  return JSON.stringify(items.filter((x) => toPhone(x, all)).map((x) => (all ? { ...one(x), ...extra(x) } : one(x))));
+  const out = items.filter((x) => toPhone(x, all)).map((x) => (all ? { ...one(x), ...extra(x) } : one(x)));
+  // Two alerts of one minute can hash to one id and the phone keeps only one: the second takes a free slot of that
+  // minute. The first keeps alertId, which the phone's own repeats use too (ReminderCore.alertId).
+  const used = new Set<number>();
+  for (const r of out) {
+    const base = Math.floor(r.at / 60000) * 7;
+    for (let s = 1; used.has(r.id) && s <= 6; s++) r.id = base + s;
+    for (let k = 1; used.has(r.id); k++) r.id = base + k * 1000000000;
+    used.add(r.id);
+  }
+  return JSON.stringify(out);
   function one(x: SchedItem): NativeReminder {
     const a = alOf(x);
     if (isPlan(x)) {

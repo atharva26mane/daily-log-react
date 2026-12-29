@@ -4,7 +4,7 @@
 // the day before. No medical claims: it only says what went together in your own logs.
 import type { AllData, Settings } from '../storage/types';
 import { dayMinutes, getTodayKey, shiftDateKey, type DayKey } from '../time/day';
-import { entriesOf, sleepHours, timesIn } from '../insights/trends';
+import { entriesOf, lastBed, sleepHours, sleepNight } from '../insights/trends';
 import { dayEntries, extractWaterMl } from '../water/amount';
 import { cafCutoff, cafDay, cafOf } from './caffeine';
 
@@ -17,26 +17,25 @@ const LATE_BED = 23 * 60 + 30;
 
 /** Bedtime of the night stored on day k, as day minutes (after midnight = over 1440), or NaN. */
 export function bedMin(data: AllData, k: DayKey): number {
-  const es = entriesOf(data, k, 'sleep');
-  for (let i = es.length - 1; i >= 0; i--) {
-    const f = es[i].sleep as { bed?: string } | undefined;
-    if (f && typeof f.bed === 'string' && /^\d{1,2}:\d{2}$/.test(f.bed)) return dayMinutes(f.bed);
-    const t = (es[i].text || '').toLowerCase();
-    const at = Math.max(t.indexOf('slept'), t.indexOf('bed'), t.indexOf('sleep'));
-    if (at < 0) continue;
-    const tm = timesIn(t.slice(at)).filter((x) => x.at >= 0)[0];
-    if (tm) {
-      const h = Math.floor(tm.min / 60);
-      return dayMinutes(String(h % 24).padStart(2, '0') + ':' + String(tm.min % 60).padStart(2, '0'));
-    }
-  }
-  return NaN;
+  const n = sleepNight(data, k);
+  const es = n ? [n.bedEntry] : entriesOf(data, k, 'sleep').reverse();
+  const stated = (e: (typeof es)[number]) => {
+    const f = e.sleep as { bed?: string } | undefined;
+    return f && typeof f.bed === 'string' && /^\d{1,2}:\d{2}$/.test(f.bed) ? f.bed : '';
+  };
+  const rec = es.map(stated).find(Boolean);
+  if (rec) return dayMinutes(rec);
+  const bed = n ? n.bed : lastBed(data, k)?.bed;
+  if (bed === undefined) return NaN;
+  return dayMinutes(String(Math.floor(bed / 60) % 24).padStart(2, '0') + ':' + String(bed % 60).padStart(2, '0'));
 }
 
-/** Water logged by 6 pm that day, ml. */
+/** Water logged by 6 pm that day, ml; NaN when no water was logged at all (unknown, not zero). */
 function waterByEvening(data: AllData, k: DayKey): number {
-  return dayEntries(data, k)
-    .filter((e) => e.cat === 'water' && dayMinutes(e.time || '00:00') <= EVENING)
+  const water = dayEntries(data, k).filter((e) => e.cat === 'water');
+  if (!water.length) return NaN;
+  return water
+    .filter((e) => dayMinutes(e.time || '00:00') <= EVENING)
     .reduce((a, e) => a + extractWaterMl(e.text), 0);
 }
 /** The last meal that day was at 9 pm or later. */

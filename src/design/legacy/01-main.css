@@ -1357,6 +1357,9 @@
     #offline-bar svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     body[data-ts="l"] .sheet:not(.chat-sheet) > *, body[data-ts="l"] #cards-container, body[data-ts="l"] .bubble { zoom: 1.12; }
     body[data-ts="xl"] .sheet:not(.chat-sheet) > *, body[data-ts="xl"] #cards-container, body[data-ts="xl"] .bubble { zoom: 1.25; }
+    /* kit sheets, and the cards of the living worlds (the drawn scenes keep their fixed layout) */
+    body[data-ts="l"] :is(.ds-sheet, .wd-extras) > *, body[data-ts="l"] .ww-body > :not(.ww-drift) { zoom: 1.12; }
+    body[data-ts="xl"] :is(.ds-sheet, .wd-extras) > *, body[data-ts="xl"] .ww-body > :not(.ww-drift) { zoom: 1.25; }
     @media (prefers-reduced-motion: reduce) { .bubble.pop, .bubble.thinking i, .chat-mic.live { animation: none; } #offline-bar, #offline-bar.show { transition: opacity 100ms linear; transform: none; } }
     /* ---------- to-do ---------- */
     .todo-card { position: relative; background: var(--c-rgb-255-255-255-0p9); border: 1px solid var(--c-rgb-64-81-59-0p12); border-radius: 28px; padding: 16px 14px 10px; margin-bottom: 14px; box-shadow: 0 12px 30px var(--c-rgb-26-38-24-0p22); }

@@ -8,7 +8,8 @@ import { waterTargetOf } from '../storage/store';
 import { formatDisplayDate, getCurrentHHMM, getTodayKey, shiftDateKey, sortEntries, type DayKey } from '../time/day';
 import { fixTypos } from './local';
 import { aiCtx } from './context';
-import { memCtx } from './memory';
+import { memCtx, memoryOn } from './memory';
+import { buildRecall } from './recall';
 import { ACTIONS_SCHEMA, buildSiteState, type SiteState, type Wp2PlanInfo } from './siteState';
 import { todoSummary } from './todoAdd';
 import { aiToneLine } from './tone';
@@ -38,14 +39,14 @@ export function chatNeeds(history: readonly ChatMsg[], planMode: boolean): ChatN
       /water|paani|pani|glass|katori|bottle|\bml\b|litre|thirst|hydrat|drink|urine|sip|stool|constipat|fibre|fiber/.test(
         us,
       ),
-    todo: /to-?do|to do|remind|remember|forget|need to|have to|should|must|want to|will |going to|gonna|plan|task|list|tomorrow|tonight|later|next week|this week|buy|call|appointment|every ?day|everyday|daily|each day|roz|routine|habit|add |finish|complete|submit|study|clean|pay|book|meet|cook|gym|exercise|walk|read|alert|alarm/.test(
+    todo: /to-?do|to do|remind|remember|forget|need to|have to|should|must|want to|will |going to|gonna|plan|task|list|tomorrow|tonight|later|next week|this week|buy|call|appointment|every ?day|everyday|daily|each day|roz|routine|habit|add |finish|complete|submit|study|clean|pay|book|meet|cook|gym|exercise|walk|read|alert|alarm|\bpending\b|\bleft\b|\b(over)?due\b/.test(
       us,
     ),
     plan: !!planMode || /\bplan\b|goal|habit|gain |lose |in a year|in \d+ (weeks?|months?)/.test(us),
     app: /\b(how|where|which|open|show|find|setting|button|screen|feature|leaderboard|snippet|backup|theme|design|what is)\b/.test(
       us,
     ),
-    history: /yesterday|last (night|week)|week|days|average|trend|so far|compare|usually/.test(us),
+    history: /yesterday|last (night|week)|week|days|average|trend|so far|compare|usual|same (as|thing)/.test(us),
     gudlax: /gudlax|syrup|laxative/.test(us),
     act: /\b(change|edit|set|turn|switch|move|update|delete|remove|rename|correct|cancel|hide|enable|disable|undo|fix)\b|\b(wake|sleep|bed|breakfast|lunch|dinner)\s*(time|goal)|goal|signal|thirst|dark urine|settings?|theme|design|(old|new|classic|previous) look|ocean|monsoon|copy button|text size|vibration|sound|dynamic|water plan|my name|bottle|katori|glass size|categor/.test(
       us,
@@ -168,6 +169,7 @@ export function buildChatSystem(need: ChatNeeds, w: AiWorld, c: ChatPromptCtx): 
     need.act && site.text,
     need.todo && !need.act && 'OPEN TO-DOS (not done yet):\n' + todoSummary(S, now),
     need.water || need.todo || need.plan || need.history ? aiCtx(data, S, now, { bottleCtx: c.bottleCtx }) : memCtx(S),
+    (need.history || need.plan) && buildRecall(data, S, now),
     c.planMode
       ? '\nPLAN MODE IS ON. The user is here to plan a big goal, not to log. Act like a calm coach. Use rule 20: ask at most two short questions if you need the goal, the date or the starting point, otherwise build the plan now.'
       : '',
@@ -189,10 +191,8 @@ export function buildChatSystem(need: ChatNeeds, w: AiWorld, c: ChatPromptCtx): 
     need.water &&
       '12. Timing advice (for example "when should I drink water?"): look at the time now, the last water entry, and the meals logged today. Suggest small amounts (about 150 to 250 ml) spaced through the day, small sips close to a meal, and a proper glass about 30 to 45 minutes after a meal. Always say the reason in one short sentence. Never go over the daily target by a lot.',
     '13. You are not a doctor. Do not diagnose. If the user reports blood, strong pain or something worrying, tell them in one short line to talk to a doctor, and still log it.',
-    // OLD-BUG: `'14. ...\n' + need.water && '15. ...'` is ('14...' + need.water) && '15...', which is always the
-    // rule 15 text: rule 14 is never sent and rule 15 is sent even when water is not talked about.
-    '14. If you are unsure what the user means or a time or amount is missing, ask ONE short question instead of guessing.\n' +
-      need.water &&
+    '14. If you are unsure what the user means or a time or amount is missing, ask ONE short question instead of guessing.',
+    need.water &&
       '15. Water needs differ by person. Dark yellow or orange urine means drink more now. Pale or clear urine means they are well hydrated, so no extra water is needed. Constipation or hard stool needs steady water through the day (plus fibre), not one big drink. Heavy activity or heat means more. Use only what the person has logged or said, and never diagnose. For anything serious, suggest seeing a doctor.',
     need.todo &&
       '16. TO-DO LIST. Things the user WANTS or NEEDS to do later are plans, not logs: chores, buying things, learning, appointments, "I should", "need to", "remember to", "tomorrow I will", "this week I want to". Put each one in "todos" (never in "entries"), one item per task, short plain words. "when" is one of: today, tomorrow, week (this week), 2weeks, month (this month). When they want a task on their list every day (every day, daily, roz, each morning, a routine), use when "today" and end the text with the words "every day"; the app then brings it back each day. A to-do with a "time" gets its own phone alert at that time, so do not also add a reminder for the same thing. If they give a clock time, put it in "time" as HH:MM (24-hour), otherwise "" . Say in your reply where you will put it, like: "I will add buy bananas to your to-do for tomorrow. Okay?" Things already done go in "entries". Do not repeat tasks already in OPEN TO-DOS. If the user asks what is on their list, answer from OPEN TO-DOS in one or two short lines and set action="none" with empty entries and todos.',
@@ -222,6 +222,8 @@ export function buildChatSystem(need: ChatNeeds, w: AiWorld, c: ChatPromptCtx): 
     need.plan &&
       '25. PLAN MODE DETAILS. When the goal and a time frame are given (for example "gain 5 kg in a year"), build the plan right away. Start today. Do not ask when to start. Ask a question only if the goal itself is missing, and at most one. If the user gives two goals in one message, make ONE plan for the main goal and put the other as steps (gym is a good step for gaining weight), then mention it in the reply. Make the steps concrete and small: what to eat or do, how often, and when to check progress.',
     '27. MEALS, DRINKS AND CORRECTIONS. A food entry\'s meal comes from the user\'s words first (snack, midday snack, evening snack, breakfast, nashta, lunch, dinner, tiffin), and only when they name none, from the time. Drinks like chai, adrak chai, coffee or tea with no number are 1 cup: add them as their own entry ("1 cup adrak chai"), never ask how many. Every thing the user names is its own entry, all in one answer. If the user corrects or complains about the entries you just proposed ("sorry, 11 am", "not lunch but snack", "make it 2", "you are adding it as lunch", "wrong"), never add a new entry and never save their words as an entry: say in one short line what changes, or ask ONE short question. Never ask the same question twice; if the user does not answer it, keep the default.',
+    memoryOn(S) &&
+      '28. SUMMARY. Only when this chat settled something worth knowing on another day (a decision, a plan, a change of routine), put one short line about it in "summary". Never health conditions, passwords or money. Otherwise leave "summary" as "".',
     need.act && ACTION_RULE,
     need.app && APP_GUIDE,
     aiToneLine(S),
@@ -234,9 +236,20 @@ export interface ContentMsg {
   parts: { text: string }[];
 }
 
-/** The last 12 messages that were not answered here, starting with a user message. */
+/** A line the app said by itself that asks the user something (so their next message answers it). */
+const asks = (m: ChatMsg): boolean => /\?|^How much|Which meal/.test(m.text) && !/try again/i.test(m.text);
+
+/**
+ * The last 12 messages, starting with a user message. The app's own questions are kept; a line that failed or was
+ * answered here is left out together with the user line before it.
+ */
 export function chatContents(history: readonly ChatMsg[]): ContentMsg[] {
-  const msgs = history.filter((m) => !m.local).slice(-12);
+  const kept: ChatMsg[] = [];
+  history.forEach((m) => {
+    if (!m.local || (m.role === 'model' && asks(m))) kept.push(m);
+    else if (m.role === 'model' && kept.length && kept[kept.length - 1].role === 'user') kept.pop();
+  });
+  const msgs = kept.slice(-12);
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   return msgs.map((m) => {
     let t = m.text;
@@ -288,6 +301,7 @@ export function chatResponseSchema(ids: readonly string[], withActions: boolean)
       action: { type: 'STRING', enum: ['propose', 'add_pending', 'none'] },
       open: { type: 'STRING', enum: ['none', ...OPEN_TARGETS] },
       remember: { type: 'ARRAY', items: { type: 'STRING' } },
+      summary: { type: 'STRING' },
       plan: {
         type: 'OBJECT',
         properties: {

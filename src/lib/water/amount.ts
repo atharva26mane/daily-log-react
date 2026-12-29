@@ -13,13 +13,57 @@ export function dayEntries(data: AllData, key: DayKey): Entry[] {
   return list.every((e) => e && typeof e === 'object') ? list : list.filter((e) => e && typeof e === 'object');
 }
 
+const CONTAINER = '(?:glass(?:es)?|cups?|katoris?|bottles?)';
+const COUNT = '(\\d+(?:\\.\\d+)?|a|an|one|two|three|four|five|ek|do|teen)';
+const SIZE = '(\\d+(?:\\.\\d+)?)\\s*(ml|millilit(?:er|re)s?|lit(?:er|re)s?|ltr|l)\\b';
+const UNIT = '(?=\\s*(?:(?:a|an)\\s+)?(?:ml\\b|lit(?:er|re)s?\\b|ltr\\b|l\\b|glass|cup|katori|bottle))';
+
+/**
+ * Rewrites amounts said in other ways to plain numbers: "1,000 ml", "1,5 l", "1/2 glass", "half a glass",
+ * "1 and half litre", "dedh litre"; a sized container ("300ml glass", "a glass of 300 ml") is one amount.
+ */
+export function plainAmounts(text: string): string {
+  const num = (w: string | undefined) => (w == null ? 1 : (NUMW[w] ?? parseFloat(w)));
+  const sized = (n: string | undefined, size: string, unit: string) =>
+    Math.round(num(n) * parseFloat(size) * (/^m/.test(unit) ? 1 : 1000)) + 'ml';
+  return (
+    text
+      .toLowerCase()
+      .replace(/(\d),(\d{3})(?=\s*(?:ml|millilit))/g, '$1$2')
+      .replace(/(\d),(\d{1,2})(?=\s*(?:l|ltr|lit(?:er|re)s?)\b)/g, '$1.$2')
+      .replace(/\bdedh\b/g, '1.5')
+      .replace(/\ba?dhai\b/g, '2.5')
+      .replace(
+        /\b(\d+|one|two|three|ek|do)\s+(?:(?:and|&)\s+(?:a\s+)?(?:half\b|1\/2)|1\/2)/g,
+        (_, n: string) => String(num(n) + 0.5),
+      )
+      .replace(
+        /\b(\d+|a|an|one|two|three|ek|do)\s+(lit(?:er|re)|ltr|l|glass|cup|bottle)\s+and\s+(?:a\s+)?half\b/g,
+        (_, n: string, u: string) => num(n) + 0.5 + ' ' + u,
+      )
+      .replace(new RegExp('\\b([1-3])\\s*/\\s*([2-4])' + UNIT, 'g'), (_, a: string, b: string) => String(+a / +b))
+      .replace(/\b(?:a\s+)?half\s+(?:a\s+|an\s+)?(?=(?:lit|ltr|glass|cup|katori|bottle))/g, '0.5 ')
+      .replace(/(\d)\s+(?:a|an)\s+(?=(?:lit|ltr|glass|cup|katori|bottle))/g, '$1 ')
+      // "2 glasses of 300 ml"
+      .replace(
+        new RegExp('(?:\\b' + COUNT + '\\s*)?\\b' + CONTAINER + '\\s*(?:of\\s+|\\(\\s*)?' + SIZE, 'g'),
+        (_, n: string | undefined, s: string, u: string) => sized(n, s, u),
+      )
+      // "300 ml glass", "2 500ml bottles"
+      .replace(
+        new RegExp('(?:\\b' + COUNT + '\\s*(?:x\\s*)?(?<=\\s|x))?\\b' + SIZE + '\\s*' + CONTAINER + '\\b', 'g'),
+        (_, n: string | undefined, s: string, u: string) => sized(n, s, u),
+      )
+  );
+}
+
 /**
  * Water amount used for every total. Litres + ml; else a bare 2-4 digit number 20-5000 (clock
  * times removed); else "N glass" x 200 or "glass" = 200. Old entries always count 200 per glass.
  */
 export function extractWaterMl(text: string | null | undefined): number {
   if (!text || typeof text !== 'string') return 0;
-  const lower = text.toLowerCase();
+  const lower = plainAmounts(text);
   let total = 0;
   let foundExplicit = false;
   const litreRegex = /(\d+(?:\.\d+)?)\s*(?:litres?|liters?|l)\b/g;
@@ -42,8 +86,8 @@ export function extractWaterMl(text: string | null | undefined): number {
     }
   }
   if (total === 0) {
-    const g = lower.match(/(\d+)\s*glass/);
-    if (g) total = parseInt(g[1], 10) * 200;
+    const g = lower.match(/(\d+(?:\.\d+)?)\s*glass/);
+    if (g) total = Math.round(parseFloat(g[1]) * 200);
     else if (/\bglass\b/.test(lower)) total = 200;
   }
   return total;
@@ -151,8 +195,8 @@ export interface WaterAmount {
 export function parseWaterAmount(text: string | null | undefined, U: WaterUnits): WaterAmount {
   const t =
     ' ' +
-    String(text || '')
-      .toLowerCase()
+    plainAmounts(String(text || ''))
+      .replace(/\b\d{1,2}(?::\d{2})?\s*baje\b/g, ' ')
       .replace(/\b\d{1,2}:\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)?/g, ' ')
       .replace(/\b\d{1,2}\.\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)/g, ' ')
       .replace(/\b(?:at|by|@)\s*\d{1,2}\b(?:\s*(?:am|pm))?/g, ' ')

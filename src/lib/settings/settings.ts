@@ -355,3 +355,10 @@ export function applyWp2Time(s: Settings, id: string, value: string): Settings {
   }
   return { ...s, mealTimes: { ...(s.mealTimes || {}), [id.replace('wp2-', '')]: v } };
 }
+
+/** "Export backup file" in the phone app. */
+export const EXPORT_SAVED = 'Saved in Downloads, in the Daily Log Next folder';
+
+/** Second question when signing out would delete entries the account does not have yet. */
+export const SIGNOUT_UNSENT =
+  'Some entries are not saved to your account yet. If you sign out now, they are deleted from this phone for good. Sign out anyway?';

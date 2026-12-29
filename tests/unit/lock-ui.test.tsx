@@ -242,7 +242,7 @@ describe('Forgot PIN', () => {
     expect(localStorage.getItem(KEY)).not.toBeNull();
   });
 
-  it('synced: removes the lock first, then signs out', async () => {
+  it('synced: signs out, then removes the lock', async () => {
     localStorage.setItem(KEY, JSON.stringify(saved));
     cloud.gate = 'open';
     cloud.me = { uid: 'u1', email: 'e@x.com', name: 'E', status: 'approved', ai: false, admin: false };
@@ -254,7 +254,8 @@ describe('Forgot PIN', () => {
     await act(async () => $('#lk-forgot').click());
     await act(async () => $('#lk-fg-go').click());
     expect(out).toHaveBeenCalledTimes(1);
-    expect(keyAtSignOut).toBeNull();
+    expect(keyAtSignOut).not.toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
   });
 });
 

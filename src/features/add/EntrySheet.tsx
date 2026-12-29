@@ -26,6 +26,7 @@ import {
   VIEW_ONLY_MSG,
 } from '../../lib/entries/entries';
 import { store } from '../../lib/storage/store';
+import { getTodayKey, shortDate, weekdayLong } from '../../lib/time/day';
 import { Button, Chip, Chips, Icon } from '../../components/kit';
 import { favAdd, favMeals, favRemove, favSorted, favUsed, isFav } from '../../lib/track/favs';
 import { buzz } from '../ai/fx';
@@ -57,12 +58,22 @@ interface Init {
   locked: boolean;
   tag: string;
   placeholder: string;
+  /** The sheet was opened for the current day (so it follows the day change at 4 AM). */
+  onToday: boolean;
 }
 
 function init(a: EntryArg): Init {
   const day = a.day || activeDay();
   const st = categoryState(store.settings);
-  const base = { ok: true, day, editId: null, text: '', time: defaultEntryTime(), placeholder: DEFAULT_PH };
+  const base = {
+    ok: true,
+    day,
+    editId: null,
+    text: '',
+    time: defaultEntryTime(),
+    placeholder: DEFAULT_PH,
+    onToday: day === getTodayKey(),
+  };
   if (!canEdit(day)) return { ...base, ok: false, cat: 'food', locked: false, tag: '' };
   if (a.id) {
     const item = getDayEntries(store.data, day).find((e) => e.id === a.id);
@@ -96,11 +107,12 @@ function EntryBody({ a }: { a: EntryArg }) {
   const world = useWorldLook();
   const [first] = useState(() => init(a));
   // a new line is kept as a draft until it is saved; an entry being edited keeps its own text
-  const [draft, setDraft, clearDraft] = useDraft('add-entry' + (a.cat ? '-' + a.cat : ''));
+  const [draft, setDraft, clearDraft] = useDraft('add-entry' + (a.cat ? '-' + a.cat : '') + '-' + first.day);
   const [edited, setEdited] = useState(first.text);
   const text = first.editId ? edited : draft;
   const [error, setError] = useState('');
   const setText = (v: string) => {
+    if (busy.current) return; // the line being sorted does not change
     setError('');
     (first.editId ? setEdited : setDraft)(v);
   };
@@ -108,17 +120,26 @@ function EntryBody({ a }: { a: EntryArg }) {
     !first.locked && text ? detectCategory(text, categoryState(store.settings)) : first.cat,
   );
   const [time, setTime] = useState(first.time);
+  const timeTouched = useRef(false);
   const [locked, setLocked] = useState(first.locked);
   const [tag, setTag] = useState(first.tag);
   const [sorting, setSorting] = useState(false);
   const busy = useRef(false);
   const inp = useRef<HTMLInputElement>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const dayName = first.day === getTodayKey() ? '' : weekdayLong(first.day) + ' ' + shortDate(first.day);
   const st = categoryState(s.settings);
   const cats = visibleCategories(st);
   const adding = !first.editId;
   // "Again": your most used lines (only the forced category when a card's + opened it)
   // live-ok: suggestions picked once when the sheet opens
-  const [again] = useState(() => (adding ? againList(store.data, /:/.test(first.placeholder) ? first.cat : null) : []));
+  const [again] = useState(() => (adding ? againList(store.data, a.cat || null) : []));
 
   useEffect(() => {
     if (!first.ok) {
@@ -144,9 +165,7 @@ function EntryBody({ a }: { a: EntryArg }) {
       inp.current?.focus();
       return;
     }
-    const day = first.day;
     const editId = first.editId;
-    const tm = (time || defaultEntryTime()) as string;
     // "Sorting…" only while the AI is asked (old: not for lines sorted here)
     const asks = !editId && !locked && aiOn() && !localCat(t, st);
     busy.current = true; // rapid taps make one entry
@@ -167,6 +186,8 @@ function EntryBody({ a }: { a: EntryArg }) {
     } finally {
       if (asks) setSorting(false);
     }
+    // closed while sorting (Cancel, back, drag): nothing is saved and the draft stays
+    if (!alive.current || !ui.isOpen('entry')) return;
     if (!r.save) {
       busy.current = false;
       setLocked(true);
@@ -174,7 +195,15 @@ function EntryBody({ a }: { a: EntryArg }) {
       toast(r.toast);
       return;
     }
-    if (r.toastBefore) toast(r.toastBefore);
+    // a sheet left open overnight: an untouched day and time mean now
+    const fresh = !editId && !timeTouched.current;
+    const day = fresh && first.onToday ? getTodayKey() : first.day;
+    const tm = ((fresh ? '' : time) || defaultEntryTime()) as string;
+    if (editId && !getDayEntries(store.data, day).some((e) => e.id === editId)) {
+      ui.close('entry');
+      toast('That entry is no longer there');
+      return;
+    }
     setCat(r.cat);
     setData(
       editId
@@ -188,7 +217,10 @@ function EntryBody({ a }: { a: EntryArg }) {
     buzz(10);
     if (!editId) clearDraft();
     ui.close('entry');
-    toast(r.toastAfter || (editId ? 'Saved' : 'Added'));
+    const to = day === getTodayKey() ? '' : ' to ' + weekdayLong(day) + ' ' + shortDate(day);
+    const done = r.toastAfter || (editId ? 'Saved' : 'Added') + to;
+    // one toast shows at a time, so the AI note goes in the same one
+    toast(r.toastBefore ? done + '. ' + r.toastBefore : done);
   };
 
   return (
@@ -197,6 +229,11 @@ function EntryBody({ a }: { a: EntryArg }) {
       <h2 className="ds-h2 r2-title" id="modal-title">
         {adding ? 'Add entry' : 'Edit entry'}
       </h2>
+      {dayName ? (
+        <p className="ds-help" id="entry-day">
+          For {dayName}
+        </p>
+      ) : null}
 
       <div className={'ds-field' + (error ? ' is-error' : '')}>
         <label className="ds-label" htmlFor="entry-text-input">
@@ -210,6 +247,7 @@ function EntryBody({ a }: { a: EntryArg }) {
           placeholder={first.placeholder}
           ref={inp}
           value={text}
+          readOnly={sorting}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'entry-text-error' : undefined}
           onChange={(e) => {
@@ -336,7 +374,10 @@ function EntryBody({ a }: { a: EntryArg }) {
           className="ds-input"
           type="time"
           value={time}
-          onChange={(e) => setTime(e.target.value)}
+          onChange={(e) => {
+            timeTouched.current = true;
+            setTime(e.target.value);
+          }}
         />
       </div>
 

@@ -23,7 +23,7 @@ import {
 import { lbMyGroups, snFeed, type LbGroup, type SnItem } from '../../lib/social/rpc';
 import { KEYS } from '../../lib/storage/keys';
 import { store } from '../../lib/storage/store';
-import { getTodayKey } from '../../lib/time/day';
+import { getTodayKey, keyToDate } from '../../lib/time/day';
 import { todoStat, type TodoItem } from '../../lib/todos';
 import { getWaterTotal } from '../../lib/water/amount';
 import { homeBus } from '../today';
@@ -140,9 +140,10 @@ export async function loadFeed(): Promise<void> {
 /** The day printed on the border: date, litres today, to-dos done/total. */
 export function stampNow(): string {
   const now = new Date();
+  const today = getTodayKey(now);
   let w = 0;
   try {
-    w = getWaterTotal(store.data[getTodayKey(now)] || []);
+    w = getWaterTotal(store.data[today] || []);
   } catch {
     w = 0;
   }
@@ -152,7 +153,8 @@ export function stampNow(): string {
   } catch {
     t = null;
   }
-  return dayStamp(now, w, t);
+  // before 4 AM the litres and to-dos are still yesterday's, so the date is too
+  return dayStamp(keyToDate(today), w, t);
 }
 
 // ---------- badges, strip ----------

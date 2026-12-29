@@ -11,6 +11,23 @@ const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, fou
 const MON_NICE = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+const MONTH_WORD =
+  '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DATE_RE = new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ' + MONTH_WORD + '\\b');
+const WEEKDAY_RE =
+  /\b(?:on|this|next|coming|by|before) (sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:s|nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?)\b/;
+
+/** The next real date for "31 jan"; null for a date that does not exist ("31 feb"). */
+function dateFrom(today: DayKey, day: number, month: string): DayKey | null {
+  const mi = MONTHS.indexOf(month.slice(0, 3));
+  const y = noonOf(today).getFullYear();
+  for (const yy of [y, y + 1]) {
+    const k = yy + '-' + pad2(mi + 1) + '-' + pad2(day);
+    if (k >= today && day >= 1 && new Date(yy, mi, day, 12).getMonth() === mi) return k;
+  }
+  return null;
+}
+
 /** Old `dd`: a day key at local noon (so DST never moves the day). */
 export function noonOf(k: DayKey): Date {
   return new Date(k + 'T12:00:00');
@@ -78,21 +95,16 @@ export function parseWhen(text: unknown, now: Date = new Date()): When {
         : m[2] === 'week'
           ? shiftDateKey(today, 7 * n)
           : shiftDateKey(today, 30 * n);
-  } else if (
-    (m = t.match(/\b(\d{1,2})(?:st|nd|rd|th)?(?: of)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/))
-  ) {
-    const y = noonOf(today).getFullYear();
-    let cand = y + '-' + pad2(MONTHS.indexOf(m[2]) + 1) + '-' + pad2(+m[1]);
-    if (cand < today) cand = y + 1 + cand.slice(4);
-    out.due = cand;
+  } else if ((m = t.match(DATE_RE))) {
+    out.due = dateFrom(today, +m[1], m[2]);
   } else if (/\bnext week\b/.test(t)) {
     const d0 = noonOf(today).getDay();
     out.due = shiftDateKey(today, (8 - d0) % 7 || 7);
   } else if (/\b(this weekend|weekend)\b/.test(t)) {
     const ds = noonOf(today).getDay();
     out.due = shiftDateKey(today, ds === 6 ? 0 : (6 - ds + 7) % 7);
-  } else if ((m = t.match(/\b(?:on|this|next|coming|by|before) (sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/))) {
-    const diff = (WD.indexOf(m[1]) - noonOf(today).getDay() + 7) % 7;
+  } else if ((m = t.match(WEEKDAY_RE))) {
+    const diff = (WD.indexOf(m[1].slice(0, 3)) - noonOf(today).getDay() + 7) % 7;
     out.due = shiftDateKey(today, diff || 7);
   } else if (/\bnext month\b/.test(t)) {
     const dn = noonOf(today);

@@ -2,7 +2,15 @@
 import { ui } from '../../app/ui';
 import { showToast } from '../../components/kit';
 import { toast } from '../../components/toast';
-import { canEdit, removeEntry, restoreEntry, VIEW_ONLY_MSG, type DeletedEntry } from '../../lib/entries/entries';
+import {
+  canEdit,
+  removeEntry,
+  restoreEntry,
+  retickDose,
+  untickDose,
+  VIEW_ONLY_MSG,
+  type DeletedEntry,
+} from '../../lib/entries/entries';
 import { CHEER_BUZZ, CHEER_TEXT, SPARKLE_BIG, SPARKLE_SMALL } from '../../lib/home/hero';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
@@ -37,7 +45,8 @@ export function openEdit(id: string): void {
 // ---- delete with a 5 s undo (old `deleteById`, `window.__delUndo`) ----
 type UndoL = (show: boolean) => void;
 const undoSubs = new Set<UndoL>();
-let undoData: DeletedEntry | null = null;
+/** Deleted entries still undoable, newest last: each Undo tap brings one back. */
+let undoStack: (DeletedEntry & { tickedAt?: number })[] = [];
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 export function onUndo(f: UndoL): () => void {
   undoSubs.add(f);
@@ -49,22 +58,33 @@ export function deleteById(id: string, key: string = activeKey()): void {
   if (!canEdit(key)) return;
   const r = removeEntry(store.data, key, id);
   if (!r) return;
-  undoData = r.undo;
-  store.commit({ data: r.data });
+  // a medicine entry: its dose is unticked and the stock comes back
+  const d = untickDose(store.settings, key, r.undo.entry);
+  undoStack.push({ ...r.undo, tickedAt: d?.at });
+  store.commit({ data: r.data, ...(d ? { settings: d.settings } : {}) });
+  startUndoWindow();
+}
+/** The bar shows for 5 s from the last delete or Undo. */
+function startUndoWindow(): void {
   showUndo(true);
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => {
     showUndo(false);
-    undoData = null;
+    undoStack = [];
   }, 5000);
 }
 export function undoDelete(): void {
-  if (!undoData) return;
-  const d = undoData;
-  undoData = null;
-  clearTimeout(undoTimer);
-  showUndo(false);
-  store.commit({ data: restoreEntry(store.data, d) });
+  const d = undoStack.pop();
+  if (!d) return;
+  if (undoStack.length) startUndoWindow();
+  else {
+    clearTimeout(undoTimer);
+    showUndo(false);
+  }
+  store.commit({
+    data: restoreEntry(store.data, d),
+    ...(d.tickedAt ? { settings: retickDose(store.settings, d.key, d.entry, d.tickedAt) } : {}),
+  });
   showToast('Entry is back', { icon: 'check-circle' });
 }
 

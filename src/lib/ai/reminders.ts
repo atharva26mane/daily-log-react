@@ -5,6 +5,7 @@ import { getDayEntries } from '../entries/entries';
 import type { AllData, CustomReminder, Settings } from '../storage/types';
 import { getTodayKey, pad2, shiftDateKey } from '../time/day';
 import { mealGapText, mealOf } from '../reminders/meal';
+import { matchReminders, nextDue, setToast, whichToast } from '../reminders/remAdd';
 import { todoAdd, type TodoEnv } from './todoAdd';
 import type { ChatMsg, Proposal } from './types';
 
@@ -19,12 +20,6 @@ function remOf(s: Settings): { water: { on: boolean; mode: string }; custom: Cus
   return { ...r, water: r.water || { on: true, mode: 'smart' }, custom: r.custom || [] };
 }
 
-/** OLD-BUG: a label matches when either one contains the other, so "Vitamin" also hits "Vitamin D", and an empty label matches anything. */
-const sameLabel = (label: string | undefined, key: string): boolean => {
-  const l = (label || '').toLowerCase();
-  return l === key || l.indexOf(key) >= 0 || key.indexOf(l) >= 0;
-};
-
 export interface RemAddEnv extends TodoEnv {
   /** Phone alerts allowed (old alertsOn()). */
   alertsOn: boolean;
@@ -38,12 +33,12 @@ export function remAdd(
 ): { settings: Settings; toast: string } {
   if (p.remove) {
     const rr = remOf(settings);
-    const k0 = (p.replaces || p.text).toLowerCase();
-    const n0 = rr.custom.length;
-    const custom = rr.custom.filter((x) => !sameLabel(x.label, k0));
+    const m = matchReminders(rr.custom, p.replaces || p.text, true);
+    if (m.ambiguous.length) return { settings, toast: whichToast(m.ambiguous) };
+    const custom = rr.custom.filter((x) => !m.found.includes(x));
     return {
       settings: { ...settings, reminders: { ...rr, custom } },
-      toast: custom.length < n0 ? 'Reminder removed' : 'No reminder with that name',
+      toast: m.found.length ? 'Reminder removed' : 'No reminder with that name',
     };
   }
   // a meal-linked reminder follows each day's meal, so it is always a repeating one
@@ -51,19 +46,19 @@ export function remAdd(
   const once = !meal && (p.repeat === 'today' || p.repeat === 'tomorrow' || p.due || p.once);
   if (once) {
     const today = getTodayKey(env.now);
-    const due = p.due || (p.repeat === 'tomorrow' ? shiftDateKey(today, 1) : today);
-    const r = todoAdd(settings, p.text, 'today', p.time, due, env);
+    const n = nextDue(p.due || (p.repeat === 'tomorrow' ? shiftDateKey(today, 1) : today), p.time, env.now);
+    const r = todoAdd(settings, p.text, 'today', p.time, n.due, env);
     return {
       settings: r.settings,
-      toast: env.alertsOn
-        ? 'Reminder set for ' + p.time
-        : 'Saved. Turn on alerts in Settings > Reminders to get notified',
+      toast: setToast(p.time, n.moved, env.alertsOn),
     };
   }
   const days = p.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : p.repeat === 'weekends' ? [0, 6] : [];
   const r = remOf(settings);
-  const key = (p.replaces || p.text).toLowerCase();
-  const i = r.custom.findIndex((x) => sameLabel(x.label, key));
+  // a new reminder only updates one with exactly its name; "replaces" may name an existing one loosely
+  const m = matchReminders(r.custom, p.replaces || p.text, !!p.replaces);
+  if (m.ambiguous.length) return { settings, toast: whichToast(m.ambiguous) };
+  const i = m.found.length ? r.custom.indexOf(m.found[0]) : -1;
   let custom: CustomReminder[];
   if (i >= 0) {
     const ex: CustomReminder = { ...r.custom[i], time: p.time, days, on: true };

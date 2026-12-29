@@ -10,6 +10,7 @@ import { lsGet, lsJson } from '../storage/local';
 import { store } from '../storage/store';
 import type { AllData, AuthCache, Settings } from '../storage/types';
 import { decide, hasData, mergeFrom, replaceWith, type CloudRow } from './merge';
+import { sanitizeData, sanitizeSettings } from '../storage/sanitize';
 
 export type GateState = 'loading' | 'signin' | 'pending' | 'blocked' | 'error' | 'open';
 
@@ -33,7 +34,14 @@ export class Cloud {
   gateMsg = '';
   syncText = '';
   me: AuthCache | null = null;
-  private dirty = false;
+  /** A change made here has not reached the cloud yet. Saved, so a restart does not forget it. */
+  private dirty = lsGet(KEYS.dirty) === '1';
+  /** Only bookkeeping waits to be sent: a newer cloud row may simply replace it. */
+  private minor = false;
+  /** Counts changes, so a save does not clear `dirty` for one made while it ran. */
+  private changes = 0;
+  private wiping = false;
+  private chain: Promise<void> = Promise.resolve();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private lastPull = 0;
   private ready = false;
@@ -143,7 +151,6 @@ export class Cloud {
         // instead of asking to sign in again.
         if (isNetworkError(r.error)) return this.offline();
         if (this.exchanging) return;
-        this.firstSyncOver();
         return this.setGate('signin');
       }
       await this.afterSession(r.data.session);
@@ -159,28 +166,18 @@ export class Cloud {
     if (lsGet(KEYS.uid) !== c.uid || !lsGet(KEYS.sync)) return false; // this phone has not taken their data yet
     if (/[?&]code=|access_token=/.test(location.search + location.hash)) return false;
     this.me = c;
-    // nothing is sent up until the cloud's copy has been looked at, so another device's changes are not written over
-    this.firstSync = new Promise<void>((done) => (this.endFirstSync = done));
     this.openApp();
     this.setupUi();
     return true;
   }
-  private firstSync: Promise<void> | null = null;
-  private endFirstSync: () => void = () => {};
-  private firstSyncOver() {
-    if (!this.firstSync) return;
-    this.firstSync = null;
-    this.endFirstSync();
-  }
-
   private offline() {
-    this.firstSyncOver();
     const c = this.getCache();
     if (c && c.status === 'approved' && this.savedSessionUid() === c.uid) {
       this.me = c;
       this.openApp();
       this.setupUi();
       this.markReady();
+      this.retryDirty();
     } else this.setGate('error', "Can't reach sign-in. Check your internet and try again.");
   }
 
@@ -192,7 +189,7 @@ export class Cloud {
     const name = meta.full_name || meta.name || '';
     const prev = lsGet(KEYS.uid);
     if (prev && prev !== uid) {
-      this.wipeLocal();
+      await this.wipeLocal();
       (this.hooks.reload || (() => location.reload()))();
       return;
     }
@@ -203,13 +200,13 @@ export class Cloud {
       prof = Array.isArray(r.data) ? r.data[0] : r.data;
       if (!prof) throw new Error('no profile');
     } catch {
-      this.firstSyncOver();
       const c = this.getCache();
       if (c && c.uid === uid && c.status === 'approved' && this.savedSessionUid() === uid) {
         this.me = c;
         this.openApp();
         this.setupUi();
         this.markReady();
+        this.retryDirty();
         return;
       }
       return this.setGate('error', 'Could not reach the server. Try again in a moment.');
@@ -230,25 +227,23 @@ export class Cloud {
       this.stopPoll();
       await this.enter();
     } else if (this.me.status === 'blocked') {
-      this.firstSyncOver();
       this.stopPoll();
       this.setGate('blocked');
     } else {
-      this.firstSyncOver();
       this.setGate('pending');
       this.startPoll();
     }
   }
 
   private async enter() {
+    this.wiping = false;
     if (this.gate !== 'open') this.setGate('loading');
     this.setupUi();
     await Promise.race([this.syncOnLogin(), timeout(8000, undefined)]);
     store.setLocal(KEYS.uid, this.me!.uid, { quiet: true });
-    this.firstSyncOver();
     this.openApp();
     this.markReady();
-    if (this.dirty) this.markDirty(); // changed while the first look at the cloud was still going
+    this.retryDirty(); // changed while the first look at the cloud was still going, or before the restart
   }
   private startPoll() {
     this.stopPoll();
@@ -276,80 +271,125 @@ export class Cloud {
     this.mute = false;
     this.hooks.onApplied?.();
   }
-  private async push() {
+  private setDirty(on: boolean) {
+    this.dirty = on;
+    store.setLocal(KEYS.dirty, on ? '1' : null, { quiet: true });
+  }
+  private schedule(ms: number) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.push(), ms);
+  }
+  private retryDirty() {
+    if (!this.dirty) return;
+    this.setSync('Saving');
+    this.schedule(2500);
+  }
+  /** One sync at a time. */
+  private run(mode: 'login' | 'push' | 'pull'): Promise<void> {
+    const p = this.chain.then(() => this.syncNow(mode));
+    this.chain = p.catch(() => {});
+    return this.chain;
+  }
+  private push(): Promise<void> {
+    clearTimeout(this.timer);
+    return this.run('push');
+  }
+  /**
+   * Every look at the cloud and every save: the row is read first, a newer one is taken in, and only then is
+   * anything sent. Nothing is ever sent when the row could not be read.
+   */
+  private async syncNow(mode: 'login' | 'push' | 'pull') {
     const sb = this.sb;
     const me = this.me;
-    if (!sb || !me || me.status !== 'approved') return;
-    clearTimeout(this.timer);
-    if (this.firstSync && !this.pushingFirst) {
-      this.dirty = true;
-      return;
-    }
+    if (this.wiping || !sb || !me || me.status !== 'approved') return;
+    const failed = () => {
+      // a first look that failed is tried again, also with nothing to send (onboarding waits for it)
+      const never = !lsGet(KEYS.sync);
+      if (mode === 'pull' && !this.dirty && !never) return;
+      this.setSync('Waiting for internet');
+      if (this.dirty || never) this.schedule(30000);
+    };
+    if (store.damaged) return failed();
+    // without a session the row reads as empty: never take that for "no row yet"
     try {
-      const r = await sb
-        .from('user_data')
-        .upsert({ user_id: me.uid, data: store.data, settings: store.settings })
-        .select('updated_at')
-        .single();
-      if (r.error) throw r.error;
+      const s = await Promise.race([sb.auth.getSession(), timeout(9000, null)]);
+      if (!s?.data?.session) return failed();
+    } catch {
+      return failed();
+    }
+    const { row, ok } = await this.fetchRow();
+    if (!ok) return failed();
+    if (this.wiping) return;
+    const lastSync = Number(lsGet(KEYS.sync)) || 0;
+    const firstHere = lsGet(KEYS.uid) !== me.uid || !lastSync;
+    const act = decide(row, firstHere, lastSync, this.dirty);
+    if (act === 'merge-push' || act === 'replace') {
+      this.applyRow(act, row!);
+      this.minor = false;
+    }
+    if (act === 'push-new' && (mode === 'login' || !lastSync) && !hasData(store.data) && !store.settings.onboarded) {
+      // a brand new person: start clean, without the personal categories
+      const h = [...(store.settings.catHidden || [])];
+      if (h.indexOf('gudlax') < 0) h.push('gudlax');
+      this.applyLocal({ data: store.data, settings: { ...store.settings, catHidden: h } });
+    }
+    // the first look worked and there is no row yet: say so (onboarding waits for this), even if the save fails
+    if (!row && !lastSync) {
+      store.setLocal(KEYS.sync, '1', { quiet: true });
+      this.emit();
+    }
+    const send =
+      this.dirty || this.minor || act === 'merge-push' || (act === 'push-new' && (mode === 'login' || !lastSync));
+    if (!send) return this.setSync('Synced');
+    // until the cloud has it, it counts as unsent (also across a restart)
+    this.setDirty(true);
+    const n = this.changes;
+    try {
+      const r = await Promise.race([
+        sb
+          .from('user_data')
+          .upsert({ user_id: me.uid, data: store.data, settings: store.settings })
+          .select('updated_at')
+          .single(),
+        timeout(20000, null),
+      ]);
+      if (!r || r.error) throw r?.error || new Error('slow');
+      if (this.wiping) return;
       store.setLocal(KEYS.sync, String(Date.parse((r.data as { updated_at: string }).updated_at)), { quiet: true });
-      this.dirty = false;
+      if (this.changes !== n) return this.setSync('Saving'); // its own timer is running
+      this.setDirty(false);
+      this.minor = false;
       this.setSync('Synced');
     } catch {
-      this.dirty = true;
-      this.setSync('Waiting for internet');
+      failed();
     }
   }
   private async fetchRow(): Promise<{ row: CloudRow | null; ok: boolean }> {
     try {
-      const r = await this.sb!.from('user_data')
-        .select('data,settings,updated_at')
-        .eq('user_id', this.me!.uid)
-        .maybeSingle();
-      if (r.error) return { row: null, ok: false };
+      const r = await Promise.race([
+        this.sb!.from('user_data').select('data,settings,updated_at').eq('user_id', this.me!.uid).maybeSingle(),
+        timeout(15000, null),
+      ]);
+      if (!r || r.error) return { row: null, ok: false };
       return { row: (r.data as CloudRow) || null, ok: true };
     } catch {
       return { row: null, ok: false };
     }
   }
-  /** Set while the first sync itself sends (the only push allowed before it is over). */
-  private pushingFirst = false;
-  private async syncOnLogin() {
-    const { row, ok } = await this.fetchRow();
-    if (!ok) return;
-    const firstHere = lsGet(KEYS.uid) !== this.me!.uid || !lsGet(KEYS.sync);
-    const act = decide(row, firstHere, Number(lsGet(KEYS.sync)) || 0, this.dirty);
-    if (act === 'push-new') {
-      if (!hasData(store.data) && !store.settings.onboarded) {
-        // a brand new person: start clean, without the personal categories
-        const h = [...(store.settings.catHidden || [])];
-        if (h.indexOf('gudlax') < 0) h.push('gudlax');
-        this.applyLocal({ data: store.data, settings: { ...store.settings, catHidden: h } });
-      }
-      await this.pushFirst();
-      return;
-    }
-    this.applyRow(act, row!);
-    if (act === 'merge-push' || act === 'push') await this.pushFirst();
-    this.setSync('Synced');
+  private syncOnLogin() {
+    return this.run('login');
   }
-  private async pushFirst() {
-    this.pushingFirst = true;
-    try {
-      await this.push();
-    } finally {
-      this.pushingFirst = false;
-    }
-  }
-  private applyRow(act: string, row: CloudRow) {
-    if (act === 'merge-push') {
-      const m = mergeFrom({ data: store.data, settings: store.settings }, row);
-      this.applyLocal(m);
-    } else if (act === 'replace') {
-      const m = replaceWith(row);
-      this.applyLocal(m);
-      store.setLocal(KEYS.sync, String(Date.parse(row.updated_at)), { quiet: true });
-    }
+  private applyRow(act: string, raw: CloudRow) {
+    const row: CloudRow = {
+      updated_at: raw.updated_at,
+      data: raw.data ? sanitizeData(raw.data) : raw.data,
+      settings: raw.settings ? sanitizeSettings(raw.settings) : raw.settings,
+    };
+    this.applyLocal(
+      act === 'merge-push' ? mergeFrom({ data: store.data, settings: store.settings }, row) : replaceWith(row),
+    );
+    const ts = Date.parse(row.updated_at);
+    if (ts) store.setLocal(KEYS.sync, String(ts), { quiet: true });
   }
   /** A newer row from the cloud (another device or the website), applied the same way a pull applies it. */
   applyRemote(row: CloudRow) {
@@ -358,24 +398,23 @@ export class Cloud {
   async pull() {
     if (!this.sb || !this.me || this.me.status !== 'approved' || Date.now() - this.lastPull < 20000) return;
     this.lastPull = Date.now();
-    const { row } = await this.fetchRow();
-    if (!row) return;
-    const ts = Date.parse(row.updated_at);
-    if (ts > (Number(lsGet(KEYS.sync)) || 0)) {
-      if (this.dirty) {
-        this.applyRow('merge-push', row);
-        await this.push();
-      } else this.applyRow('replace', row);
-      this.setSync('Synced');
-    }
+    await this.run('pull');
   }
   /** Old window.__cloud.dirty(): called after every local save. */
-  markDirty = () => {
-    if (this.mute || !this.me || this.me.status !== 'approved') return;
-    this.dirty = true;
+  markDirty = (minor?: boolean) => {
+    if (this.mute || this.wiping) return;
+    const approved = this.me?.status === 'approved';
+    if (minor) {
+      if (!approved) return;
+      this.minor = true;
+    } else {
+      this.changes++;
+      // also before the session is back, on a phone that already belongs to someone
+      if (approved || lsGet(KEYS.uid)) this.setDirty(true);
+    }
+    if (!approved) return;
     this.setSync('Saving');
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.push(), 2500);
+    this.schedule(2500);
   };
   onVisibility(hidden: boolean) {
     if (hidden) {
@@ -387,7 +426,9 @@ export class Cloud {
     }
   }
   onOnline() {
-    if (this.dirty) this.push();
+    // opened without the sign-in library: start over now that there is internet
+    if (!this.sb && this.gate === 'open') void this.boot();
+    else if (this.dirty) this.push();
   }
 
   aiOn(): boolean {
@@ -434,9 +475,33 @@ export class Cloud {
       /* signing out must not fail because of the phone part */
     }
   }
-  wipeLocal() {
+  /** Everything that belongs to this account leaves the phone; resolves when the safety copy is gone too. */
+  async wipeLocal() {
+    this.wiping = true;
+    clearTimeout(this.timer);
     wipeDrafts();
-    store.wipe([KEYS.data, KEYS.settings, KEYS.uid, KEYS.sync, KEYS.auth, ...LEGACY_AI_KEYS]);
+    this.dirty = this.minor = false;
+    const gone = store.wipe([
+      KEYS.data,
+      KEYS.settings,
+      KEYS.uid,
+      KEYS.sync,
+      KEYS.dirty,
+      KEYS.auth,
+      KEYS.badges,
+      KEYS.lock,
+      KEYS.lbMe,
+      KEYS.lbCache,
+      KEYS.snSeen,
+      KEYS.snGroup,
+      KEYS.pendingJoin,
+      KEYS.aiDebug,
+      KEYS.remSugSkip,
+      KEYS.morning,
+      KEYS.weather,
+      ...LEGACY_AI_KEYS,
+    ]);
+    await Promise.race([gone, timeout(3000, undefined)]);
   }
   async signIn() {
     if (!this.sb) return this.boot();
@@ -483,6 +548,10 @@ export class Cloud {
       if (u.protocol !== `${NATIVE_SCHEME}:`) return null;
       if (u.host === 'go') return u.pathname.replace(/^\/+/, '') || null;
       if (lsGet(KEYS.authLink) === url) return null;
+      // already signed in: a stray or made-up return link changes nothing
+      const c = this.getCache();
+      if ((this.gate === 'open' && this.me) || (c?.status === 'approved' && this.savedSessionUid() === c.uid))
+        return null;
       store.setLocal(KEYS.authLink, url, { quiet: true });
       try {
         await this.hooks.closeBrowser?.();
@@ -519,35 +588,36 @@ export class Cloud {
     }
     return null;
   }
-  /** Settings "Sign out" (after the confirm tap): pushes unsent changes first. */
-  async signOut() {
+  /**
+   * Settings "Sign out" (after the confirm tap): pushes unsent changes first. When they could not be sent it
+   * resolves 'unsent' and does nothing; signOut({ force: true }) signs out and wipes anyway.
+   */
+  async signOut(opts: { force?: boolean } = {}): Promise<'unsent' | void> {
+    const unsent = () => this.dirty || (!!this.me && !lsGet(KEYS.sync) && hasData(store.data));
     this.signingOut = true;
     try {
-      if (this.firstSync) await Promise.race([this.firstSync, timeout(8000, undefined)]);
-      if (this.dirty) await this.push();
+      await this.chain;
+      if (unsent()) await this.push();
     } catch {
       /* ignore */
     }
+    if (unsent() && !opts.force) {
+      this.signingOut = false;
+      return 'unsent';
+    }
+    this.wiping = true;
     try {
       await this.sb?.auth.signOut({ scope: 'local' });
     } catch {
       /* ignore */
     }
     await this.quietPhone();
-    this.wipeLocal();
+    await this.wipeLocal();
     (this.hooks.reload || (() => location.reload()))();
   }
-  /** Gate "Sign out" (pending / blocked screens). */
-  async plainSignOut() {
-    this.signingOut = true;
-    try {
-      await this.sb?.auth.signOut({ scope: 'local' });
-    } catch {
-      /* ignore */
-    }
-    await this.quietPhone();
-    this.wipeLocal();
-    (this.hooks.reload || (() => location.reload()))();
+  /** Gate "Sign out" (pending / blocked screens): the same care for unsent entries as in Settings. */
+  plainSignOut(opts: { force?: boolean } = {}): Promise<'unsent' | void> {
+    return this.signOut(opts);
   }
   retry() {
     this.booting = false;

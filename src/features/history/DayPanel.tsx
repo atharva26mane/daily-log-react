@@ -3,11 +3,11 @@
 // with Undo; older days are view only and a line opens the day.
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useStore } from '../../app/useStore';
-import { setData } from '../../app/actions';
+import { setData, setSettings } from '../../app/actions';
 import { ui } from '../../app/ui';
 import { Button, Card, enter, haptic, Icon, showToast, SwipeList, SwipeRow } from '../../components/kit';
 import { categoryColor, categoryName, categoryState, type CategoryState } from '../../lib/categories/categories';
-import { removeEntry, restoreEntry, type DeletedEntry } from '../../lib/entries/entries';
+import { removeEntry, restoreEntry, retickDose, untickDose, type DeletedEntry } from '../../lib/entries/entries';
 import { dayPanel, getWaterTotal } from '../../lib/history';
 import { store } from '../../lib/storage/store';
 import type { Entry } from '../../lib/storage/types';
@@ -134,16 +134,22 @@ function EntryLine({ e, cats, world }: { e: Entry; cats: CategoryState; world: b
 
 /** One line of an editable day: tap or swipe right to edit, swipe left to delete (Undo in the toast). */
 function EntryRow({ day, e, cats, world }: { day: string; e: Entry; cats: CategoryState; world: boolean }) {
-  const undo = useRef<DeletedEntry | null>(null);
+  const undo = useRef<(DeletedEntry & { tickedAt?: number }) | null>(null);
   const edit = () => ui.open('entry', { day, id: e.id });
   const del = () => {
     const r = removeEntry(store.data, day, e.id);
     if (!r) return;
-    undo.current = r.undo;
+    const dose = untickDose(store.settings, day, r.undo.entry);
+    undo.current = { ...r.undo, tickedAt: dose?.at };
     setData(r.data);
+    if (dose) setSettings(dose.settings);
   };
   const back = () => {
-    if (undo.current) setData(restoreEntry(store.data, undo.current));
+    const u = undo.current;
+    if (u) {
+      setData(restoreEntry(store.data, u));
+      if (u.tickedAt) setSettings(retickDose(store.settings, u.key, u.entry, u.tickedAt));
+    }
     undo.current = null;
   };
   return (

@@ -125,7 +125,32 @@ export function understandFix(text: string, history: readonly ChatMsg[], world: 
     return ask(ASK_WHAT_MSG);
   }
   if (ch.cups !== undefined && !drinks.length && cards.length !== 1) return ask(ASK_WHAT_MSG);
-  return apply(cards, ch, world);
+  // "actually I had lunch at 2pm" after a water card is a new entry, not a new time for the water
+  let target = cards;
+  if (!complaint && ch.time) {
+    const named = namedCards(text, cards, settings);
+    if (named && !named.length) return null;
+    if (named) target = named;
+  }
+  return apply(target, ch, world);
+}
+
+/** The cards a "had lunch" / "slept" sentence is about; null when it names nothing ("had it at 2"). */
+function namedCards(text: string, cards: Proposal[], settings: AiWorld['settings']): Proposal[] | null {
+  const m = /\b(had|ate|drank|took|did|slept|woke|walked|ran|went)\b(.*)/i.exec(text);
+  if (!m) return null;
+  const verb = m[1].toLowerCase();
+  if (verb === 'slept' || verb === 'woke') return cards.filter((p) => p.cat === 'sleep');
+  const words = (m[2].toLowerCase().match(/[a-z]{3,}/g) || []).filter(
+    (w) => !/^(?:that|this|them|the|around|about|today|not|and|only|actually|instead|morning|evening|night)$/.test(w),
+  );
+  if (!words.length) return null;
+  const meal = mealWord(m[2]);
+  return cards.filter(
+    (p) =>
+      (!!meal && p.cat === 'food' && labelOf(p, settings) === meal) ||
+      words.some((w) => p.cat === w || p.text.toLowerCase().includes(w)),
+  );
 }
 
 /** The meal a food card shows. */
@@ -171,9 +196,12 @@ function apply(cards: Proposal[], ch: Change, world: AiWorld): FixResult {
     const at = list.findIndex((e) => e.id === p.entryId);
     if (at < 0) return;
     const prev = list[at];
-    const next: Entry = { ...prev, text: p.text, time: p.time };
-    if (p.caf) next.caf = p.caf;
-    if (p.mealTag && p.cat === 'food' && !p.drink) next.meal = p.mealTag;
+    // only what the correction changed: the entry may have been edited by hand since the card was added
+    const next: Entry = { ...prev };
+    if (ch.time) next.time = p.time;
+    if (p.text !== old.text) next.text = p.text;
+    if (ch.drink && p.caf) next.caf = p.caf;
+    if (ch.meal && p.mealTag && p.cat === 'food' && !p.drink) next.meal = p.mealTag;
     w = { ...w, data: { ...w.data, [key]: list.map((e, i) => (i === at ? next : e)) } };
     const undo = (wx: AiWorld): AiWorld => {
       const l = Array.isArray(wx.data[key]) ? wx.data[key] : [];

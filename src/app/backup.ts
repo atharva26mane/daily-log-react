@@ -2,7 +2,16 @@
 // then only the newest 4 are kept. Settings > Backup lists them to restore. Rules: src/lib/backup/weekly.ts.
 import { useSyncExternalStore } from 'react';
 import { buildBackup } from '../lib/backup/backup';
-import { backupDue, sortBackups, toPrune, weeklyName, type BackupInfo } from '../lib/backup/weekly';
+import {
+  backupDue,
+  ownedBy,
+  sortBackups,
+  toPrune,
+  userTag,
+  visibleTo,
+  weeklyName,
+  type BackupInfo,
+} from '../lib/backup/weekly';
 import { getTodayKey } from '../lib/time/day';
 import { phoneBackup, type PhoneBackupPlugin } from '../lib/native/plugins';
 import { KEYS } from '../lib/storage/keys';
@@ -67,7 +76,13 @@ export function useBackups(): BackupInfo[] | null {
 
 async function readList(p: PhoneBackupPlugin): Promise<BackupInfo[]> {
   const r = await p.list();
-  return sortBackups(r.files || []);
+  const tag = currentTag();
+  return sortBackups(r.files || []).filter((b) => visibleTo(b.name, tag));
+}
+
+/** The account whose data is on this phone. */
+function currentTag(): string {
+  return userTag(lsGet(KEYS.uid));
 }
 
 /** Read the list again (Backup sheet opened). */
@@ -87,9 +102,10 @@ export async function backupNow(
 ): Promise<boolean> {
   if (!p) return false;
   try {
-    await p.save({ name: weeklyName(getTodayKey(now)), text: buildBackup(store.data, now) });
+    const tag = currentTag();
+    await p.save({ name: weeklyName(getTodayKey(now), tag), text: buildBackup(store.data, now) });
     const list = await readList(p);
-    for (const n of toPrune(list)) await p.remove({ name: n });
+    for (const n of toPrune(ownedBy(list, tag))) await p.remove({ name: n });
     set(await readList(p));
     return true;
   } catch {
@@ -106,7 +122,7 @@ export async function weeklyBackupCheck(
   try {
     const list = await readList(p);
     set(list);
-    if (!backupDue(list, now.getTime(), Object.keys(store.data || {}).length > 0)) return false;
+    if (!backupDue(ownedBy(list, currentTag()), now.getTime(), Object.keys(store.data || {}).length > 0)) return false;
     return await backupNow(p, now);
   } catch {
     return false;
@@ -118,7 +134,7 @@ export async function readBackupFile(
   name: string,
   p: PhoneBackupPlugin | null = backupPlugin(),
 ): Promise<string | null> {
-  if (!p) return null;
+  if (!p || !visibleTo(name, currentTag())) return null;
   try {
     const r = await p.read({ name });
     return typeof r.text === 'string' ? r.text : null;

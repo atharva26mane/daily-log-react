@@ -61,6 +61,12 @@ public class CallAlertActivity extends Activity {
         if (a != null) a.runOnUiThread(() -> { if (a.item != null && a.item.id == id) a.next(id); });
     }
 
+    /** Alerts were turned off: the page closes, whatever it shows. */
+    static void closeAll() {
+        CallAlertActivity a = open;
+        if (a != null) a.runOnUiThread(() -> { a.item = null; a.finish(); });
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -214,7 +220,11 @@ public class CallAlertActivity extends Activity {
                 }
                 @JavascriptInterface
                 public void ready() {
-                    runOnUiThread(() -> { if (web == w) w.setVisibility(View.VISIBLE); });
+                    runOnUiThread(() -> {
+                        if (web != w || w.getVisibility() == View.VISIBLE) return;
+                        w.setVisibility(View.VISIBLE);
+                        shownAt = SystemClock.elapsedRealtime(); // the page changed under the finger: a tap on its way does not count
+                    });
                 }
                 @JavascriptInterface
                 public void act(final String go, final int mins) {

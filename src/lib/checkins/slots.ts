@@ -27,6 +27,30 @@ export function ckMeals(s: Settings): Record<Meal, string> {
     dinner: mt.dinner || MEAL_DEF.dinner,
   };
 }
+/** A check-in moved a meal for one day: what it was before, and what it was set to (settings.mealUndo). */
+export interface MealUndo {
+  day: string;
+  prev: Partial<Record<Meal, string | null>>;
+  set: Partial<Record<Meal, string>>;
+}
+
+/**
+ * The settings with the usual meal times back, when `day` is not the day of the move. A meal changed by hand since
+ * then is left as it is. Null when there is nothing to undo.
+ */
+export function restoreMeals(s: Settings, day: string): Settings | null {
+  const u = (s as { mealUndo?: MealUndo | null }).mealUndo;
+  if (!u || u.day === day) return null;
+  const mt: Record<string, string> = { ...(s.mealTimes || {}) };
+  (Object.keys(u.set) as Meal[]).forEach((k) => {
+    if (mt[k] !== u.set[k]) return;
+    const p = u.prev[k];
+    if (p) mt[k] = p;
+    else delete mt[k];
+  });
+  return { ...s, mealTimes: mt, mealUndo: null } as Settings;
+}
+
 export function ckStore(s: Settings): Checkins {
   return s.checkins && typeof s.checkins === 'object' ? (s.checkins as Checkins) : {};
 }
@@ -74,7 +98,8 @@ export interface CkWindow {
 /** The five windows in day minutes. Defaults wake 06:30, bed 23:00 (a bed before wake is moved to the next day). */
 export function windows(s: Settings): CkWindow[] {
   const pr = s.profile || {};
-  let w = fix(ckToMin(pr.wake));
+  // not `fix`ed: a wake before 4 AM belongs to the morning, not to the end of the day
+  let w = ckToMin(pr.wake);
   let b = fix(ckToMin(pr.bed));
   const m = ckMeals(s);
   const B = fix(ckToMin(m.breakfast)) as number;
@@ -84,7 +109,8 @@ export function windows(s: Settings): CkWindow[] {
   if (b == null) b = 1380;
   if (b <= w) b += 1440;
   return [
-    { id: 'wake', from: w - 60, to: Math.max(w + 180, L - 45) },
+    // wake before 4 AM: the app day starts at 4, so the morning check-in is offered from then
+    { id: 'wake', from: w < 240 ? 240 : w - 60, to: Math.max(w < 240 ? 420 : w + 180, L - 45) },
     { id: 'breakfast', from: B - 50, to: B + 20 },
     { id: 'lunch', from: L - 50, to: L + 30 },
     { id: 'dinner', from: D - 50, to: D + 30 },

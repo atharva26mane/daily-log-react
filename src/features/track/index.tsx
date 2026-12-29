@@ -33,6 +33,7 @@ import {
   MED_NOTE,
   medCheck,
   medRemove,
+  medRetimeEntries,
   meds,
   medSave,
   type Med,
@@ -44,7 +45,7 @@ import { Frozen } from './HomeTrack';
 import './track.css';
 import '../../design/worlds/flows.css';
 import './track.worlds.css';
-import { setData, setSettings } from '../../app/actions';
+import { setData, setDataAndSettings, setSettings } from '../../app/actions';
 
 function saveSettings(next: typeof store.settings) {
   setSettings(next);
@@ -220,6 +221,7 @@ interface MedForm {
   days: number[];
   stock: string;
   low: string;
+  created?: string;
 }
 const emptyMed = (): MedForm => ({ id: '', name: '', dose: '', times: ['09:00'], days: [], stock: '', low: '' });
 const medForm = (m: Med): MedForm => ({
@@ -230,6 +232,7 @@ const medForm = (m: Med): MedForm => ({
   days: m.days.slice(),
   stock: m.stock == null ? '' : String(m.stock),
   low: m.low == null ? '' : String(m.low),
+  created: m.created,
 });
 
 function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
@@ -267,9 +270,12 @@ function MedEdit({ f, onDone }: { f: MedForm; onDone: () => void }) {
       stock: v.stock.trim() ? +v.stock : null,
       low: v.low.trim() ? +v.low : null,
       on: true,
+      created: v.id ? v.created : getTodayKey(),
     };
     done.current = true;
-    saveSettings(medSave(store.settings, m));
+    const data = medRetimeEntries(store.settings, store.data, m);
+    if (data === store.data) saveSettings(medSave(store.settings, m));
+    else setDataAndSettings(data, medSave(store.settings, m));
     dropDraft();
     schedSoon();
     haptic('success');

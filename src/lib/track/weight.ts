@@ -2,7 +2,7 @@
 // kind the old app logs, so the Insights chart and the old app read it as before.
 import type { AllData } from '../storage/types';
 import { getTodayKey, shiftDateKey, type DayKey } from '../time/day';
-import { entriesOf, parseWeight } from '../insights/trends';
+import { dotDecimals, entriesOf, parseWeight } from '../insights/trends';
 
 export const KG_MIN = 20;
 export const KG_MAX = 300;
@@ -41,7 +41,7 @@ export function weightText(kg: number, waist?: number | null): string {
 
 /** "waist 82 cm" in a text; NaN when there is none. */
 export function parseWaist(t: string): number {
-  const m = /waist\D{0,6}(\d+(?:\.\d+)?)\s*(cm)?/i.exec(t);
+  const m = /waist\D{0,6}(\d+(?:\.\d+)?)\s*(cm)?/i.exec(dotDecimals(t));
   const v = m ? parseFloat(m[1]) : NaN;
   return v >= WAIST_MIN && v <= WAIST_MAX ? v : NaN;
 }
@@ -50,7 +50,7 @@ export function parseWaist(t: string): number {
 export function dayWeight(data: AllData, k: DayKey): number {
   const es = entriesOf(data, k, 'weight');
   for (let i = es.length - 1; i >= 0; i--) {
-    const v = parseWeight(es[i].text.replace(/waist\D{0,6}\d+(\.\d+)?\s*(cm)?/i, ''));
+    const v = parseWeight(dotDecimals(es[i].text).replace(/waist\D{0,6}\d+(\.\d+)?\s*(cm)?/i, ''));
     if (!isNaN(v)) return v;
   }
   return NaN;

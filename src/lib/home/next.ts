@@ -2,6 +2,7 @@
 // Ports the home-next block (old index.html ~2779-2876): nowMin, toMin, clock, inWords, items, what,
 // nextCard, row and the list part of draw. DOM, click wiring and animation stay in Phase 4.
 import type { CustomReminder, Todo } from '../storage/types';
+import { keyToDate } from '../time/day';
 
 /** Minutes of the day where 00:00-03:59 count as 1440+ (home-next `nowMin`). */
 export function homeNowMin(now: Date): number {
@@ -115,9 +116,9 @@ export function homeItems(inp: HomeItemsInput): HomeItems {
       else if (m < now) late.push({ kind: 'todo', id: t.id, text: t.text, why: 'was due at ' + clock12(m) });
       else out.push({ kind: 'todo', id: t.id, text: t.text, at: m });
     });
-  // Note: custom reminders here ignore their `days` (as in the old code).
+  const dow = keyToDate(key).getDay(); // the weekday of the 4 AM day
   (inp.reminders || [])
-    .filter((r) => r && r.on !== false)
+    .filter((r) => r && r.on !== false && (!r.days || !r.days.length || r.days.indexOf(dow) >= 0))
     .forEach((r) => {
       const m = homeToMin(r.time);
       if (m !== null && m >= now)

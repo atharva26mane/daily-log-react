@@ -16,6 +16,7 @@ import {
   WEEK_COPIED_TOAST,
   WEEK_COPY_FAIL_TOAST,
   WEEK_EMPTY_TOAST,
+  gentleWaterBest,
   gentleWaterStreak,
   heatMap,
   insightBars,
@@ -136,7 +137,7 @@ function Body() {
   const wk = weekStats(c, now);
   const tr = trend(tab, now);
   const gentle = gentleWaterStreak(c, now);
-  const stats = [gentle.n, Math.max(st.best, gentle.n), st.avg, st.logged + '/7'];
+  const stats = [gentle.n, Math.max(st.best, gentle.n, gentleWaterBest(c, now)), st.avg, st.logged + '/7'];
 
   const copyWeek = async () => {
     const now2 = new Date();

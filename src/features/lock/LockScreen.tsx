@@ -134,15 +134,22 @@ export function LockScreen() {
       </div>
       <div className="lk-confirm" id="lk-confirm" role="alertdialog" aria-labelledby="lk-fg-h" hidden={!u.confirm}>
         <h3 id="lk-fg-h">Forgot PIN?</h3>
-        <p>
-          This removes the lock and signs you out of this phone. Your logs are safe in your account and come back when
-          you sign in.
-        </p>
+        {u.unsent ? (
+          <p id="lk-fg-warn" role="alert">
+            Some entries have not reached your account yet. If you sign out now, they are lost for good. Cancel keeps
+            them on this phone.
+          </p>
+        ) : (
+          <p>
+            This removes the lock and signs you out of this phone. Your logs are safe in your account and come back when
+            you sign in.
+          </p>
+        )}
         <p className="lk-err" id="lk-fg-msg" aria-live="polite">
           {u.fgMsg}
         </p>
         <Button variant="danger" block id="lk-fg-go" haptic="warn" onClick={() => void forgotGo()}>
-          Remove lock and sign out
+          {u.unsent ? 'Lose unsent entries and sign out' : 'Remove lock and sign out'}
         </Button>
         <Button variant="ghost" block id="lk-fg-no" onClick={forgotCancel}>
           Cancel

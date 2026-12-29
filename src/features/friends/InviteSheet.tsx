@@ -91,7 +91,10 @@ export async function showInvite(code: string): Promise<void> {
       }
       if (!peek.error && peek.data && peek.data[0]) await loadMe();
     }
-    const sheet = inviteSheet({ code, signedIn, approved, peek, me: S.me, name: store.settings.name });
+    let sheet = inviteSheet({ code, signedIn, approved, peek, me: S.me, name: store.settings.name });
+    // lb_me failed: the nickname form could overwrite an existing member's name
+    if (sheet.kind === 'ask' && !S.me.member && S.meState === 'failed')
+      sheet = { kind: 'error', title: 'Could not open the invite', text: 'Check your internet and try again.' };
     if ('clearPending' in sheet) clearPending();
     shown = { sheet, code };
     emit();

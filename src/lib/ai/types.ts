@@ -51,6 +51,8 @@ export interface Proposal {
   day: 'today' | 'yesterday';
   status: ProposalStatus;
   id?: string;
+  /** The app day the card was made on: it is saved to that day and expires on any other. */
+  dayKey?: DayKey;
   // to-do
   when?: string;
   due?: DayKey;
@@ -88,6 +90,8 @@ export interface ChatMsg {
   text: string;
   /** Answered here, not by the AI: never sent to the AI as history. */
   local?: boolean;
+  /** When it was said (ms). */
+  at?: number;
   proposals?: Proposal[];
   debug?: string;
   open?: string;

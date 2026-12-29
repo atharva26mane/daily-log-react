@@ -286,13 +286,12 @@ describe('__remAdd', () => {
       'No reminder with that name',
     );
   });
-  it('OLD-BUG (FEATURES 40): substring both ways hits the wrong reminder', () => {
+  it('partial names: refuses when several match, and never overwrites on add', () => {
     const list = [rem('1', 'Take pills', '21:00'), rem('2', 'pills for dog', '08:00')];
     const r = remAdd(list, { text: 'pills', time: '10:00' }, c);
-    expect(r.custom[0].time).toBe('10:00');
-    expect(r.custom[1].time).toBe('08:00');
-    expect(remAdd(list, { text: 'pills', remove: true }, c).custom).toEqual([]);
-    expect(remAdd([rem('1', 'Water', '09:00')], { text: 'Water the plants', time: '18:00' }, c).custom).toHaveLength(1);
+    expect(r.custom).toHaveLength(3);
+    expect(remAdd(list, { text: 'pills', remove: true }, c).custom).toHaveLength(2);
+    expect(remAdd([rem('1', 'Water', '09:00')], { text: 'Water the plants', time: '18:00' }, c).custom).toHaveLength(2);
   });
 });
 

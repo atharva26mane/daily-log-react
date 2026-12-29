@@ -36,7 +36,7 @@ async function openAi(arg?: unknown) {
 async function type(v: string) {
   const inp = $('#chat-input') as HTMLInputElement;
   await act(async () => {
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inp), 'value')!.set!;
     set.call(inp, v);
     inp.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -238,9 +238,9 @@ describe('memory sheet', () => {
     store.settings = { ...store.settings, aiNotes: ['wakes at 7', 'bottle is 1 litre'] };
     await act(async () => ui.open('memory'));
     expect($('#mem-modal .sheet').getAttribute('aria-label')).toBe('What the AI remembers');
-    expect($$('#mem-body .r2-note-row').map((l) => l.textContent)).toEqual(['wakes at 7', 'bottle is 1 litre']);
+    expect($$('#mem-body .r2-note-row').map((l) => l.textContent)).toEqual(['bottle is 1 litre', 'wakes at 7']);
     await click($('#mem-body [data-mdel="0"]'));
-    expect(store.settings.aiNotes).toEqual(['bottle is 1 litre']);
+    expect(store.settings.aiNotes).toEqual(['wakes at 7']);
     await click($('#mem-clear'));
     expect($('#mem-clear').textContent).toBe('Tap again');
     await click($('#mem-clear'));

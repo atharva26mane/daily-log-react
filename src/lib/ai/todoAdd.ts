@@ -18,8 +18,9 @@ export const todoLabel = (w: string): string =>
   Object.prototype.hasOwnProperty.call(TODO_LABEL, w) ? TODO_LABEL[w] : w;
 
 /** "every day" / "daily" / "roz" in the words makes it a daily to-do. */
+/** Only at the start or end of the words (a time may follow), so "buy daily wear" stays a one-off. */
 export const DAILY_RE =
-  /\s*[,.(-]?\s*\b(every ?day|daily|each day|roz|every morning|every night|every evening)\b\s*[).]?\s*/i;
+  /^\s*(?:every ?day|daily|each day|roz|every morning|every night|every evening)\b[\s,.:)-]*|[\s,.(-]*\b(?:every ?day|daily|each day|roz|every morning|every night|every evening)\b\s*[).!]*(?=\s*(?:(?:at|by)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?)?\s*$)/i;
 const DONE_KEEP_MS = 14 * 864e5;
 
 export interface TodoEnv {

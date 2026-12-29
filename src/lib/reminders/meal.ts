@@ -5,10 +5,10 @@
 // - Before: usual meal time - gap. When the meal is logged earlier than that, it fires at once (if the meal was just
 //   now), or is skipped for today when the meal is already over.
 // The reminder keeps a plain `time` too (the usual-based one), so older screens still sort and show it.
-import { ckDay, ckMeals, type Meal } from '../checkins/slots';
+import { ckDay, ckMeals, restoreMeals, type Meal } from '../checkins/slots';
 import { ckToMin, hm } from '../checkins/time';
 import type { AllData, CustomReminder, Entry, Settings } from '../storage/types';
-import { getTodayKey, pad2 } from '../time/day';
+import { getTodayKey, keyToDate, pad2, shiftDateKey } from '../time/day';
 
 export type MealRel = 'before' | 'after';
 export interface MealLink {
@@ -196,13 +196,19 @@ export interface MealFire {
   meal: MealToday;
 }
 
+/** Midnight of the 4 AM day `now` is in, plus `d` days: before 4 AM that is yesterday's date, like its food log. */
 function dayBase(now: Date, d: number): number {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 0, 0, 0, 0).getTime();
+  const t = keyToDate(getTodayKey(now));
+  t.setDate(t.getDate() + d);
+  return t.getTime();
 }
 
 /** When a meal-linked reminder fires today (d = 0) or tomorrow (d = 1, from the usual time). */
 export function mealFire(x: MealLink, data: AllData, settings: Settings, now: Date, d = 0): MealFire {
   const base = dayBase(now, d);
+  // a meal moved "for today" in a check-in does not move other days
+  const restored = restoreMeals(settings, shiftDateKey(getTodayKey(now), d));
+  if (restored) settings = restored;
   const usual = usualMealMin(settings, x.meal);
   const planned = base + (x.rel === 'after' ? usual + x.gap : usual - x.gap) * 60000;
   if (d !== 0) return { at: planned, planned, state: 'planned', meal: { min: usual, src: 'usual' } };

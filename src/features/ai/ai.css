@@ -37,7 +37,8 @@ body #chat-modal {
   box-sizing: border-box;
 }
 #chat-modal .sheet.r2-page button,
-#chat-modal .sheet.r2-page input {
+#chat-modal .sheet.r2-page input,
+#chat-modal .sheet.r2-page textarea {
   font-family: inherit;
 }
 #chat-modal .sheet.r2-page [hidden] {
@@ -202,9 +203,9 @@ body.kb-open #chat-modal.v3-empty .r2-mascot .ai-mark {
   mask-image: linear-gradient(to bottom, transparent 0, var(--bg) var(--sp-4));
 }
 #chat-modal.v3-empty .r2-log {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   padding: 0;
-  overflow: hidden;
+  overflow-y: auto;
 }
 .r2-msg {
   max-width: 100%;
@@ -296,7 +297,9 @@ body.kb-open #chat-modal.v3-empty .r2-mascot .ai-mark {
 }
 .r2-w {
   display: inline-block;
-  white-space: pre;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   opacity: 0;
   filter: blur(6px);
   transform: translateY(var(--sp-1));
@@ -888,6 +891,11 @@ body.kb-open #chat-modal.v3-empty .r2-mascot .ai-mark {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+  max-height: 90%;
+  overflow-y: auto;
+}
+#mem-modal .sheet.r2-sheet > * {
+  flex: none;
 }
 #mem-modal .sheet.r2-sheet::before {
   top: var(--sp-2);
@@ -938,6 +946,61 @@ body.kb-open #chat-modal.v3-empty .r2-mascot .ai-mark {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+button.r2-note-tx {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+.r2-pin {
+  color: var(--text-3);
+}
+.r2-pin.is-on {
+  color: var(--accent);
+}
+.r2-pin.is-on svg {
+  fill: currentColor;
+}
+.r2-mem-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  font-weight: var(--fw-semibold);
+}
+.r2-mem-switch small,
+.r2-chat-note small {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+.r2-mem-h {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-heavy);
+}
+.r2-mem-add {
+  display: flex;
+  gap: var(--sp-2);
+}
+.r2-mem-add .ds-input {
+  flex: 1;
+  min-width: 0;
+}
+.r2-chat-note {
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: var(--line-w) solid var(--line);
+  overflow-wrap: anywhere;
+}
+.r2-chat-note:last-child {
+  border-bottom: 0;
+}
 
 /* ---------- The undo bar after the AI changed something ---------- */
 #ai-undo {
@@ -961,6 +1024,192 @@ body.ai-open #ai-undo span {
   flex: 1;
   min-width: 0;
   white-space: normal;
+}
+
+/* ---------- Day separators, jump to latest, waiting cards, the box, the morning brief ---------- */
+.r2-day {
+  align-self: center;
+  flex: none;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+#chat-modal .r2-jump {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: 0;
+  margin-top: calc(var(--sp-2) * -1);
+}
+.r2-jump button {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sp-2);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--sh-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+#chat-modal .r2-pending {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--sh-1);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.r2-pending span {
+  flex: 1;
+  min-width: 0;
+}
+.r2-pending button {
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.r2-pending button.is-main {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#chat-modal .r2-bar {
+  align-items: flex-end;
+}
+#chat-modal #chat-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  max-height: 132px;
+  padding: 11px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: 22px;
+  resize: none;
+  overflow-y: auto;
+}
+#chat-modal #chat-input::placeholder {
+  color: var(--text-2);
+}
+#chat-modal .r2-stop {
+  background: var(--text);
+  color: var(--bg);
+}
+.r2-brief {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  text-align: left;
+}
+.r2-brief-card {
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--sh-1), inset 0 0 0 var(--line-w) var(--card-edge);
+  overflow-wrap: anywhere;
+}
+.r2-brief-card h3,
+.r2-brief-card h4 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-heavy);
+}
+.r2-brief-card h4 {
+  margin-top: var(--sp-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.r2-brief-card p {
+  margin: 0;
+}
+.r2-brief-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.r2-brief-card li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.r2-brief-card li span {
+  min-width: 0;
+}
+.r2-brief-card small {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.r2-brief-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+#chat-modal .r2-brief-chips .ds-chip {
+  max-width: 100%;
+  min-height: var(--tap);
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+body.kb-open #chat-modal.v3-empty .r2-brief {
+  display: none;
+}
+
+/* a stopped turn is a quiet line; a kept line's two buttons (both designs) */
+.r2-msg--ai.is-stopped {
+  color: var(--text-2);
+}
+.r2-msg--user.is-waiting {
+  opacity: 0.75;
+}
+.r2-msg--user.is-waiting small {
+  display: block;
+  font-size: var(--fs-xs);
+}
+.wa-kept {
+  margin-top: var(--sp-2);
+  white-space: normal;
+  color: var(--text);
+}
+.wa-kept p {
+  margin: 0;
+}
+.wa-kept-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
 }
 
 /* ---------- Reduced motion: fade only, nothing moves ---------- */

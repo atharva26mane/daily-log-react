@@ -1,6 +1,6 @@
 // Gentle streaks (Part B #8): one free "freeze" per week per streak. A missed day that should have been done is
 // covered by that week's freeze (Monday to Sunday), used by itself. A frozen day keeps the streak going but does
-// not add to it. Today never breaks a streak: it is still in progress.
+// not add to it. Two missed due days in a row always end it (so a weekly habit cannot live on freezes). Today never breaks a streak: it is still in progress.
 import { mondayOf, shiftDateKey, type DayKey } from '../time/day';
 
 export interface FreezeStreak {
@@ -28,15 +28,18 @@ export function freezeStreak(
   const frozen: DayKey[] = [];
   const used = new Set<DayKey>();
   let k = today;
+  let missed = false; // the due day after this one (newer) was missed too
   for (let i = 0; i < MAX_BACK && k >= first; i++, k = shiftDateKey(k, -1)) {
     if (!due(k)) continue;
     if (done(k)) {
       n++;
+      missed = false;
       continue;
     }
     if (k === today) continue;
     const wk = mondayOf(k);
-    if (used.has(wk)) break;
+    if (missed || used.has(wk)) break;
+    missed = true;
     // a freeze only bridges to an earlier done day; a freeze at the very start of a run is not kept
     used.add(wk);
     frozen.push(k);

@@ -4,6 +4,7 @@
 // NOTE: extractWaterMl/getWaterTotal also belong to the water area (totals). This is the same rule,
 // kept here so the AI checks have no dependency on another area; keep the two in step.
 import type { Entry, Settings } from '../storage/types';
+import { plainAmounts } from '../water/amount';
 
 export const WATER_MIN_ML = 20;
 export const WATER_MAX_ML = 3000;
@@ -20,7 +21,7 @@ export interface WaterUnits {
 /** Ml in an entry text (used for every total): litres + ml; else a bare 2-4 digit number 20-5000; else glasses x 200. */
 export function extractWaterMl(text: string | null | undefined): number {
   if (!text) return 0;
-  const lower = text.toLowerCase();
+  const lower = plainAmounts(text);
   let total = 0;
   let foundExplicit = false;
   const litreRegex = /(\d+(?:\.\d+)?)\s*(?:litres?|liters?|l)\b/g;
@@ -43,8 +44,8 @@ export function extractWaterMl(text: string | null | undefined): number {
     }
   }
   if (total === 0) {
-    const g = lower.match(/(\d+)\s*glass/);
-    if (g) total = parseInt(g[1], 10) * 200;
+    const g = lower.match(/(\d+(?:\.\d+)?)\s*glass/);
+    if (g) total = Math.round(parseFloat(g[1]) * 200);
     else if (/\bglass\b/.test(lower)) total = 200;
   }
   return total;
@@ -125,8 +126,8 @@ export interface WaterAmount {
 export function parseWaterAmount(text: unknown, settings: Settings): WaterAmount {
   const t =
     ' ' +
-    String(text || '')
-      .toLowerCase()
+    plainAmounts(String(text || ''))
+      .replace(/\b\d{1,2}(?::\d{2})?\s*baje\b/g, ' ')
       .replace(/\b\d{1,2}:\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)?/g, ' ')
       .replace(/\b\d{1,2}\.\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)/g, ' ')
       .replace(/\b(?:at|by|@)\s*\d{1,2}\b(?:\s*(?:am|pm))?/g, ' ')

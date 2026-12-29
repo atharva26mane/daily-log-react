@@ -117,7 +117,7 @@ describe('trends', () => {
       [k(7)]: [ent('sleep', 'nap 2pm to 3pm', '15:00')],
     };
     expect(sleepHours(data, k(9))).toBe(7.5);
-    expect(sleepHours(data, k(8))).toBe(3); // two entries: bed 1am, woke 4:00
+    expect(sleepHours(data, k(8))).toBeNaN(); // bed 1am is the night after this 4 AM day's 4:10 wake
     expect(sleepHours(data, k(7))).toBeNaN();
     expect(fmtSleep(7.5)).toBe('7h 30m');
   });

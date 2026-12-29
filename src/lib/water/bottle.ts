@@ -3,7 +3,7 @@
 // logDrink, undo, start, finish, draw (strip text), preview, Save size check, window.__bottleChat,
 // window.__bottleCtx; and the open-bottle nudge in buildSchedule (~6603-6605).
 import type { AllData, Entry, Settings } from '../storage/types';
-import { getTodayKey, NEW_DAY_HOUR, pad2, type DayKey } from '../time/day';
+import { getTodayKey, NEW_DAY_HOUR, pad2, shiftDateKey, type DayKey } from '../time/day';
 import type { RandFn } from './quick';
 
 export const BOTTLE_SIZES: readonly number[] = [330, 500, 650, 750, 1000, 1500];
@@ -63,10 +63,12 @@ export interface BottleStep {
 
 /**
  * Split `total` ml into steps of about 100 ml (2-12 steps) from start to end; the last step is at the end.
- * One step when the span is under 20 min or the total under 150 ml. The start is never before 04:00 today.
+ * One step when the span is under 20 min or the total under 150 ml. A bottle may cross 04:00 (each step then
+ * belongs to its own day); only a forgotten one (over 8 h) is cut at 04:00 of the day it was finished.
  */
-export function bottlePlan(total: number, startMs: number, endMs: number, todayKey: DayKey): BottleStep[] {
-  startMs = Math.max(startMs, dayStartMsOf(todayKey));
+export function bottlePlan(total: number, startMs: number, endMs: number): BottleStep[] {
+  // 8 h = BOTTLE_OPEN_MS (bottlePace.ts)
+  if (endMs - startMs > 8 * 3600000) startMs = Math.max(startMs, dayStartMsOf(getTodayKey(new Date(endMs))));
   const span = endMs - startMs;
   if (span < 20 * 60000 || total < 150) return [{ ml: total, at: endMs }];
   const n = Math.max(2, Math.min(12, Math.round(total / 100)));
@@ -83,8 +85,11 @@ export function bottlePlan(total: number, startMs: number, endMs: number, todayK
 }
 
 export interface BottleLog {
+  /** Today. */
   key: DayKey;
   entries: Entry[];
+  /** The same entries grouped by the day each one belongs to (two when the bottle crossed 04:00). */
+  days: { key: DayKey; entries: Entry[] }[];
   /** New SETTINGS.bottleLast (SETTINGS.bottleOpen becomes null). */
   last: BottleLast;
   n: number;
@@ -100,22 +105,43 @@ export function bottleLog(
 ): BottleLog {
   const key = getTodayKey(now);
   const nowMs = now.getTime();
-  const parts = bottlePlan(total, startMs, endMs || nowMs, key);
+  const parts = bottlePlan(total, startMs, endMs || nowMs);
   const ids: string[] = [];
   const entries: Entry[] = parts.map((p, i) => {
     const id = nowMs + '-b' + i + rand().toString(36).slice(2, 5);
     ids.push(id);
     return { id, text: 'water ' + p.ml + 'ml', cat: 'water', time: hmOfMs(p.at), createdAt: p.at, bottle: true };
   });
-  return { key, entries, last: { key, ids, ml: total, n: parts.length, at: nowMs }, n: parts.length };
+  const days: BottleLog['days'] = [];
+  entries.forEach((e) => {
+    const k = getTodayKey(new Date(e.createdAt as number));
+    const d = days.find((x) => x.key === k);
+    if (d) d.entries.push(e);
+    else days.push({ key: k, entries: [e] });
+  });
+  return { key, entries, days, last: { key, ids, ml: total, n: parts.length, at: nowMs }, n: parts.length };
 }
 
-/** Old `undo`: the day's list without the bottle entries. Toast "Bottle removed". */
-export function undoBottle(data: AllData, last: BottleLast | null | undefined): { key: DayKey; list: Entry[] } | null {
+/**
+ * Old `undo`: the day's list without the bottle entries. Toast "Bottle removed". `more` = the day before, when the
+ * bottle crossed 04:00 and left entries there too.
+ */
+export function undoBottle(
+  data: AllData,
+  last: BottleLast | null | undefined,
+): { key: DayKey; list: Entry[]; more?: { key: DayKey; list: Entry[] } } | null {
   if (!last) return null;
-  const list = data[last.key];
-  if (!Array.isArray(list)) return null;
-  return { key: last.key, list: list.filter((e) => last.ids.indexOf(e.id) < 0) };
+  const without = (key: DayKey) => {
+    const list = data[key];
+    if (!Array.isArray(list)) return null;
+    const kept = list.filter((e) => last.ids.indexOf(e.id) < 0);
+    return { key, list: kept, removed: list.length - kept.length };
+  };
+  const day = without(last.key);
+  const prev = without(shiftDateKey(last.key, -1));
+  const more = prev && prev.removed ? { key: prev.key, list: prev.list } : undefined;
+  if (!day) return more || null;
+  return { key: day.key, list: day.list, ...(more ? { more } : {}) };
 }
 export const BOTTLE_UNDO_TOAST = 'Bottle removed';
 
@@ -160,12 +186,11 @@ export function bottlePreview(
   startMs: number,
   endMs: number,
   nowMs: number,
-  todayKey: DayKey,
 ): { text: string; disabled: boolean; button: string | null } {
   if (isNaN(startMs) || isNaN(endMs)) return { text: 'Pick the start and finish time.', disabled: false, button: null };
   if (endMs > nowMs + 60000) return { text: 'The finish time is in the future.', disabled: true, button: null };
   if (startMs >= endMs) return { text: 'The bottle must start before it finishes.', disabled: true, button: null };
-  const pl = bottlePlan(ml, startMs, endMs, todayKey);
+  const pl = bottlePlan(ml, startMs, endMs);
   const text =
     pl.length === 1
       ? ml + ' ml logged at ' + hmOfMs(pl[0].at) + '.'
@@ -330,3 +355,21 @@ export function bottleRestToLog(total: number, had: number): number {
   return rest >= 5 ? rest : 0;
 }
 export const BOTTLE_ALREADY_TOAST_TEXT = 'Bottle finished. Its water is already logged';
+
+/**
+ * The finish sheet's two clock times as moments. A bottle started before midnight and finished after it: a time
+ * that would lie ahead of now means yesterday's.
+ */
+export function bottleSheetTimes(from: string, to: string, now: Date): { start: number; end: number } {
+  const dayBack = (ms: number) => {
+    const d = new Date(ms);
+    d.setDate(d.getDate() - 1);
+    return d.getTime();
+  };
+  let start = timeToMsToday(from, now);
+  let end = timeToMsToday(to, now);
+  // a finish more than 12 h ahead is last evening's; a nearer one is a real "in the future" mistake
+  if (end - now.getTime() > 12 * 3600000) end = dayBack(end);
+  if (start >= end && start > now.getTime() + 60000) start = dayBack(start);
+  return { start, end };
+}

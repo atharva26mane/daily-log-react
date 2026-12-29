@@ -95,6 +95,13 @@ export function planAdd(
     pl = { ...ex, steps, title: c.title, why: c.why || ex.why, how: c.how || ex.how, due: c.due || ex.due, doneAt: 0 };
     list[exI] = pl;
   } else {
+    // make room by dropping finished plans only (oldest first)
+    for (let i = list.length - 1; i >= 0 && list.length >= MAX_PLANS; i--) {
+      const x = list[i];
+      if (x.doneAt || x.steps.every((st) => stepDone(st, settings))) list.splice(i, 1);
+    }
+    if (list.length >= MAX_PLANS)
+      return { settings, plan: null, toast: 'You have ' + MAX_PLANS + ' plans already. Finish or delete one first.' };
     pl = {
       id: uid(env),
       title: c.title,
@@ -106,7 +113,6 @@ export function planAdd(
       doneAt: 0,
     };
     list.unshift(pl);
-    if (list.length > MAX_PLANS) list.length = MAX_PLANS;
   }
   let s: Settings = { ...settings, plans: list };
   let n = 0;

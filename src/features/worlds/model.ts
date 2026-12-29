@@ -22,7 +22,7 @@ import { getTodayKey, sortEntries } from '../../lib/time/day';
 import { dayEntries, extractWaterMl } from '../../lib/water/amount';
 import { showHistoryDay } from '../history/showDay';
 // the inner file: the to-dos' index brings the sheets, which would make the chunks circular
-import { openTodos, swipeEdit, tickTodo } from '../todos/model';
+import { doubleTap, openTodos, swipeEdit, tickTodo } from '../todos/model';
 import { addQuickWater, deleteById, openEdit, sparkleWatch } from '../today/actions';
 import { useHomeBus, useNow } from '../today/homeBus';
 import { computeNext } from '../today/HomeNext';
@@ -176,6 +176,7 @@ export function useWorld(): { m: WorldModel; a: WorldActions } {
       else deleteById(e.id, k);
     },
     tickTodo: (id, el) => {
+      if (doubleTap('tick:' + id)) return;
       // a tap on a .td-check already sparkles (onTdCheckCapture on the today page)
       if (!el?.closest('.td-check')) {
         const r = el?.getBoundingClientRect();

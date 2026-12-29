@@ -28,14 +28,18 @@ import {
   onbNext,
   onbSkip,
   ONB_TEXTS,
+  keepsCats,
+  newAiCats,
+  planShown,
   planCats,
   planView,
   planWater,
   toggleGoal,
-  visibleCats,
   withAiPlan,
   type OnbAnswers,
 } from '../../lib/settings/onboarding';
+import { KEYS } from '../../lib/storage/keys';
+import { lsGet } from '../../lib/storage/local';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { Icon, type IconName } from '../../components/kit';
@@ -80,7 +84,7 @@ const head = (t: string) => (inWorlds() ? t.charAt(0) + t.slice(1).toLowerCase()
 /** A step's heading (in the new look it stands in the scene above the steps). */
 const H = ({ children }: { children: ReactNode }) => (inWorlds() ? null : <h1 className="onb-h">{children}</h1>);
 function stepTitle(id: string, P: OnbAnswers): string {
-  if (id === 'plan') return planView(P).title;
+  if (id === 'plan') return planView(P, store.settings).title;
   return ONB_TEXTS[(id + 'H') as 'welcomeH'];
 }
 type Upd = (f: (P: OnbAnswers) => OnbAnswers) => void;
@@ -421,9 +425,12 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
       </>
     );
   // plan
-  const v = planView(P);
-  const show = visibleCats(P);
-  const cats = planCats(categoryState(store.settings).categories, P);
+  const v = planView(P, store.settings);
+  const show = planShown(P, store.settings);
+  const cats = planCats(
+    categoryState(store.settings).categories,
+    keepsCats(P, store.settings) ? { goals: P.goals } : P,
+  );
   return (
     <>
       <H>{v.title}</H>
@@ -438,7 +445,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
                 type="button"
                 id="p-wm"
                 aria-label="Less"
-                onClick={() => upd((p) => ({ ...p, water: planWater(planView(p).water - 250) }))}
+                onClick={() => upd((p) => ({ ...p, water: planWater(planView(p, store.settings).water - 250) }))}
               >
                 -
               </button>
@@ -447,7 +454,7 @@ function StepView({ id, P, upd }: { id: string; P: OnbAnswers; upd: Upd }) {
                 type="button"
                 id="p-wp"
                 aria-label="More"
-                onClick={() => upd((p) => ({ ...p, water: planWater(planView(p).water + 250) }))}
+                onClick={() => upd((p) => ({ ...p, water: planWater(planView(p, store.settings).water + 250) }))}
               >
                 +
               </button>
@@ -548,7 +555,11 @@ function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings)
   const list = liveSteps(P.goals);
   const id = list[step];
   const btn = onbButtons(step, id);
+  /** Counts step changes, so an AI answer that comes after Back or Skip is dropped. */
+  const moves = useRef(0);
   const go = (n: number) => {
+    moves.current++;
+    setBusy(false);
     setStep(n);
     setDrawn((d) => d + 1);
   };
@@ -566,10 +577,12 @@ function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings)
       cur = clearAiPlan(cur);
       if (aiOn()) {
         setBusy(true);
+        const at = moves.current;
         const raw = await aiClient.generate(aiPlanRequest(cur), AI_PLAN_TIMEOUT_MS);
-        if (!alive.current) return;
+        if (!alive.current || moves.current !== at) return;
         cur = withAiPlan(cur, raw);
-        setBusy(false);
+        // nothing new is suggested on a redo with the same answers, nor what they already have
+        cur.aiCats = keepsCats(cur, store.settings) ? [] : newAiCats(cur.aiCats, store.settings);
       }
     }
     const r = onbNext(cur, step);
@@ -588,7 +601,15 @@ function Flow({ onClose }: { onClose: (status: 'done' | 'skipped', s?: Settings)
         <span className="onb-count">
           Step {step + 1} of {list.length}
         </span>
-        <button className="onb-link" id="onb-skipall" hidden={!btn.skipAll} onClick={() => onClose('skipped')}>
+        <button
+          className="onb-link"
+          id="onb-skipall"
+          hidden={!btn.skipAll}
+          onClick={() => {
+            clearDraft();
+            onClose('skipped');
+          }}
+        >
           Skip for now
         </button>
       </div>
@@ -628,6 +649,19 @@ export function firstRunCheck() {
   ui.open(NAME, true);
 }
 
+/**
+ * Runs `fn` once this phone has really taken the cloud's copy (KEYS.sync is written only after a successful first
+ * sync). Signed in is not enough: on a slow network the app opens before the data has arrived.
+ */
+function afterFirstSync(fn: () => void) {
+  if (lsGet(KEYS.sync)) return fn();
+  const off = cloud.subscribe(() => {
+    if (!lsGet(KEYS.sync)) return;
+    off();
+    setTimeout(fn);
+  });
+}
+
 export function OnboardingLayer() {
   const { open } = useSheet(NAME);
   useEffect(() => {
@@ -641,7 +675,7 @@ export function OnboardingLayer() {
   useEffect(() => {
     if (firstRunQueued) return;
     firstRunQueued = true;
-    cloud.whenAuthed(firstRunCheck);
+    cloud.whenAuthed(() => afterFirstSync(firstRunCheck));
   }, []);
   /** Old `close(status)`: hide, save the status (and the answers on finish), redraw the app. */
   const close = (status: 'done' | 'skipped', s?: Settings) => {

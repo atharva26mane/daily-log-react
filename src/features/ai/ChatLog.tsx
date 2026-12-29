@@ -2,7 +2,7 @@
 // Old markup: renderChatLog (~4550-4590) plus the v3 decorations drawn on top of it (~12565-12647, 12704-12732):
 // fadeWords, art (water glass + ring, meal chips, pill, to-do, clock), "N things to save", Undo after a
 // water card that was saved by itself.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { categoryState, findCategory } from '../../lib/categories/categories';
 import { PASSED_ASK, propLabel, timePassed } from '../../lib/ai/context';
 import { notedText, openLabel } from '../../lib/ai/memory';
@@ -15,6 +15,9 @@ import { extractWaterMl } from '../../lib/ai/water';
 import { store } from '../../lib/storage/store';
 import { getDayEntries } from '../../lib/entries/entries';
 import { useStore } from '../../app/useStore';
+import { getTodayKey } from '../../lib/time/day';
+import { Brief } from './Brief';
+import { dayLabel } from './days';
 import { Button, Icon } from '../../components/kit';
 import { Clock, Glass, Pill, RingSvg, START_IC } from './assets.svg';
 import { catColor } from '../../design/catColor';
@@ -27,6 +30,7 @@ import {
   editCardText,
   retryLine,
   saveLine,
+  STOPPED_MSG,
   useChat,
 } from './chatStore';
 import { MealPick } from '../reminders/MealPick';
@@ -491,7 +495,7 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
   if (auto) mlAuto = extractWaterMl(((m.proposals || [])[0] || { text: '' }).text) || 0;
   return (
     <div
-      className={'r2-msg r2-msg--ai' + (pop ? ' is-pop' : '')}
+      className={'r2-msg r2-msg--ai' + (pop ? ' is-pop' : '') + (m.text === STOPPED_MSG ? ' is-stopped' : '')}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('button')) return;
         const t = Date.now();
@@ -561,8 +565,19 @@ function SlowNote() {
 const START_OBJ: PlusTileId[] = ['todo', 'habits', 'entry', 'water'];
 const START_ICON = ['sun', 'list', 'bowl', 'drop'] as const;
 
+/** Within this many pixels of the end counts as "at the bottom". */
+const NEAR_BOTTOM = 80;
+
 /** #chat-log */
-export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart: (i: number) => void }) {
+export function ChatLog({
+  onGo,
+  onStart,
+  onSend,
+}: {
+  onGo: (t: string) => void;
+  onStart: (i: number) => void;
+  onSend: (text: string) => void;
+}) {
   const chat = useChat();
   const s = useStore();
   const world = useWorldLook();
@@ -575,16 +590,44 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
     });
     return true;
   });
-  useLayoutEffect(() => {
+  // follow the newest line only for a new message, a new wait, or when already at the bottom
+  const stick = useRef(true);
+  const seen = useRef({ last: undefined as ChatMsg | undefined, busy: false, waiting: 0 });
+  const [away, setAway] = useState(false);
+  const toBottom = () => {
     const log = ref.current;
     if (log) log.scrollTop = log.scrollHeight;
+    stick.current = true;
+    setAway(false);
+  };
+  useLayoutEffect(() => {
+    const log = ref.current;
+    if (!log) return;
+    const was = seen.current;
+    const last = H[H.length - 1];
+    const fresh = last !== was.last || (chat.busy && !was.busy) || chat.waiting.length > was.waiting;
+    seen.current = { last, busy: chat.busy, waiting: chat.waiting.length };
+    if (fresh || stick.current) {
+      log.scrollTop = log.scrollHeight;
+      stick.current = true;
+      if (away) setAway(false);
+    }
   });
+  const onScroll = () => {
+    const log = ref.current;
+    if (!log) return;
+    stick.current = log.scrollHeight - log.scrollTop - log.clientHeight < NEAR_BOTTOM;
+    setAway(!stick.current);
+  };
+  const today = getTodayKey(new Date());
+  let lastDay = today;
   let body: ReactNode;
   if (H.length === 0 && !chat.busy && chat.planMode) {
     body = <div className="r2-hint-empty">{emptyChatHint(s.settings, true)}</div>;
   } else if (H.length === 0 && !chat.busy) {
     body = (
       <>
+        <Brief onSend={onSend} />
         <div className="r2-hint-empty">{emptyChatHint(s.settings, false)}</div>
         {s.settings.aiStarters !== false && !chat.planMode ? (
           <>
@@ -618,14 +661,23 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
             popSeen.set(m, t);
           }
           const pop = now() - t < 600;
-          return m.role === 'user' ? (
-            <div key={mi} className={'r2-msg r2-msg--user' + (pop ? ' is-pop' : '')}>
-              {m.text}
-            </div>
-          ) : (
-            <AiBubble key={mi} m={m} mi={mi} pop={pop} onGo={onGo} />
+          const day = m.at ? getTodayKey(new Date(m.at)) : '';
+          const sep = day && (mi === 0 ? day !== today : day !== lastDay) ? dayLabel(day) : '';
+          if (day) lastDay = day;
+          return (
+            <Fragment key={mi}>
+              {sep ? <div className="r2-day">{sep}</div> : null}
+              {m.role === 'user' ? (
+                <div className={'r2-msg r2-msg--user' + (pop ? ' is-pop' : '')}>{m.text}</div>
+              ) : (
+                <AiBubble m={m} mi={mi} pop={pop} onGo={onGo} />
+              )}
+            </Fragment>
           );
         })}
+        {!chat.busy && !chat.planMode && !H.some((m) => !m.at || getTodayKey(new Date(m.at)) === today) ? (
+          <Brief onSend={onSend} />
+        ) : null}
         {chat.busy ? (
           <div className="r2-msg r2-msg--ai r2-thinking is-pop" role="status" aria-label="Thinking">
             <i></i>
@@ -644,8 +696,18 @@ export function ChatLog({ onGo, onStart }: { onGo: (t: string) => void; onStart:
     );
   }
   return (
-    <div id="chat-log" className="r2-log" aria-live="polite" ref={ref}>
-      {body}
-    </div>
+    <>
+      <div id="chat-log" className="r2-log" aria-live="polite" ref={ref} onScroll={onScroll}>
+        {body}
+      </div>
+      {away && H.length ? (
+        <div className="r2-jump">
+          <button type="button" id="chat-jump" onClick={toBottom}>
+            <Icon name="caret-down" size="sm" />
+            Latest
+          </button>
+        </div>
+      ) : null}
+    </>
   );
 }

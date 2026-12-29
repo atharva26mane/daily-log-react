@@ -53,6 +53,9 @@ html[data-look='worlds'][data-world='himalaya'] {
 }
 html[data-look='worlds'][data-world='himalaya'] .ds-btn--primary:not(.is-loading) { box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 45%, #000000); }
 html[data-look='worlds'][data-world='himalaya'][data-mode='light'] :is(.ds-btn--primary:not(.is-loading), .ds-ai-send:not(:disabled), .ds-icon-btn--accent) { color: #ffd34d; }
+@media not all and (prefers-color-scheme: dark) {
+  html[data-look='worlds'][data-world='himalaya'][data-mode='device'] :is(.ds-btn--primary:not(.is-loading), .ds-ai-send:not(:disabled), .ds-icon-btn--accent) { color: #ffd34d; }
+}
 html[data-look='worlds'][data-world='himalaya'] .ds-btn--primary:active { box-shadow: none; }
 html[data-look='worlds'][data-world='himalaya'] :is(.ds-switch-track, .ds-seg, .ds-stepper) { border-radius: 10px; }
 html[data-look='worlds'][data-world='himalaya'] :is(.ds-seg-thumb, .ds-stepper button, .ds-icon-btn, .ds-set-ic) { border-radius: 8px; }

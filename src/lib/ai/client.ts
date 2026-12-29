@@ -99,7 +99,8 @@ export class AiClient {
         this.lastError = 'server: ' + (r.detail || r.why || 'error') + (r.status ? ' (HTTP ' + r.status + ')' : '');
         this.lastWhy = r.why || 'other';
         this.lastRoute = 'server failed';
-        if (r.why !== 'notallowed' && r.why !== 'auth') {
+        // no internet is not a server failure: it must not pause the AI after the phone reconnects
+        if (r.why !== 'notallowed' && r.why !== 'auth' && r.why !== 'offline') {
           this.serverLastWhy = this.lastWhy;
           if (++this.fails >= AI_PAUSE_AFTER) {
             this.pausedUntil = this.nowMs() + AI_PAUSE_MS;

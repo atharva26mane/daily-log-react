@@ -85,9 +85,20 @@ function Layers() {
   );
 }
 
+/** A page that threw while drawing says so (a skeleton would look like it is still loading). */
+const pageBroken = (retry: () => void) => (
+  <main className="page-broken" role="alert" style={{ padding: '96px 24px', textAlign: 'center' }}>
+    <h2>This page could not be shown</h2>
+    <p style={{ margin: '12px 0 24px' }}>Your logs are safe on this phone.</p>
+    <button type="button" style={{ minHeight: 48, padding: '0 24px' }} onClick={retry}>
+      Try again
+    </button>
+  </main>
+);
+
 function Page({ children }: { children: ReactNode }) {
   return (
-    <LoadBoundary fallback={<PageSkeleton />}>
+    <LoadBoundary fallback={<PageSkeleton />} broken={pageBroken}>
       <LookGuard>
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
       </LookGuard>
@@ -121,15 +132,15 @@ export function Screens({ open = true }: { open?: boolean }) {
   return (
     <>
       {tab === 'history' ? (
-        <Page>
+        <Page key="history">
           <HistoryPage />
         </Page>
       ) : tab === 'more' ? (
-        <Page>
+        <Page key="more">
           <MorePage />
         </Page>
       ) : tab === 'settings' ? (
-        <Page>
+        <Page key="settings">
           <SettingsPage />
         </Page>
       ) : (

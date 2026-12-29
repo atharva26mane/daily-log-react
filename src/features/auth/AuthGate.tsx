@@ -125,6 +125,8 @@ export function AuthGate() {
   const check = useOneTap(st);
   const out = useOneTap(st);
   const [waiting, setWaiting] = useState(false);
+  const [unsent, setUnsent] = useState(false);
+  useEffect(() => setUnsent(false), [st]);
   if (open && (!worlds || cover === 'gone')) return null;
   // signing out clears this, so an account still noted here means the sign-in ran out
   const expired = st === 'signin' && !!lsGet(KEYS.uid);
@@ -145,7 +147,20 @@ export function AuthGate() {
       () => setWaiting(true),
     );
   };
-  const signOut = () => out.run(() => cloud.plainSignOut());
+  // entries that never reached the account are only deleted after a second, clearly worded tap
+  const signOut = () =>
+    out.run(
+      async () => {
+        if ((await cloud.plainSignOut({ force: unsent })) === 'unsent') setUnsent(true);
+      },
+      () => {},
+    );
+  const outText = unsent ? 'Sign out and delete them' : 'Sign out';
+  const unsentNote = unsent && (
+    <p className="auth-sub auth-sub-small" role="alert">
+      Some entries on this phone have not reached your account yet. Signing out now deletes them.
+    </p>
+  );
   return (
     <div id="auth-gate" className={'auth-gate' + (open && cover === 'leaving' ? ' is-leaving' : '')} data-st={st}>
       <div className="auth-inner">
@@ -198,15 +213,17 @@ export function AuthGate() {
           <Button variant="primary" block id="auth-check" loading={check.busy} onClick={checkAgain}>
             Check again
           </Button>
+          {st === 'pending' && unsentNote}
           <Button variant="ghost" block id="auth-out" loading={out.busy} onClick={signOut}>
-            Sign out
+            {outText}
           </Button>
         </div>
         <div data-s="blocked">
           <h2 className="auth-h">No access</h2>
           <p className="auth-sub">This account can't use the app. Ask the person who shared the link.</p>
+          {st === 'blocked' && unsentNote}
           <Button variant="secondary" block id="auth-out2" loading={out.busy} onClick={signOut}>
-            Sign out
+            {outText}
           </Button>
         </div>
         <div data-s="error">

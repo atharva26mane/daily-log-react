@@ -2,10 +2,11 @@
 // window.__bottlePace.homeItems(), window.__wp (v1 plan) and window.__todoStat(). Pure: data + settings + now in.
 import type { AllData, CustomReminder, Entry, Settings } from '../storage/types';
 import { mealFire, mealOf, mealReason, mealShowTime } from '../reminders/meal';
-import { getTodayKey } from '../time/day';
+import { getTodayKey, shiftDateKey } from '../time/day';
 import { dayEntries, getWaterTotal } from '../water/amount';
 import type { BottleOpen } from '../water/bottle';
 import { clock12, ensureBy, paceOpen, planRate } from '../water/bottlePace';
+import { extractWaterMl } from '../water/amount';
 import { urineNow } from '../water/urine';
 import {
   bottleDrives,
@@ -134,14 +135,19 @@ export function bottleStepDone(
     };
   // the last step: the bottle is done; its step water can be undone together from the bottle strip
   const ids: string[] = [];
-  (Array.isArray(data[key]) ? data[key] : []).forEach((e) => {
-    if (e.bottle && (Number(e.createdAt) || 0) >= L.o.start) ids.push(e.id);
+  let undoMl = ml; // what Undo really takes back: the steps, not other water counted in the bottle
+  [shiftDateKey(key, -1), key].forEach((k) => {
+    (Array.isArray(data[k]) ? data[k] : []).forEach((e) => {
+      if (!e.bottle || (Number(e.createdAt) || 0) < L.o.start) return;
+      ids.push(e.id);
+      undoMl += extractWaterMl(e.text) || 0;
+    });
   });
   ids.push(entry.id);
   return {
     key,
     entry,
-    settings: { ...settings, bottleOpen: null, bottleLast: { key, ids, ml: b.drunk + ml, n: ids.length, at: nowMs } },
+    settings: { ...settings, bottleOpen: null, bottleLast: { key, ids, ml: undoMl, n: ids.length, at: nowMs } },
     finished,
     toast: 'Bottle finished: ' + (b.drunk + ml) + ' ml logged',
   };
@@ -204,11 +210,12 @@ export function todayWater(data: AllData, now: Date): number {
   return getWaterTotal(dayEntries(data, getTodayKey(now)));
 }
 
-/** Why "Drank it" has nothing to log: no bottle open, the bottle is too old, or every sip is done. */
-export function bottleNothing(data: AllData, settings: Settings, target: number, now: Date): 'none' | 'old' | 'done' {
+/** Why "Drank it" has nothing to log: no bottle open, too old, too close to bed, or every sip is done. */
+export function bottleNothing(data: AllData, settings: Settings, target: number, now: Date): 'none' | 'old' | 'bed' | 'done' {
   const o = settings.bottleOpen;
   if (!o || !o.start) return 'none';
   if (!paceOpen(o, now.getTime())) return 'old';
   const L = bottleLive(data, settings, target, now);
-  return L ? 'done' : 'old';
+  if (!L) return 'old';
+  return L.b && L.b.short && !L.b.next ? 'bed' : 'done';
 }

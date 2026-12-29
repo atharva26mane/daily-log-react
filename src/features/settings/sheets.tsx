@@ -20,14 +20,23 @@ import {
   importConfirmText,
   mergeBackup,
   readBackup,
+  restoreCategories,
   storageStatusText,
 } from '../../lib/backup/backup';
 import { CUSTOM_COLORS, FALLBACK_CAT_COLOR } from '../../lib/categories/base';
 import { categoryState } from '../../lib/categories/categories';
-import { addCat, deleteCat, deleteConfirmText, renameCat, setCatHidden } from '../../lib/settings/categoriesEdit';
+import {
+  addCat,
+  deleteCat,
+  deleteConfirmText,
+  nameTaken,
+  renameCat,
+  setCatHidden,
+} from '../../lib/settings/categoriesEdit';
 import {
   aiMoreModel,
   aiStatusText,
+  EXPORT_SAVED,
   applyAiSwitch,
   diagCallLine,
   diagLines,
@@ -39,6 +48,7 @@ import { WORLD_OPTIONS, worldOf, type WorldId } from '../../lib/settings/look';
 import { effectiveTheme, keptWorld, storedTheme, THEME_OPTIONS } from '../../lib/settings/theme';
 import { KEYS } from '../../lib/storage/keys';
 import { lsGet } from '../../lib/storage/local';
+import { isNative } from '../../lib/native/platform';
 import { store } from '../../lib/storage/store';
 import type { Settings } from '../../lib/storage/types';
 import { getTodayKey } from '../../lib/time/day';
@@ -46,7 +56,7 @@ import { switchWorld } from '../worlds/picker/switch';
 import { backupNow, backupPlugin, readBackupFile, refreshBackups, useBackups } from '../../app/backup';
 import { backupLabel, backupSize, WEEKLY_TEXTS } from '../../lib/backup/weekly';
 import { DoneHead as SheetHead, Field } from '../../components/kit';
-import { setData, setSettings } from '../../app/actions';
+import { setData, setDataAndSettings, setSettings } from '../../app/actions';
 
 const saveSettings = (next: Settings) => {
   setSettings(next);
@@ -148,6 +158,11 @@ export function ThemeSheet() {
 
 /** Old exportJson: download `daily-log-backup-<day>.json`. */
 export function exportBackup(): void {
+  // The phone app cannot download a blob: save into Downloads/Daily Log Next with the backup plugin instead.
+  if (isNative()) {
+    void backupNow().then((ok) => toast(ok ? EXPORT_SAVED : WEEKLY_TEXTS.failed));
+    return;
+  }
   const payload = buildBackup(store.data);
   const blob = new Blob([payload], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -176,9 +191,11 @@ export function importBackupText(text: string): void {
   try {
     const imported = readBackup(text);
     if (!confirm(importConfirmText(imported))) return;
-    const ids = categoryState(store.settings).categories.map((c) => c.id);
+    // the backup's own categories come back first, so their entries keep them
+    const settings = restoreCategories(store.settings, imported);
+    const ids = categoryState(settings).categories.map((c) => c.id);
     const skipped = skippedCount(imported);
-    setData(mergeBackup({ ...store.data }, imported, ids));
+    setDataAndSettings(mergeBackup({ ...store.data }, imported, ids), settings);
     ui.close('backup');
     if (skipped) showToast('Restored, but ' + skipped + ' could not be read', { duration: 8000 });
     else toast(BACKUP_TEXTS.imported);
@@ -228,6 +245,9 @@ function WeeklyBackups({ open }: { open: boolean }) {
           {WEEKLY_TEXTS.none}
         </p>
       )}
+      <p className="r4-text" id="wb-reinstall">
+        Reinstalled? Older backups are in Downloads/Daily Log Next. Choose the newest with Import backup file.
+      </p>
       <Button
         variant="outline"
         block
@@ -414,9 +434,11 @@ export function AiSettingsSheet() {
       </div>
       <div id="ai-more" className="r4-block">
         <SettingsGroup title="Chat">
-          {model.chat.map((r) => (
-            <AiSw key={r.id} row={r} onChange={sw} />
-          ))}
+          {model.chat
+            .filter((r) => r.id !== 'ai-set-speak' || !!window.speechSynthesis)
+            .map((r) => (
+              <AiSw key={r.id} row={r} onChange={sw} />
+            ))}
         </SettingsGroup>
         <SettingsGroup title="Check-in cards">
           {model.checkins.map((r) => (
@@ -450,6 +472,7 @@ export function CategoriesSheet() {
   const kwRef = useRef<HTMLInputElement>(null);
   const [nameError, setNameError] = useState('');
   const [blank, setBlank] = useState('');
+  const [taken, setTaken] = useState('');
   const st = categoryState(s.settings);
   return (
     <Overlay name="categories" id="cats-modal" label="Categories" sheetClass="r4-sheet">
@@ -468,13 +491,22 @@ export function CategoriesSheet() {
                 maxLength={24}
                 aria-label={'Name of ' + c.name}
                 aria-describedby={blank === c.id ? 'cat-blank' : undefined}
+                onFocus={(e) => {
+                  e.currentTarget.dataset.was = store.settings.catNames?.[c.id] || '';
+                }}
                 onInput={(e) => {
-                  setBlank(e.currentTarget.value.trim() ? '' : c.id);
-                  saveSettings(renameCat(store.settings, c.id, e.currentTarget.value));
+                  const v = e.currentTarget.value;
+                  const clash = nameTaken(store.settings, c.id, v);
+                  setBlank(v.trim() ? '' : c.id);
+                  setTaken(clash ? c.id : '');
+                  // a taken name: put the old one back, so a half-typed name is not left saved
+                  saveSettings(renameCat(store.settings, c.id, clash ? e.currentTarget.dataset.was || '' : v));
                 }}
                 onBlur={(e) => {
-                  if (!e.currentTarget.value.trim()) e.currentTarget.value = c.name;
+                  const v = e.currentTarget.value;
+                  if (!v.trim() || nameTaken(store.settings, c.id, v)) e.currentTarget.value = c.name;
                   setBlank('');
+                  setTaken('');
                 }}
               />
               {c.custom ? (
@@ -511,6 +543,11 @@ export function CategoriesSheet() {
       {blank && (
         <p className="r4-text" id="cat-blank" role="alert">
           Name is empty. The first name comes back.
+        </p>
+      )}
+      {taken && (
+        <p className="r4-text" id="cat-taken" role="alert">
+          That name already exists. The old name stays.
         </p>
       )}
       <div className="r4-block">

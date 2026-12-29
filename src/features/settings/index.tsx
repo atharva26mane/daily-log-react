@@ -48,6 +48,7 @@ import {
   nextTextSize,
   onOff,
   SIGNOUT,
+  SIGNOUT_UNSENT,
   stepWater,
   soundOn,
   textSizeLabel,
@@ -232,7 +233,9 @@ export function SettingsPage() {
   const settings = s.settings;
   const worlds = readLook() === 'worlds';
 
+  const signingOut = useRef(false);
   const signOut = async () => {
+    if (signingOut.current) return;
     if (so !== SIGNOUT.arm) {
       setSo(SIGNOUT.arm);
       soTimer.current = setTimeout(() => setSo(SIGNOUT.idle), SIGNOUT.armMs);
@@ -240,10 +243,40 @@ export function SettingsPage() {
     }
     clearTimeout(soTimer.current);
     setSo(SIGNOUT.busy);
-    await cloud.signOut();
+    signingOut.current = true;
+    try {
+      // 'unsent': nothing was wiped, because some entries have not reached the account yet
+      if ((await cloud.signOut()) !== 'unsent') return;
+      if (confirm(SIGNOUT_UNSENT)) {
+        await cloud.signOut({ force: true });
+        return;
+      }
+    } catch {
+      showToast('Could not sign out. Try again.');
+    }
+    signingOut.current = false;
+    setSo(SIGNOUT.idle);
+  };
+
+  /** Phone app: ask for a newer version of the app's own files. */
+  const checkApp = () => {
+    showToast('Checking for an update...');
+    void checkForUpdate().then((r) => {
+      if (r === 'ready')
+        showToast('Update ready', { action: 'Restart', duration: 30000, onAction: () => void applyUpdate() });
+      else
+        showToast(
+          r === 'none'
+            ? 'You have the latest version'
+            : r === 'broken'
+              ? 'The newest version did not start on this phone. The next one will be offered.'
+              : 'Could not check right now. Try again later.',
+        );
+    });
   };
 
   const update = async () => {
+    if (isNative()) return checkApp();
     setBuild(UPDATING);
     try {
       if (navigator.serviceWorker) {
@@ -621,7 +654,7 @@ export function SettingsPage() {
         label="Update app"
         value={
           <span id="app-build" onClick={tapVersion}>
-            {build}
+            {isNative() ? <span id="set-update-val">{BUILD_ID}</span> : build}
           </span>
         }
         onClick={update}
@@ -681,33 +714,6 @@ export function SettingsPage() {
         onClick={() => {
           setPref(KEYS.shoreAnim, shoreOn ? 'off' : 'on');
           bump();
-        }}
-      />
-    ),
-    upd: isNative() && has('advanced update version app check') && (
-      <SettingsRow
-        key="upd"
-        id="set-update-row"
-        icon="download"
-        color="var(--cat-water)"
-        label="App update"
-        sub="Tap to check for a new version"
-        value={<span id="set-update-val">{BUILD_ID}</span>}
-        chevron={false}
-        onClick={() => {
-          showToast('Checking for an update...');
-          void checkForUpdate().then((r) => {
-            if (r === 'ready')
-              showToast('Update ready', { action: 'Restart', duration: 30000, onAction: () => void applyUpdate() });
-            else
-              showToast(
-                r === 'none'
-                  ? 'You have the latest version'
-                  : r === 'broken'
-                    ? 'The newest version did not start on this phone. The next one will be offered.'
-                    : 'Could not check right now. Try again later.',
-              );
-          });
         }}
       />
     ),

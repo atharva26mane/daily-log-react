@@ -9,6 +9,21 @@ import { KEYS, LEGACY_AI_KEYS } from './keys';
 import { lsDel, lsGet, lsSet } from './local';
 import { mirrorGet, mirrorSet } from './mirror';
 import type { AllData, Settings } from './types';
+import { isHousekeeping, mergeFrom, trackDeletes } from '../sync/merge';
+import { sanitizeData, sanitizeSettings } from './sanitize';
+
+/** Stored text that should be a JSON object and is not (cut off, or damaged). */
+function broken(raw: string | null): boolean {
+  if (!raw) return false;
+  try {
+    const v = JSON.parse(raw);
+    return !v || typeof v !== 'object' || Array.isArray(v);
+  } catch {
+    return true;
+  }
+}
+/** Mirror flag: localStorage was full, so the mirror holds the newer copy. */
+const unsavedKey = (key: string) => key + ':unsaved';
 
 type Listener = () => void;
 
@@ -27,8 +42,7 @@ type ChangeListener = (c: Change) => void;
 export function parseData(raw: string | null): AllData {
   if (!raw) return {};
   try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as AllData) : {};
+    return sanitizeData(JSON.parse(raw));
   } catch {
     return {};
   }
@@ -36,8 +50,7 @@ export function parseData(raw: string | null): AllData {
 
 export function parseSettings(raw: string | null): Settings {
   try {
-    const o = JSON.parse(raw || '{}');
-    return o && typeof o === 'object' ? (o as Settings) : {};
+    return sanitizeSettings(JSON.parse(raw || '{}'));
   } catch {
     return {};
   }
@@ -63,8 +76,15 @@ class Store {
   private changeListeners = new Set<ChangeListener>();
   /** The last change sent (for tests and the audit). */
   lastChange: Change | null = null;
-  /** Called after every local save (the cloud sync marks itself dirty here). */
-  onSaved: (() => void) | null = null;
+  /** Called after every local save (the cloud sync marks itself dirty here). `minor`: bookkeeping only. */
+  onSaved: ((minor?: boolean) => void) | null = null;
+  /** localStorage refused the last write (full): memory and the mirror hold the newer copy. */
+  private unsaved = { data: false, settings: false };
+  /** The stored text is broken and the mirror has not been looked at yet: nothing is written over either. */
+  private bad = { data: false, settings: false };
+  get damaged(): boolean {
+    return this.bad.data || this.bad.settings;
+  }
   /** Called when localStorage is full (old: toast "Could not save data (storage full)"). */
   onSaveError: ((msg: string) => void) | null = null;
   private version = 0;
@@ -74,6 +94,10 @@ class Store {
       lsDel(k);
       mirrorSet(k, null);
     });
+    this.bad = { data: broken(lsGet(KEYS.data)), settings: broken(lsGet(KEYS.settings)) };
+    this.unsaved = { data: false, settings: false };
+    // a damaged log: take the cloud's copy in again at the next sync instead of sending ours over it
+    if (this.damaged) lsDel(KEYS.sync);
     this.data = loadData();
     this.settings = loadSettings();
     this.emit({ data: true, settings: true, local: [], source: 'boot' });
@@ -106,16 +130,23 @@ class Store {
     });
   }
 
+  private write(part: 'data' | 'settings'): boolean {
+    if (this.bad[part]) return true;
+    const key = KEYS[part];
+    const raw = JSON.stringify(this[part]);
+    const ok = lsSet(key, raw);
+    void mirrorSet(key, raw);
+    if (!ok || this.unsaved[part]) void mirrorSet(unsavedKey(key), ok ? null : '1');
+    this.unsaved[part] = !ok;
+    return ok;
+  }
+
   private writeData(): void {
-    const raw = JSON.stringify(this.data);
-    if (!lsSet(KEYS.data, raw)) this.onSaveError?.('Could not save data (storage full)');
-    mirrorSet(KEYS.data, raw);
+    if (!this.write('data')) this.onSaveError?.('Could not save data (storage full)');
   }
 
   private writeSettings(): void {
-    const raw = JSON.stringify(this.settings);
-    lsSet(KEYS.settings, raw);
-    mirrorSet(KEYS.settings, raw);
+    this.write('settings');
   }
 
   /**
@@ -126,15 +157,18 @@ class Store {
     const d = next.data !== undefined;
     const st = next.settings !== undefined;
     if (!d && !st) return;
-    if (d) {
-      this.data = next.data as AllData;
-      this.writeData();
-    }
-    if (st) {
-      this.settings = next.settings as Settings;
-      this.writeSettings();
-    }
-    if (source !== 'sync') this.onSaved?.();
+    const prev = { data: this.data, settings: this.settings };
+    const now = {
+      data: d ? (next.data as AllData) : prev.data,
+      settings: st ? (next.settings as Settings) : prev.settings,
+    };
+    const tombs = source === 'sync' ? null : trackDeletes(prev, now, Date.now());
+    const minor = source !== 'sync' && isHousekeeping(prev, now);
+    this.data = now.data;
+    this.settings = tombs ? { ...now.settings, tombs } : now.settings;
+    if (d) this.writeData();
+    if (st || tombs) this.writeSettings();
+    if (source !== 'sync') this.onSaved?.(minor);
     this.emit({ data: d, settings: st, local: [], source });
   }
 
@@ -188,22 +222,34 @@ class Store {
     this.emit({ data: false, settings: false, local: keys, source });
   }
 
-  /** Sign out: these keys go from this phone (and the safety copy); data and settings empty out on every screen. */
-  wipe(keys: readonly string[]): void {
+  /**
+   * Sign out: these keys go from this phone (and the safety copy); data and settings empty out on every screen.
+   * Resolves when the safety copy is gone too (wait for it before a reload).
+   */
+  wipe(keys: readonly string[]): Promise<void> {
+    const gone: Promise<void>[] = [];
     keys.forEach((k) => {
       lsDel(k);
-      mirrorSet(k, null);
+      gone.push(mirrorSet(k, null));
+      if (k === KEYS.data || k === KEYS.settings) gone.push(mirrorSet(unsavedKey(k), null));
     });
     const d = keys.includes(KEYS.data);
     const st = keys.includes(KEYS.settings);
-    if (d) this.data = {};
-    if (st) this.settings = {};
+    if (d) {
+      this.data = {};
+      this.bad.data = this.unsaved.data = false;
+    }
+    if (st) {
+      this.settings = {};
+      this.bad.settings = this.unsaved.settings = false;
+    }
     this.emit({
       data: d,
       settings: st,
       local: keys.filter((k) => k !== KEYS.data && k !== KEYS.settings),
       source: 'sync',
     });
+    return Promise.all(gone).then(() => {});
   }
 
   /**
@@ -212,40 +258,71 @@ class Store {
    * worked out from the clock is worked out again.
    */
   reload(source: ChangeSource, force = false): boolean {
-    const rawD = lsGet(KEYS.data);
-    const rawS = lsGet(KEYS.settings);
-    const d = !!rawD && rawD !== JSON.stringify(this.data);
-    const st = !!rawS && rawS !== JSON.stringify(this.settings);
-    if (d) this.data = parseData(rawD);
-    if (st) this.settings = parseSettings(rawS);
-    const moved = d || st;
-    if (moved || force) this.emit({ data: d, settings: st, local: [], source });
-    return moved;
+    const moved = { data: false, settings: false };
+    (['data', 'settings'] as const).forEach((part) => {
+      // a write that failed is tried again; the old stored text never replaces what is in memory
+      if (this.unsaved[part]) return void this.write(part);
+      const raw = lsGet(KEYS[part]);
+      if (!raw || this.bad[part] || raw === JSON.stringify(this[part])) return;
+      if (broken(raw)) {
+        if (Object.keys(this[part]).length) return void this.write(part);
+        this.bad[part] = true;
+        void this.restoreFromMirror();
+        return;
+      }
+      if (part === 'data') this.data = parseData(raw);
+      else this.settings = parseSettings(raw);
+      moved[part] = true;
+    });
+    const any = moved.data || moved.settings;
+    if (any || force) this.emit({ ...moved, local: [], source });
+    return any;
   }
 
   get waterTarget(): number {
     return waterTargetOf(this.settings);
   }
 
-  /** If the browser wiped localStorage, bring the data back from IndexedDB. Returns true when restored. */
+  /**
+   * Bring data back from IndexedDB when localStorage lost it, holds broken text, or was too full for the last
+   * write. Returns true when restored.
+   */
   async restoreFromMirror(): Promise<boolean> {
-    try {
-      const cur = lsGet(KEYS.data);
-      if (!cur) {
-        const raw = await mirrorGet(KEYS.data);
-        if (raw) {
-          lsSet(KEYS.data, raw);
-          this.data = loadData();
-          this.emit({ data: true, settings: false, local: [], source: 'boot' });
-          return true;
-        }
-      } else {
-        mirrorSet(KEYS.data, cur);
+    let restored = false;
+    for (const part of ['data', 'settings'] as const) {
+      try {
+        const key = KEYS[part];
+        const cur = lsGet(key);
+        const bad = broken(cur);
+        const newer = !!(await mirrorGet(unsavedKey(key)));
+        if (bad || newer || (part === 'data' && !cur)) {
+          const raw = await mirrorGet(key);
+          if (raw && !broken(raw)) {
+            this.bad[part] = false;
+            if (part === 'data') {
+              // anything added since the start is kept (a stale stored copy is not)
+              const saved = parseData(raw);
+              this.data = newer
+                ? saved
+                : mergeFrom({ data: saved, settings: {} }, { data: this.data, updated_at: '' }).data;
+            } else this.settings = parseSettings(raw);
+            this.write(part);
+            restored = true;
+          }
+        } else if (cur) void mirrorSet(key, cur);
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
+      if (this.bad[part]) {
+        this.bad[part] = false;
+        if (Object.keys(this[part]).length) this.write(part);
+      }
     }
-    return false;
+    if (restored) {
+      this.emit({ data: true, settings: true, local: [], source: 'boot' });
+      this.onSaved?.();
+    }
+    return restored;
   }
 }
 

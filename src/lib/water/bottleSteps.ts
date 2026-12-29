@@ -65,6 +65,11 @@ export interface BottleNow {
   finished: boolean;
 }
 
+/** Added today to yesterday's list: yesterday's water, not from this bottle. */
+function backfilled(at: number, listKey: string, todayKey: string): boolean {
+  return listKey !== todayKey && getTodayKey(new Date(at)) !== listKey;
+}
+
 /** Water entries logged since the bottle was started (today's and yesterday's day lists, by entry time). */
 export function bottleDrunk(data: AllData, o: BottleOpen, nowMs: number): number {
   const key = getTodayKey(new Date(nowMs));
@@ -73,20 +78,24 @@ export function bottleDrunk(data: AllData, o: BottleOpen, nowMs: number): number
     const list: Entry[] = Array.isArray(data[k]) ? data[k] : [];
     list.forEach((e) => {
       const at = Number(e.createdAt) || 0;
-      if (e.cat === 'water' && !e.apart && at >= o.start && at <= nowMs + 60000) sum += extractWaterMl(e.text) || 0;
+      if (e.cat === 'water' && !e.apart && at >= o.start && at <= nowMs + 60000 && !backfilled(at, k, key))
+        sum += extractWaterMl(e.text) || 0;
     });
   });
   return sum;
 }
 
-/** Bedtime (ms) for the day of `nowMs`: profile bed time, 23:00 when not set; times before 4 AM are the next night. */
+/** Bedtime (ms) for the day of `nowMs`: profile bed time, 23:00 when not set. */
 export function bedMsOf(settings: Settings, nowMs: number): number {
   const key = getTodayKey(new Date(nowMs));
   const bed = String((settings.profile && settings.profile.bed) || '23:00');
   const p = bed.split(':');
   let m = +p[0] * 60 + (+p[1] || 0);
   if (!(m >= 0 && m < 1440)) m = 23 * 60;
-  if (m < 240) m += 1440;
+  // a bed time at or before the wake time (day sleepers, or after midnight) is the next night's
+  const w = String((settings.profile && settings.profile.wake) || '07:00').split(':');
+  const wake = +w[0] * 60 + (+w[1] || 0);
+  if (m < 240 || m <= wake) m += 1440;
   const k = key.split('-');
   return new Date(+k[0], +k[1] - 1, +k[2], 0, 0, 0).getTime() + m * 60000;
 }
@@ -303,7 +312,7 @@ export function bottleLastDrink(data: AllData, o: BottleOpen, nowMs: number): nu
   [shiftDateKey(key, -1), key].forEach((k) => {
     (Array.isArray(data[k]) ? data[k] : []).forEach((e) => {
       const at = Number(e.createdAt) || 0;
-      if (e.cat === 'water' && at >= o.start && at <= nowMs && at > last) last = at;
+      if (e.cat === 'water' && at >= o.start && at <= nowMs && at > last && !backfilled(at, k, key)) last = at;
     });
   });
   return last;

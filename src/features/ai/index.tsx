@@ -5,7 +5,8 @@ import { useStore } from '../../app/useStore';
 import { toneOnLoad } from '../../lib/ai/tone';
 import { store } from '../../lib/storage/store';
 import { ChatSheet } from './ChatSheet';
-import { AiUndoBar, MemorySheet } from './Sheets';
+import { MemorySheet } from './Memory';
+import { AiUndoBar } from './Sheets';
 import { setSettings } from '../../app/actions';
 
 export { AiMark } from './assets.svg';

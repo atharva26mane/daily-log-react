@@ -142,9 +142,13 @@ function syncStickers() {
   });
 }
 
+/** One number per open; closing moves it on, so a reply that arrives afterwards is dropped. */
+let openSeq = 0;
+let opening = false;
+
 /** Old `openView(item)`. */
 export async function openView(item: SnItem): Promise<void> {
-  if (V.on) return;
+  if (V.on || opening) return;
   const ok = canOpen(item, Date.now());
   if (!ok.ok) {
     toast(ok.toast);
@@ -176,6 +180,8 @@ export async function openView(item: SnItem): Promise<void> {
   V.kind = item.my_kind || '';
   syncStickers();
   v.hidden = false;
+  opening = true;
+  const seq = ++openSeq;
   const c = sb();
   let r: { data: unknown; error: unknown };
   try {
@@ -184,6 +190,12 @@ export async function openView(item: SnItem): Promise<void> {
   } catch (e) {
     r = { data: null, error: e };
   }
+  if (seq !== openSeq) {
+    // closed while it was opening: sn_open already counted the view, so only refresh the table
+    loadFeed();
+    return;
+  }
+  opening = false;
   const fail = openFailToast(r);
   if (fail) {
     v.hidden = true;
@@ -236,6 +248,8 @@ export function endView(why: 'hidden' | 'time' | 'x'): void {
 }
 
 function closeView() {
+  openSeq++;
+  opening = false;
   endView('x');
   const v = $('sn-view');
   if (v) v.hidden = true;

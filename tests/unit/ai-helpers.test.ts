@@ -259,7 +259,7 @@ describe('reminders made by the AI', () => {
       'Added. Turn on alerts in Settings > Reminders to get notified',
     );
   });
-  it('changes one with the same name (OLD-BUG: names match when one contains the other)', () => {
+  it('changes the one named in replaces', () => {
     const r = remAdd(
       base,
       { text: 'Vitamin C', time: '09:00', repeat: 'daily', replaces: 'Vitamin' },

@@ -35,6 +35,7 @@ import {
   doneCard,
   FACE5,
   finishCheckin,
+  fix,
   FLY_MS,
   fmtT,
   foods,
@@ -51,6 +52,7 @@ import {
   QTY,
   QTY_SKIP_MS,
   recent,
+  restoreMeals,
   setQty,
   SIGS,
   stepBy,
@@ -98,6 +100,7 @@ const SLOT_IC: Record<Slot, string> = {
 };
 const MEAL_IC: Record<Meal, string> = { breakfast: 'sun', lunch: 'plate', dinner: 'moon' };
 const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner'];
+const DOUBLE_TAP_MS = 200;
 
 interface DeckState {
   slot: Slot;
@@ -107,6 +110,8 @@ interface DeckState {
   done: Record<string, boolean>;
   /** lines of the done card */
   lines: string[];
+  /** when the deck was opened (ms) */
+  at: number;
 }
 
 function buzz(p: number): void {
@@ -123,9 +128,18 @@ function alertsOn(): boolean {
   return typeof Notification !== 'undefined' && Notification.permission === 'granted';
 }
 
+/** A meal moved for one day goes back to its usual time on the next. */
+function restoreOldMeals(now: Date): void {
+  const s = restoreMeals(store.settings, getTodayKey(now));
+  if (s) setSettings(s);
+}
+
 /** Old `finish()`: save the answers (see finishCheckin for the order) and return the done card lines. */
 function saveDeck(d: DeckState): string[] {
-  const now = new Date();
+  // left open past 4 AM: the answers belong to the day the deck was opened
+  const real = new Date();
+  const now = getTodayKey(real) === getTodayKey(new Date(d.at)) ? real : new Date(d.at);
+  restoreOldMeals(now);
   const r = finishCheckin({
     slot: d.slot,
     a: d.a,
@@ -138,6 +152,7 @@ function saveDeck(d: DeckState): string[] {
   const lines = r.lines.slice();
   let s: Settings = store.settings;
   if (r.mealTimes) s = { ...s, mealTimes: r.mealTimes };
+  if (r.mealUndo) s = { ...s, mealUndo: r.mealUndo } as Settings;
   if (r.wp2Ci) {
     s = saveCheckin(s, r.wp2Ci as Record<string, unknown>, getTodayKey(now), now.getTime());
     try {
@@ -563,7 +578,7 @@ function CardBody({
                 <div className="ck-rem" key={r.id}>
                   <b>{fmtT(r.time)}</b>
                   <span>{r.label}</span>
-                  {(ckToMin(r.time) ?? 0) < nm ? <small>passed</small> : null}
+                  {(fix(ckToMin(r.time)) ?? 0) < nm ? <small>passed</small> : null}
                 </div>
               ))}
               {rems.length > 4 ? (
@@ -658,6 +673,9 @@ export function CheckinsLayer() {
   const sRef = useRef<DeckState | null>(null);
   const closing = useRef(false);
   const flying = useRef(false);
+  /** a deck closed half way (Later, backdrop, Escape): its answers come back when it opens again the same day */
+  const kept = useRef<DeckState | null>(null);
+  const lastTap = useRef(-Infinity);
   const autoT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -667,8 +685,9 @@ export function CheckinsLayer() {
   };
 
   const openDeck = (force: boolean, slot?: Slot | null): boolean => {
-    const s = store.settings;
     const now = new Date();
+    if (cloud.gate === 'open') restoreOldMeals(now);
+    const s = store.settings;
     const sl = pickSlot(s, now, force, slot);
     if (!sl) return false;
     const list = cardsFor(sl, s, store.data, now);
@@ -677,7 +696,16 @@ export function CheckinsLayer() {
     closing.current = false;
     flying.current = false;
     setOut(false);
-    put({ slot: sl, cards: list, i: 0, a: {}, done: {}, lines: [] });
+    let deck: DeckState = { slot: sl, cards: list, i: 0, a: {}, done: {}, lines: [], at: now.getTime() };
+    const k = kept.current;
+    if (k && k.slot === sl && getTodayKey(new Date(k.at)) === getTodayKey(now)) {
+      // by card id: the list can have changed (a meal logged meanwhile drops its card)
+      const left = k.cards.slice(k.i).map((c) => c.id);
+      const j = list.findIndex((c) => left.indexOf(c.id) >= 0);
+      deck = { ...deck, i: j < 0 ? 0 : j, a: k.a, done: k.done };
+    }
+    kept.current = null;
+    put(deck);
     document.body.classList.add('ck-open');
     return true;
   };
@@ -702,6 +730,7 @@ export function CheckinsLayer() {
   const later = () => {
     const d = sRef.current;
     if (!d) return close();
+    if (d.i < d.cards.length) kept.current = d;
     const z = laterSnooze(d.slot, d.i < d.cards.length, new Date());
     if (z) setPrefJson(KEYS.ckSnooze, z);
     close();
@@ -725,6 +754,13 @@ export function CheckinsLayer() {
       card.classList.add(dir < 0 ? 'fly-l' : 'fly-r');
       setTimeout(step, FLY_MS);
     } else step();
+  };
+
+  /** Skip / Next button: a double tap counts once (by time, so quick taps on new cards still count). */
+  const tap = (at: number, dir: number, skip: boolean) => {
+    if (at - lastTap.current < DOUBLE_TAP_MS) return;
+    lastTap.current = at;
+    go(dir, skip);
   };
 
   const setAns = (v: unknown) => {
@@ -799,8 +835,9 @@ export function CheckinsLayer() {
   useEffect(() => {
     const auto = () => {
       try {
-        const s = store.settings;
         const now = new Date();
+        if (cloud.gate === 'open') restoreOldMeals(now);
+        const s = store.settings;
         const r = autoCheck({
           settings: s,
           now,
@@ -971,9 +1008,7 @@ export function CheckinsLayer() {
                     type="button"
                     className="ck-skip"
                     data-ck="skip"
-                    onClick={(e) => {
-                      if (e.detail < 2) go(-1, true);
-                    }}
+                    onClick={(e) => tap(e.timeStamp, -1, true)}
                   >
                     Skip
                   </button>
@@ -987,9 +1022,7 @@ export function CheckinsLayer() {
                     className="ck-next"
                     data-ck="next"
                     disabled={!answered(c, a)}
-                    onClick={(e) => {
-                      if (e.detail < 2) go(1, false);
-                    }}
+                    onClick={(e) => tap(e.timeStamp, 1, false)}
                   >
                     {nextLabel(i, total)}
                   </button>

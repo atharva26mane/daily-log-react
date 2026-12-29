@@ -123,8 +123,14 @@ public class WaterReminders {
         if (WidgetUtil.dayKey(now).equals(p.optString("key", ""))) goal = Math.max(goal, p.optInt("goal", 0)); // the plan's goal can be higher (heat, activity)
         return goal > 0 && w.optInt("waterMl", 0) >= goal;
     }
-    /** Alerts turned off on this phone: the list and the snoozes go. */
-    static synchronized void off(Context c) { save(c, ReminderCore.off(load(c))); arm(c); }
+    /** Alerts turned off on this phone: the list and the snoozes go, and so does an alert on screen or buzzing now. */
+    static synchronized void off(Context c) {
+        save(c, ReminderCore.off(load(c)));
+        arm(c);
+        for (ReminderCore.Item i : showing(c)) cancel(c, i.id);
+        CallAlert.stop(c);
+        CallAlertActivity.closeAll();
+    }
     /** Alerts still in the notifications whose reminder was deleted, done or changed, or whose water you drank: they close. */
     static void closeStale(Context c, List<String> live, long now) {
         List<ReminderCore.Log> l = logs(c, plan2(c));

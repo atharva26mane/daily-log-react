@@ -563,10 +563,10 @@ describe('site state and prompt size', () => {
     expect(sys.text).not.toContain('SITE STATE');
     expect(sys.text).not.toContain('26. CHANGES');
   });
-  it('OLD-BUG: rule 14 is never sent and rule 15 is always sent', () => {
+  it('rule 14 is always sent and rule 15 only for water', () => {
     const sys = buildChatSystem(chatNeeds([{ role: 'user', text: 'had poha' }], false), seed(), ctx);
-    expect(sys.text).not.toContain('14. If you are unsure');
-    expect(sys.text).toContain('15. Water needs differ by person.');
+    expect(sys.text).toContain('14. If you are unsure');
+    expect(sys.text).not.toContain('15. Water needs differ by person.');
   });
 });
 

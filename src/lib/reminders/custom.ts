@@ -2,6 +2,7 @@
 // add / save / delete / on-off handlers and `drawRem`'s water plan row text (index.html ~6733-6840).
 import type { CustomReminder } from '../storage/types';
 import { mealGapText, mealOf, type MealLink } from './meal';
+import { appDow } from './schedule';
 
 export const DN3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 /** Day buttons in the sheet, Monday first, with their letter. */
@@ -20,14 +21,15 @@ export function nextFire(x: Pick<CustomReminder, 'time' | 'days'>, now: Date = n
   const p = String(x.time || '0:0').split(':');
   const h = +p[0] || 0;
   const mi = +p[1] || 0;
-  for (let k = 0; k < 8; k++) {
+  // 9 dates: before 4 AM a date belongs to the day before, so one weekday can be 8 dates away
+  for (let k = 0; k < 9; k++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, h, mi, 0);
     if (d <= now) continue;
-    if (x.days && x.days.length && x.days.indexOf(d.getDay()) < 0) continue;
+    if (x.days && x.days.length && x.days.indexOf(appDow(d.getTime())) < 0) continue;
     const mins = Math.round((d.getTime() - now.getTime()) / 60000);
     if (mins < 60) return 'in ' + mins + ' min';
     if (mins < 720) return 'in ' + Math.floor(mins / 60) + 'h' + (mins % 60 ? ' ' + (mins % 60) + 'm' : '');
-    return k === 0 ? 'today' : k === 1 ? 'tomorrow' : DN3[d.getDay()];
+    return k === 0 ? 'today' : k === 1 ? 'tomorrow' : DN3[appDow(d.getTime())];
   }
   return '';
 }

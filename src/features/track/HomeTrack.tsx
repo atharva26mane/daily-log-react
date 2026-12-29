@@ -86,9 +86,9 @@ export function HabitsCard() {
   );
 }
 
-function tickDose(d: Dose) {
+/** `k` is the day the card was drawn for: a tap just after 4 AM ticks what is on screen, like habits. */
+function tickDose(d: Dose, k: string) {
   const now = new Date();
-  const k = getTodayKey(now);
   const r = toggleDose(store.settings, store.data, k, d.med.id, d.time, now, getCurrentHHMM(now));
   setDataAndSettings(r.data, r.settings);
   schedSoon();
@@ -130,7 +130,7 @@ export function MedsCard() {
               <Tick
                 label={(d.at ? 'Not taken: ' : 'Taken: ') + d.med.name + ' at ' + cafTime(d.time)}
                 checked={!!d.at}
-                onChange={() => tickDose(d)}
+                onChange={() => tickDose(d, today)}
               />
               <span className="tk-main">
                 {d.med.name}

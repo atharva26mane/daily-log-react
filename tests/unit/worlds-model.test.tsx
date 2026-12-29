@@ -240,6 +240,7 @@ describe('ticking a to-do', () => {
     expect(heldRows([], new Set(['7']), live, [], T(12)).map((x) => x.id)).toEqual(['new']);
   });
   it('Mark done twice on the Next card keeps it done; the card moves on when something else changes', () => {
+    vi.setSystemTime(T(14, 31)); // past the double-tap window of earlier tests
     seed({ [DAY]: [w('a', 2500)] }, { todos: [todo('1')] });
     show();
     const el = btn();

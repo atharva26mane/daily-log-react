@@ -196,8 +196,8 @@ function SheetBody() {
       onDel={() => {
         setPop(null);
         setOpenId(null);
-        // the living worlds: the same Undo bar as a swipe
-        if (world) swipeDelete(x.id);
+        // the living worlds: the same Undo bar as a swipe (an every-day one must also stop repeating)
+        if (world && !x.daily) swipeDelete(x.id);
         else deleteFromSheet(x.id);
       }}
     />

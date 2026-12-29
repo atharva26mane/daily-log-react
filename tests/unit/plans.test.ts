@@ -112,10 +112,11 @@ describe('add', () => {
     expect(r?.plan.title).toBe('Run 10k');
     expect(r?.plan.steps[0]).toMatchObject({ text: 'Buy shoes', done: true, id: first[0].steps[0].id });
     let list: PlanItem[] = [];
-    for (let i = 0; i < 13; i++)
+    for (let i = 0; i < 12; i++)
       list = (planAdd(list, raw({ title: 'P' + i }), { now: NOW, newId: id }) as { plans: PlanItem[] }).plans;
     expect(list).toHaveLength(12);
-    expect(list[0].title).toBe('P12');
+    expect(list[0].title).toBe('P11');
+    expect(planAdd(list, raw({ title: 'P12' }), { now: NOW, newId: id })).toBeNull();
   });
   it('OLD-BUG: a raw object with a title and steps is used when cleaning fails', () => {
     const r = planAdd(
@@ -131,11 +132,11 @@ describe('add', () => {
 
 describe('progress and text', () => {
   const mk = (): PlanItem => (planAdd([], raw(), { now: NOW, newId: id, todoAdd }) as { plan: PlanItem }).plan;
-  it('a ticked to-do counts as a done step (and marks it)', () => {
+  it('a ticked to-do counts as a done step (without changing the plan)', () => {
     const p = mk();
     const todos = [{ id: 'td-buy shoes', done: true }];
     expect(progress(p, todos)).toEqual({ n: 3, d: 1, pct: 33 });
-    expect(p.steps[0].done).toBe(true);
+    expect(p.steps[0].done).toBe(false);
   });
   it('AI lines, strip and card line', () => {
     const p = mk();

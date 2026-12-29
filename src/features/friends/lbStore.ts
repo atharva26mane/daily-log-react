@@ -97,6 +97,8 @@ export interface LbState {
   /** My groups are being fetched / why that failed (empty = fine). */
   groupsLoading?: boolean;
   groupsErr?: string;
+  /** lb_me for someone not known as a member: still asking, or it failed (so no join form yet). */
+  meState?: '' | 'loading' | 'failed';
   /** Bumped on every draw (count-up and podium animation run again, like the old innerHTML redraw). */
   drawn: number;
 }
@@ -177,12 +179,16 @@ export async function loadMe(): Promise<void> {
   if (!c || !ready()) return;
   try {
     const r = await lbMe(c);
-    if (!r.error && r.data) {
-      S.me = r.data;
-      jset(KEYS.lbMe, S.me);
+    if (r.error) S.meState = 'failed';
+    else {
+      S.meState = '';
+      if (r.data) {
+        S.me = r.data;
+        jset(KEYS.lbMe, S.me);
+      }
     }
   } catch {
-    /* ignore */
+    S.meState = 'failed';
   }
 }
 
@@ -208,16 +214,22 @@ export async function loadGroups(): Promise<void> {
   if (!S.groups.length) S.gid = null;
 }
 
+let boardSeq = 0;
 export async function loadBoard(): Promise<void> {
+  // only the newest call may show its reply
+  const seq = ++boardSeq;
+  const tab = S.tab;
+  const gid = S.gid;
   if (!S.me.member) {
     draw();
     return;
   }
   S.err = '';
-  const key = boardCacheKey(S.tab, S.gid);
+  const key = boardCacheKey(tab, gid);
   const cache = jget<LbCache>(KEYS.lbCache) || {};
-  if (S.tab === 'groups' && !S.gid) {
+  if (tab === 'groups' && !gid) {
     S.rows = null;
+    S.loading = false;
     draw();
     return;
   }
@@ -234,17 +246,19 @@ export async function loadBoard(): Promise<void> {
   const prev = myRank(S.rows);
   try {
     await submitNow();
-    const r = S.tab === 'global' ? await lbGlobal(c, weekKey()) : await lbGroupBoard(c, S.gid as string, weekKey());
+    const r = tab === 'global' ? await lbGlobal(c, weekKey()) : await lbGroupBoard(c, gid as string, weekKey());
+    if (seq !== boardSeq) return;
     if (r.error) throw r.error;
     S.rows = r.data || [];
-    cache[key] = { week: weekKey(), rows: S.rows };
-    jset(KEYS.lbCache, cache);
+    // read again: another call may have saved its board while this one waited
+    jset(KEYS.lbCache, { ...(jget<LbCache>(KEYS.lbCache) || {}), [key]: { week: weekKey(), rows: S.rows } });
     const up = movedUpToast(prev, myRank(S.rows));
     if (up) {
       toast(up);
       buzz(MOVED_UP_BUZZ);
     }
   } catch (e) {
+    if (seq !== boardSeq) return;
     S.err = boardError(!!S.rows, (e as { message?: string } | null)?.message);
   }
   S.loading = false;
@@ -266,6 +280,7 @@ export async function onOpen(arg: FriendsArg | null): Promise<void> {
     S.tab = 'groups';
     if (arg.gid) S.gid = arg.gid;
   }
+  if (!S.me.member && ready()) S.meState = 'loading';
   draw();
   await loadMe();
   await loadGroups();

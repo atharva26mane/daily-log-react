@@ -4,6 +4,7 @@ import { TabBar, type TabName } from '../components/TabBar';
 import { Toast } from '../components/Toast';
 import { toast } from '../components/toast';
 import { AuthGate } from '../features/auth/AuthGate';
+import { UndoBar } from '../features/today/DayCards';
 import { getLaunchUrl, onAppUrl } from '../lib/native/platform';
 import { KEYS } from '../lib/storage/keys';
 import { bootStorage } from '../lib/storage/persist';
@@ -121,6 +122,8 @@ export function App() {
       {page && <Screens open={gate === 'open'} />}
       <TabBar current={ui.litTab()} onPick={pick} />
       <Toast />
+      {/* "Entry deleted, Undo": on every tab, as entries are also deleted from History */}
+      <UndoBar />
       {/* kit toasts (the gallery shows its own while it is open) */}
       {!ui.isOpen('gallery') && <ToastHost />}
     </>

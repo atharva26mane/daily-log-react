@@ -33,9 +33,13 @@ export function formatWaterEntryForCopy(
   if (ml > 0) {
     const leftover = entry.text
       .toLowerCase()
-      .replace(/\b(water|of|ml|l|litre|litres|liter|liters)\b/g, '')
-      .replace(/\d+(?:\.\d+)?\s*(ml|l|litres?|liters?)?/g, '')
-      .replace(/[^\w]+/g, ' ')
+      // the amount: a number with a unit, or a bare one of 10 and up ("2 lemons" and "B12" stay)
+      .replace(/(?<![\p{L}\p{N}.])\d+(?:\.\d+)?\s*(?:ml|l|litres?|liters?)(?![\p{L}\p{N}])/gu, ' ')
+      .replace(/(?<![\p{L}\p{N}.])\d{2,}(?:\.\d+)?(?![\p{L}\p{N}])/gu, ' ')
+      .replace(/(?<![\p{L}\p{M}\p{N}])(water|of|ml|l|litre|litres|liter|liters)(?![\p{L}\p{M}\p{N}])/gu, ' ')
+      .replace(/[^\p{L}\p{M}\p{N}.]+/gu, ' ')
+      .replace(/(?<!\d)\.|\.(?!\d)/g, ' ')
+      .replace(/ +/g, ' ')
       .trim();
     if (!leftover) return `${ml}ml ${entry.time}`;
     return `${ml}ml (${leftover}) ${entry.time}`;
@@ -83,6 +87,9 @@ export function formatDayForCopy(data: AllData, dateKey: string, now: Date, d: C
     const items = catEntries.map((e) => `${e.time} ${e.text}`).join(' | ');
     lines.push(`${cat.copyLabel}: ${items}`);
   }
+  // entries of a category that is gone (deleted on another phone) are still part of the day
+  const other = entries.filter((e) => !d.cats.some((c) => c.id === e.cat));
+  if (other.length) lines.push(`OTHER: ${other.map((e) => `${e.time} ${e.text}`).join(' | ')}`);
   return lines.join('\n');
 }
 
