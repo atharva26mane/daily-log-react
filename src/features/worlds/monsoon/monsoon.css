@@ -261,3 +261,5 @@
 .mg-cloud b { position: absolute; left: 0; right: 0; top: 46%; text-align: center; line-height: 1; font-weight: 800; }
 .mg-dam .wd-foot { color: #fff; }
 .wd-monsoon .hx-custom button { color: #eafaf4; background: rgba(6, 26, 22, 0.6); padding: 0 18px; }
+.wd-monsoon .mg-say .wd-say input { font-size: 15px; }
+.wd-monsoon .mg-say.wd-say input { font-size: 15px; }

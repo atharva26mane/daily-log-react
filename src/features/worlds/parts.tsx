@@ -1,4 +1,5 @@
 // Pieces every world uses the same way: the cards that only show when needed, the "What happened next?" line.
+import { AiMark } from '../ai/assets.svg';
 import { useState, type ReactNode } from 'react';
 import { LoadBoundary } from '../../app/LoadBoundary';
 import { ui } from '../../app/ui';
@@ -84,6 +85,9 @@ export function SayLine({ a, className }: { a: WorldProps['a']; className?: stri
         setT('');
       }}
     >
+      <button type="button" className="wd-say-ai" aria-label="Open AI" onClick={() => a.say('')}>
+        <AiMark cls="mini" />
+      </button>
       <input
         id="wd-say"
         aria-label="What happened next?"
