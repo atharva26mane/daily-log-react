@@ -63,6 +63,21 @@ describe('in-app update flow', () => {
     expect(plugin.set).toHaveBeenCalledWith({ id: 'old' });
   });
 
+  it('a tap during the check made at opening waits for it, instead of saying it is the latest', async () => {
+    const u = await load();
+    const [a, b] = await Promise.all([u.checkForUpdate(), u.checkForUpdate()]);
+    expect([a, b]).toEqual(['ready', 'ready']);
+    expect(plugin.download).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the phone cannot switch to the download', async () => {
+    plugin.set.mockRejectedValueOnce(new Error('gone'));
+    const u = await load();
+    await u.checkForUpdate();
+    expect(await u.applyUpdate()).toBe(false);
+    expect(u.hasWaiting()).toBe(false);
+  });
+
   it('stops offering a version that did not start twice', async () => {
     for (let i = 0; i < 2; i++) {
       const u = await load(); // the phone went back to 1111111

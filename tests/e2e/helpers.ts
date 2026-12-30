@@ -152,3 +152,15 @@ async function openFold(page: Page, sel: string) {
 export async function openPlanTimes(page: Page) {
   await openFold(page, '#set-times-row');
 }
+
+// the join form shows only once the server has said "not a member"
+export async function notMember(page: Page) {
+  await page.route('**/rest/v1/rpc/lb_me*', (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      body: r.request().method() === 'OPTIONS' ? '' : '{"member":false}',
+    }),
+  );
+}

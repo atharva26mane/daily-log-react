@@ -29,7 +29,7 @@ for (const w of WORLDS)
       }),
     );
     expect(ids.map((x) => x[0].slice(5))).toEqual([
-      'insights', 'plans', 'snippets', 'forest', 'friends', 'reminders', 'meds', 'habits', 'weight', 'share', 'invite', 'settings',
+      'insights', 'plans', 'snippets', 'forest', 'friends', 'reminders', 'meds', 'habits', 'weight', 'counts', 'share', 'invite', 'settings',
     ]);
     expect(ids.filter((x) => !x[1])).toEqual([]);
     await noSideways(page, 'html');
@@ -146,7 +146,7 @@ test('a group join link opens the invite; the previous design has none of the ne
   await page.evaluate(() => localStorage.setItem('daily_log_look_v1', 'classic'));
   await page.reload();
   await page.locator('#tabbar [data-tab="more"]').click();
-  await expect(page.locator('#more-page .mo-tile')).toHaveCount(9);
+  await expect(page.locator('#more-page .mo-tile')).toHaveCount(10);
   await expect(page.locator('.mrw, .ws-scene')).toHaveCount(0);
 });
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FIXED_NOW } from './parity';
-import { openSignedIn } from './helpers';
+import { openSignedIn, notMember } from './helpers';
 import { seed, seedData, seedSettings, TODAY } from './seed-todos-history';
 
 // Functional checks of the NEW today page (Home view), at the fixed parity clock (Sat 12 Dec 2026, 10:18).
@@ -76,6 +76,7 @@ test('a shell opens a past day; Today goes back', async ({ page }) => {
 
 test("the friends row is one line with this week's points, and opens the board to join", async ({ page }) => {
   await open(page, seed());
+  await notMember(page);
   await expect(page.locator('#hx-friends .hf-line')).toHaveText(/^\d+ points this week$/);
   const box = (await page.locator('#hx-friends').boundingBox())!;
   expect(box.height).toBeLessThan(80);
