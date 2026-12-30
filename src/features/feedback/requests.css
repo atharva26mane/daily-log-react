@@ -1,0 +1,10 @@
+.adm-fb-req {
+  white-space: pre-wrap;
+  background: var(--warn-soft);
+}
+.adm-fb-tag {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-weight: var(--fw-heavy);
+  color: var(--text);
+}

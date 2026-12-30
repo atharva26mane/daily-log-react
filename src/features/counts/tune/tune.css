@@ -1,0 +1,978 @@
+/* The Tune board. Colours are palette tokens only; each theme sets its own set of --tn-* names. */
+.tn {
+  --tn-bg: color-mix(in srgb, var(--c-a5402f) 55%, var(--c-1c1114));
+  --tn-text: var(--c-ffffff);
+  --tn-sky: var(--c-fff1dc);
+  --tn-stage-text: var(--c-2a1a12);
+  --tn-dim: color-mix(in srgb, var(--c-a5402f) 28%, var(--c-1c1114));
+  --tn-accent: var(--c-ffd9bd);
+  --tn-on-accent: var(--c-1c1114);
+  --tn-line: var(--c-b99470);
+  --tn-0: var(--c-c0392b);
+  --tn-1: var(--c-1f5fa8);
+  --tn-2: var(--c-1f6a4d);
+  --tn-3: var(--c-8a4519);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--tn-bg);
+  color: var(--tn-text);
+  font-family: var(--font);
+  overflow: hidden;
+}
+.tn[data-w='forest'] {
+  --tn-bg: var(--c-1f3a2d);
+  --tn-sky: var(--c-e4f1dc);
+  --tn-dim: var(--c-34604a);
+  --tn-accent: var(--c-efe6a8);
+  --tn-line: var(--c-6b4423);
+}
+.tn[data-w='volcano'] {
+  --tn-bg: var(--c-1b1210);
+  --tn-sky: var(--c-2a1d18);
+  --tn-stage-text: var(--c-ffe3c8);
+  --tn-dim: var(--c-3a2418);
+  --tn-accent: var(--c-ff8f45);
+  --tn-0: var(--c-ff6a1a);
+  --tn-1: var(--c-5bb8ff);
+  --tn-2: var(--c-f1c453);
+  --tn-3: var(--c-b4b6bd);
+}
+.tn[data-w='himalaya'] {
+  --tn-bg: var(--c-1b2a3d);
+  --tn-sky: var(--c-9ec5e8);
+  --tn-dim: var(--c-2b5a70);
+  --tn-accent: var(--c-ffd166);
+  --tn-line: var(--c-3a3427);
+  --tn-2: var(--c-2f8f5b);
+  --tn-3: var(--c-d2a91f);
+}
+.tn[data-w='ocean'] {
+  --tn-bg: var(--c-172d34);
+  --tn-sky: var(--c-2c6f93);
+  --tn-stage-text: var(--c-ffffff);
+  --tn-dim: var(--c-233f46);
+  --tn-accent: var(--c-8ee8cc);
+  --tn-0: var(--c-ffb59e);
+  --tn-1: var(--c-bfe6f7);
+  --tn-2: var(--c-8ee8cc);
+  --tn-3: var(--c-ffd27a);
+}
+.tn[data-w='monsoon'] {
+  --tn-bg: var(--c-16261d);
+  --tn-sky: var(--c-a3b4bb);
+  --tn-dim: var(--c-2c524d);
+  --tn-accent: var(--c-ffcf70);
+  --tn-0: var(--c-a8392f);
+  --tn-1: var(--c-1f5fa8);
+  --tn-2: var(--c-1d6a33);
+  --tn-3: var(--c-5a4fcf);
+}
+.tn .tn-m0 {
+  --tn-tone: var(--tn-0);
+}
+.tn .tn-m1 {
+  --tn-tone: var(--tn-1);
+}
+.tn .tn-m2 {
+  --tn-tone: var(--tn-2);
+}
+.tn .tn-m3 {
+  --tn-tone: var(--tn-3);
+}
+
+/* ---------- stage ---------- */
+.tn-stage {
+  position: relative;
+  height: 264px;
+  border-radius: var(--r-md);
+  background: var(--tn-sky);
+  color: var(--tn-stage-text);
+  overflow: hidden;
+  isolation: isolate;
+}
+.tn-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tn-scene img,
+.tn-scene i {
+  position: absolute;
+  display: block;
+}
+.tn-notes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tn-hint {
+  position: absolute;
+  left: var(--sp-2);
+  right: var(--sp-2);
+  bottom: var(--sp-1);
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-000000) 66%, transparent);
+  color: var(--c-ffffff);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- notes ---------- */
+.tn-fill {
+  fill: var(--tn-tone);
+}
+.tn-stave {
+  stroke: var(--tn-line);
+  stroke-width: 1;
+  fill: none;
+}
+.tn-stem {
+  stroke: var(--tn-stage-text);
+  stroke-width: 2;
+}
+.tn-branch {
+  stroke: var(--tn-line);
+  stroke-width: 4;
+  stroke-linecap: round;
+  fill: none;
+}
+.tn-string {
+  stroke: var(--tn-line);
+  stroke-width: 1.5;
+  fill: none;
+}
+.tn-floor {
+  stroke: var(--c-8a6a4a);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.tn-current {
+  stroke: var(--c-bfe6f7);
+  stroke-opacity: 0.35;
+  stroke-width: 2;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+  fill: none;
+}
+.tn-wire {
+  stroke: var(--c-5d6b57);
+  stroke-width: 1;
+}
+.tn-beak {
+  fill: var(--c-e9a23b);
+}
+.tn-eye {
+  fill: var(--c-ffffff);
+}
+.tn-print {
+  stroke: var(--c-ffffff);
+  stroke-width: 2;
+  opacity: 0.7;
+}
+.tn-glint {
+  fill: var(--c-ffffff);
+  opacity: 0.75;
+}
+.tn-note {
+  animation: tn-arrive 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  transition: transform 0.12s;
+}
+.tn-note.tn-on {
+  transform: scale(1.55);
+}
+.tn[data-playing] .tn-note:not(.tn-on) {
+  opacity: 0.55;
+}
+.tn[data-w='forest'] .tn-idle {
+  animation: tn-hop 3.2s ease-in-out infinite;
+}
+.tn[data-w='himalaya'] .tn-idle {
+  animation: tn-flutter 2.4s ease-in-out infinite;
+}
+.tn[data-w='ocean'] .tn-idle {
+  animation: tn-bob 3s ease-in-out infinite;
+}
+.tn[data-w='volcano'] .tn-idle {
+  animation: tn-heat 2.6s ease-in-out infinite;
+}
+
+/* ---------- controls ---------- */
+.tn-controls {
+  display: flex;
+  gap: var(--sp-2);
+}
+.tn button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tn button:focus-visible {
+  outline: 3px solid var(--tn-accent);
+  outline-offset: 2px;
+}
+.tn button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tn-controls button {
+  min-height: 52px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.tn-controls button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.tn-play {
+  flex: 1;
+  background: var(--tn-accent);
+  color: var(--tn-on-accent);
+}
+.tn-undo {
+  width: 88px;
+  background: var(--tn-dim);
+  color: var(--tn-text);
+}
+.tn-mute {
+  width: 52px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--tn-dim);
+  color: var(--tn-text);
+}
+.tn-mute svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+.tn-mute .tn-wave {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ---------- pads: the previous design's piano keys ---------- */
+.tn-pads {
+  display: flex;
+  gap: var(--sp-1);
+}
+.tn-pad {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 176px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-1) var(--sp-5);
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+  background: var(--c-fffbe8);
+  color: var(--c-2a1a12);
+  box-shadow: inset 0 -10px 0 var(--c-e8d4b8);
+}
+.tn-pad:active {
+  transform: translateY(5px);
+}
+.tn-count {
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1;
+}
+.tn-label {
+  max-width: 100%;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tn[data-w='classic'] .tn-pad::after {
+  content: '';
+  width: 26px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tn-tone);
+  transform: rotate(-18deg);
+}
+.tn-pad.tn-on {
+  filter: brightness(1.25);
+}
+
+/* forest: wooden xylophone logs, each longer than the one above (lower note) */
+.tn[data-w='forest'] .tn-pads {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.tn[data-w='forest'] .tn-pad {
+  flex: none;
+  width: 82%;
+  min-height: 52px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  padding: var(--sp-2) var(--sp-6);
+  border-radius: var(--r-pill);
+  background:
+    repeating-linear-gradient(178deg, transparent 0 9px, color-mix(in srgb, var(--c-000000) 14%, transparent) 9px 11px),
+    var(--c-7a3a1c);
+  color: var(--c-ffffff);
+  box-shadow:
+    inset 0 -6px 0 color-mix(in srgb, var(--c-000000) 25%, transparent),
+    inset 12px 0 0 var(--c-d9b48c),
+    inset -12px 0 0 var(--c-d9b48c);
+}
+.tn[data-w='forest'] .tn-pad:nth-child(2) {
+  width: 88%;
+}
+.tn[data-w='forest'] .tn-pad:nth-child(3) {
+  width: 94%;
+}
+.tn[data-w='forest'] .tn-pad:nth-child(4) {
+  width: 100%;
+}
+.tn[data-w='forest'] .tn-label,
+.tn[data-w='volcano'] .tn-label {
+  text-align: left;
+}
+.tn[data-w='forest'] .tn-count::after {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: var(--sp-2);
+  border-radius: 50%;
+  background: var(--tn-tone);
+  border: 2px solid var(--c-ffffff);
+}
+
+/* volcano, himalaya, ocean: two by two */
+.tn:is([data-w='volcano'], [data-w='himalaya'], [data-w='ocean']) .tn-pads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.tn:is([data-w='volcano'], [data-w='himalaya'], [data-w='ocean']):is([data-n='1'], [data-n='3']) .tn-pad:last-child {
+  grid-column: 1 / -1;
+}
+
+/* anvils */
+.tn[data-w='volcano'] .tn-pad {
+  min-height: 84px;
+  justify-content: flex-start;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-6) var(--sp-4);
+  border-radius: 0;
+  background: linear-gradient(var(--c-55565a), var(--c-242833));
+  color: var(--c-ffffff);
+  box-shadow: none;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 22%,
+    84% 48%,
+    76% 66%,
+    90% 82%,
+    90% 100%,
+    10% 100%,
+    10% 82%,
+    24% 66%,
+    16% 48%,
+    0 22%
+  );
+}
+.tn[data-w='volcano'] .tn-pad::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: var(--tn-tone);
+}
+.tn[data-w='volcano'] .tn-label {
+  text-align: center;
+}
+.tn[data-w='volcano'] .tn-count {
+  font-size: var(--fs-xl);
+}
+.tn[data-w='volcano'] .tn-pad:focus-visible {
+  clip-path: none;
+}
+
+/* singing bowls */
+.tn[data-w='himalaya'] .tn-pad {
+  min-height: 88px;
+  justify-content: center;
+  gap: var(--sp-1);
+  padding: var(--sp-4) var(--sp-3) var(--sp-3);
+  border-radius: 18px 18px 50% 50% / 14px 14px 72% 72%;
+  background: radial-gradient(120% 90% at 30% 20%, var(--c-ffd27a), var(--c-b97d4d) 45%, var(--c-6b4423));
+  color: var(--c-ffffff);
+  text-shadow: 0 1px 3px var(--c-000000);
+  box-shadow:
+    inset 0 7px 0 var(--c-3a2418),
+    inset 0 10px 0 var(--tn-tone);
+}
+
+/* shells */
+.tn[data-w='ocean'] .tn-pad {
+  min-height: 92px;
+  justify-content: center;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-3) var(--sp-4);
+  border-radius: 48% 48% 26px 26px / 78% 78% 26px 26px;
+  background: repeating-conic-gradient(from -90deg at 50% 100%, var(--c-ffd9bd) 0 9deg, var(--c-f7d1dc) 9deg 18deg);
+  color: var(--c-1b2a3d);
+  box-shadow: inset 0 -9px 0 var(--tn-tone);
+}
+.tn[data-w='ocean'] .tn-label {
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--c-fffbe8) 82%, transparent);
+}
+
+/* monsoon: a tin roof per row, its lane of drops beside it */
+.tn[data-w='monsoon'] .tn-stage {
+  height: 150px;
+}
+.tn[data-w='monsoon'] .tn-pads {
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.tn-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+.tn[data-w='monsoon'] .tn-pad {
+  flex: none;
+  width: 122px;
+  min-height: 68px;
+  justify-content: center;
+  gap: 0;
+  padding: var(--sp-4) var(--sp-1) var(--sp-1);
+  border-radius: 0;
+  background: var(--tn-tone);
+  color: var(--c-ffffff);
+  box-shadow: none;
+}
+.tn[data-w='monsoon'] .tn-pad::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, var(--c-c9d2bf) 0 5px, var(--c-6b6c70) 5px 10px);
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+}
+.tn[data-w='monsoon'] .tn-count {
+  font-size: var(--fs-lg);
+}
+.tn[data-w='monsoon'] .tn-label {
+  font-size: var(--fs-xs);
+}
+.tn-lane {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  height: 56px;
+  border-radius: var(--r-sm);
+  background: var(--c-ddeaf1);
+}
+
+/* ---------- what a tap throws up: leaves, sparks, rings, splashes ---------- */
+.tn-burst {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  pointer-events: none;
+}
+.tn-burst i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: var(--tn-tone);
+  opacity: 0;
+  animation: tn-fly 0.6s ease-out;
+}
+.tn-burst i:nth-child(1) {
+  --x: -36px;
+  --y: -30px;
+}
+.tn-burst i:nth-child(2) {
+  --x: -14px;
+  --y: -46px;
+}
+.tn-burst i:nth-child(3) {
+  --x: 16px;
+  --y: -42px;
+}
+.tn-burst i:nth-child(4) {
+  --x: 38px;
+  --y: -26px;
+}
+.tn-burst i:nth-child(5) {
+  --x: -30px;
+  --y: 8px;
+}
+.tn-burst i:nth-child(6) {
+  --x: 30px;
+  --y: 10px;
+}
+.tn[data-w='forest'] .tn-burst i {
+  width: 12px;
+  height: 8px;
+  border-radius: 0 60% 0 60%;
+  background: var(--c-9dc08b);
+}
+.tn[data-w='volcano'] .tn-burst i {
+  width: 4px;
+  height: 12px;
+  background: var(--c-ffd166);
+  rotate: 30deg;
+}
+/* rings that widen: bowls and water */
+.tn:is([data-w='himalaya'], [data-w='ocean']) .tn-burst i {
+  width: 60px;
+  height: 60px;
+  margin: -30px;
+  background: none;
+  border: 2px solid var(--c-ffffff);
+  animation: tn-ring 0.9s ease-out backwards;
+}
+.tn-burst i:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.tn:is([data-w='himalaya'], [data-w='ocean']) .tn-burst i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.tn:is([data-w='himalaya'], [data-w='ocean']) .tn-burst i:nth-child(n + 3) {
+  display: none;
+}
+
+/* ---------- scenery ---------- */
+.tn-sway {
+  bottom: 0;
+  transform-origin: 50% 100%;
+  animation: tn-sway 5s ease-in-out infinite alternate;
+}
+.tn-cloud {
+  top: 4px;
+  left: 0;
+  width: 120px;
+  animation: tn-drift 38s linear infinite;
+}
+.tn-pine1 {
+  left: -12px;
+  width: 76px;
+  opacity: 0.45;
+}
+.tn-pine2 {
+  right: 34px;
+  width: 62px;
+  opacity: 0.35;
+  animation-delay: -2s;
+}
+.tn-pine3 {
+  left: -36px;
+  width: 90px;
+  opacity: 0.6;
+  animation-delay: -1s;
+}
+.tn-pine4 {
+  right: -34px;
+  width: 96px;
+  opacity: 0.6;
+  animation-delay: -3s;
+}
+.tn-leaf {
+  top: -20px;
+  width: 18px;
+  animation: tn-fall 9s linear infinite;
+}
+.tn-peak {
+  right: -10px;
+  bottom: 0;
+  width: 210px;
+  opacity: 0.5;
+}
+.tn-puff {
+  right: 66px;
+  top: 26px;
+  width: 58px;
+  opacity: 0;
+  animation: tn-smoke 7.8s linear infinite;
+}
+.tn-gear {
+  left: -30px;
+  top: -30px;
+  width: 100px;
+  opacity: 0.4;
+  animation: tn-spin 24s linear infinite;
+}
+.tn-glow {
+  left: -10%;
+  right: -10%;
+  bottom: -60px;
+  height: 120px;
+  background: radial-gradient(closest-side, var(--c-ff6a1a), transparent);
+  animation: tn-pulse 3s ease-in-out infinite alternate;
+}
+.tn-ember {
+  bottom: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--c-ffb347);
+  animation: tn-rise 6s linear infinite;
+}
+.tn-snow {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 78%;
+  opacity: 0.55;
+}
+.tn-kite {
+  right: 8px;
+  top: 8px;
+  width: 40px;
+  animation: tn-kite 6s ease-in-out infinite;
+}
+.tn-flake {
+  top: -8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-ffffff);
+  animation: tn-fall 8s linear infinite;
+}
+.tn-ray {
+  top: -40px;
+  left: 18%;
+  width: 40px;
+  height: 340px;
+  transform-origin: 50% 0;
+  background: linear-gradient(var(--c-bfe6f7), transparent);
+  opacity: 0.18;
+  animation: tn-ray 7s ease-in-out infinite alternate;
+}
+.tn-ray2 {
+  left: 62%;
+  width: 62px;
+  animation-delay: -3s;
+}
+.tn-fish {
+  position: absolute;
+  top: 26px;
+  left: 0;
+  width: 44px;
+  height: 28px;
+  overflow: hidden;
+  animation: tn-swim 16s linear infinite;
+}
+.tn-fish img {
+  left: 0;
+  top: 0;
+  height: 28px;
+  max-width: none;
+}
+.tn-fish2 {
+  top: 190px;
+  animation: tn-swim-back 21s linear infinite;
+}
+.tn-kelp1 {
+  left: 0;
+  width: 40px;
+}
+.tn-kelp2 {
+  right: 2px;
+  width: 34px;
+  animation-delay: -2.5s;
+}
+.tn-coral {
+  right: 22px;
+  bottom: -6px;
+  width: 92px;
+  opacity: 0.8;
+}
+.tn-bubble {
+  bottom: -10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--c-bfe6f7);
+  animation: tn-rise 7s linear infinite;
+}
+.tn-hills {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tn[data-w='monsoon'] .tn-cloud {
+  width: 150px;
+  top: -18px;
+  opacity: 0.85;
+}
+.tn-train {
+  left: 0;
+  bottom: 32px;
+  height: 26px;
+  max-width: none;
+  animation: tn-train 14s linear infinite;
+}
+.tn-palm {
+  left: -20px;
+  width: 90px;
+}
+.tn-rain {
+  top: -20px;
+  width: 2px;
+  height: 16px;
+  background: var(--c-ffffff);
+  opacity: 0.6;
+  rotate: 12deg;
+  animation: tn-pour 0.9s linear infinite;
+}
+.tn-flash {
+  inset: 0;
+  background: var(--c-ffffff);
+  opacity: 0;
+  animation: tn-flash 11s linear infinite;
+}
+
+@keyframes tn-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.4);
+  }
+}
+@keyframes tn-hop {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+  }
+  90% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes tn-flutter {
+  0%,
+  100% {
+    transform: skewX(-7deg);
+  }
+  50% {
+    transform: skewX(8deg);
+  }
+}
+@keyframes tn-bob {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+@keyframes tn-heat {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+@keyframes tn-fly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(0.5);
+  }
+}
+@keyframes tn-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes tn-sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes tn-drift {
+  from {
+    transform: translateX(-160px);
+  }
+  to {
+    transform: translateX(420px);
+  }
+}
+@keyframes tn-fall {
+  from {
+    transform: translate(0, 0) rotate(0);
+  }
+  50% {
+    transform: translate(18px, 140px) rotate(160deg);
+  }
+  to {
+    transform: translate(-6px, 290px) rotate(340deg);
+  }
+}
+@keyframes tn-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 20px) scale(0.3);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-30px, -60px) scale(1.4);
+  }
+}
+@keyframes tn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tn-pulse {
+  from {
+    opacity: 0.35;
+    transform: scaleY(0.8);
+  }
+  to {
+    opacity: 0.8;
+    transform: scaleY(1.1);
+  }
+}
+@keyframes tn-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(16px, -250px);
+  }
+}
+@keyframes tn-kite {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-10deg);
+  }
+  50% {
+    transform: translate(-26px, 14px) rotate(9deg);
+  }
+}
+@keyframes tn-ray {
+  from {
+    transform: rotate(12deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+@keyframes tn-swim {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(420px);
+  }
+}
+@keyframes tn-swim-back {
+  from {
+    transform: translateX(420px) scaleX(-1);
+  }
+  to {
+    transform: translateX(-60px) scaleX(-1);
+  }
+}
+@keyframes tn-train {
+  from {
+    transform: translateX(400px);
+  }
+  70%,
+  to {
+    transform: translateX(-340px);
+  }
+}
+@keyframes tn-pour {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(190px);
+  }
+}
+@keyframes tn-flash {
+  0%,
+  91%,
+  93%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  92%,
+  94% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn *,
+  .tn *::before,
+  .tn *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tn-burst,
+  .tn-rain,
+  .tn-ember,
+  .tn-leaf {
+    display: none !important;
+  }
+}
+
+.tn[data-w='classic'][data-n='4'] .tn-pad {
+  padding-left: 0;
+  padding-right: 0;
+}
+.tn[data-w='classic'][data-n='4'] .tn-label {
+  font-size: var(--fs-xs);
+}

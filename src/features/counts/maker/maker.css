@@ -1,0 +1,131 @@
+.cm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: 100%;
+  color: var(--text);
+}
+.cm-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.cm-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+.cm-chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+.cm-chat p {
+  margin: 0;
+  line-height: 1.45;
+}
+.cm-hero {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-heavy);
+}
+.cm-example {
+  min-height: var(--tap);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--fw-bold);
+  text-align: left;
+}
+.cm-me {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--accent-soft);
+}
+.cm-ai {
+  align-self: flex-start;
+  max-width: 90%;
+}
+.cm-card,
+.cm-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 2px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.cm-ticket {
+  background: var(--warn-soft);
+}
+.cm-title {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.cm-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.cm-card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+/* slate: chalk strokes; tune: round notes */
+.cm-sign {
+  width: 40px;
+  height: 20px;
+  background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 10px);
+}
+.cm-tune .cm-sign {
+  height: 10px;
+  background: radial-gradient(circle at 5px 5px, currentColor 4px, transparent 5px) 0 0 / 13px 10px;
+}
+.cm-t0 {
+  color: var(--accent);
+}
+.cm-t1 {
+  color: var(--bad);
+}
+.cm-t2 {
+  color: var(--good);
+}
+.cm-t3 {
+  color: var(--water);
+}
+.cm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.cm-say {
+  display: flex;
+  gap: var(--sp-2);
+}
+.cm-say input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}

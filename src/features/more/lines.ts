@@ -9,6 +9,7 @@ import { getTodayKey, mondayOf, shiftDateKey } from '../../lib/time/day';
 import { habitsOn } from '../../lib/track/habits';
 import { dosesOn, lowLines, meds } from '../../lib/track/meds';
 import { weightStats } from '../../lib/track/weight';
+import { counters, tapsOn } from '../../lib/track/counters';
 import { dayEntries, getWaterTotal } from '../../lib/water/amount';
 import type { PlaceId } from './art';
 
@@ -47,6 +48,8 @@ export function placeLines(i: LinesIn): Record<PlaceId, string> {
   const hab = habitsOn(s, today);
   const kg = weightStats(data, now).week;
   const sn = i.snippets;
+  const cs = counters(s);
+  const marked = cs.reduce((n, c) => n + tapsOn(s, c.id, today).length, 0);
 
   return {
     insights: 'Goal met ' + met + ' of ' + days + (days === 1 ? ' day' : ' days'),
@@ -72,5 +75,6 @@ export function placeLines(i: LinesIn): Record<PlaceId, string> {
           : 'None added yet',
     habits: hab.length ? hab.filter((x) => x.done).length + ' of ' + hab.length + ' done' : 'None added yet',
     weight: isNaN(kg) ? 'Not logged this week' : Math.round(kg * 10) / 10 + ' kg this week',
+    counts: !cs.length ? 'None added yet' : marked ? marked + ' marked today' : 'Nothing marked today',
   };
 }

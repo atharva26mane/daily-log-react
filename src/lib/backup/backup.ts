@@ -1,31 +1,67 @@
 // Backup file (Settings > Backup), 100% the same format as the old app (exportJson / importJsonFile).
 // Export: { version: 1, exportedAt: ISO, data: <daily_log_data_v1> }, pretty-printed with 2 spaces.
 // Import: merges day by day, never deletes days that are not in the file.
-// Extra: your own categories travel next to `data` as `catCustom` (the old app ignores it).
+// Extra: your own categories and counters travel next to `data` as `catCustom`, `counters` and `countLog`
+// (the old app ignores them).
 import { sanitizeSettings } from '../storage/sanitize';
 import { store } from '../storage/store';
 import type { AllData, CustomCategory, Entry, Settings } from '../storage/types';
+import { countLog, counters, type Counter, type Tap } from '../track/counters';
+import type { DayKey } from '../time/day';
 
 export interface BackupFile {
   version: 1;
   exportedAt: string;
   data: AllData;
   catCustom?: CustomCategory[];
+  counters?: Counter[];
+  countLog?: Record<DayKey, Tap[]>;
 }
 
+const EXTRAS = ['catCustom', 'counters', 'countLog'] as const;
+
 export function buildBackup(data: AllData, now: Date = new Date(), settings: Settings = store.settings): string {
-  const cats = sanitizeSettings(settings).catCustom;
-  const extra = cats?.length ? { catCustom: cats } : {};
+  const s = sanitizeSettings(settings);
+  const extra: Pick<BackupFile, (typeof EXTRAS)[number]> = {};
+  if (s.catCustom?.length) extra.catCustom = s.catCustom;
+  if (counters(s).length) {
+    extra.counters = counters(s);
+    extra.countLog = countLog(s);
+  }
   return JSON.stringify({ version: 1, exportedAt: now.toISOString(), data, ...extra }, null, 2);
 }
 
-/** The settings with the backup's own categories added (by id; yours stay). Same object when nothing is new. */
+/**
+ * The settings with the backup's own categories and counters added (by id; yours stay). Same object when
+ * nothing is new.
+ */
 export function restoreCategories(settings: Settings, imported: Record<string, unknown>): Settings {
   const saved = sanitizeSettings({ catCustom: (imported as { catCustom?: unknown }).catCustom }).catCustom || [];
   const have = settings.catCustom || [];
   const ids = new Set(have.map((c) => c.id));
   const add = saved.filter((c) => typeof c.id === 'string' && !ids.has(c.id));
-  return add.length ? { ...settings, catCustom: have.concat(add) } : settings;
+  return restoreCounters(add.length ? { ...settings, catCustom: have.concat(add) } : settings, imported);
+}
+
+/** Counters that are missing come back, and every tap of the file that is not here yet. */
+function restoreCounters(settings: Settings, imported: Record<string, unknown>): Settings {
+  const file = imported as { counters?: unknown; countLog?: unknown };
+  const saved = sanitizeSettings({ counters: file.counters, countLog: file.countLog });
+  const have = counters(settings);
+  const ids = new Set(have.map((c) => c.id));
+  const add = counters(saved).filter((c) => !ids.has(c.id));
+  const all = new Set([...ids, ...add.map((c) => c.id)]);
+  const log = { ...countLog(settings) };
+  let taps = false;
+  for (const [day, list] of Object.entries(countLog(saved))) {
+    const seen = new Set((log[day] || []).map((t) => t.i));
+    const more = list.filter((t) => all.has(t.c) && !seen.has(t.i));
+    if (!more.length) continue;
+    log[day] = (log[day] || []).concat(more);
+    taps = true;
+  }
+  if (!add.length && !taps) return settings;
+  return { ...settings, counters: have.concat(add), countLog: log };
 }
 
 export function backupFileName(todayKey: string): string {
@@ -42,11 +78,14 @@ export function readBackup(text: string): Record<string, unknown> {
   } catch {
     throw new BackupReadError('Invalid JSON');
   }
-  const p = parsed as { data?: unknown; catCustom?: unknown } | null;
+  const p = parsed as ({ data?: unknown } & Record<string, unknown>) | null;
   const imported = p && p.data && typeof p.data === 'object' ? p.data : parsed;
   if (!imported || typeof imported !== 'object' || Array.isArray(imported)) throw new BackupReadError('Invalid format');
   // hidden from Object.keys, so the day count and the merge only see days
-  if (imported !== parsed && p?.catCustom) Object.defineProperty(imported, 'catCustom', { value: p.catCustom });
+  if (imported !== parsed)
+    EXTRAS.forEach((k) => {
+      if (p?.[k]) Object.defineProperty(imported, k, { value: p[k] });
+    });
   return imported as Record<string, unknown>;
 }
 

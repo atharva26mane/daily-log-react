@@ -39,7 +39,7 @@ describe('the live lines on More', () => {
     expect(placeLines(base)).toEqual({
       insights: 'Goal met 0 of 4 days', plans: 'Pick a big goal', snippets: 'Start a group', forest: 'Grow your first tree',
       friends: 'Join the leaderboard', reminders: 'None set yet', meds: 'None added yet', habits: 'None added yet',
-      weight: 'Not logged this week',
+      weight: 'Not logged this week', counts: 'None added yet',
     });
   });
   it('follows the water, the plan steps, the snippets and the reminders', () => {

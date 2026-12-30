@@ -51,6 +51,18 @@ const fixPlan = (p: Obj): Obj => {
   return steps === p.steps ? p : { ...p, steps };
 };
 
+const fixCounter = (c: Obj): Obj => {
+  const list = c.marks as unknown[];
+  let marks = clean(
+    list,
+    (m) => str(m.id) && str(m.label),
+    (m) => ([0, 1, 2, 3].includes(m.tone as number) ? m : { ...m, tone: 0 }),
+  );
+  if (marks === list && (c.look === 'slate' || c.look === 'tune')) return c;
+  marks = marks.slice();
+  return { ...c, marks, look: c.look === 'tune' ? 'tune' : 'slate' };
+};
+
 const LISTS: Record<string, [(o: Obj) => boolean, ((o: Obj) => Obj)?]> = {
   todos: [(t) => str(t.text) && str(t.due) && !!t.due && optStr(t.time)],
   todoDaily: [(t) => str(t.text) && optStr(t.time)],
@@ -59,7 +71,23 @@ const LISTS: Record<string, [(o: Obj) => boolean, ((o: Obj) => Obj)?]> = {
     (c) => str(c.name) && !!c.name.trim(),
     (c) => (c.keywords == null || Array.isArray(c.keywords) ? c : { ...c, keywords: [] }),
   ],
+  counters: [(c) => str(c.id) && str(c.name) && Array.isArray(c.marks), fixCounter],
 };
+
+/** Counter taps by day: broken taps and days go. */
+function cleanCountLog(log: unknown): unknown {
+  if (!isObj(log)) return undefined;
+  let changed = false;
+  const out: Obj = {};
+  for (const [day, list] of Object.entries(log)) {
+    const next = Array.isArray(list)
+      ? clean(list, (t) => str(t.i) && str(t.c) && str(t.m) && Number.isFinite(t.t))
+      : null;
+    if (next !== list) changed = true;
+    if (next && (next === list || next.length)) out[day] = next;
+  }
+  return changed ? out : log;
+}
 
 export function sanitizeSettings(settings: unknown): Settings {
   if (!isObj(settings)) return {};
@@ -76,6 +104,7 @@ export function sanitizeSettings(settings: unknown): Settings {
     if (v == null) continue;
     put(key, Array.isArray(v) ? clean(v, ok, fix) : undefined);
   }
+  if (out.countLog != null) put('countLog', cleanCountLog(out.countLog));
   if (out.name != null && !str(out.name)) put('name', undefined);
   const rem = out.reminders;
   if (isObj(rem) && rem.custom != null) {

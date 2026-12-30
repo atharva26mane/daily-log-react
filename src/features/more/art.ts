@@ -7,6 +7,7 @@ import fLeaf from '../../assets/worlds/forest/w1_leafA.webp';
 import fPine from '../../assets/worlds/forest/w1_nearC.webp';
 import fPebA from '../../assets/worlds/forest/w1_peb1.webp';
 import fPebB from '../../assets/worlds/forest/w1_peb2.webp';
+import fShellB from '../../assets/worlds/forest/w1_shellB.webp';
 import fShell from '../../assets/worlds/forest/w1_shellA.webp';
 import fStar from '../../assets/worlds/forest/w1_star.webp';
 import fTurret from '../../assets/worlds/forest/w1_turret.webp';
@@ -19,8 +20,10 @@ import vPine from '../../assets/worlds/volcano/w2_pineA.webp';
 import vPuff from '../../assets/worlds/volcano/w2_puff1.webp';
 import vPuff2 from '../../assets/worlds/volcano/w2_puff2.webp';
 import vTop from '../../assets/worlds/volcano/w2_top.webp';
+import vTag from '../../assets/worlds/volcano/w2_tag.webp';
 import vValve from '../../assets/worlds/volcano/w2_valve.webp';
 import hBoard from '../../assets/worlds/himalaya/w3_bus.webp';
+import hSign from '../../assets/worlds/himalaya/w3_board.webp';
 import hFirki from '../../assets/worlds/himalaya/w3_firki0.webp';
 import hFlag from '../../assets/worlds/himalaya/w3_flag_red.webp';
 import hKite from '../../assets/worlds/himalaya/w3_kite.webp';
@@ -32,6 +35,7 @@ import hVill from '../../assets/worlds/himalaya/w3_vill.webp';
 import oBoat from '../../assets/worlds/ocean/w4_boat.webp';
 import oBrain from '../../assets/worlds/ocean/w4_brain.webp';
 import oChest from '../../assets/worlds/ocean/w4_chestShut.webp';
+import oCoral from '../../assets/worlds/ocean/w4_coralA.webp';
 import oFish from '../../assets/worlds/ocean/w4_fish1.webp';
 import oFish2 from '../../assets/worlds/ocean/w4_fish2.webp';
 import oKelp from '../../assets/worlds/ocean/w4_kelpA.webp';
@@ -42,6 +46,7 @@ import oTube from '../../assets/worlds/ocean/w4_tube.webp';
 import mBoat from '../../assets/worlds/monsoon/w5_boat.webp';
 import mCloud from '../../assets/worlds/monsoon/w5_cb1.webp';
 import mDam from '../../assets/worlds/monsoon/w5_dam.webp';
+import mGlass from '../../assets/worlds/monsoon/w5_glass.webp';
 import mGate from '../../assets/worlds/monsoon/w5_gate.webp';
 import mHills from '../../assets/worlds/monsoon/w5_hills.webp';
 import mPalm from '../../assets/worlds/monsoon/w5_palmA.webp';
@@ -58,7 +63,8 @@ export type PlaceId =
   | 'reminders'
   | 'meds'
   | 'habits'
-  | 'weight';
+  | 'weight'
+  | 'counts';
 
 /** [picture, width, height at 390 px, pictures in the sprite, how it moves] */
 export type Thing = readonly [string, number, number, number?, ('sway' | 'bob' | 'turn')?];
@@ -73,6 +79,7 @@ export const THINGS: Record<WorldId, Record<Exclude<PlaceId, 'snippets'>, Thing>
     meds: [fPebA, 92, 77],
     habits: [fStar, 92, 84],
     weight: [fPebB, 98, 82],
+    counts: [fShellB, 92, 92],
   },
   volcano: {
     insights: [vGear, 88, 88, 1, 'turn'],
@@ -83,6 +90,7 @@ export const THINGS: Record<WorldId, Record<Exclude<PlaceId, 'snippets'>, Thing>
     meds: [vWarm, 46, 92, 1, 'sway'],
     habits: [vValve, 86, 86, 1, 'turn'],
     weight: [vCold, 46, 92, 1, 'sway'],
+    counts: [vTag, 112, 35],
   },
   himalaya: {
     insights: [hSat, 124, 77, 1, 'bob'],
@@ -93,6 +101,7 @@ export const THINGS: Record<WorldId, Record<Exclude<PlaceId, 'snippets'>, Thing>
     meds: [hFirki, 118, 64],
     habits: [hKite, 76, 91, 1, 'sway'],
     weight: [hFlag, 76, 90, 12],
+    counts: [hSign, 112, 44],
   },
   ocean: {
     insights: [oSub, 118, 93, 4, 'bob'],
@@ -103,6 +112,7 @@ export const THINGS: Record<WorldId, Record<Exclude<PlaceId, 'snippets'>, Thing>
     meds: [oTube, 78, 91],
     habits: [oBrain, 104, 80],
     weight: [oBoat, 96, 87, 1, 'sway'],
+    counts: [oCoral, 124, 84, 1, 'sway'],
   },
   monsoon: {
     insights: [mDam, 88, 92],
@@ -113,6 +123,7 @@ export const THINGS: Record<WorldId, Record<Exclude<PlaceId, 'snippets'>, Thing>
     meds: [mGate, 72, 86],
     habits: [mCloud, 118, 77, 1, 'bob'],
     weight: [mVia, 132, 56],
+    counts: [mGlass, 108, 59],
   },
 };
 
