@@ -1,0 +1,1012 @@
+@font-face {
+  font-family: 'Slate Chalk';
+  src: url('../../../assets/worlds/monsoon/kalam-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+.sl {
+  --frame: var(--c-8a6a4a);
+  --frame-edge: var(--c-5e3d1f);
+  --face: var(--c-1b322d);
+  --chalk: var(--c-f7f4e3);
+  --line: color-mix(in srgb, var(--chalk) 18%, transparent);
+  --hand: 'Slate Chalk', Kalam, cursive;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  height: 100%;
+  min-height: 430px;
+  min-width: 0;
+}
+.sl-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--frame);
+  box-shadow: inset 0 0 0 2px var(--frame-edge);
+  overflow: hidden;
+  isolation: isolate;
+}
+.sl-sky {
+  position: relative;
+  flex: none;
+  height: 56px;
+  margin: 0 calc(-1 * var(--sp-3));
+  pointer-events: none;
+}
+.sl-ground {
+  position: relative;
+  flex: none;
+  height: 24px;
+  margin: 0 calc(-1 * var(--sp-3));
+  pointer-events: none;
+}
+.sl-sky i,
+.sl-ground i,
+.sl-burst i {
+  position: absolute;
+  display: block;
+}
+.sl-sky svg,
+.sl-ground svg {
+  position: absolute;
+  display: block;
+  stroke: none;
+}
+
+.sl-face {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-sm);
+  background: var(--face);
+  color: var(--chalk);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--c-000000) 40%, transparent);
+  overflow: hidden;
+}
+.sl-row {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 56px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--tone);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sl-row + .sl-row {
+  border-top: 2px solid var(--line);
+}
+.sl-row:active {
+  background-color: color-mix(in srgb, var(--chalk) 8%, transparent);
+}
+.sl-row:focus-visible,
+.sl-undo:focus-visible {
+  outline: 3px solid var(--c-ffd27a);
+  outline-offset: -3px;
+}
+.sl-tone0 {
+  --tone: var(--c-f7f4e3);
+}
+.sl-tone1 {
+  --tone: var(--c-ffd27a);
+}
+.sl-tone2 {
+  --tone: var(--c-ff8a7a);
+}
+.sl-tone3 {
+  --tone: var(--c-8fd0f2);
+}
+
+.sl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-family: var(--hand);
+  font-weight: 700;
+}
+.sl-label {
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.sl-count {
+  font-size: 30px;
+  line-height: 1;
+  animation: sl-pop 0.35s var(--ease-spring);
+}
+.sl-tally {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.sl-groups {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 6px 8px;
+}
+.sl-earlier {
+  width: 100%;
+  font-size: var(--fs-xs);
+  line-height: 12px;
+  font-weight: var(--fw-bold);
+}
+.sl-group {
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sl-ink {
+  stroke-width: 4.5;
+}
+.sl-grain {
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+  opacity: 0.5;
+}
+
+.sl-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.sl-hint {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: inherit;
+}
+.sl-undo {
+  flex: none;
+  min-height: 48px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--face);
+  color: var(--chalk);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sl-undo:active {
+  transform: scale(var(--press-scale));
+}
+.sl-undo:disabled {
+  opacity: 0.45;
+}
+
+/* what flies off a new mark */
+.sl-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sl-bit {
+  left: calc(14% + var(--i) * 11%);
+  top: 55%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+  opacity: 0;
+}
+.sl-wipe {
+  position: absolute;
+  top: 30%;
+  bottom: 8%;
+  left: 0;
+  width: 45%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  animation: sl-wipe 0.7s ease-in-out;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--chalk) 55%, transparent), transparent);
+}
+
+/* ---------- classic: chalk on a school slate, drawn top down, dust falls ---------- */
+.sl--classic .sl-new {
+  transform-box: fill-box;
+  transform-origin: top left;
+  animation: sl-draw 0.3s var(--ease-out);
+}
+.sl--classic .sl-bit {
+  animation: sl-dust 0.8s ease-in calc(var(--i) * 25ms);
+}
+.sl--classic .sl-beam {
+  top: -30px;
+  left: 55%;
+  width: 60px;
+  height: 130px;
+  transform: rotate(32deg);
+  background: linear-gradient(color-mix(in srgb, var(--c-fff6c2) 55%, transparent), transparent);
+}
+.sl--classic .sl-mote {
+  left: calc(40% + var(--i) * 7%);
+  top: calc(8px + var(--i) * 17px - var(--i) * var(--i) * 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--c-fff6c2);
+  animation: sl-float calc(4s + var(--i) * 0.6s) ease-in-out calc(var(--i) * -1.3s) infinite;
+}
+.sl--classic .sl-chalkstick {
+  left: calc(24px + var(--i) * 38px);
+  top: 8px;
+  width: 30px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--c-f7f4e3);
+  rotate: calc((var(--i) - 1) * 6deg);
+}
+.sl--classic .sl-chalkstick:nth-child(2) {
+  background: var(--c-ffd27a);
+}
+.sl--classic .sl-chalkstick:nth-child(3) {
+  background: var(--c-8fd0f2);
+}
+.sl--classic .sl-duster {
+  right: 24px;
+  top: 3px;
+  width: 48px;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(var(--c-d9b8a0) 55%, var(--c-25302a) 55%);
+}
+
+/* ---------- forest: notches carved in pine trunks, chips fly ---------- */
+.sl--forest {
+  --frame: var(--c-24443d);
+  --frame-edge: var(--c-16261d);
+  --face: var(--c-16261d);
+  --chalk: var(--c-fefae0);
+}
+.sl--forest .sl-face {
+  flex-direction: row;
+  gap: var(--sp-1);
+  box-shadow: none;
+}
+.sl--forest .sl-row {
+  padding: var(--sp-2) var(--sp-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--c-000000) 45%, transparent),
+      transparent 30% 65%,
+      color-mix(in srgb, var(--c-000000) 50%, transparent)
+    ),
+    repeating-linear-gradient(
+      93deg,
+      transparent 0 11px,
+      color-mix(in srgb, var(--c-1b120e) 55%, transparent) 11px 14px,
+      transparent 14px 19px
+    ),
+    var(--c-5e3d1f);
+}
+.sl--forest .sl-head {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) 2px;
+  border-radius: var(--r-sm);
+  background: var(--c-16261d);
+}
+.sl--forest .sl-label {
+  font-size: 16px;
+  max-width: 100%;
+}
+.sl--forest .sl-groups {
+  justify-content: center;
+  align-content: flex-start;
+}
+.sl--forest .sl-cutwood {
+  fill: var(--tone);
+  stroke: none;
+}
+.sl--forest .sl-cutlip {
+  stroke: var(--c-1b120e);
+  stroke-width: 2.5;
+}
+.sl--forest .sl-new {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: sl-carve 0.28s var(--ease-out);
+}
+.sl--forest .sl-bit {
+  left: 50%;
+  width: 9px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--c-e0b08a);
+  animation: sl-chip 0.75s cubic-bezier(0.3, 0, 0.7, 1);
+}
+.sl--forest .sl-wipe {
+  background: radial-gradient(closest-side, var(--c-6a9a55), transparent);
+  width: 100%;
+}
+.sl--forest .sl-bough {
+  position: absolute;
+  top: -8px;
+  left: calc(var(--i) * 12% - 4%);
+  width: 58px;
+  height: 46px;
+  rotate: calc(60deg + var(--i) * 17deg);
+}
+.sl--forest .sl-leaf {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--c-3b6651);
+  transform-origin: 0 50%;
+  animation: sl-sway calc(3s + var(--i) * 0.3s) ease-in-out calc(var(--i) * -0.9s) infinite;
+}
+.sl--forest .sl-bough:nth-child(odd) .sl-leaf {
+  fill: var(--c-609966);
+}
+.sl--forest .sl-fallleaf {
+  left: calc(20% + var(--i) * 28%);
+  top: 6px;
+  width: 11px;
+  height: 7px;
+  border-radius: 80% 10%;
+  background: var(--c-d99a2b);
+  animation: sl-leaffall calc(5s + var(--i) * 1.4s) linear calc(var(--i) * -2.3s) infinite;
+}
+.sl--forest .sl-fern {
+  left: calc(var(--i) * 12% - 2%);
+  bottom: -8px;
+  width: 40px;
+  height: 22px;
+  border-radius: 100% 0;
+  background: var(--c-4c7e5d);
+  transform-origin: bottom;
+  animation: sl-sway 3.4s ease-in-out calc(var(--i) * -0.7s) infinite;
+}
+
+/* ---------- volcano: glowing scratches in basalt that cool ---------- */
+.sl--volcano {
+  --frame: var(--c-241917);
+  --frame-edge: var(--c-8a3410);
+  --face: var(--c-222222);
+  --chalk: var(--c-fff1dc);
+}
+.sl--volcano .sl-row {
+  background:
+    linear-gradient(
+      115deg,
+      transparent 0 30%,
+      color-mix(in srgb, var(--c-000000) 45%, transparent) 30% 30.8%,
+      transparent 30.8% 71%,
+      color-mix(in srgb, var(--c-000000) 45%, transparent) 71% 71.6%,
+      transparent 71.6%
+    ),
+    linear-gradient(170deg, var(--c-3a3b3f), var(--c-1a1b1f));
+}
+.sl--volcano .sl-row + .sl-row {
+  border-top: 3px solid var(--c-8a3410);
+}
+.sl--volcano .sl-ink {
+  stroke-width: 3.5;
+}
+.sl--volcano .sl-hot {
+  opacity: 0;
+  animation: sl-cool 2.6s ease-out;
+}
+.sl--volcano .sl-hot .sl-ink {
+  stroke: var(--c-ff7a1a);
+  stroke-width: 9;
+  opacity: 0.55;
+}
+.sl--volcano .sl-hot {
+  filter: drop-shadow(0 0 5px var(--c-ff7a1a));
+}
+.sl--volcano .sl-new {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: sl-draw 0.2s ease-in;
+}
+.sl--volcano .sl-bit {
+  width: 4px;
+  height: 4px;
+  background: var(--c-ffcf70);
+  animation: sl-spark 0.9s ease-out calc(var(--i) * 30ms);
+}
+.sl--volcano .sl-wipe {
+  background: radial-gradient(closest-side, var(--c-55565a), transparent);
+}
+.sl--volcano .sl-peak {
+  left: 8%;
+  bottom: 0;
+  width: 46%;
+  height: 46px;
+}
+.sl--volcano .sl-rock {
+  fill: var(--c-4d3f35);
+}
+.sl--volcano .sl-lavaline {
+  fill: var(--c-ff7a2f);
+}
+.sl--volcano .sl-smoke {
+  left: calc(27% + var(--i) * 3px);
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--c-8d8e92);
+  opacity: 0;
+  animation: sl-smoke 4.5s ease-out calc(var(--i) * -1.5s) infinite;
+}
+.sl--volcano .sl-ember {
+  left: calc(5% + var(--i) * 12.5%);
+  bottom: -4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--c-ffd166);
+  animation: sl-rise calc(2.4s + var(--i) * 0.25s) linear calc(var(--i) * -0.8s) infinite;
+}
+.sl--volcano .sl-flow {
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 20px;
+  fill: var(--c-e8541a);
+  animation: sl-slide 7s linear infinite;
+}
+.sl--volcano .sl-bubble {
+  left: calc(12% + var(--i) * 23%);
+  bottom: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c-ffd27a);
+  animation: sl-bubble 2.8s ease-in calc(var(--i) * -0.7s) infinite;
+}
+
+/* ---------- himalaya: chalk on the school's roof slates, snow shaken loose ---------- */
+.sl--himalaya {
+  --frame: var(--c-2b5a70);
+  --frame-edge: var(--c-1d2a3a);
+  --face: var(--c-32535a);
+  --chalk: var(--c-ffffff);
+}
+.sl--himalaya .sl-face {
+  background: var(--c-233f46);
+  border-radius: var(--r-sm);
+  box-shadow: none;
+}
+.sl--himalaya .sl-row {
+  border: 0;
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  margin-bottom: 3px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 62px,
+      color-mix(in srgb, var(--c-000000) 38%, transparent) 62px 64px
+    ),
+    linear-gradient(var(--c-32535a), var(--c-27474a));
+  box-shadow: 0 3px 0 var(--c-16242e);
+}
+.sl--himalaya .sl-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: radial-gradient(9px 5px at 50% 0, var(--c-f3f3f4) 98%, transparent) 0 0 / 23px 5px repeat-x;
+  opacity: 0.85;
+}
+.sl--himalaya .sl-new {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sl-stamp 0.32s var(--ease-spring);
+}
+.sl--himalaya .sl-bit {
+  top: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--c-ffffff);
+  animation: sl-snowdrop 0.9s ease-in calc(var(--i) * 45ms);
+}
+.sl--himalaya .sl-wipe {
+  background: radial-gradient(closest-side, var(--c-ffffff), transparent);
+}
+.sl--himalaya .sl-peak {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 52px;
+}
+.sl--himalaya .sl-rock {
+  fill: var(--c-7fa4b6);
+}
+.sl--himalaya .sl-snowcap {
+  fill: var(--c-ffffff);
+}
+.sl--himalaya .sl-flags {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  border-top: 1.5px solid var(--c-fefae0);
+}
+.sl--himalaya .sl-flag {
+  position: static;
+  width: 20px;
+  height: 17px;
+  background: var(--c-c4584c);
+  transform-origin: top;
+  animation: sl-flutter 1.6s ease-in-out calc(var(--i) * -0.33s) infinite;
+}
+.sl--himalaya .sl-flag:nth-child(5n + 2) {
+  background: var(--c-ffd166);
+}
+.sl--himalaya .sl-flag:nth-child(5n + 3) {
+  background: var(--c-4f8268);
+}
+.sl--himalaya .sl-flag:nth-child(5n + 4) {
+  background: var(--c-f7f4e3);
+}
+.sl--himalaya .sl-flag:nth-child(5n) {
+  background: var(--c-5a76b8);
+}
+.sl--himalaya .sl-flake {
+  left: calc(var(--i) * 7.2%);
+  top: -6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-ffffff);
+  animation: sl-snow calc(3s + var(--i) * 0.23s) linear calc(var(--i) * -0.71s) infinite;
+}
+.sl--himalaya .sl-drift {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 20px;
+  fill: var(--c-f3f3f4);
+}
+
+/* ---------- ocean: scratches in a ship's planks, washed by a wave ---------- */
+.sl--ocean {
+  --frame: var(--c-2c6f93);
+  --frame-edge: var(--c-1b2a3d);
+  --face: var(--c-6b4423);
+  --chalk: var(--c-fff4e8);
+}
+.sl--ocean .sl-row {
+  background:
+    radial-gradient(circle 4px at 8px 50%, var(--c-1c1411) 90%, transparent),
+    radial-gradient(circle 4px at calc(100% - 8px) 50%, var(--c-1c1411) 90%, transparent),
+    repeating-linear-gradient(
+      179deg,
+      transparent 0 13px,
+      color-mix(in srgb, var(--c-000000) 18%, transparent) 13px 14px,
+      transparent 14px 23px
+    ),
+    var(--c-6b4423);
+  padding-inline: var(--sp-5);
+}
+.sl--ocean .sl-row + .sl-row {
+  border-top: 4px solid var(--c-1c1411);
+}
+.sl--ocean .sl-ink {
+  stroke-width: 3.5;
+}
+.sl--ocean .sl-groove {
+  stroke: var(--c-1c1411);
+  stroke-width: 3.5;
+}
+.sl--ocean .sl-new {
+  animation: sl-surface 0.9s ease-out;
+}
+.sl--ocean .sl-wash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  animation: sl-wash 1.2s ease-in-out;
+}
+.sl--ocean .sl-water {
+  stroke: none;
+  fill: var(--c-5fb6e3);
+  opacity: 0.6;
+}
+.sl--ocean .sl-foam {
+  fill: none;
+  stroke: var(--c-ffffff);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sl--ocean .sl-wipe {
+  width: 100%;
+  top: 0;
+  bottom: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, var(--c-8fd0f2), var(--c-ffffff), transparent);
+}
+.sl--ocean .sl-sun {
+  top: 8px;
+  right: 30px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c-ffd166);
+}
+.sl--ocean .sl-sky .sl-gull {
+  stroke: var(--c-ffffff);
+}
+.sl--ocean .sl-gull {
+  top: 10px;
+  left: 0;
+  width: 26px;
+  height: 11px;
+  fill: none;
+  stroke: var(--c-ffffff);
+  stroke-width: 2;
+  animation: sl-fly 14s linear infinite;
+}
+.sl--ocean .sl-gull--2 {
+  top: 22px;
+  width: 18px;
+  height: 8px;
+  animation-delay: -6s;
+}
+.sl--ocean .sl-sea {
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 26px;
+  fill: var(--c-4f8ea8);
+  animation: sl-slide 6s linear infinite;
+}
+.sl--ocean .sl-sea--back {
+  bottom: 8px;
+  fill: var(--c-8fb2c3);
+  animation: sl-slide 9s linear infinite reverse;
+}
+.sl--ocean .sl-ground .sl-flow {
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 22px;
+  fill: var(--c-4f8ea8);
+  animation: sl-slide 5s linear infinite;
+}
+
+/* ---------- monsoon: chalk on the station board in the rain, drips run ---------- */
+.sl--monsoon {
+  --frame: var(--c-55646d);
+  --frame-edge: var(--c-172d34);
+  --face: var(--c-172d34);
+  --chalk: var(--c-f4f4f2);
+}
+.sl--monsoon .sl-face {
+  border: 3px solid var(--c-ffd166);
+  box-shadow: none;
+}
+.sl--monsoon .sl-row + .sl-row {
+  border-top: 2px dashed var(--c-ffd166);
+}
+.sl--monsoon .sl-new {
+  transform-box: fill-box;
+  transform-origin: bottom left;
+  animation: sl-draw 0.34s var(--ease-out);
+}
+.sl--monsoon .sl-bit {
+  left: calc(30% + var(--i) * 19%);
+  top: 45%;
+  width: 3px;
+  height: 26px;
+  border-radius: 0 0 3px 3px;
+  transform-origin: top;
+  animation: sl-drip 1.4s ease-in calc(var(--i) * 160ms);
+}
+.sl--monsoon .sl-sign {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px var(--sp-4);
+  border: 2px solid var(--c-1c1d22);
+  border-radius: 6px;
+  background: var(--c-ffd166);
+  color: var(--c-1c1d22);
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.sl--monsoon .sl-train {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  display: flex;
+  gap: 3px;
+  animation: sl-train 9s linear infinite;
+}
+.sl--monsoon .sl-coach {
+  position: static;
+  width: 74px;
+  height: 28px;
+  border-radius: 6px;
+  background: linear-gradient(var(--c-d4dbd7) 20%, var(--c-233f46) 20% 58%, var(--c-a8392f) 58%);
+}
+.sl--monsoon .sl-rain {
+  left: calc(var(--i) * 6.4%);
+  top: -14px;
+  width: 1.5px;
+  height: 14px;
+  background: var(--c-cfe0e6);
+  opacity: 0.7;
+  animation: sl-rain calc(0.7s + var(--i) * 0.02s) linear calc(var(--i) * -0.37s) infinite;
+}
+.sl--monsoon .sl-ripple {
+  left: calc(14% + var(--i) * 30%);
+  bottom: 4px;
+  width: 46px;
+  height: 12px;
+  border: 1.5px solid var(--c-cfe0e6);
+  border-radius: 50%;
+  opacity: 0;
+  animation: sl-ripple 2.4s ease-out calc(var(--i) * -0.8s) infinite;
+}
+
+@keyframes sl-pop {
+  from {
+    transform: scale(1.45);
+  }
+}
+@keyframes sl-draw {
+  from {
+    transform: scale(0.1);
+    opacity: 0.3;
+  }
+}
+@keyframes sl-carve {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sl-stamp {
+  from {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@keyframes sl-surface {
+  0%,
+  40% {
+    opacity: 0;
+  }
+}
+@keyframes sl-cool {
+  0%,
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sl-dust {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--i) - 3) * 4px), 34px) scale(0.4);
+  }
+}
+@keyframes sl-chip {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--i) - 3) * 12px), calc(40px + var(--i) * 6px)) rotate(calc(var(--i) * 80deg));
+  }
+}
+@keyframes sl-spark {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--i) - 3) * 9px), calc(-22px - var(--i) * 4px));
+  }
+}
+@keyframes sl-snowdrop {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(50px + var(--i) * 7px)) scale(0.5);
+  }
+}
+@keyframes sl-drip {
+  0% {
+    opacity: 0.9;
+    transform: scaleY(0);
+  }
+  70% {
+    opacity: 0.8;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(20px) scaleY(1);
+  }
+}
+@keyframes sl-wash {
+  0% {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(8%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+@keyframes sl-wipe {
+  0% {
+    opacity: 1;
+    transform: translateX(-60%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(190%);
+  }
+}
+@keyframes sl-float {
+  50% {
+    transform: translate(8px, 10px);
+    opacity: 0.3;
+  }
+}
+@keyframes sl-sway {
+  50% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes sl-leaffall {
+  from {
+    transform: translate(0, -10px);
+  }
+  to {
+    transform: translate(34px, 62px) rotate(320deg);
+  }
+}
+@keyframes sl-smoke {
+  15% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34px, -18px) scale(1.8);
+  }
+}
+@keyframes sl-rise {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(14px, -56px);
+    opacity: 0;
+  }
+}
+@keyframes sl-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes sl-bubble {
+  0% {
+    transform: scale(0.2);
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes sl-flutter {
+  50% {
+    transform: skewX(14deg) scaleY(0.88);
+  }
+}
+@keyframes sl-snow {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(18px, 68px);
+  }
+}
+@keyframes sl-fly {
+  from {
+    transform: translateX(-30px);
+  }
+  50% {
+    transform: translate(200px, 7px);
+  }
+  to {
+    transform: translateX(440px);
+  }
+}
+@keyframes sl-train {
+  from {
+    transform: translateX(-240px);
+  }
+  70%,
+  to {
+    transform: translateX(460px);
+  }
+}
+@keyframes sl-rain {
+  to {
+    transform: translate(-8px, 72px);
+  }
+}
+@keyframes sl-ripple {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl *,
+  .sl *::before {
+    animation: none !important;
+  }
+  .sl-burst,
+  .sl-hot {
+    display: none;
+  }
+}

@@ -15,6 +15,7 @@ import { DayCards } from './DayCards';
 import { Header } from './Header';
 import { HomeActions, Morning, OfflineBar, Proverb } from './HomeCards';
 import { HomeNext } from './HomeNext';
+import { CountsHome } from '../counts/Home';
 import { HealthCards } from '../reminders/Health';
 import { TrackHome } from '../track/HomeTrack';
 import { lazyWorld, WorldGuard } from '../worlds/guard';
@@ -152,6 +153,11 @@ export function TodayPage({ view }: { view: 'home' | 'water' }) {
             <Morning past={past} />
             <TodoCard />
             <TrackHome past={past} />
+            {view === 'home' && !past && (
+              <LoadBoundary>
+                <CountsHome />
+              </LoadBoundary>
+            )}
             {(view === 'water' || past) && (
               <LoadBoundary>
                 <Suspense fallback={null}>

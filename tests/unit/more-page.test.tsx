@@ -55,6 +55,7 @@ describe('More page', () => {
       'Medicines',
       'Habits',
       'Weight',
+      'Counters',
     ]);
     const rows = $$('#more-page .ds-row, #more-page [id^="more-"]:not(.mo-tile)').map((r) => r.id);
     expect(rows.filter((id) => id).slice(-3)).toEqual(['more-share', 'more-invite', 'more-settings']);

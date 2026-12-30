@@ -11,9 +11,12 @@ export interface CloudRow {
 // Additions for data loss (only new settings keys, so the old app is not disturbed): `tombs` remembers what was
 // deleted ("e:<id>" entry, "t:<id>" to-do, "d:<id>" daily to-do, "n:<text>" AI note,
 // "md:/hb:/pl:/ct:/rm:<id>" medicine, habit, plan, own category, own reminder, "m:<day>:<dose>" medicine
-// tick, "h:<day>:<id>" habit tick) as key -> time; a negative time means it was brought back.
+// tick, "h:<day>:<id>" habit tick, "cn:<id>" counter, "mk:<counter>:<mark>" counter mark, "k:<counter>:<tap>"
+// undone tap) as key -> time; a negative time means it was brought back.
 export type Tombs = Record<string, number>;
 const TOMB_MAX = 800;
+// undone taps have their own room, so many of them never push out the other deletes
+const TAP_TOMB_MAX = 300;
 const AI_NOTES_MAX = 20;
 
 type Obj = Record<string, unknown>;
@@ -31,12 +34,17 @@ function joinTombs(a: unknown, b: unknown): Tombs {
 }
 function bound(t: Tombs): Tombs {
   const keys = Object.keys(t);
-  if (keys.length <= TOMB_MAX) return t;
+  const taps = keys.filter((k) => k.startsWith('k:'));
+  const rest = keys.filter((k) => !k.startsWith('k:'));
+  if (taps.length <= TAP_TOMB_MAX && rest.length <= TOMB_MAX) return t;
   const out: Tombs = {};
-  keys
-    .sort((x, y) => Math.abs(t[y]) - Math.abs(t[x]))
-    .slice(0, TOMB_MAX)
-    .forEach((k) => (out[k] = t[k]));
+  const keep = (list: string[], max: number) =>
+    list
+      .sort((x, y) => Math.abs(t[y]) - Math.abs(t[x]))
+      .slice(0, max)
+      .forEach((k) => (out[k] = t[k]));
+  keep(rest, TOMB_MAX);
+  keep(taps, TAP_TOMB_MAX);
   return out;
 }
 
@@ -51,6 +59,12 @@ function present(data: AllData, s: Settings): Set<string> {
   Object.entries(obj(s.habitLog)).forEach(([day, v]) => arr<string>(v).forEach((id) => out.add(`h:${day}:${id}`)));
   LISTS.forEach(([key, p]) => arr(s[key]).forEach((x) => x && x.id && out.add(p + x.id)));
   arr(obj(s.reminders).custom).forEach((x) => x && x.id && out.add('rm:' + x.id));
+  arr(s.counters).forEach((c) => {
+    if (!c || !c.id) return;
+    out.add('cn:' + c.id);
+    arr(c.marks).forEach((x) => x && x.id && out.add(`mk:${c.id}:${x.id}`));
+  });
+  Object.values(obj(s.countLog)).forEach((v) => arr(v).forEach((t) => t && t.i && out.add(`k:${t.c}:${t.i}`)));
   return out;
 }
 
@@ -76,6 +90,9 @@ export function trackDeletes(
   let changed = false;
   before.forEach((k) => {
     if (after.has(k)) return;
+    // a deleted counter takes its marks and taps along: its own tombstone covers them
+    const [kind, counter] = k.split(':');
+    if ((kind === 'k' || kind === 'mk') && before.has('cn:' + counter) && !after.has('cn:' + counter)) return;
     if ((k.startsWith('m:') || k.startsWith('h:')) && k.slice(2, 12) < old) return;
     tombs[k] = now;
     changed = true;
@@ -136,6 +153,45 @@ function byId(a: unknown, b: unknown, pick: (l: Obj, c: Obj) => Obj = (l) => l):
     out.set(id, had ? pick(had, x) : x);
   });
   return [...out.values()];
+}
+
+/** Counters by id: the newest edit wins; a mark it has not seen stays when it has taps. */
+function joinCounters(l: unknown, c: unknown, log: Record<string, Obj[]>, tombs: Tombs): Obj[] {
+  const tapped = new Set(Object.values(log).flatMap((list) => list.map((t) => `${t.c}:${t.m}`)));
+  const newest = byId(l, c, (x, y) => {
+    const [win, lose] = Number(y.at || 0) > Number(x.at || 0) ? [y, x] : [x, y];
+    const marks = arr(win.marks);
+    const have = new Set(marks.map((m) => m.id));
+    const extra = arr(lose.marks).filter(
+      (m) => !have.has(m.id) && tapped.has(`${win.id}:${m.id}`) && !gone(tombs, `mk:${win.id}:${m.id}`),
+    );
+    if (!extra.length) return win;
+    const tones = new Set(marks.map((m) => m.tone));
+    const free = [0, 1, 2, 3].filter((n) => !tones.has(n));
+    return { ...win, marks: marks.concat(extra.map((m) => ({ ...m, tone: free.shift() ?? m.tone }))) };
+  });
+  return newest
+    .filter((x) => !gone(tombs, 'cn:' + x.id))
+    .map((x) => {
+      const marks = arr(x.marks).filter((m) => !gone(tombs, `mk:${x.id}:${m.id}`));
+      return marks.length && marks.length < arr(x.marks).length ? { ...x, marks } : x;
+    });
+}
+
+/** Every tap of both phones once, without undone ones and those of deleted counters. */
+function joinTaps(l: unknown, c: unknown, tombs: Tombs): Record<string, Obj[]> {
+  const days: Record<string, Map<unknown, Obj>> = {};
+  [obj(c), obj(l)].forEach((side) =>
+    Object.entries(side).forEach(([day, v]) =>
+      arr(v).forEach((t) => {
+        if (!t || gone(tombs, 'cn:' + t.c) || gone(tombs, `k:${t.c}:${t.i}`)) return;
+        (days[day] = days[day] || new Map()).set(t.i, t);
+      }),
+    ),
+  );
+  return Object.fromEntries(
+    Object.entries(days).map(([day, m]) => [day, [...m.values()].sort((x, y) => Number(x.t) - Number(y.t))]),
+  );
 }
 
 /** Both phones' lists and logs put together, on top of the field-by-field settings. */
@@ -199,6 +255,9 @@ function joinSettings(l: Settings, c: Settings, out: Settings, tombs: Tombs): vo
     );
     o.habitLog = log;
   }
+  const taps = joinTaps(l.countLog, c.countLog, tombs);
+  if (has('countLog')) o.countLog = taps;
+  if (has('counters')) o.counters = joinCounters(l.counters, c.counters, taps, tombs);
   if (has('aiMem')) {
     const a = obj(l.aiMem);
     const b = obj(c.aiMem);

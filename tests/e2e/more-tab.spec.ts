@@ -37,6 +37,7 @@ test('More lists every place once, Settings last; no sideways scroll', async ({ 
     'more-meds',
     'more-habits',
     'more-weight',
+    'more-counts',
     'more-share',
     'more-invite',
     'more-settings',

@@ -8,6 +8,7 @@ import { welcome } from '../../lib/welcome';
 import { HealthCards } from '../reminders/Health';
 import { CheckinCard, MorningLine, WelcomeCardSlot } from '../today/HomeNext';
 import { FriendsCard } from '../today/HomeCards';
+import { CountsHome } from '../counts/Home';
 import { CustomiseHome } from '../today/HomeLayout';
 import { TrackHome } from '../track/HomeTrack';
 import type { WorldModel, WorldProps } from './types';
@@ -53,6 +54,9 @@ export function Extras({ m, children }: { m: WorldModel; children?: ReactNode })
       )}
       <LoadBoundary>
         <TrackHome past={false} />
+      </LoadBoundary>
+      <LoadBoundary>
+        <CountsHome />
       </LoadBoundary>
       {m.show('friends') && (
         <LoadBoundary>

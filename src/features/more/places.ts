@@ -13,4 +13,5 @@ export const MORE_PLACES: readonly (readonly [string, string, IconName, string, 
   ['meds', 'Medicines', 'pill', 'var(--cat-meds)', 'meds', true],
   ['habits', 'Habits', 'star', 'var(--accent)', 'habits', true],
   ['weight', 'Weight', 'scale', 'var(--cat-body)', 'weight', true],
+  ['counts', 'Counters', 'target', 'var(--cat-mood)', 'counts', true],
 ];

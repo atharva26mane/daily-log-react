@@ -1,0 +1,73 @@
+/* The Counters card on Home and the mark buttons it shares with the Counters list. Tokens only. */
+.cn-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  color: var(--text);
+  font-family: var(--font);
+}
+.cn-home-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.cn-home-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cn-home-marks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.cn-mark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border: 2px solid var(--cn-tone);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.cn-mark span {
+  overflow-wrap: anywhere;
+}
+.cn-mark b {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+.cn-mark[data-tone='0'],
+.cn-key [data-tone='0'] {
+  --cn-tone: var(--cat-move);
+}
+.cn-mark[data-tone='1'],
+.cn-key [data-tone='1'] {
+  --cn-tone: var(--cat-mood);
+}
+.cn-mark[data-tone='2'],
+.cn-key [data-tone='2'] {
+  --cn-tone: var(--cat-food);
+}
+.cn-mark[data-tone='3'],
+.cn-key [data-tone='3'] {
+  --cn-tone: var(--cat-water);
+}
