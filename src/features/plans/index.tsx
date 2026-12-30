@@ -75,7 +75,6 @@ function removeStep(planId: string, stepId: string) {
   const at = plan ? plan.steps.findIndex((x) => x.id === stepId) : -1;
   if (!plan || at < 0) return;
   const step = plan.steps[at];
-  const doneAt = plan.doneAt;
   deleteStep(plan, stepId);
   savePlans(plans);
   showToast('Step removed', {
@@ -85,7 +84,7 @@ function removeStep(planId: string, stepId: string) {
       const back = now.find((x) => x.id === planId);
       if (!back || back.steps.some((x) => x.id === stepId)) return;
       back.steps.splice(at, 0, step);
-      back.doneAt = doneAt;
+      // doneAt is not put back: ticks made since the delete stay as they are
       savePlans(now);
     },
   });

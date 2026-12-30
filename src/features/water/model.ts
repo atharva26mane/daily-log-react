@@ -30,8 +30,8 @@ export function waterNow(now: Date = new Date()): WaterNow {
     key,
     past: isPast(now),
     target: store.waterTarget,
-    total: getWaterTotal(dayEntries(store.data, key)),
-    todayTotal: getWaterTotal(dayEntries(store.data, todayKey)),
+    total: getWaterTotal(dayEntries(store.data, key), store.settings),
+    todayTotal: getWaterTotal(dayEntries(store.data, todayKey), store.settings),
   };
 }
 
@@ -62,7 +62,7 @@ export function crabPlanOf(T: WpToday | null): CrabPlan | null {
 }
 
 /** Mapping used by the ghost race: ml of a water entry. */
-export const mlOf = (e: { text: string }): number => extractWaterMl(e.text);
+export const mlOf = (e: { text: string }): number => extractWaterMl(e.text, store.settings);
 
 /** Water plan v1 today whether or not it is on (the plan sheet's `today()`). */
 export function v1TodayAny(now: Date): WpToday | null {

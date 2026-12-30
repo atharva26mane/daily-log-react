@@ -26,6 +26,7 @@ import { doubleTap, openTodos, swipeEdit, tickTodo } from '../todos/model';
 import { addQuickWater, deleteById, openEdit, sparkleWatch } from '../today/actions';
 import { useHomeBus, useNow } from '../today/homeBus';
 import { computeNext } from '../today/HomeNext';
+import { tooSoon } from '../today/tapOnce';
 import { bottleStepDrank, bottleUndo } from '../water/actions';
 import { MAX_ENTRIES, type WorldActions, type WorldModel, type WorldNext, type WorldWeather } from './types';
 
@@ -58,7 +59,7 @@ export function lastWater(list: readonly Entry[]): Entry | null {
   for (const e of list) {
     if (!e || e.cat !== 'water') continue;
     const t = addedAt(e);
-    if (t < at || !(extractWaterMl(e.text) > 0)) continue;
+    if (t < at || !(extractWaterMl(e.text, store.settings) > 0)) continue;
     best = e;
     at = t;
   }
@@ -67,7 +68,9 @@ export function lastWater(list: readonly Entry[]): Entry | null {
 
 /** Was this entry logged by "Finish bottle"? Its parts were one tap, so undo takes them back together. */
 export function isBottlePart(e: Entry, last: Settings['bottleLast'], key: string): boolean {
-  return !!last && last.key === key && /^\d+-b\d/.test(String(e.id)) && (last.ids || []).includes(e.id);
+  const id = String(e.id);
+  // a sip ("-bs") is never a bottle part, even if its id were listed
+  return !!last && last.key === key && /^\d+-b\d/.test(id) && !/-bs/.test(id) && (last.ids || []).includes(e.id);
 }
 
 /** "8:15 am" from the entry's time; from when it was saved when that is no clock time; else ''. */
@@ -168,6 +171,8 @@ export function useWorld(): { m: WorldModel; a: WorldActions } {
       addQuickWater(n);
     },
     undoWater: () => {
+      // a second tap at once must not take back a second entry
+      if (doubleTap('undo:water')) return;
       const k = getTodayKey();
       const e = lastWater(dayEntries(store.data, k));
       if (!e) return;
@@ -208,6 +213,8 @@ export function useWorld(): { m: WorldModel; a: WorldActions } {
 
   const card = heldNext.current?.v === store.getVersion() ? heldNext.current.card : safeNext(now);
   const act = (b: NextButton) => (el: HTMLElement) => {
+    // the same double-tap guard as the Home Next card (HomeNext.tsx)
+    if ((b.act === 'log' || b.act === 'done' || b.act === 'bstep') && tooSoon(el)) return;
     if (b.act === 'log' || b.act === 'done' || b.act === 'bstep') pop(el);
     if (b.act === 'log') {
       if (b.ml && b.ml > 0) a.addWater(b.ml);

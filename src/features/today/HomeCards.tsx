@@ -170,7 +170,7 @@ export function FriendsCard() {
       data: store.data,
       todos: store.settings.todos,
       goal: store.waterTarget,
-      waterTotal: getWaterTotal,
+      waterTotal: (es) => getWaterTotal(es, store.settings),
     }).points;
   } catch {
     pts = 0;
@@ -209,8 +209,8 @@ export function FriendsCard() {
 // ---------- Talk to AI / Add, and the copy bars ----------
 function copyDeps(): CopyDeps {
   return {
-    waterMl: extractWaterMl,
-    waterTotal: getWaterTotal,
+    waterMl: (t) => extractWaterMl(t, store.settings),
+    waterTotal: (es) => getWaterTotal(es, store.settings),
     cats: categoryState(store.settings).categories,
     goal: store.waterTarget,
   };

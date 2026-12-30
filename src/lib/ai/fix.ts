@@ -106,16 +106,17 @@ export function understandFix(text: string, history: readonly ChatMsg[], world: 
     const c = COUNT_RE.exec(text);
     if (c) ch.cups = +c[1];
   }
+  // only clock times are cut out here: a count ("no, 2 cups coffee") stays for the drink parse
   const rest = text
     .replace(LEAD_RE, '')
-    .replace(/\b(?:at|by)?\s*\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?\b/gi, ' ')
-    .replace(/[^a-z ]+/gi, ' ')
+    .replace(/\b(?:at|by)\s*\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?\b|\b\d{1,2}[:.]\d{2}\s*(?:am|pm)?\b|\b\d{1,2}\s*(?:am|pm)\b/gi, ' ')
+    .replace(/[^a-z0-9 ]+/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   if (rest && rest.split(' ').length <= 3) {
     const d = drinkOf(rest);
-    if (d && drinks.length === 1 && d.caf && d.name.toLowerCase() !== (drinks[0].drink || '').toLowerCase()) {
-      ch.drink = { name: d.name, caf: d.caf };
+    if (d && drinks.length === 1 && d.caf) {
+      if (d.name.toLowerCase() !== (drinks[0].drink || '').toLowerCase()) ch.drink = { name: d.name, caf: d.caf };
       if (d.counted) ch.cups = d.cups;
     }
   }

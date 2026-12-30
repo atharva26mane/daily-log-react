@@ -26,7 +26,7 @@ function cardNow(now: Date) {
     now,
     data: store.data,
     settings: store.settings,
-    waterMl: getWaterTotal(entries),
+    waterMl: getWaterTotal(entries, store.settings),
     goalMl: store.waterTarget,
   });
 }

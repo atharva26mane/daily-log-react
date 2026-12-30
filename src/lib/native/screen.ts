@@ -22,11 +22,7 @@ export function screenBusy(): boolean {
 export function goBack(exit: () => void): void {
   // locked: nothing underneath may be touched
   if (lockShown()) return exit();
-  if (el('#sn-view:not([hidden])')) return el('#sn-v-x')?.click();
-  if (el('#ck')) return void escape(); // Later
-  const welcome = el('#mw:not([hidden])');
-  if (welcome) return void escape(welcome);
-  if (el('.ds-scrim.is-open')) return void escape();
+  // a sheet opened over the snippet viewer closes first (one press, one sheet)
   const top = ui.openNames().at(-1);
   if (top) {
     escape(); // the sheet's own close; a sticky one ignores it
@@ -34,6 +30,11 @@ export function goBack(exit: () => void): void {
     if (ui.openNames().at(-1) === top) ui.close(top);
     return;
   }
+  if (el('.ds-scrim.is-open')) return void escape();
+  if (el('#sn-view:not([hidden])')) return el('#sn-v-x')?.click();
+  if (el('#ck')) return void escape(); // Later
+  const welcome = el('#mw:not([hidden])');
+  if (welcome) return void escape(welcome);
   if (ui.tab === 'settings') return ui.leaveSettings();
   const past = !!ui.day && ui.day !== getTodayKey();
   if (ui.tab !== 'home' || past) {

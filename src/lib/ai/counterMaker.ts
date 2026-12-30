@@ -3,7 +3,15 @@
 // (server/ai-function, anyone approved), and the rules below (no AI, offline, or the server says no).
 // From an AI answer only the kind, name, marks, look and a reason code are read, and each draft goes
 // through counterCheck. No sentence written by an AI is ever shown.
-import { COUNT_LOOKS, LABEL_MAX, NAME_MAX, counterCheck, type CountLook, type CounterDraft } from '../track/counters';
+import {
+  COUNT_LOOKS,
+  LABEL_MAX,
+  MARK_MAX,
+  NAME_MAX,
+  counterCheck,
+  type CountLook,
+  type CounterDraft,
+} from '../track/counters';
 
 export const TEXT_MAX = 300;
 export const MISSING = {
@@ -18,8 +26,13 @@ export const MISSING = {
 } as const;
 export type Missing = keyof typeof MISSING;
 
+/** `notes`: what was trimmed or cut from the AI's name or marks, shown to the person. */
 export type MakerAnswer =
-  { kind: 'counter' | 'ask'; draft: CounterDraft } | { kind: 'cant'; missing: Missing } | { kind: 'unsure' };
+  | { kind: 'counter' | 'ask'; draft: CounterDraft; notes?: string[] }
+  | { kind: 'cant'; missing: Missing }
+  | { kind: 'unsure' }
+  /** The AI gave a usable-looking answer that the counter rules refuse: shown, never replaced by the phone rules. */
+  | { kind: 'rejected'; reason: string; notes: string[] };
 
 export interface MakerInput {
   text: string;
@@ -64,8 +77,18 @@ export function makerBody(i: MakerInput) {
   };
 }
 
-/** Read an AI answer. null = not usable. */
+/** Read an AI answer. null = not usable (or refused: see parseAnswerDetail). */
 export function parseAnswer(raw: string | null | undefined): MakerAnswer | null {
+  const a = parseAnswerDetail(raw);
+  return a && a.kind !== 'rejected' ? a : null;
+}
+
+/**
+ * Read an AI answer. null = not JSON or not the answer shape (the phone rules may take over). A counter or
+ * question that the counter rules refuse is `kind: 'rejected'` with the reason; trimmed or cut names and marks
+ * are listed in `notes`.
+ */
+export function parseAnswerDetail(raw: string | null | undefined): MakerAnswer | null {
   if (!raw || raw.length > 4000) return null;
   let o: unknown;
   try {
@@ -83,10 +106,34 @@ export function parseAnswer(raw: string | null | undefined): MakerAnswer | null 
   if (typeof a.name !== 'string' || !Array.isArray(a.marks) || !a.marks.every((m) => typeof m === 'string'))
     return null;
   const look = COUNT_LOOKS.find((l) => l === a.look) || 'slate';
-  const marks = (a.marks as string[]).map((m) => m.trim()).filter(Boolean);
-  const draft = draftOf(a.name.trim(), marks, look);
-  if (counterCheck(draft, [])) return null;
-  return { kind: a.kind === 'ask' && marks.length > 1 ? 'ask' : 'counter', draft };
+  // Whitespace trimmed from a name or mark is reported. Anything too long or too many is refused with the reason
+  // (never cut without a word), and a refused answer is shown, not replaced by the phone rules.
+  const notes: string[] = [];
+  const name = a.name.trim();
+  if (name !== a.name) notes.push('The name was trimmed to "' + name + '".');
+  const marks: string[] = [];
+  for (const m of a.marks as string[]) {
+    const t = m.trim();
+    if (!t) {
+      notes.push('An empty mark was left out.');
+      continue;
+    }
+    if (t !== m) notes.push('The mark was trimmed to "' + t + '".');
+    marks.push(t);
+  }
+  const refuse = (reason: string): MakerAnswer => ({ kind: 'rejected', reason, notes });
+  if (name.length > NAME_MAX) return refuse('The name is longer than ' + NAME_MAX + ' letters.');
+  const long = marks.find((m) => m.length > LABEL_MAX);
+  if (long) return refuse('The mark "' + long.slice(0, 24) + '" is longer than ' + LABEL_MAX + ' letters.');
+  if (marks.length > MARK_MAX) return refuse('It has ' + marks.length + ' marks; the most is ' + MARK_MAX + '.');
+  const draft = draftOf(name, marks, look);
+  const bad = counterCheck(draft, []);
+  if (bad) return refuse(bad);
+  return {
+    kind: a.kind === 'ask' && marks.length > 1 ? 'ask' : 'counter',
+    draft,
+    ...(notes.length ? { notes } : {}),
+  };
 }
 
 export interface MakerDeps {
@@ -110,8 +157,8 @@ export async function askAi(i: MakerInput, d: MakerDeps): Promise<MakerAnswer | 
       raw = (await d.server({ counterMaker: { text: i.text.slice(0, TEXT_MAX), asked: !!i.asked, current } }, 8000))
         .text;
     }
-    const a = parseAnswer(raw);
-    return a && i.asked && a.kind === 'ask' ? { kind: 'counter', draft: a.draft } : a;
+    const a = parseAnswerDetail(raw);
+    return a && i.asked && a.kind === 'ask' ? { ...a, kind: 'counter' } : a;
   } catch {
     return null;
   }

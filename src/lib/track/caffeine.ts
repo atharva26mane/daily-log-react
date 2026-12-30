@@ -19,7 +19,7 @@ export const CAF_DRINKS: readonly CafDrink[] = [
 ];
 export const CAF_CUTOFF_DEFAULT: HHMM = '16:00';
 
-const WORDS = /\b(chai|coffee|tea|cola|coke|espresso|latte|cappuccino|cold brew|energy drink)\b/i;
+const WORDS = /\b(chai|chay|coffee|tea|cola|coke|espresso|latte|cappuccino|cold brew|energy drink)\b/i;
 const NOT = /\b(herbal|decaf|green tea free|caffeine free|chamomile|peppermint tea)\b/i;
 
 export function cafCutoff(s: Settings): HHMM {
@@ -37,7 +37,7 @@ export function cafOf(e: Entry): CafDrink | null {
   if (!m) return null;
   const w = m[1].toLowerCase();
   return (
-    CAF_DRINKS.find((d) => d.id === w) ||
+    CAF_DRINKS.find((d) => d.id === w || (w === 'chay' && d.id === 'chai')) ||
     (w === 'coke'
       ? CAF_DRINKS[3]
       : w === 'energy drink'

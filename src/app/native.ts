@@ -255,7 +255,7 @@ export function currentWidgetSummary(unseen: number, now: Date = new Date()): Wi
   }
   const summary = widgetSummary({
     todayKey: key,
-    waterMl: getWaterTotal(dayEntries(store.data, key)),
+    waterMl: getWaterTotal(dayEntries(store.data, key), store.settings),
     goal: store.waterTarget,
     todoStat: st,
     todos: store.settings.todos,

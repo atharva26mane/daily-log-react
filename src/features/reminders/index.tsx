@@ -374,8 +374,7 @@ function EditRow({ x, onDone }: { x: CustomReminder; onDone: () => void }) {
     saveRem(r.water, res.list);
     showToast(res.toast, {
       icon: 'trash',
-      action: 'Undo',
-      onAction: gone ? () => restoreReminder(gone, at) : undefined,
+      ...(gone ? { action: 'Undo', onAction: () => restoreReminder(gone, at) } : {}),
     });
   };
   return (

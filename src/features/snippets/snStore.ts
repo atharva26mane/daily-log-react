@@ -143,7 +143,7 @@ export function stampNow(): string {
   const today = getTodayKey(now);
   let w = 0;
   try {
-    w = getWaterTotal(store.data[today] || []);
+    w = getWaterTotal(store.data[today] || [], store.settings);
   } catch {
     w = 0;
   }

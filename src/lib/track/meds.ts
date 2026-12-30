@@ -26,6 +26,8 @@ export interface Med {
 export const MED_NOTE =
   'This is a reminder list, not medical advice. Ask your doctor or pharmacist about your medicines.';
 export const MED_MAX_TIMES = 6;
+/** What the app says when asked how much medicine to take: never a number, always the label or a doctor. */
+export const DOSE_ASK_LINE = 'Please check the label, or ask your doctor or pharmacist about the dose.';
 
 export function meds(s: Settings): Med[] {
   const a = Array.isArray(s.meds) ? (s.meds as Med[]) : [];

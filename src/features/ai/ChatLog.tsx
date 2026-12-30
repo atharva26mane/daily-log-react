@@ -33,6 +33,7 @@ import {
   STOPPED_MSG,
   useChat,
 } from './chatStore';
+import { isDeletion } from '../../lib/ai/actions';
 import { MealPick } from '../reminders/MealPick';
 import { useWorldLook } from '../add/world/look';
 import { WorldObject } from '../add/world/objects';
@@ -93,7 +94,7 @@ function todayMl(): number {
   let t = 0;
   try {
     getDayEntries(store.data, activeDay()).forEach((e) => {
-      if (e.cat === 'water') t += extractWaterMl(e.text) || 0;
+      if (e.cat === 'water') t += extractWaterMl(e.text, store.settings) || 0;
     });
   } catch {
     /* ignore */
@@ -107,7 +108,7 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
   const target = store.waterTarget || 2500;
   const yday = p.day === 'yesterday' ? ' · yesterday' : '';
   if (cat === 'water') {
-    const ml = extractWaterMl(p.text) || 0;
+    const ml = extractWaterMl(p.text, store.settings) || 0;
     const tot = todayMl();
     const after = p.status === 'added' ? tot : p.status === 'pending' ? tot + ml : tot;
     const before = p.status === 'added' ? Math.max(0, tot - ml) : tot;
@@ -246,6 +247,10 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
   const [anim] = useState(() => firstTime(cardSeen, (p.id || '') + '|' + mi + '|' + pi));
   const [played, setPlayed] = useState(!anim);
   const [editing, setEditing] = useState(false);
+  // Add pressed: no second save while this one is on its way
+  const [sent, setSent] = useState(false);
+  // a text edit is saved once: Enter saves it, the blur that follows does not
+  const editDone = useRef(false);
   useEffect(() => {
     if (!anim) return;
     let r2 = 0;
@@ -294,10 +299,15 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
           variant="secondary"
           className="r2-add"
           haptic="success"
+          disabled={sent}
           data-m={mi}
           data-p={pi}
           data-act="add"
-          onClick={() => cardAct(mi, 'add', pi)}
+          onClick={() => {
+            if (sent) return;
+            setSent(true);
+            cardAct(mi, 'add', pi);
+          }}
         >
           {p.cat === 'action' ? 'Apply' : 'Add'}
         </Button>
@@ -318,7 +328,13 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
         </span>
         {autoLive && auto ? (
           <>
-            <Button variant="ghost" data-v3undo={mi + ':' + pi} onClick={() => autoUndo(mi, pi)}>
+            <Button
+              variant="ghost"
+              data-v3undo={mi + ':' + pi}
+              onClick={() => {
+                if (p.id) autoUndo(p.id);
+              }}
+            >
               Undo
             </Button>
             <span className="r2-undo-line" style={{ animationDuration: auto.until - Date.now() + 'ms' }}></span>
@@ -334,8 +350,14 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
     (p.status === 'added' ? ' is-done' : !pending ? ' is-off' : '') +
     (anim && !multi ? ' is-anim' : '');
   const finishEdit = (v: string) => {
+    if (editDone.current) return;
+    editDone.current = true;
     setEditing(false);
     editCardText(mi, pi, v);
+  };
+  const startEdit = () => {
+    editDone.current = false;
+    setEditing(true);
   };
   return (
     <div className={cls} style={{ ['--c' as string]: catColor(p.cat) }}>
@@ -354,6 +376,7 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
+                finishEdit(e.currentTarget.value);
                 e.currentTarget.blur();
               }
             }}
@@ -362,7 +385,7 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
           <div
             className={'r2-card-text' + (a.sr ? ' ds-sr' : '')}
             onClick={() => {
-              if (pending && p.cat !== 'action') setEditing(true);
+              if (pending && p.cat !== 'action') startEdit();
             }}
           >
             <PropText p={p} />
@@ -426,7 +449,10 @@ function PropList({ m, mi }: { m: ChatMsg; mi: number }) {
   const P = m.proposals || [];
   const multi = P.length > 1;
   const [listAnim] = useState(() => multi && firstTime(cardSeen, 'L|' + mi + '|' + (P[0].id || '')));
-  const pending = P.filter((p) => p.status === 'pending').length;
+  const [allSent, setAllSent] = useState(false);
+  // "Add all" never applies a removal: those keep their own Apply tap
+  const addable = P.map((p, pi) => ({ pi, p })).filter((x) => x.p.status === 'pending' && !isDeletion(x.p));
+  const holds = P.filter((p) => p.status === 'pending' && isDeletion(p)).length;
   const hint = propListHint(P);
   return (
     <div className={'r2-cards' + (multi ? ' is-multi' : '') + (listAnim ? ' is-anim' : '')}>
@@ -435,16 +461,24 @@ function PropList({ m, mi }: { m: ChatMsg; mi: number }) {
         <PropCard key={pi} p={p} mi={mi} pi={pi} multi={multi} />
       ))}
       {hint ? <div className="r2-hint">{hint}</div> : null}
-      {pending > 1 ? (
+      {holds ? (
+        <div className="r2-hint">{holds === 1 ? 'A removal waits for its own Apply.' : holds + ' removals wait for their own Apply.'}</div>
+      ) : null}
+      {addable.length > 1 ? (
         <Button
           variant="secondary"
           className="r2-all"
           haptic="success"
+          disabled={allSent}
           data-m={mi}
           data-act="all"
-          onClick={() => cardAct(mi, 'all')}
+          onClick={() => {
+            if (allSent) return;
+            setAllSent(true);
+            addable.forEach((x) => cardAct(mi, 'add', x.pi));
+          }}
         >
-          Add all ({pending})
+          Add all ({addable.length})
         </Button>
       ) : null}
     </div>
@@ -492,7 +526,7 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
   const taps = useRef<number[]>([]);
   const auto = chat.isAutoMsg(m);
   let mlAuto = 0;
-  if (auto) mlAuto = extractWaterMl(((m.proposals || [])[0] || { text: '' }).text) || 0;
+  if (auto) mlAuto = extractWaterMl(((m.proposals || [])[0] || { text: '' }).text, store.settings) || 0;
   return (
     <div
       className={'r2-msg r2-msg--ai' + (pop ? ' is-pop' : '') + (m.text === STOPPED_MSG ? ' is-stopped' : '')}

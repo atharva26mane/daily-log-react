@@ -44,6 +44,8 @@ export function plainAmounts(text: string): string {
       .replace(new RegExp('\\b([1-3])\\s*/\\s*([2-4])' + UNIT, 'g'), (_, a: string, b: string) => String(+a / +b))
       .replace(/\b(?:a\s+)?half\s+(?:a\s+|an\s+)?(?=(?:lit|ltr|glass|cup|katori|bottle))/g, '0.5 ')
       .replace(/(\d)\s+(?:a|an)\s+(?=(?:lit|ltr|glass|cup|katori|bottle))/g, '$1 ')
+      // "a litre", "two litres", "ek litre": word numbers for litres only ("one ml" stays not an amount)
+      .replace(/\b(a|an|one|two|three|four|five|ek|do|teen)\s+(?=(?:lit(?:er|re)s?|ltrs?)\b)/g, (_, w: string) => NUMW[w] + ' ')
       // "2 glasses of 300 ml"
       .replace(
         new RegExp('(?:\\b' + COUNT + '\\s*)?\\b' + CONTAINER + '\\s*(?:of\\s+|\\(\\s*)?' + SIZE, 'g'),
@@ -57,16 +59,26 @@ export function plainAmounts(text: string): string {
   );
 }
 
+/** Glass and cup sizes for the totals: the user's own (Settings > Water sizes), else the defaults. */
+function sizesFor(settings: Settings | undefined): { glass: number; cup: number } {
+  return settings && typeof settings === 'object' && 'waterSizes' in settings
+    ? waterUnits(settings)
+    : { glass: WSZ_DEFAULT.glass, cup: WSZ_DEFAULT.cup };
+}
+
+const CONTAINER_RE = /(?:\b(\d+(?:\.\d+)?|a|an|one|two|three|four|five|ek|do|teen)\s*)?\b(glass(?:es)?|cups?)\b/g;
+
 /**
- * Water amount used for every total. Litres + ml; else a bare 2-4 digit number 20-5000 (clock
- * times removed); else "N glass" x 200 or "glass" = 200. Old entries always count 200 per glass.
+ * Water amount used for every total. Litres + ml (also "1 ltr", "a litre"); else "2 glasses", "a glass",
+ * "1 cup" (the glass / cup size from Settings, else 200 / 250); else a bare 2-4 digit number 20-5000 (clock
+ * times removed). `settings` is optional: without it the default sizes are used.
  */
-export function extractWaterMl(text: string | null | undefined): number {
+export function extractWaterMl(text: string | null | undefined, settings?: Settings): number {
   if (!text || typeof text !== 'string') return 0;
   const lower = plainAmounts(text);
   let total = 0;
   let foundExplicit = false;
-  const litreRegex = /(\d+(?:\.\d+)?)\s*(?:litres?|liters?|l)\b/g;
+  const litreRegex = /(\d+(?:\.\d+)?)\s*(?:lit(?:er|re)s?|ltrs?|l)\b/g;
   let match: RegExpExecArray | null;
   while ((match = litreRegex.exec(lower)) !== null) {
     total += Math.round(parseFloat(match[1]) * 1000);
@@ -77,7 +89,17 @@ export function extractWaterMl(text: string | null | undefined): number {
     total += Math.round(parseFloat(match[1]));
     foundExplicit = true;
   }
-  if (!foundExplicit) {
+  // glasses and cups count next to an explicit amount too, as parseWaterAmount sums them ("250ml and a glass")
+  // a glass with its own ml ("2 glasses of 300 ml") was already turned into ml by plainAmounts
+  const sz = sizesFor(settings);
+  CONTAINER_RE.lastIndex = 0;
+  let hadContainer = false;
+  while ((match = CONTAINER_RE.exec(lower)) !== null) {
+    hadContainer = true;
+    const n = match[1] == null ? 1 : (NUMW[match[1]] ?? parseFloat(match[1]));
+    total += Math.round(n * (/^glass/.test(match[2]) ? sz.glass : sz.cup));
+  }
+  if (!foundExplicit && !hadContainer) {
     const withoutClock = lower.replace(/\b\d{1,2}:\d{2}\b/g, ' ');
     const bare = withoutClock.match(/\b(\d{2,4})\b/);
     if (bare) {
@@ -85,27 +107,22 @@ export function extractWaterMl(text: string | null | undefined): number {
       if (num >= 20 && num <= 5000) total += num;
     }
   }
-  if (total === 0) {
-    const g = lower.match(/(\d+(?:\.\d+)?)\s*glass/);
-    if (g) total = Math.round(parseFloat(g[1]) * 200);
-    else if (/\bglass\b/.test(lower)) total = 200;
-  }
   return total;
 }
 
 /** Sum of extractWaterMl over the water entries. */
-export function getWaterTotal(entries: readonly Entry[]): number {
-  return entries.filter((e) => e.cat === 'water').reduce((sum, e) => sum + extractWaterMl(e.text), 0);
+export function getWaterTotal(entries: readonly Entry[], settings?: Settings): number {
+  return entries.filter((e) => e.cat === 'water').reduce((sum, e) => sum + extractWaterMl(e.text, settings), 0);
 }
 
 /** Water total of one day of the diary. */
-export function waterTotalOf(data: AllData, key: DayKey): number {
-  return getWaterTotal(dayEntries(data, key));
+export function waterTotalOf(data: AllData, key: DayKey, settings?: Settings): number {
+  return getWaterTotal(dayEntries(data, key), settings);
 }
 
 /** Water entries that hold an amount (the old `cat === 'water' && extractWaterMl(text) > 0` filter). */
-export function waterEntries(entries: readonly Entry[]): Entry[] {
-  return entries.filter((e) => e.cat === 'water' && extractWaterMl(e.text) > 0);
+export function waterEntries(entries: readonly Entry[], settings?: Settings): Entry[] {
+  return entries.filter((e) => e.cat === 'water' && extractWaterMl(e.text, settings) > 0);
 }
 
 export const WATER_MIN_ML = 20;
@@ -151,16 +168,15 @@ export function waterUnitsText(u: WaterUnits): string {
   );
 }
 
-export type WaterWhy = '' | 'none' | 'unit' | 'range' | 'bottle';
-
 /** The question asked back when the amount is not clear. */
-export function waterAsk(why: WaterWhy, ml?: number): string {
+export function waterAsk(why: WaterWhy | string, ml?: number): string {
   if (why === 'range')
     return (
       'That looks like ' +
       ml +
       ' ml, which is too much or too little for one drink. How much was it? For example "250 ml".'
     );
+  if (why === 'negative') return 'That amount is below zero. How much water was it? For example "250 ml".';
   if (why === 'bottle')
     return 'I do not know your bottle size yet. Say the ml (for example "500 ml"), or set it in Settings > My water bottle.';
   return 'How much water was it? For example "250 ml" or "1 glass".';
@@ -185,6 +201,8 @@ export const NUMW: Readonly<Record<string, number>> = {
   adha: 0.5,
 };
 
+export type WaterWhy = '' | 'none' | 'unit' | 'range' | 'bottle' | 'negative';
+
 export interface WaterAmount {
   ml: number;
   ok: boolean;
@@ -193,6 +211,10 @@ export interface WaterAmount {
 
 /** Strict amount check used before saving a new water line (AI / local parser). */
 export function parseWaterAmount(text: string | null | undefined, U: WaterUnits): WaterAmount {
+  // "-250 ml", "minus 2 glasses": refused, never saved as a positive amount
+  if (/(?:^|[\s(])[-\u2212\u2013]\s*\d|\b(?:minus|negative)\s+\d/i.test(String(text || ''))) {
+    return { ml: 0, ok: false, why: 'negative' };
+  }
   const t =
     ' ' +
     plainAmounts(String(text || ''))
@@ -222,7 +244,8 @@ export function parseWaterAmount(text: string | null | undefined, U: WaterUnits)
     const word = m[1];
     const n = word == null ? null : NUMW[word] != null ? NUMW[word] : parseFloat(word);
     if (u === 'ml' || u === 'l') {
-      if (n == null || (NUMW[word as string] != null && word !== 'half')) continue;
+      // word numbers are not taken for ml ("one ml"); they are for litres ("a litre", "two litres")
+      if (n == null || (u === 'ml' && NUMW[word as string] != null && word !== 'half')) continue;
       total += u === 'ml' ? n : n * 1000;
       found = true;
     } else {

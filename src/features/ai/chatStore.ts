@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from 'react';
 import { toast } from '../../components/toast';
 import { NO_AI_MSG, sendChat as libSendChat, YES_RE, type ChatDeps } from '../../lib/ai/chat';
+import { isDeletion } from '../../lib/ai/actions';
 import { addProposal, expireCards } from '../../lib/ai/proposals';
 import { setCups } from '../../lib/ai/meals';
 import { toTomorrow } from '../../lib/ai/context';
@@ -264,13 +265,21 @@ export function aiUndoPush(p: Proposal, undo: unknown) {
   st.undoTimer = setTimeout(undoClose, AI_UNDO_MS);
   emit();
 }
-/** Old aiUndoNow. */
+/** Old aiUndoNow. Changes that could not be put back stay in the batch, so the 60 s window still undoes them. */
 export function aiUndoNow() {
   const batch = st.undoBatch.slice();
-  undoClose();
-  if (!batch.length) return;
+  if (!batch.length) {
+    undoClose();
+    return;
+  }
   const r = undoAll(batch, getWorld());
   applyWorld(r.world);
+  if (r.left.length) {
+    st.undoBatch = r.left;
+    st.undoLabel = r.left.length > 1 ? r.left.length + ' changes made' : 'Done: ' + (r.left[0].p.title || r.left[0].p.text);
+    st.undoShow = true;
+    emit();
+  } else undoClose();
   renderChat();
   if (r.toast) toast(r.toast);
 }
@@ -564,7 +573,8 @@ export function cardAct(mi: number, act: 'add' | 'skip' | 'all', pi = 0) {
   if (act === 'all') {
     let n = 0;
     m.proposals.forEach((p) => {
-      if (p.status !== 'pending') return;
+      // deletes are never applied by "all": each one needs its own Apply
+      if (p.status !== 'pending' || isDeletion(p)) return;
       applyOne(p);
       if (p.cat !== 'action' && (p.status as Proposal['status']) === 'added') n++;
     });
@@ -659,6 +669,7 @@ export function maybeAuto() {
     if (at < 0 || p.status !== 'pending' || st.busy) return;
     cardAct(at, 'add', 0);
     if ((p.status as Proposal['status']) !== 'added' || !p.entryId || !p.entryKey) return;
+    if (!p.id) p.id = 'auto' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     autoDone.set(p, { key: p.entryKey, id: p.entryId, until: Date.now() + AUTO_WATER_UNDO_MS });
     autoMsgs.add(m);
     setTimeout(() => {
@@ -669,10 +680,21 @@ export function maybeAuto() {
   autoPending = save;
   setTimeout(save, AUTO_WATER_DELAY_MS);
 }
-/** The Undo under a water card that was saved by itself. */
-export function autoUndo(mi: number, pi: number) {
-  const m = st.history[mi];
-  const p = m && m.proposals && m.proposals[pi];
+/**
+ * The Undo under a water card that was saved by itself. Takes the card's id. The index form (message, card)
+ * is still accepted for the existing caller until it passes the id.
+ */
+export function autoUndo(card: string | number, pi = 0) {
+  let p: Proposal | undefined;
+  if (typeof card === 'string') {
+    for (const m of st.history) {
+      p = (m.proposals || []).find((x) => x.id === card);
+      if (p) break;
+    }
+  } else {
+    const m = st.history[card];
+    p = m && m.proposals ? m.proposals[pi] : undefined;
+  }
   const a = p && autoDone.get(p);
   if (!p || !a) return;
   const day = store.data[a.key];

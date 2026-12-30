@@ -26,7 +26,7 @@ export interface LinesIn {
 export function placeLines(i: LinesIn): Record<PlaceId, string> {
   const { data, settings: s, goal, now } = i;
   const today = getTodayKey(now);
-  const waterOf = (k: string) => getWaterTotal(dayEntries(data, k));
+  const waterOf = (k: string) => getWaterTotal(dayEntries(data, k), s);
 
   let days = 0;
   let met = 0;

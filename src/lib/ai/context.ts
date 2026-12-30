@@ -2,7 +2,7 @@
 // Ported from the old index.html `__aiCtx` (~8612-8626), `REP` and `__propLabel` (~8577-8584).
 import { getDayEntries } from '../entries/entries';
 import type { AllData, Settings } from '../storage/types';
-import { getTodayKey, shiftDateKey, DAYS } from '../time/day';
+import { getTodayKey, shiftDateKey, DAYS, NEW_DAY_HOUR } from '../time/day';
 import { friendlyDue } from '../nlp/when';
 import { mealGapText, mealOf } from '../reminders/meal';
 import { memCtx } from './memory';
@@ -122,8 +122,8 @@ export function timePassed(p: Proposal, now: Date): boolean {
   const [h, m] = (p.time || '').split(':').map(Number);
   const at = new Date(now);
   at.setHours(h, m, 0, 0);
-  // a time between midnight and 4 AM belongs to this app day's night, still ahead
-  if (h < 4 && now.getHours() >= 4) at.setDate(at.getDate() + 1);
+  // a time between midnight and the new-day hour belongs to this app day's night, still ahead
+  if (h < NEW_DAY_HOUR && now.getHours() >= NEW_DAY_HOUR) at.setDate(at.getDate() + 1);
   return at.getTime() <= now.getTime();
 }
 /** "Set for tomorrow" on that card. */

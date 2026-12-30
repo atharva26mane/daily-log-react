@@ -10,7 +10,7 @@ import { checkActions, type CheckedActions } from './actions';
 import { aiFriendly, CHAT_TIMEOUT_MS, type AiClient } from './client';
 import { cardTimesOk, checkChatOut, type ChatOut } from './check';
 import { LOGCHG_RE, localCommand } from './command';
-import { COMPOUND_RE, DAYW_RE, fixTypos, localParse, NEG_RE } from './local';
+import { COMPOUND_RE, DAYW_RE, fixTypos, localParse, NEG_RE, REM_LEAD, TODO_LEAD } from './local';
 import { memAdd, summaryAdd } from './memory';
 import { planClean } from './plans';
 import { OPEN_TARGETS, REPEAT_ENUM, TODO_WHEN_ENUM, chatRequest, type ChatPromptCtx } from './prompt';
@@ -28,6 +28,72 @@ export const NO_AI_MSG = 'AI is not switched on for your account yet. Ask the ad
 export const TIME_ASK_MSG = 'I am not sure about the time. What time should I use? For example "3:45 pm".';
 export const NOT_FOUND_MSG = 'I could not find that entry today or yesterday.';
 export const REFRESH_WAIT_MS = 7000;
+export const DAY_REFUSAL_MSG = 'I can only add entries for today or yesterday. Please say "today" or "yesterday".';
+/** Reply to a message about ending one's life or self-harm: warm, the helpline, nothing saved, no AI call. */
+export const CRISIS_MSG =
+  'I am really sorry you are feeling this way. You do not have to carry it alone. ' +
+  'In India you can call or text Tele-MANAS at 14416 or 1-800-891-4416, any time. ' +
+  'Elsewhere, please reach a trusted person or your local emergency number now.';
+
+/** English and Hinglish (and a little Devanagari) words for wanting to die, ending life or self-harm. */
+const CRISIS_RE = new RegExp(
+  [
+    '\\b(?:(?:want|going|gonna|wish|need|plan|planning|decided)\\s+to|wanna)\\s+die\\b',
+    '\\bwish\\s+i\\s+(?:was|were)\\s+dead\\b',
+    '\\bkill(?:ing)?\\s+myself\\b',
+    '\\bend(?:ing)?\\s+(?:my|this)\\s+life\\b',
+    '\\bend\\s+it\\s+all\\b',
+    '\\bsuicid',
+    '\\bself[\\s-]?harm',
+    '\\b(?:hurt|cut|harm)(?:ing)?\\s+myself\\b',
+    "\\b(?:don['\u2019]?t|do\\s+not)\\s+want\\s+to\\s+(?:live|be\\s+alive)\\b",
+    '\\bno\\s+reason\\s+to\\s+live\\b',
+    '\\bbetter\\s+off\\s+dead\\b',
+    '\\bjeena\\s+nahi\\b',
+    '\\bjina\\s+nahi\\b',
+    '\\bmar(?:na|ne)\\s+(?:chah|hai|hi\\b)',
+    '\\bmar\\s+jaana\\s+chah',
+    '\\bmujhe\\s+marna\\b',
+    '\\bkhud\\s+ko\\s+(?:maar|khatam)',
+    '\\bzindagi\\s+khatam',
+    '\\bmarna\\s+chahta|\\bmarna\\s+chahti|\u092e\u0930\u0928\u093e|\u091c\u0940\u0928\u093e\\s+\u0928\u0939\u0940\u0902',
+  ].join('|'),
+  'i',
+);
+
+/** True when the message may be about ending one's life or hurting oneself. Nothing is saved for it. */
+export function isCrisis(text: string): boolean {
+  return CRISIS_RE.test(String(text || ''));
+}
+
+/** Day words the log cannot hold: they would otherwise be saved as today. */
+const UNSUPPORTED_DAY_RE =
+  /\b(tomorrow|tmrw|tomo|day\s+after\s+tomorrow|day\s+before\s+yesterday|(?:\d+|two|three|four|five|six|seven|few|couple\s+of)\s+days?\s+ago|(?:a\s+)?week\s+ago|last\s+week|last\s+(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\w*|(?:on\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?)\b/i;
+/** Reminders and to-dos may name a day: those are not refused here. */
+const PLANNED_RE =
+  /\b(remind|reminder|to-?do|need\s+to|have\s+to|remember|forget|move|reschedule|postpone|shift|push\s+(?:it|that|the)|change\s+(?:the\s+)?(?:date|day|time))\b/i;
+
+/** The refusal when a log line names a day other than today or yesterday; null when it is fine. */
+export function dayRefusal(text: string): string | null {
+  const t = String(text || '');
+  if (!UNSUPPORTED_DAY_RE.test(t) || PLANNED_RE.test(t) || REM_LEAD.test(t) || TODO_LEAD.test(t)) return null;
+  return DAY_REFUSAL_MSG;
+}
+
+/** Strip a leading ```json (or ```) fence and a trailing ``` fence before JSON.parse. */
+export function unfence(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .replace(/^```[A-Za-z]*\s*/, '')
+    .replace(/\s*```$/, '')
+    .trim();
+}
+
+/** Words for the held-back delete cards, for the "yes" reply. */
+function heldNote(n: number): string {
+  if (n <= 0) return '';
+  return ' ' + n + (n === 1 ? ' delete card was' : ' delete cards were') + ' held back. Tap Apply on the card to make that change.';
+}
 
 export interface ChatDeps extends ProposalEnv, Omit<ChatPromptCtx, 'now' | 'dayKey'> {
   client: AiClient;
@@ -102,6 +168,20 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   history.push({ role: 'user', text, at: d.now.getTime() });
   // yesterday's talk is not what "make it 2" or a repeated question is about
   const todays = () => history.filter((m) => !m.at || getTodayKey(new Date(m.at)) === getTodayKey(d.now));
+  // first of all: a message about ending one's life or self-harm gets the helpline, is never saved and never
+  // goes to the AI (local: true keeps it out of the AI's history too), and works with AI off
+  if (isCrisis(text)) {
+    history[history.length - 1].local = true;
+    history.push({ role: 'model', local: true, text: CRISIS_MSG, debug: 'crisis line, nothing saved, no AI call' });
+    return res;
+  }
+
+  // a day the log cannot hold is refused before anything is saved (yesterday still works)
+  const dayNo = dayRefusal(text);
+  if (dayNo) {
+    history.push({ role: 'model', local: true, text: dayNo, debug: 'day word other than today or yesterday, nothing saved' });
+    return res;
+  }
 
   if (d.bottleChat) {
     const br = d.bottleChat(text);
@@ -118,7 +198,12 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
       res.world = r.world;
       res.toasts.push(...r.toasts, addedToast(r.n));
       res.undos.push(...r.undos);
-      history.push({ role: 'model', text: 'Done. Added ' + r.n + '.', debug: 'local, no AI call' });
+      history.push({ role: 'model', text: 'Done. Added ' + r.n + '.' + heldNote(r.held), debug: 'local, no AI call' });
+      return res;
+    }
+    if (r.held > 0) {
+      res.toasts.push(...r.toasts);
+      history.push({ role: 'model', local: true, text: 'Nothing added.' + heldNote(r.held), debug: 'local, no AI call' });
       return res;
     }
     if (r.toasts.length || expired) {
@@ -198,7 +283,7 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   let parseErr = '';
   if (raw) {
     try {
-      out = JSON.parse(raw) as ChatOut;
+      out = JSON.parse(unfence(raw)) as ChatOut;
     } catch {
       out = null;
       parseErr = 'not valid JSON: ' + String(raw).slice(0, 80);
@@ -256,6 +341,11 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
       day: 'today',
       status: 'pending',
     };
+    // a water change: the amount goes in the text, the time field is not used for water
+    if (p.replaces && /water|paani|pani/i.test(p.text)) {
+      const n = /(\d+(?:\.\d+)?)/.exec(e.label);
+      if (n) p.text = 'water ' + n[1];
+    }
     // linked to a meal: from the AI's fields, or from the words ("after lunch", "khane ke baad")
     const link = p.remove ? null : aiMealLink(e, text, remList.length, res.world.settings, d.now);
     if (link) {

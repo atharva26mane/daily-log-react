@@ -91,6 +91,13 @@ export function CounterMaker({ counterId, onDone }: { counterId?: string; onDone
   };
 
   const answer = (a: MakerAnswer, words: string) => {
+    // the AI's answer was refused: say why, and do not quietly use the phone rules instead
+    if (a.kind === 'rejected') {
+      setAsk(null);
+      setCant(null);
+      return say('The AI suggested a counter I cannot use: ' + a.reason + ' Try saying it in other words.');
+    }
+    if ((a.kind === 'counter' || a.kind === 'ask') && a.notes?.length) say(a.notes.join(' '));
     if (a.kind === 'counter' || (a.kind === 'ask' && asked.current)) return propose(a.draft);
     if (a.kind === 'ask') {
       asked.current = true;

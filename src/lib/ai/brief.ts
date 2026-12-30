@@ -54,7 +54,7 @@ function sleepOfDay(data: AllData, key: string): number {
 export function morningBrief(now: Date, src: BriefSource = store): MorningBrief {
   const { data, settings } = src;
   const today = getTodayKey(now);
-  const ml = waterTotalOf(data, shiftDateKey(today, -1));
+  const ml = waterTotalOf(data, shiftDateKey(today, -1), store.settings);
   const goal = waterTargetOf(settings);
   const hours = sleepOfDay(data, today);
   const dow = keyToDate(today).getDay();
