@@ -40,7 +40,7 @@ function ForestBody() {
   // old openForest: the sheet opens with today picked
   const [selKey, setSelKey] = useState(today);
   const goal = store.waterTarget;
-  const waterOf = (k: string) => getWaterTotal(dayEntries(store.data, k), store.settings);
+  const waterOf = (k: string) => getWaterTotal(dayEntries(store.data, k));
   const first = firstDay(store.data, today);
   const st = forestStats(first, today, waterOf, goal);
   const cells = forestCells(first, today, waterOf, goal);

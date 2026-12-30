@@ -46,7 +46,7 @@ function rowsNow() {
   const cs = categoryState(store.settings);
   const list = dayList(rows, nowMin, (id) => findCategory(cs, id)?.name);
   const es = dayEntries(store.data, key);
-  return { list, sum: daySummary(getWaterTotal(es, store.settings), store.waterTarget, es.length) };
+  return { list, sum: daySummary(getWaterTotal(es), store.waterTarget, es.length) };
 }
 
 export function DayPull() {

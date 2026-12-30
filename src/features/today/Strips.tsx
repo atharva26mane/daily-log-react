@@ -93,7 +93,7 @@ export function ForestStrip({ past }: { past: boolean }) {
   const nowTree = useRef<SVGSVGElement>(null);
   const today = getTodayKey(now);
   const goal = store.waterTarget;
-  const waterOf = (k: string) => getWaterTotal(dayEntries(store.data, k), store.settings);
+  const waterOf = (k: string) => getWaterTotal(dayEntries(store.data, k));
   const first = firstDay(store.data, today);
   const days = stripDays(first, today, waterOf, goal);
   const sub = forestStripSub(forestStats(first, today, waterOf, goal));

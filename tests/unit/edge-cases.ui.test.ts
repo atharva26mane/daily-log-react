@@ -129,12 +129,12 @@ describe('large numbers and sheets CSS', () => {
     expect(read('src/features/worlds/himalaya/himalaya.css')).toMatch(/\.him-num h2\.is-long\s*\{\s*font-size:\s*\d+px/);
     expect(read('src/features/worlds/water/water.css')).toMatch(/\.ww-main p \{ white-space: normal;/);
   });
-  it('sheet head is sticky and sheets use dvh with a vh fallback and side insets', () => {
-    expect(read('src/components/kit/kit.css')).toMatch(/\.ds-sheet-head \{ position: sticky; top: 0;/);
+  it('sheet head is sticky on a phone on its side, and sheets use dvh with a vh fallback and side insets', () => {
+    expect(read('src/components/kit/kit.css')).toMatch(/@media \(max-height: 480px\) \{\s*\.ds-sheet-head \{ position: sticky; top: 0;/);
     const sheet = read('src/components/kit/sheet.css');
     expect(sheet).toMatch(/max-height: 92vh;\s*max-height: 92dvh;/);
     expect(sheet).toMatch(/env\(safe-area-inset-left/);
-    expect(sheet).toMatch(/\.sheet\.r5-sheet \.r5-head \{\s*position: sticky;/);
+    expect(sheet).toMatch(/@media \(max-height: 480px\) \{\s*\.sheet\.r5-sheet \.r5-head \{\s*position: sticky;/);
   });
 });
 

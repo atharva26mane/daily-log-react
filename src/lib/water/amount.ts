@@ -33,9 +33,8 @@ export function plainAmounts(text: string): string {
       .replace(/(\d),(\d{1,2})(?=\s*(?:l|ltr|lit(?:er|re)s?)\b)/g, '$1.$2')
       .replace(/\bdedh\b/g, '1.5')
       .replace(/\ba?dhai\b/g, '2.5')
-      .replace(
-        /\b(\d+|one|two|three|ek|do)\s+(?:(?:and|&)\s+(?:a\s+)?(?:half\b|1\/2)|1\/2)/g,
-        (_, n: string) => String(num(n) + 0.5),
+      .replace(/\b(\d+|one|two|three|ek|do)\s+(?:(?:and|&)\s+(?:a\s+)?(?:half\b|1\/2)|1\/2)/g, (_, n: string) =>
+        String(num(n) + 0.5),
       )
       .replace(
         /\b(\d+|a|an|one|two|three|ek|do)\s+(lit(?:er|re)|ltr|l|glass|cup|bottle)\s+and\s+(?:a\s+)?half\b/g,
@@ -45,7 +44,10 @@ export function plainAmounts(text: string): string {
       .replace(/\b(?:a\s+)?half\s+(?:a\s+|an\s+)?(?=(?:lit|ltr|glass|cup|katori|bottle))/g, '0.5 ')
       .replace(/(\d)\s+(?:a|an)\s+(?=(?:lit|ltr|glass|cup|katori|bottle))/g, '$1 ')
       // "a litre", "two litres", "ek litre": word numbers for litres only ("one ml" stays not an amount)
-      .replace(/\b(a|an|one|two|three|four|five|ek|do|teen)\s+(?=(?:lit(?:er|re)s?|ltrs?)\b)/g, (_, w: string) => NUMW[w] + ' ')
+      .replace(
+        /\b(a|an|one|two|three|four|five|ek|do|teen)\s+(?=(?:lit(?:er|re)s?|ltrs?)\b)/g,
+        (_, w: string) => NUMW[w] + ' ',
+      )
       // "2 glasses of 300 ml"
       .replace(
         new RegExp('(?:\\b' + COUNT + '\\s*)?\\b' + CONTAINER + '\\s*(?:of\\s+|\\(\\s*)?' + SIZE, 'g'),
@@ -59,21 +61,15 @@ export function plainAmounts(text: string): string {
   );
 }
 
-/** Glass and cup sizes for the totals: the user's own (Settings > Water sizes), else the defaults. */
-function sizesFor(settings: Settings | undefined): { glass: number; cup: number } {
-  return settings && typeof settings === 'object' && 'waterSizes' in settings
-    ? waterUnits(settings)
-    : { glass: WSZ_DEFAULT.glass, cup: WSZ_DEFAULT.cup };
-}
-
 const CONTAINER_RE = /(?:\b(\d+(?:\.\d+)?|a|an|one|two|three|four|five|ek|do|teen)\s*)?\b(glass(?:es)?|cups?)\b/g;
 
 /**
- * Water amount used for every total. Litres + ml (also "1 ltr", "a litre"); else "2 glasses", "a glass",
- * "1 cup" (the glass / cup size from Settings, else 200 / 250); else a bare 2-4 digit number 20-5000 (clock
- * times removed). `settings` is optional: without it the default sizes are used.
+ * Water amount used for every total. Litres + ml (also "1 ltr", "a litre"); else a bare 2-4 digit number 20-5000
+ * (clock times removed); else "2 glasses", "a glass", "1 cup" at a fixed 200 / 250 ml. Fixed on purpose: a day's
+ * total must be the same on every screen and must not change when the glass size in Settings changes. New lines are
+ * saved in ml with the person's own size (parseWaterAmount), so this only matters for old or hand-typed entries.
  */
-export function extractWaterMl(text: string | null | undefined, settings?: Settings): number {
+export function extractWaterMl(text: string | null | undefined): number {
   if (!text || typeof text !== 'string') return 0;
   const lower = plainAmounts(text);
   let total = 0;
@@ -89,17 +85,7 @@ export function extractWaterMl(text: string | null | undefined, settings?: Setti
     total += Math.round(parseFloat(match[1]));
     foundExplicit = true;
   }
-  // glasses and cups count next to an explicit amount too, as parseWaterAmount sums them ("250ml and a glass")
-  // a glass with its own ml ("2 glasses of 300 ml") was already turned into ml by plainAmounts
-  const sz = sizesFor(settings);
-  CONTAINER_RE.lastIndex = 0;
-  let hadContainer = false;
-  while ((match = CONTAINER_RE.exec(lower)) !== null) {
-    hadContainer = true;
-    const n = match[1] == null ? 1 : (NUMW[match[1]] ?? parseFloat(match[1]));
-    total += Math.round(n * (/^glass/.test(match[2]) ? sz.glass : sz.cup));
-  }
-  if (!foundExplicit && !hadContainer) {
+  if (!foundExplicit) {
     const withoutClock = lower.replace(/\b\d{1,2}:\d{2}\b/g, ' ');
     const bare = withoutClock.match(/\b(\d{2,4})\b/);
     if (bare) {
@@ -107,22 +93,27 @@ export function extractWaterMl(text: string | null | undefined, settings?: Setti
       if (num >= 20 && num <= 5000) total += num;
     }
   }
+  if (total === 0)
+    for (const c of lower.matchAll(CONTAINER_RE)) {
+      const n = c[1] == null ? 1 : (NUMW[c[1]] ?? parseFloat(c[1]));
+      total += Math.round(n * (/^glass/.test(c[2]) ? WSZ_DEFAULT.glass : WSZ_DEFAULT.cup));
+    }
   return total;
 }
 
 /** Sum of extractWaterMl over the water entries. */
-export function getWaterTotal(entries: readonly Entry[], settings?: Settings): number {
-  return entries.filter((e) => e.cat === 'water').reduce((sum, e) => sum + extractWaterMl(e.text, settings), 0);
+export function getWaterTotal(entries: readonly Entry[]): number {
+  return entries.filter((e) => e.cat === 'water').reduce((sum, e) => sum + extractWaterMl(e.text), 0);
 }
 
 /** Water total of one day of the diary. */
-export function waterTotalOf(data: AllData, key: DayKey, settings?: Settings): number {
-  return getWaterTotal(dayEntries(data, key), settings);
+export function waterTotalOf(data: AllData, key: DayKey): number {
+  return getWaterTotal(dayEntries(data, key));
 }
 
 /** Water entries that hold an amount (the old `cat === 'water' && extractWaterMl(text) > 0` filter). */
-export function waterEntries(entries: readonly Entry[], settings?: Settings): Entry[] {
-  return entries.filter((e) => e.cat === 'water' && extractWaterMl(e.text, settings) > 0);
+export function waterEntries(entries: readonly Entry[]): Entry[] {
+  return entries.filter((e) => e.cat === 'water' && extractWaterMl(e.text) > 0);
 }
 
 export const WATER_MIN_ML = 20;
@@ -212,7 +203,7 @@ export interface WaterAmount {
 /** Strict amount check used before saving a new water line (AI / local parser). */
 export function parseWaterAmount(text: string | null | undefined, U: WaterUnits): WaterAmount {
   // "-250 ml", "minus 2 glasses": refused, never saved as a positive amount
-  if (/(?:^|[\s(])[-\u2212\u2013]\s*\d|\b(?:minus|negative)\s+\d/i.test(String(text || ''))) {
+  if (/(?:^|[\s(])[-\u2212\u2013]\d|\b(?:minus|negative)\s+\d/i.test(String(text || ''))) {
     return { ml: 0, ok: false, why: 'negative' };
   }
   const t =

@@ -36,12 +36,13 @@ function isWaterName(name: string | undefined): boolean {
   return k === 'water';
 }
 
-/** The gap in minutes a water change asks for: a number in the words ("10"), or "00:10" read as a time. */
-function waterGapOf(p: { text: string; time?: string }): number {
-  const fromText = /\b(\d{1,3})\b/.exec(p.text || '');
-  if (fromText) return +fromText[1];
-  const t = /^00:(\d{2})$/.exec(p.time || '');
-  return t ? +t[1] : 0;
+/** The fixed gaps Settings > Reminders offers for water, in minutes. */
+const WATER_GAPS = [60, 120, 180];
+
+/** The gap a water change asks for, in minutes: "every 2 hours", "120 min", "water 60"; 0 when there is none. */
+function waterGapOf(p: { text: string }): number {
+  const m = /\b(\d{1,3})\s*(h(?:ou)?rs?\b|h\b)?/i.exec(p.text || '');
+  return m ? +m[1] * (m[2] ? 60 : 1) : 0;
 }
 
 /** Changes reminders.water (its gap in minutes is kept in `mode`). Never adds a custom reminder. */
@@ -57,12 +58,11 @@ function waterChange(
     };
   }
   const gap = waterGapOf(p);
-  if (gap < 10 || gap > 180) {
-    return { settings, toast: 'Say how often the water reminder should ring, from 10 to 180 minutes' };
-  }
+  if (!WATER_GAPS.includes(gap))
+    return { settings, toast: 'The water reminder can ring every 1, 2 or 3 hours. Which one?' };
   return {
     settings: { ...settings, reminders: { ...rr, water: { ...rr.water, on: true, mode: String(gap) } } },
-    toast: 'Water reminder set to every ' + gap + ' min',
+    toast: 'Water reminder set to every ' + gap / 60 + (gap === 60 ? ' hour' : ' hours'),
   };
 }
 
@@ -84,7 +84,14 @@ function resolveOne(
     const label = f[0].label;
     return {
       found: [],
-      ask: 'More than one reminder called "' + label + '". Say its time too, for example "' + label + ' at ' + f[0].time + '".',
+      ask:
+        'More than one reminder called "' +
+        label +
+        '". Say its time too, for example "' +
+        label +
+        ' at ' +
+        f[0].time +
+        '".',
     };
   }
   return { found: f, ask: '' };
@@ -98,7 +105,8 @@ export function remAdd(
 ): { settings: Settings; toast: string } {
   const target = p.replaces || p.text;
   const hasCustomWater = remOf(settings).custom.some((x) => (x.label || '').trim().toLowerCase() === 'water');
-  if (isWaterName(target) && !hasCustomWater) return waterChange(settings, p);
+  // "remind me about water at 9 pm" is an ordinary reminder; only a change or a removal means the built-in one
+  if (isWaterName(target) && !hasCustomWater && (p.remove || p.replaces)) return waterChange(settings, p);
   const rr = remOf(settings);
   if (p.remove) {
     const hit = resolveOne(rr.custom, target, true, p.time);
@@ -113,16 +121,6 @@ export function remAdd(
   const meal = mealOf(p);
   const once = !meal && (p.repeat === 'today' || p.repeat === 'tomorrow' || p.due || p.once);
   if (once) {
-    // a one-time reminder that names an existing reminder moves that reminder's time instead of adding a to-do
-    const hit = resolveOne(rr.custom, target, !!p.replaces);
-    if (hit.ask) return { settings, toast: hit.ask };
-    if (hit.found.length && p.time) {
-      const ex: CustomReminder = { ...hit.found[0], time: p.time, on: true };
-      delete ex.meal;
-      if (p.replaces) ex.label = p.text;
-      const custom = rr.custom.map((x) => (x === hit.found[0] ? ex : x));
-      return { settings: { ...settings, reminders: { ...rr, custom } }, toast: 'Reminder updated' };
-    }
     const today = getTodayKey(env.now);
     const n = nextDue(p.due || (p.repeat === 'tomorrow' ? shiftDateKey(today, 1) : today), p.time, env.now);
     const r = todoAdd(settings, p.text, 'today', p.time, n.due, env);
@@ -132,8 +130,7 @@ export function remAdd(
     };
   }
   // no repeat given: an existing reminder keeps its days
-  const days =
-    p.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : p.repeat === 'weekends' ? [0, 6] : p.repeat ? [] : undefined;
+  const days = p.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : p.repeat === 'weekends' ? [0, 6] : p.repeat ? [] : undefined;
   // a new reminder only updates one with exactly its name; "replaces" may name an existing one loosely
   const hit = resolveOne(rr.custom, target, !!p.replaces);
   if (hit.ask) return { settings, toast: hit.ask };
@@ -164,9 +161,7 @@ export function remAdd(
       ? 'Reminder updated'
       : env.alertsOn
         ? 'Reminder added' + (meal ? ', ' + mealGapText(meal) : '')
-        : 'Added' +
-          (meal ? ', ' + mealGapText(meal) : '') +
-          '. Turn on alerts in Settings > Reminders to get notified',
+        : 'Added' + (meal ? ', ' + mealGapText(meal) : '') + '. Turn on alerts in Settings > Reminders to get notified',
   };
 }
 

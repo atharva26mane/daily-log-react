@@ -20,13 +20,13 @@ import {
 export { WATER_MAX_ML, WATER_MIN_ML, WSZ_DEFAULT, waterAsk };
 export type { WaterAmount, WaterUnits, WaterWhy };
 
-/** Ml in an entry text (used for every total). Glass / cup sizes come from the settings when given. */
-export function extractWaterMl(text: string | null | undefined, settings?: Settings): number {
-  return extractWaterMlOf(text, settings);
+/** Ml in an entry text (used for every total). */
+export function extractWaterMl(text: string | null | undefined): number {
+  return extractWaterMlOf(text);
 }
 
-export function getWaterTotal(entries: readonly Entry[], settings?: Settings): number {
-  return getWaterTotalOf(entries, settings);
+export function getWaterTotal(entries: readonly Entry[]): number {
+  return getWaterTotalOf(entries);
 }
 
 /** Your own named sizes (Settings > Water sizes, each 10-2000, else default) and My water bottle (100-5000, else 0). */

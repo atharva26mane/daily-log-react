@@ -97,22 +97,23 @@ describe('5. fenced JSON', () => {
   });
 });
 
-describe('3. water reminder change keeps the amount in the text', () => {
-  it('a water reminder change reads "water 10" as its text', async () => {
+describe('3. a change to the built-in water reminder is a gap, not a time', () => {
+  it.each([
+    ['change my water reminder to every 2 hours', 'water every 2 hours'],
+    ['change the water reminder to 10', 'water'],
+  ])('%s', async (say, text) => {
     const body = JSON.stringify({
       reply: 'I will change the water reminder. Okay?',
       action: 'none',
       entries: [],
       todos: [],
-      reminders: [{ label: 'Drink water 10 glasses', time: '09:00', repeat: 'daily', replaces: 'water', remove: false }],
+      reminders: [{ label: 'Water', time: '10:00', repeat: 'daily', replaces: 'water', remove: false }],
       remember: [],
       summary: '',
     });
     const { client } = fakeClient(body);
     const h: ChatMsg[] = [];
-    const w = world({ reminders: { custom: [{ id: 'r9', label: 'water', time: '09:00', days: [], on: true }] } } as Settings);
-    await sendChat('change my water reminder to 10 glasses a day', h, w, deps(client));
-    const cards = h.flatMap((m) => m.proposals || []);
-    expect(cards.map((p) => p.text)).toEqual(['water 10']);
+    await sendChat(say, h, world({} as Settings), deps(client));
+    expect(h.flatMap((m) => m.proposals || []).map((p) => p.text)).toEqual([text]);
   });
 });

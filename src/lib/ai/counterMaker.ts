@@ -126,6 +126,8 @@ export function parseAnswerDetail(raw: string | null | undefined): MakerAnswer |
   const long = marks.find((m) => m.length > LABEL_MAX);
   if (long) return refuse('The mark "' + long.slice(0, 24) + '" is longer than ' + LABEL_MAX + ' letters.');
   if (marks.length > MARK_MAX) return refuse('It has ' + marks.length + ' marks; the most is ' + MARK_MAX + '.');
+  // private words never become a name or a button on Home
+  if ([name, ...marks].some(isUrge)) return { kind: 'counter', draft: urgeDraft(look) };
   const draft = draftOf(name, marks, look);
   const bad = counterCheck(draft, []);
   if (bad) return refuse(bad);
@@ -147,7 +149,7 @@ export interface MakerDeps {
 
 /** Ask the AI if it can be reached. null = use the rules on the phone. */
 export async function askAi(i: MakerInput, d: MakerDeps): Promise<MakerAnswer | null> {
-  if (!d.online) return null;
+  if (!d.online || isUrge(i.text)) return null;
   try {
     let raw: string | null | undefined;
     if (d.aiOn) raw = await d.generate(makerBody(i), 8000);
@@ -179,6 +181,12 @@ const CANT: [Missing, RegExp][] = [
 ];
 
 const STOP = ['Stopped myself', 'It happened'];
+/** Private habits (masturbation, porn): a real habit to count, with a name that is fine to see on Home. */
+const URGE_RE = /\b(ma[sr]+t[ue]r?bat\w*|fap\w*|porn\w*|no ?fap|jerk(ing)? off|hast ?maithun|muth ?maa?r\w*|sex\w*)\b/i;
+const urgeDraft = (look: CountLook = 'slate') => draftOf('Urge control', ['Resisted', 'Gave in'], look);
+/** True when the words are about a private urge: made on the phone, so the words are not sent to the AI. */
+export const isUrge = (text: string) => URGE_RE.test(text);
+
 const TOPICS: { re: RegExp; name: string; marks: string[]; ask?: boolean; look?: CountLook }[] = [
   {
     re: /\b(bad words?|swear\w*|curs(e|es|ing)|gaa?li(yan|yaan)?|abus\w+)\b/,
@@ -221,6 +229,7 @@ const TOPICS: { re: RegExp; name: string; marks: string[]; ask?: boolean; look?:
   { re: /\b(late|der se)\b/, name: 'Being late', marks: ['On time', 'Late'] },
   { re: /\binterrupt\w*\b/, name: 'Interrupting', marks: ['Waited', 'Interrupted'] },
   { re: /\b(complain\w*|shikayat)\b/, name: 'Complaining', marks: STOP },
+  { re: /\burges?\b/, name: 'Urge control', marks: ['Resisted', 'Gave in'] },
 ];
 
 const clean = (s: string) =>
@@ -253,6 +262,7 @@ function generic(t: string): CounterDraft | null {
 export function localMake(text: string): MakerAnswer {
   const t = clean(text.slice(0, TEXT_MAX));
   if (!t) return { kind: 'unsure' };
+  if (isUrge(t)) return { kind: 'counter', draft: urgeDraft() };
   for (const [missing, re] of CANT) if (re.test(t)) return { kind: 'cant', missing };
   const hit = TOPICS.find((x) => x.re.test(t));
   if (hit) return { kind: hit.ask ? 'ask' : 'counter', draft: draftOf(hit.name, [...hit.marks], hit.look) };
@@ -273,6 +283,23 @@ export function pickMarks(answer: string, d: CounterDraft): CounterDraft | null 
   const words = t.split(' ').filter((w) => w.length > 2 && !['only', 'when', 'the'].includes(w));
   const hits = d.marks.filter((m) => words.some((w) => clean(m).includes(w.slice(0, 4))));
   return hits.length ? { ...d, marks: hits } : null;
+}
+
+/** The message when a typed new name or mark is too long to keep whole; '' when it fits. */
+export function editTooLong(text: string): string {
+  const t = text
+    .replace(/[“”"]/g, '')
+    .replace(/[.!]+$/, '')
+    .trim();
+  let m = /^(?:rename|call) (?:it|the counter)(?: to| as)? (.+)$/i.exec(t);
+  if (m)
+    return m[1].trim().length > NAME_MAX ? 'A name can have up to ' + NAME_MAX + ' letters. Try a shorter one.' : '';
+  m =
+    /^(?:rename|change) .+? to (.+)$/i.exec(t) ||
+    /^add (?:a |one )?(?:mark |button )?(?:called |named |for )?(.+)$/i.exec(t);
+  return m && m[1].trim().length > LABEL_MAX
+    ? 'A mark can have up to ' + LABEL_MAX + ' letters. Try a shorter one.'
+    : '';
 }
 
 /** "add almost", "remove x", "rename x to y", "call it y", "change the look". null = not understood. */

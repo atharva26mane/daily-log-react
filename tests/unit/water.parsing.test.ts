@@ -3,8 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Settings } from '../../src/lib/storage/types';
 import { extractWaterMl as aiExtract, parseWaterAmount as aiParse, waterAsk } from '../../src/lib/ai/water';
-import { extractWaterMl, getWaterTotal, parseWaterAmount, waterUnits } from '../../src/lib/water/amount';
-import type { Entry } from '../../src/lib/storage/types';
+import { extractWaterMl, parseWaterAmount, waterUnits } from '../../src/lib/water/amount';
 
 const DEF = waterUnits({} as Settings);
 const SET = { waterSizes: { glass: 300, cup: 180, katori: 120 } } as unknown as Settings;
@@ -69,25 +68,15 @@ describe('cups and glasses count in the totals', () => {
     expect(aiExtract('1 cup water')).toBe(250);
   });
 
-  it('uses the glass and cup sizes from Settings when they are set', () => {
-    expect(extractWaterMl('two glasses', SET)).toBe(600);
-    expect(extractWaterMl('a glass', SET)).toBe(300);
-    expect(extractWaterMl('1 cup', SET)).toBe(180);
-    expect(aiExtract('a glass', SET)).toBe(300);
+  it('an explicit amount wins: a glass next to it is not counted twice', () => {
+    expect(extractWaterMl('250 ml glass')).toBe(250);
+    expect(extractWaterMl('2 glasses of 300 ml')).toBe(600);
+    expect(extractWaterMl('glass 300')).toBe(300);
   });
-
-  it('a glass with an amount written in ml is the ml', () => {
-    expect(extractWaterMl('2 glasses of 300 ml', SET)).toBe(600);
-    expect(extractWaterMl('water 250ml and a glass', SET)).toBe(250 + 300);
+  it('a dash before the amount is not a minus', () => {
+    expect(parseWaterAmount('water - 500 ml', DEF)).toEqual({ ml: 500, ok: true, why: '' });
   });
-
-  it('the day total counts them with the settings', () => {
-    const list: Entry[] = [
-      { id: '1', text: 'two glasses', cat: 'water', time: '09:00', createdAt: 1 },
-      { id: '2', text: '1 cup', cat: 'water', time: '11:00', createdAt: 2 },
-      { id: '3', text: 'tea and toast', cat: 'food', time: '08:00', createdAt: 3 },
-    ];
-    expect(getWaterTotal(list)).toBe(400 + 250);
-    expect(getWaterTotal(list, SET)).toBe(600 + 180);
+  it('a new line is read with the glass size from Settings', () => {
+    expect(aiParse('two glasses', SET).ml).toBe(600);
   });
 });

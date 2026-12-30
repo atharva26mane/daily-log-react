@@ -74,7 +74,7 @@ export function myWeekScore(): WeekScore {
     data: store.data,
     todos: store.settings.todos,
     goal: store.waterTarget,
-    waterTotal: (es) => getWaterTotal(es, store.settings),
+    waterTotal: getWaterTotal,
   });
 }
 

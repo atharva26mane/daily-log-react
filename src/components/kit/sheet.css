@@ -37,13 +37,15 @@
 .sheet.r5-sheet select {
   font-family: inherit;
 }
-.sheet.r5-sheet .r5-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding-top: var(--sp-1);
-  padding-bottom: var(--sp-1);
-  background: var(--bg);
+@media (max-height: 480px) {
+  .sheet.r5-sheet .r5-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: var(--sp-1);
+    padding-bottom: var(--sp-1);
+    background: var(--bg);
+  }
 }
 .r5-head {
   display: flex;

@@ -54,7 +54,7 @@ function sleepOfDay(data: AllData, key: string): number {
 export function morningBrief(now: Date, src: BriefSource = store): MorningBrief {
   const { data, settings } = src;
   const today = getTodayKey(now);
-  const ml = waterTotalOf(data, shiftDateKey(today, -1), store.settings);
+  const ml = waterTotalOf(data, shiftDateKey(today, -1));
   const goal = waterTargetOf(settings);
   const hours = sleepOfDay(data, today);
   const dow = keyToDate(today).getDay();
@@ -118,11 +118,13 @@ export function followUps(now: Date, src: BriefSource = store): FollowUp[] {
   const med = missingMedicine(data, now);
   if (med) out.push({ label: `${short(med)} not ticked yet`, text: `I took ${med}` });
   const open = openTodos(settings, today).length;
-  if (open) out.push({ label: open === 1 ? '1 to-do open' : `${open} to-dos open`, text: 'What is left on my to-do list?' });
+  if (open)
+    out.push({ label: open === 1 ? '1 to-do open' : `${open} to-dos open`, text: 'What is left on my to-do list?' });
   // only when yesterday has food logged: a day without any is not a missing dinner
   const food = dayEntries(data, shiftDateKey(today, -1)).filter((e) => e.cat === 'food');
   const hadDinner = food.some((e) => (e.meal || mealFor(e.text, e.time, settings)) === 'dinner');
-  if (food.length && !hadDinner) out.push({ label: 'Add dinner from yesterday?', text: "I want to add yesterday's dinner" });
+  if (food.length && !hadDinner)
+    out.push({ label: 'Add dinner from yesterday?', text: "I want to add yesterday's dinner" });
   return out;
 }
 

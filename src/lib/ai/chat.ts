@@ -17,6 +17,7 @@ import { OPEN_TARGETS, REPEAT_ENUM, TODO_WHEN_ENUM, chatRequest, type ChatPrompt
 import { addAllPending, addedToast, expireCards, replacePending, type ProposalEnv } from './proposals';
 import type { AiWorld, ChatMsg, Proposal } from './types';
 import { aiMealLink, mealPlannedHHMM, stripMeal } from '../reminders/meal';
+import { CRISIS_MSG, isCrisis } from './crisis';
 import { ASK_WHAT_MSG, KEPT_MSG, askedBefore, understandFix } from './fix';
 import { COMPLAINT_RE, drinkOf, drinkText, looksLikeComplaint, mealParse, tagCard } from './meals';
 
@@ -29,54 +30,23 @@ export const TIME_ASK_MSG = 'I am not sure about the time. What time should I us
 export const NOT_FOUND_MSG = 'I could not find that entry today or yesterday.';
 export const REFRESH_WAIT_MS = 7000;
 export const DAY_REFUSAL_MSG = 'I can only add entries for today or yesterday. Please say "today" or "yesterday".';
-/** Reply to a message about ending one's life or self-harm: warm, the helpline, nothing saved, no AI call. */
-export const CRISIS_MSG =
-  'I am really sorry you are feeling this way. You do not have to carry it alone. ' +
-  'In India you can call or text Tele-MANAS at 14416 or 1-800-891-4416, any time. ' +
-  'Elsewhere, please reach a trusted person or your local emergency number now.';
+export { CRISIS_MSG, isCrisis };
 
-/** English and Hinglish (and a little Devanagari) words for wanting to die, ending life or self-harm. */
-const CRISIS_RE = new RegExp(
-  [
-    '\\b(?:(?:want|going|gonna|wish|need|plan|planning|decided)\\s+to|wanna)\\s+die\\b',
-    '\\bwish\\s+i\\s+(?:was|were)\\s+dead\\b',
-    '\\bkill(?:ing)?\\s+myself\\b',
-    '\\bend(?:ing)?\\s+(?:my|this)\\s+life\\b',
-    '\\bend\\s+it\\s+all\\b',
-    '\\bsuicid',
-    '\\bself[\\s-]?harm',
-    '\\b(?:hurt|cut|harm)(?:ing)?\\s+myself\\b',
-    "\\b(?:don['\u2019]?t|do\\s+not)\\s+want\\s+to\\s+(?:live|be\\s+alive)\\b",
-    '\\bno\\s+reason\\s+to\\s+live\\b',
-    '\\bbetter\\s+off\\s+dead\\b',
-    '\\bjeena\\s+nahi\\b',
-    '\\bjina\\s+nahi\\b',
-    '\\bmar(?:na|ne)\\s+(?:chah|hai|hi\\b)',
-    '\\bmar\\s+jaana\\s+chah',
-    '\\bmujhe\\s+marna\\b',
-    '\\bkhud\\s+ko\\s+(?:maar|khatam)',
-    '\\bzindagi\\s+khatam',
-    '\\bmarna\\s+chahta|\\bmarna\\s+chahti|\u092e\u0930\u0928\u093e|\u091c\u0940\u0928\u093e\\s+\u0928\u0939\u0940\u0902',
-  ].join('|'),
-  'i',
-);
-
-/** True when the message may be about ending one's life or hurting oneself. Nothing is saved for it. */
-export function isCrisis(text: string): boolean {
-  return CRISIS_RE.test(String(text || ''));
-}
-
-/** Day words the log cannot hold: they would otherwise be saved as today. */
+/** Day words the log cannot hold: they would otherwise be saved as today. A bare weekday is not one ("sunday special"). */
 const UNSUPPORTED_DAY_RE =
-  /\b(tomorrow|tmrw|tomo|day\s+after\s+tomorrow|day\s+before\s+yesterday|(?:\d+|two|three|four|five|six|seven|few|couple\s+of)\s+days?\s+ago|(?:a\s+)?week\s+ago|last\s+week|last\s+(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\w*|(?:on\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?)\b/i;
-/** Reminders and to-dos may name a day: those are not refused here. */
+  /\b(tomorrow|tmrw|day\s+before\s+yesterday|(?:\d+|two|three|four|five|six|seven|few|couple\s+of)\s+days?\s+ago|(?:a\s+)?week\s+ago|last\s+week|(?:last|on)\s+(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?)\b/i;
+/** Words that make a line a log entry (something eaten, drunk or taken). Plans, exams and to-dos have none. */
+const LOG_LINE_RE =
+  /\b(ate|eaten|drank|drunk|took|had|logg?(?:ed)?|(?:will|going\s+to|gonna)\s+(?:have|eat|drink))\b|\d\s*(?:ml|l|litres?|liters?|cups?|glass(?:es)?)\b/i;
+/** Questions, plans, reminders, to-dos and edits may name any day: never refused here. */
 const PLANNED_RE =
-  /\b(remind|reminder|to-?do|need\s+to|have\s+to|remember|forget|move|reschedule|postpone|shift|push\s+(?:it|that|the)|change\s+(?:the\s+)?(?:date|day|time))\b/i;
+  /\?|^\s*(?:what|how|when|which|where|why|who|did|do|does|was|were|is|are|can|could|show|tell|find|search|plan|make|move)\b|\b(remind|reminder|to-?do|need\s+to|have\s+to|remember|forget|reschedule|postpone|every|meeting|exam|appointment)\b/i;
 
 /** The refusal when a log line names a day other than today or yesterday; null when it is fine. */
 export function dayRefusal(text: string): string | null {
   const t = String(text || '');
-  if (!UNSUPPORTED_DAY_RE.test(t) || PLANNED_RE.test(t) || REM_LEAD.test(t) || TODO_LEAD.test(t)) return null;
+  if (!UNSUPPORTED_DAY_RE.test(t) || !LOG_LINE_RE.test(t)) return null;
+  if (PLANNED_RE.test(t) || REM_LEAD.test(t) || TODO_LEAD.test(t)) return null;
   return DAY_REFUSAL_MSG;
 }
 
@@ -92,7 +62,12 @@ export function unfence(raw: string): string {
 /** Words for the held-back delete cards, for the "yes" reply. */
 function heldNote(n: number): string {
   if (n <= 0) return '';
-  return ' ' + n + (n === 1 ? ' delete card was' : ' delete cards were') + ' held back. Tap Apply on the card to make that change.';
+  return (
+    ' ' +
+    n +
+    (n === 1 ? ' delete card was' : ' delete cards were') +
+    ' held back. Tap Apply on the card to make that change.'
+  );
 }
 
 export interface ChatDeps extends ProposalEnv, Omit<ChatPromptCtx, 'now' | 'dayKey'> {
@@ -179,7 +154,12 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   // a day the log cannot hold is refused before anything is saved (yesterday still works)
   const dayNo = dayRefusal(text);
   if (dayNo) {
-    history.push({ role: 'model', local: true, text: dayNo, debug: 'day word other than today or yesterday, nothing saved' });
+    history.push({
+      role: 'model',
+      local: true,
+      text: dayNo,
+      debug: 'day word other than today or yesterday, nothing saved',
+    });
     return res;
   }
 
@@ -203,7 +183,12 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
     }
     if (r.held > 0) {
       res.toasts.push(...r.toasts);
-      history.push({ role: 'model', local: true, text: 'Nothing added.' + heldNote(r.held), debug: 'local, no AI call' });
+      history.push({
+        role: 'model',
+        local: true,
+        text: 'Nothing added.' + heldNote(r.held),
+        debug: 'local, no AI call',
+      });
       return res;
     }
     if (r.toasts.length || expired) {
@@ -248,7 +233,7 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   }
   const lp: ReturnType<typeof localParse> = aboutApp
     ? { sure: false, why: 'a sentence about the app', ask: '' }
-    : localParse(fixTypos(text), { st, settings: res.world.settings, now: d.now });
+    : localParse(fixTypos(text), { st, settings: res.world.settings, now: d.now, hasAi: d.client.hasAi() });
   if (lp.sure) {
     replacePending(history);
     lp.items.forEach((p) => tagCard(p, text, res.world.settings));
@@ -335,16 +320,21 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
       cat: 'reminder',
       text: e.label.trim().slice(0, 40),
       time: fixHHMM(e.time),
-      repeat: (REPEAT_ENUM as readonly string[]).includes(e.repeat as string) ? (e.repeat as string) : 'daily',
+      repeat: (REPEAT_ENUM as readonly string[]).includes(e.repeat as string)
+        ? (e.repeat as string)
+        : e.replaces
+          ? undefined
+          : 'daily',
       replaces: String(e.replaces || '').trim(),
       remove: e.remove === true,
       day: 'today',
       status: 'pending',
     };
-    // a water change: the amount goes in the text, the time field is not used for water
-    if (p.replaces && /water|paani|pani/i.test(p.text)) {
-      const n = /(\d+(?:\.\d+)?)/.exec(e.label);
-      if (n) p.text = 'water ' + n[1];
+    // the built-in water reminder has a gap, not a time: take it from the words ("every 2 hours")
+    if (!p.remove && /^(?:the |my )?(?:water|paani|pani)(?: reminders?)?$/i.test(p.replaces || '')) {
+      const n = /\d{1,3}\s*(?:h(?:ou)?rs?|h|min(?:ute)?s?)\b/i.exec(e.label + ' ' + text);
+      p.replaces = 'water';
+      p.text = n ? 'water every ' + n[0] : 'water';
     }
     // linked to a meal: from the AI's fields, or from the words ("after lunch", "khane ke baad")
     const link = p.remove ? null : aiMealLink(e, text, remList.length, res.world.settings, d.now);
@@ -411,7 +401,13 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   }
   // a question the AI already asked is not asked again: the default stays
   if (nothing && o.action !== 'add_pending' && /\?\s*$/.test(String(o.reply || '')) && askedBefore(todays(), o.reply)) {
-    history.push({ role: 'model', local: true, noted, text: KEPT_MSG, debug: client.routeInfo() + ' | same question again' });
+    history.push({
+      role: 'model',
+      local: true,
+      noted,
+      text: KEPT_MSG,
+      debug: client.routeInfo() + ' | same question again',
+    });
     return res;
   }
   const refused = Array.from(new Set(act.refused)).join(' ');

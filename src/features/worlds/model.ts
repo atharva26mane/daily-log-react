@@ -59,7 +59,7 @@ export function lastWater(list: readonly Entry[]): Entry | null {
   for (const e of list) {
     if (!e || e.cat !== 'water') continue;
     const t = addedAt(e);
-    if (t < at || !(extractWaterMl(e.text, store.settings) > 0)) continue;
+    if (t < at || !(extractWaterMl(e.text) > 0)) continue;
     best = e;
     at = t;
   }

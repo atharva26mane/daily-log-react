@@ -20,19 +20,27 @@ const rem = (id: string, label: string, time: string, days: number[] = []): Cust
 });
 
 describe('water reminder changes', () => {
-  it('"change the water reminder to 10" updates reminders.water and adds no custom reminder', () => {
+  it('"every 2 hours" changes the built-in water reminder and adds no custom one', () => {
     const base = S({ reminders: { water: { on: true, mode: 'smart' }, custom: [rem('a', 'Vitamin C', '08:30')] } });
-    const r = remAdd(base, { text: 'water 10', time: '', replaces: 'water' }, env);
-    expect(r.settings.reminders!.water).toEqual({ on: true, mode: '10' });
+    const r = remAdd(base, { text: 'water every 2 hours', time: '', replaces: 'water' }, env);
+    expect(r.settings.reminders!.water).toEqual({ on: true, mode: '120' });
     expect(r.settings.reminders!.custom).toEqual([rem('a', 'Vitamin C', '08:30')]);
-    expect(r.toast).toBe('Water reminder set to every 10 min');
+    expect(r.toast).toBe('Water reminder set to every 2 hours');
   });
   it('asks for a gap when no number is given, and changes nothing', () => {
     const base = S({ reminders: { water: { on: true, mode: 'smart' }, custom: [] } });
     const r = remAdd(base, { text: 'water', time: '', replaces: 'water' }, env);
     expect(r.settings).toBe(base);
-    expect(r.toast).toMatch(/from 10 to 180 minutes/);
+    expect(r.toast).toMatch(/every 1, 2 or 3 hours/);
   });
+});
+
+it('water 10 is not a gap Settings has: asks; water at a clock time is an ordinary reminder', () => {
+  const base = S({ reminders: { water: { on: true, mode: 'smart' }, custom: [] } });
+  expect(remAdd(base, { text: 'water 10', time: '', replaces: 'water' }, env).settings).toBe(base);
+  expect(remAdd(base, { text: 'Water', time: '21:00', repeat: 'daily' }, env).settings.reminders!.custom).toHaveLength(
+    1,
+  );
 });
 
 describe('removing and updating reminders with the same name', () => {
@@ -60,12 +68,11 @@ describe('removing and updating reminders with the same name', () => {
     const r = remAdd(base, { text: 'Stretch', time: '19:00', repeat: 'weekends' }, env);
     expect(r.settings.reminders!.custom![0].days).toEqual([0, 6]);
   });
-  it('a one-time request that names an existing reminder updates it instead of adding a to-do', () => {
+  it('a one-time request never moves the repeating reminder of that name', () => {
     const base = S({ reminders: { custom: [rem('v', 'Vitamin C', '08:30', [])] } });
-    const r = remAdd(base, { text: 'Vitamin C', time: '09:00', repeat: 'today', replaces: 'Vitamin C' }, env);
-    expect(r.toast).toBe('Reminder updated');
-    expect(r.settings.reminders!.custom![0]).toMatchObject({ time: '09:00', days: [] });
-    expect(r.settings.todos).toBeUndefined();
+    const r = remAdd(base, { text: 'Vitamin C', time: '09:00', repeat: 'today' }, env);
+    expect(r.settings.reminders!.custom).toEqual([rem('v', 'Vitamin C', '08:30', [])]);
+    expect(r.settings.todos).toHaveLength(1);
   });
 });
 

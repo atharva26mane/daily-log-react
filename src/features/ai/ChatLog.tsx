@@ -11,6 +11,7 @@ import { emptyChatHint } from '../../lib/ai/tone';
 import type { ChatMsg, Proposal } from '../../lib/ai/types';
 import { labelOf } from '../../lib/ai/fix';
 import { MEAL_TAG_NAME } from '../../lib/ai/meals';
+import { cloud } from '../../app/cloud';
 import { extractWaterMl } from '../../lib/ai/water';
 import { store } from '../../lib/storage/store';
 import { getDayEntries } from '../../lib/entries/entries';
@@ -94,7 +95,7 @@ function todayMl(): number {
   let t = 0;
   try {
     getDayEntries(store.data, activeDay()).forEach((e) => {
-      if (e.cat === 'water') t += extractWaterMl(e.text, store.settings) || 0;
+      if (e.cat === 'water') t += extractWaterMl(e.text) || 0;
     });
   } catch {
     /* ignore */
@@ -108,7 +109,7 @@ function art(p: Proposal, anim: boolean, played: boolean): { before?: ReactNode;
   const target = store.waterTarget || 2500;
   const yday = p.day === 'yesterday' ? ' · yesterday' : '';
   if (cat === 'water') {
-    const ml = extractWaterMl(p.text, store.settings) || 0;
+    const ml = extractWaterMl(p.text) || 0;
     const tot = todayMl();
     const after = p.status === 'added' ? tot : p.status === 'pending' ? tot + ml : tot;
     const before = p.status === 'added' ? Math.max(0, tot - ml) : tot;
@@ -247,8 +248,6 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
   const [anim] = useState(() => firstTime(cardSeen, (p.id || '') + '|' + mi + '|' + pi));
   const [played, setPlayed] = useState(!anim);
   const [editing, setEditing] = useState(false);
-  // Add pressed: no second save while this one is on its way
-  const [sent, setSent] = useState(false);
   // a text edit is saved once: Enter saves it, the blur that follows does not
   const editDone = useRef(false);
   useEffect(() => {
@@ -299,15 +298,10 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
           variant="secondary"
           className="r2-add"
           haptic="success"
-          disabled={sent}
           data-m={mi}
           data-p={pi}
           data-act="add"
-          onClick={() => {
-            if (sent) return;
-            setSent(true);
-            cardAct(mi, 'add', pi);
-          }}
+          onClick={() => cardAct(mi, 'add', pi)}
         >
           {p.cat === 'action' ? 'Apply' : 'Add'}
         </Button>
@@ -449,9 +443,8 @@ function PropList({ m, mi }: { m: ChatMsg; mi: number }) {
   const P = m.proposals || [];
   const multi = P.length > 1;
   const [listAnim] = useState(() => multi && firstTime(cardSeen, 'L|' + mi + '|' + (P[0].id || '')));
-  const [allSent, setAllSent] = useState(false);
   // "Add all" never applies a removal: those keep their own Apply tap
-  const addable = P.map((p, pi) => ({ pi, p })).filter((x) => x.p.status === 'pending' && !isDeletion(x.p));
+  const addable = P.filter((p) => p.status === 'pending' && !isDeletion(p));
   const holds = P.filter((p) => p.status === 'pending' && isDeletion(p)).length;
   const hint = propListHint(P);
   return (
@@ -462,21 +455,18 @@ function PropList({ m, mi }: { m: ChatMsg; mi: number }) {
       ))}
       {hint ? <div className="r2-hint">{hint}</div> : null}
       {holds ? (
-        <div className="r2-hint">{holds === 1 ? 'A removal waits for its own Apply.' : holds + ' removals wait for their own Apply.'}</div>
+        <div className="r2-hint">
+          {holds === 1 ? 'A removal waits for its own Apply.' : holds + ' removals wait for their own Apply.'}
+        </div>
       ) : null}
       {addable.length > 1 ? (
         <Button
           variant="secondary"
           className="r2-all"
           haptic="success"
-          disabled={allSent}
           data-m={mi}
           data-act="all"
-          onClick={() => {
-            if (allSent) return;
-            setAllSent(true);
-            addable.forEach((x) => cardAct(mi, 'add', x.pi));
-          }}
+          onClick={() => cardAct(mi, 'all')}
         >
           Add all ({addable.length})
         </Button>
@@ -526,7 +516,7 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
   const taps = useRef<number[]>([]);
   const auto = chat.isAutoMsg(m);
   let mlAuto = 0;
-  if (auto) mlAuto = extractWaterMl(((m.proposals || [])[0] || { text: '' }).text, store.settings) || 0;
+  if (auto) mlAuto = extractWaterMl(((m.proposals || [])[0] || { text: '' }).text) || 0;
   return (
     <div
       className={'r2-msg r2-msg--ai' + (pop ? ' is-pop' : '') + (m.text === STOPPED_MSG ? ' is-stopped' : '')}
@@ -535,7 +525,8 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
         const t = Date.now();
         taps.current = taps.current.filter((x) => t - x < 900);
         taps.current.push(t);
-        if (taps.current.length >= 3) {
+        // which server answered and its size: for the admin only
+        if (taps.current.length >= 3 && cloud.me?.admin) {
           taps.current = [];
           setDbg((d) => !d);
         }

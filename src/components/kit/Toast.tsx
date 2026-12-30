@@ -63,7 +63,12 @@ export function showToast(msg: string, o: ToastOptions = {}): { close: () => voi
   const id = nextId++;
   const duration = o.duration || (o.action ? 5000 : 2600);
   // A new plain toast replaces the plain one showing; a toast with an action (Undo) stays until its time runs out.
-  items = items.map((t) => (t.host === host && !t.closing && !t.action ? { ...t, closing: true } : t));
+  // At most two with an action: quick taps must not fill the screen.
+  const acts = items.filter((t) => t.host === host && !t.closing && t.action);
+  const oldest = o.action && acts.length > 1 ? acts.slice(0, acts.length - 1) : [];
+  items = items.map((t) =>
+    t.host === host && !t.closing && (!t.action || oldest.includes(t)) ? { ...t, closing: true } : t,
+  );
   items = [...items, { ...o, id, msg, host, closing: false, until: Date.now() + duration }];
   emit();
   return { close: () => closeToast(id) };

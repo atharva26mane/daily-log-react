@@ -127,12 +127,13 @@ export function checkChatOut(out: unknown, userText: string, st: CategoryState, 
     const w = parseWaterAmount(e.text, settings);
     if (!w.ok)
       return { ask: waterAsk(w.why, w.ml), debug: 'water "' + e.text.slice(0, 40) + '" -> ' + (w.why || 'bad') };
-    if (extractWaterMl(e.text, settings) !== w.ml) e.text = 'water ' + w.ml + 'ml';
+    if (extractWaterMl(e.text) !== w.ml) e.text = 'water ' + w.ml + 'ml';
   }
   if (waters.length) {
     // the amount the user typed (out of range or not) must match the cards, however many water cards there are
     const uw = parseWaterAmount(userText, settings);
-    const cardMl = waters.reduce((sum, e) => sum + extractWaterMl(e.text, settings), 0);
+    const cardMl = waters.reduce((sum, e) => sum + extractWaterMl(e.text), 0);
+    if (uw.why === 'negative') return { ask: waterAsk('negative'), debug: 'water below zero' };
     if (uw.why === 'range' && uw.ml !== cardMl)
       return {
         ask: waterAsk('range', uw.ml),

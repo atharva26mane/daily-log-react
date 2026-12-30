@@ -72,10 +72,12 @@ export function fixTypos(t: unknown): string {
 }
 
 /** "11:30", "11.30 am"; not "0.25" in "0.25 kg paneer" (a quantity). */
-export const CLOCK_DECIMAL_RE = /(?<![\d.])\d{1,2}[:.]\d{2}(?![\d.])(?!\s*(?:kg|gm?s?|ml|lit(?:re|er)s?|ltrs?|l|pcs?|nos?|%)\b)\s*(?:am|pm|a\.m\.|p\.m\.)?/gi;
+export const CLOCK_DECIMAL_RE =
+  /(?<![\d.])\d{1,2}[:.]\d{2}(?![\d.])(?!\s*(?:kg|gm?s?|ml|lit(?:re|er)s?|ltrs?|l|pcs?|nos?|%)\b)\s*(?:am|pm|a\.m\.|p\.m\.)?/gi;
 
 /** "ate nothing", "had none": no food to log. */
-export const NOTHING_LINE_RE = /\b(?:ate|had|drank|eat|drink|khaya|piya)\s+(?:nothing|none)\b|^\s*(?:nothing|none)(?:\s+(?:today|yet|so far|at all))?\s*[.!]?\s*$/i;
+export const NOTHING_LINE_RE =
+  /\b(?:ate|had|drank|eat|drink|khaya|piya)\s+(?:nothing|none)\b|^\s*(?:nothing|none)(?:\s+(?:today|yet|so far|at all))?\s*[.!]?\s*$/i;
 const PART_SPLIT_RE = /\s*(?:,|&|\+|;|\band\b|\baur\b|\balso\b|\bplus\b|\bthen\b)\s*/i;
 
 /** Removes clock times and day words from a label. */
@@ -106,6 +108,8 @@ export interface LocalParseCtx {
   st: CategoryState;
   settings: Settings;
   now: Date;
+  /** The AI can take a line with more than one thing in it. */
+  hasAi?: boolean;
 }
 
 /** One line -> cards, or "not sure" (with an optional question to ask instead of calling the AI). */
@@ -211,7 +215,10 @@ export function localParse(raw: unknown, ctx: LocalParseCtx): LocalParse {
     const left = text
       .split(PART_SPLIT_RE)
       .map((x) => x.trim())
-      .filter((x) => x && matchedCats(x, ctx.st).indexOf('water') < 0 && parseWaterAmount(x, ctx.settings).why === 'none');
+      .filter(
+        (x) => x && matchedCats(x, ctx.st).indexOf('water') < 0 && parseWaterAmount(x, ctx.settings).why === 'none',
+      );
+    if (left.length && ctx.hasAi) return no('more than one thing');
     if (left.length) {
       return {
         sure: true,
