@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { openFromPlus, openSignedIn, toSettings } from './helpers';
+import { openFromPlus, openSignedIn, toSettings, notMember } from './helpers';
 import { MEMBER } from './seed-friends';
 import { seed } from './seed-plans';
 
@@ -136,6 +136,7 @@ const SCREENS: Screen[] = [
     'leaderboard-join',
     '#lb-modal .sheet',
     async (p) => {
+      await notMember(p);
       await open('#hx-friends')(p);
       await expect(p.locator('#lb-body h3')).toHaveText('Compete with friends');
     },

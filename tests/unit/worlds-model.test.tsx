@@ -71,9 +71,11 @@ const btn = (inTodo = false) => {
   return host.querySelector('button')!;
 };
 
+let clockTick = 0;
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.setSystemTime(T(14, 30));
+  // each test starts a second later, so the double-tap memory of the last test (kept by the module) is past its window
+  vi.setSystemTime(T(14, 30).getTime() + clockTick++ * 1000);
   localStorage.clear();
   delete document.body.dataset.wx;
   ui.setDay(null);
@@ -132,9 +134,21 @@ describe('undo takes the water added last', () => {
     expect(isBottlePart(e, store.settings.bottleLast, DAY)).toBe(true);
     run(() => a.undoWater());
     expect(m.water.ml).toBe(200);
+    vi.advanceTimersByTime(400); // a tap after the guard
     run(() => a.undoWater());
     expect(m.water.ml).toBe(0);
     expect(m.water.canUndo).toBe(false);
+  });
+  it('a double tap on undo within the guard takes back one entry only', () => {
+    show();
+    run(() => a.addWater(250));
+    run(() => a.addWater(500));
+    run(() => a.undoWater());
+    run(() => a.undoWater());
+    expect(m.water.ml).toBe(250);
+    vi.advanceTimersByTime(400);
+    run(() => a.undoWater());
+    expect(m.water.ml).toBe(0);
   });
   it('add then undo, over and over', () => {
     show();
@@ -229,6 +243,7 @@ describe('ticking a to-do', () => {
     show();
     run(() => a.tickTodo('1', null));
     run(() => a.tickTodo('2', null));
+    vi.advanceTimersByTime(400); // a deliberate untick, after the double-tap guard
     run(() => a.tickTodo('1', null));
     expect(m.todos.rows.map((t) => [t.id, t.done])).toEqual([
       ['1', false],
@@ -340,5 +355,26 @@ describe('broken data', () => {
     const each = (performance.now() - t0) / 20;
     console.info('redraw with 500 entries a day: ' + each.toFixed(1) + ' ms');
     expect(each).toBeLessThan(100);
+  });
+});
+
+describe('the big number on the Himalaya roof', () => {
+  it('7 digits or more get the short style, fewer keep the normal size', async () => {
+    const { Roof } = await import('../../src/features/worlds/himalaya/roof');
+    const { Stage } = await import('../../src/features/worlds/stage');
+    const host = document.createElement('div');
+    const style = (ml: number) => {
+      seed({ [DAY]: Array.from({ length: ml / 5000 }, (_, i) => w('x' + i, 5000)) });
+      show();
+      const r = createRoot(host);
+      act(() => r.render(<Stage className="wd-himalaya" label="Water today" m={m}><Roof m={m} a={a} /></Stage>));
+      run(() => vi.advanceTimersByTime(3000));
+      const cls = host.querySelector('#wd-ml')!.className;
+      act(() => r.unmount());
+      cleanup();
+      return cls;
+    };
+    expect(style(500_000)).toBe('');
+    expect(style(1_250_000)).toBe('is-long');
   });
 });

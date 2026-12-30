@@ -25,8 +25,8 @@ export const MEAL_TAG_NAME: Record<MealTag, string> = {
 const WORDS: [RegExp, MealTag][] = [
   [/\b(?:(?:mid-?day|midday|evening|morning|night|late)\s+)?snacks?\b|\btiffin\b|\bnibbles?\b/g, 'snack'],
   [/\bbreakfast\b|\bnaa?shta\b|\bbrunch\b/g, 'breakfast'],
-  [/\blunch\b|\bdopahar ka khana\b/g, 'lunch'],
-  [/\bdinner\b|\bsupper\b|\braat ka khana\b/g, 'dinner'],
+  [/\blunch\b|\bdopahar ka kh+a+na\b/g, 'lunch'],
+  [/\bdinner\b|\bsupper\b|\braat ka kh+a+na\b/g, 'dinner'],
 ];
 
 /** Every meal word in a line, in order, with whether it is negated ("not lunch"). */
@@ -83,9 +83,11 @@ export function mealFor(text: string, time: string, settings: Settings): MealTag
 
 // ---------- caffeine drinks ----------
 const NUM_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, ek: 1, two: 2, do: 2, three: 3, teen: 3, four: 4 };
+// "2 cups chai", "2x chai", "2 chai", "a chai", "one cup of chai"
 const COUNT_RE =
-  /^(?:(\d{1,2}|a|an|one|two|three|four|ek|do|teen)\b\s*(?:x\s*)?(?:cups?|mugs?|glass(?:es)?|kulhads?|cutting)?\s*(?:of\s+)?)/i;
-const COUNT_AFTER_RE = /\s*(?:x\s*(\d{1,2})|(\d{1,2})\s*(?:cups?|times))\s*$/i;
+  /^(?:(\d{1,2}|a|an|one|two|three|four|ek|do|teen)(?:\s*x\b\s*|\b\s*(?:x\s*)?)(?:cups?|mugs?|glass(?:es)?|kulhads?|cutting)?\s*(?:of\s+)?)/i;
+// "chai x2", "chay 2 glass", "chai 2 times"
+const COUNT_AFTER_RE = /\s*(?:x\s*(\d{1,2})|(\d{1,2})\s*(?:cups?|times|glass(?:es)?|mugs?))\s*$/i;
 
 /** "2 cups coffee" -> { name: 'coffee', cups: 2, caf: 'coffee' }; null when the words are not a caffeine drink. */
 export function drinkOf(part: string): { name: string; cups: number; caf: string; counted: boolean } | null {
@@ -153,9 +155,9 @@ const LEAD_FILL =
 const TAIL_FILL =
   /(?:\s+(?:also|too|as well|today|tonight|now|this morning|this evening|khaya|kha liya|piya|pee liya))+$/i;
 const MEAL_PHRASE =
-  /\b(?:for|as|in|at|during|with)\s+(?:my\s+|a\s+|the\s+)?(?:(?:mid-?day|midday|evening|morning|night|late)\s+)?(?:snacks?|breakfast|lunch|dinner|supper|tiffin|nashta|naashta|brunch)\b|\b(?:(?:mid-?day|midday|evening|morning|night|late)\s+)?(?:snacks?|breakfast|lunch|dinner|supper|tiffin|nashta|naashta|brunch)\s*[:-]?/gi;
+  /\b(?:for|as|in|at|during|with)\s+(?:my\s+|a\s+|the\s+)?(?:(?:mid-?day|midday|evening|morning|night|late)\s+)?(?:snacks?|breakfast|lunch|dinner|supper|tiffin|nashta|naashta|brunch|raat ka kh+a+na|dopahar ka kh+a+na)\b|\b(?:(?:mid-?day|midday|evening|morning|night|late)\s+)?(?:snacks?|breakfast|lunch|dinner|supper|tiffin|nashta|naashta|brunch|raat ka kh+a+na|dopahar ka kh+a+na)\s*[:-]?/gi;
 const TIME_PHRASE =
-  /\b(?:at|by|@|around|about)\s*\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?|\b\d{1,2}[:.]\d{2}\s*(?:am|pm)?|\b\d{1,2}\s*(?:am|pm)\b/gi;
+  /\b(?:at|by|@|around|about)\s*\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?|(?<![\d.])\d{1,2}[:.]\d{2}(?![\d.])(?!\s*(?:kg|gm?s?|ml|lit(?:re|er)s?|ltrs?|l|pcs?|nos?|%)\b)\s*(?:am|pm)?|\b\d{1,2}\s*(?:am|pm)\b/gi;
 const DAYPART = /\b(today|tonight|this morning|this evening|in the (?:morning|evening|afternoon))\b/gi;
 
 function cleanPart(p: string): string {
@@ -182,6 +184,9 @@ export interface MealParse {
 }
 
 const Q_RE = /\?|^\s*(how|what|when|why|which|where|should|can|could|is|are|kya|kab|kaise|kitna)\b/i;
+/** "ate nothing", "had none", "nothing today": no food. */
+export const NOTHING_RE = /\b(?:nothing|none)\b/i;
+const NUMW_HALF = (w: string) => (/^\d/.test(w) ? parseFloat(w) : ({ one: 1, two: 2, three: 3, ek: 1, do: 2 } as Record<string, number>)[w.toLowerCase()] || 0);
 const OTHER_RE =
   /\b(felt|feel|feeling|after|before|because|while|since|due to|made me|yesterday|last night|kal|parso|remind|reminder|need to|have to|want to|will|tomorrow|change|edit|delete|remove|update|move|set)\b/i;
 
@@ -193,8 +198,12 @@ const OTHER_RE =
 export function mealParse(raw: string, st: CategoryState, settings: Settings, now: Date): MealParse | null {
   const text = String(raw || '')
     .trim()
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    // "1 and a half roti" is one amount, not "1" and "a half roti"
+    .replace(/\b(\d+|one|two|three|ek|do)\s+and\s+(?:a\s+)?half\b/gi, (_, n: string) => String(NUMW_HALF(n) + 0.5));
   if (!text || text.length > 160 || Q_RE.test(text) || NEG_RE.test(text) || FUTURE_RE.test(text) || OTHER_RE.test(text)) return null;
+  // "ate nothing" is not food: the plain parser and the AI decide what to do with it
+  if (NOTHING_RE.test(text)) return null;
   const times = timesIn(text);
   const distinct = Array.from(new Set(times.map((f) => f.time)));
   if (distinct.length > 1) return null;

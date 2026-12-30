@@ -16,7 +16,7 @@
   font-size: var(--fs-xl);
 }
 .cm-chat {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -98,13 +98,13 @@
   background: radial-gradient(circle at 5px 5px, currentColor 4px, transparent 5px) 0 0 / 13px 10px;
 }
 .cm-t0 {
-  color: var(--accent);
+  color: var(--good);
 }
 .cm-t1 {
   color: var(--bad);
 }
 .cm-t2 {
-  color: var(--good);
+  color: var(--accent);
 }
 .cm-t3 {
   color: var(--water);
@@ -116,7 +116,17 @@
 }
 .cm-say {
   display: flex;
+  flex-wrap: nowrap;
   gap: var(--sp-2);
+}
+.cm .cm-say .ds-btn {
+  flex: none;
+  width: auto;
+}
+.cm-card,
+.cm-ticket,
+.cm-chat > * {
+  flex-shrink: 0;
 }
 .cm-say input {
   flex: 1;

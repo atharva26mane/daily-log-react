@@ -11,6 +11,7 @@ import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
 import { hello, START, START_PREFILL, statusLine } from '../../lib/ai/page';
 import { aiSuggest, type Chip as AiChip } from '../../lib/ai/suggest';
+import { isDeletion } from '../../lib/ai/actions';
 import { AI_TONES, toneOf, type ToneId } from '../../lib/ai/tone';
 import { store } from '../../lib/storage/store';
 import { planToday } from '../../lib/waterPlan/v2/ui';
@@ -308,13 +309,15 @@ function ChatBody({
     n.style.height = '';
     if (text && n.scrollHeight) n.style.height = n.scrollHeight + 'px';
   }, [text]);
-  const waiting: { mi: number; pi: number }[] = [];
+  const waiting: { mi: number; pi: number; del: boolean }[] = [];
   chat.history.forEach((m, mi) =>
     (m.proposals || []).forEach((p, pi) => {
       // settings changes keep their own Apply tap
-      if (p.status === 'pending' && p.cat !== 'action') waiting.push({ mi, pi });
+      if (p.status === 'pending' && p.cat !== 'action') waiting.push({ mi, pi, del: isDeletion(p) });
     }),
   );
+  // the bar's Add never removes: removals keep their own Apply tap
+  const addable = waiting.filter((w) => !w.del);
   // starters: send the text, or put "I had " in the box (old send())
   const start = (i: number) => {
     const st = START[i];
@@ -480,9 +483,9 @@ function ChatBody({
       </div>
       <ToneRow id="ai-tone-row" />
       <ChatLog onGo={goTo} onStart={start} onSend={send} />
-      {waiting.length > 1 && !chat.busy ? (
+      {addable.length > 1 && !chat.busy ? (
         <div className="r2-pending" role="group" aria-label="Waiting cards">
-          <span>{waiting.length} waiting to add</span>
+          <span>{addable.length} waiting to add</span>
           <button
             type="button"
             id="chat-pending-skip"
@@ -496,7 +499,7 @@ function ChatBody({
             className="is-main"
             onClick={() => {
               haptic('success');
-              waiting.forEach((w) => cardAct(w.mi, 'add', w.pi));
+              addable.forEach((w) => cardAct(w.mi, 'add', w.pi));
             }}
           >
             Add

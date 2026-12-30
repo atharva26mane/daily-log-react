@@ -11,6 +11,7 @@ import { emptyChatHint } from '../../lib/ai/tone';
 import type { ChatMsg, Proposal } from '../../lib/ai/types';
 import { labelOf } from '../../lib/ai/fix';
 import { MEAL_TAG_NAME } from '../../lib/ai/meals';
+import { cloud } from '../../app/cloud';
 import { extractWaterMl } from '../../lib/ai/water';
 import { store } from '../../lib/storage/store';
 import { getDayEntries } from '../../lib/entries/entries';
@@ -33,6 +34,7 @@ import {
   STOPPED_MSG,
   useChat,
 } from './chatStore';
+import { isDeletion } from '../../lib/ai/actions';
 import { MealPick } from '../reminders/MealPick';
 import { useWorldLook } from '../add/world/look';
 import { WorldObject } from '../add/world/objects';
@@ -246,6 +248,8 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
   const [anim] = useState(() => firstTime(cardSeen, (p.id || '') + '|' + mi + '|' + pi));
   const [played, setPlayed] = useState(!anim);
   const [editing, setEditing] = useState(false);
+  // a text edit is saved once: Enter saves it, the blur that follows does not
+  const editDone = useRef(false);
   useEffect(() => {
     if (!anim) return;
     let r2 = 0;
@@ -318,7 +322,13 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
         </span>
         {autoLive && auto ? (
           <>
-            <Button variant="ghost" data-v3undo={mi + ':' + pi} onClick={() => autoUndo(mi, pi)}>
+            <Button
+              variant="ghost"
+              data-v3undo={mi + ':' + pi}
+              onClick={() => {
+                if (p.id) autoUndo(p.id);
+              }}
+            >
               Undo
             </Button>
             <span className="r2-undo-line" style={{ animationDuration: auto.until - Date.now() + 'ms' }}></span>
@@ -334,8 +344,14 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
     (p.status === 'added' ? ' is-done' : !pending ? ' is-off' : '') +
     (anim && !multi ? ' is-anim' : '');
   const finishEdit = (v: string) => {
+    if (editDone.current) return;
+    editDone.current = true;
     setEditing(false);
     editCardText(mi, pi, v);
+  };
+  const startEdit = () => {
+    editDone.current = false;
+    setEditing(true);
   };
   return (
     <div className={cls} style={{ ['--c' as string]: catColor(p.cat) }}>
@@ -354,6 +370,7 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
+                finishEdit(e.currentTarget.value);
                 e.currentTarget.blur();
               }
             }}
@@ -362,7 +379,7 @@ function PropCard({ p, mi, pi, multi }: { p: Proposal; mi: number; pi: number; m
           <div
             className={'r2-card-text' + (a.sr ? ' ds-sr' : '')}
             onClick={() => {
-              if (pending && p.cat !== 'action') setEditing(true);
+              if (pending && p.cat !== 'action') startEdit();
             }}
           >
             <PropText p={p} />
@@ -426,7 +443,9 @@ function PropList({ m, mi }: { m: ChatMsg; mi: number }) {
   const P = m.proposals || [];
   const multi = P.length > 1;
   const [listAnim] = useState(() => multi && firstTime(cardSeen, 'L|' + mi + '|' + (P[0].id || '')));
-  const pending = P.filter((p) => p.status === 'pending').length;
+  // "Add all" never applies a removal: those keep their own Apply tap
+  const addable = P.filter((p) => p.status === 'pending' && !isDeletion(p));
+  const holds = P.filter((p) => p.status === 'pending' && isDeletion(p)).length;
   const hint = propListHint(P);
   return (
     <div className={'r2-cards' + (multi ? ' is-multi' : '') + (listAnim ? ' is-anim' : '')}>
@@ -435,7 +454,12 @@ function PropList({ m, mi }: { m: ChatMsg; mi: number }) {
         <PropCard key={pi} p={p} mi={mi} pi={pi} multi={multi} />
       ))}
       {hint ? <div className="r2-hint">{hint}</div> : null}
-      {pending > 1 ? (
+      {holds ? (
+        <div className="r2-hint">
+          {holds === 1 ? 'A removal waits for its own Apply.' : holds + ' removals wait for their own Apply.'}
+        </div>
+      ) : null}
+      {addable.length > 1 ? (
         <Button
           variant="secondary"
           className="r2-all"
@@ -444,7 +468,7 @@ function PropList({ m, mi }: { m: ChatMsg; mi: number }) {
           data-act="all"
           onClick={() => cardAct(mi, 'all')}
         >
-          Add all ({pending})
+          Add all ({addable.length})
         </Button>
       ) : null}
     </div>
@@ -501,7 +525,8 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
         const t = Date.now();
         taps.current = taps.current.filter((x) => t - x < 900);
         taps.current.push(t);
-        if (taps.current.length >= 3) {
+        // which server answered and its size: for the admin only
+        if (taps.current.length >= 3 && cloud.me?.admin) {
           taps.current = [];
           setDbg((d) => !d);
         }

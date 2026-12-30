@@ -259,20 +259,28 @@ export function SettingsPage() {
   };
 
   /** Phone app: ask for a newer version of the app's own files. */
-  const checkApp = () => {
-    showToast('Checking for an update...');
-    void checkForUpdate().then((r) => {
-      if (r === 'ready')
-        showToast('Update ready', { action: 'Restart', duration: 30000, onAction: () => void applyUpdate() });
-      else
-        showToast(
-          r === 'none'
-            ? 'You have the latest version'
-            : r === 'broken'
-              ? 'The newest version did not start on this phone. The next one will be offered.'
-              : 'Could not check right now. Try again later.',
-        );
-    });
+  const [appBusy, setAppBusy] = useState('');
+  const updating = useRef(false);
+  /** The person asked to update: look, download and switch to it, without a second tap. */
+  const checkApp = async () => {
+    if (updating.current) return;
+    updating.current = true;
+    setAppBusy('Checking...');
+    showToast('Checking for an update. A download can take a minute.');
+    const r = await checkForUpdate();
+    if (r === 'ready') {
+      setAppBusy('Installing...');
+      if (!(await applyUpdate())) showToast('Could not install the update. Tap Update app again.');
+    } else
+      showToast(
+        r === 'none'
+          ? 'You have the latest version'
+          : r === 'broken'
+            ? 'The newest version did not start on this phone. The next one will be offered.'
+            : 'Could not check right now. Check the internet and try again.',
+      );
+    updating.current = false;
+    setAppBusy('');
   };
 
   const update = async () => {
@@ -654,7 +662,7 @@ export function SettingsPage() {
         label="Update app"
         value={
           <span id="app-build" onClick={tapVersion}>
-            {isNative() ? <span id="set-update-val">{BUILD_ID}</span> : build}
+            {isNative() ? <span id="set-update-val">{appBusy || BUILD_ID}</span> : build}
           </span>
         }
         onClick={update}

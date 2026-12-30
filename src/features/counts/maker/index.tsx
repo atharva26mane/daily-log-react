@@ -8,10 +8,13 @@ import { Button } from '../../../components/kit';
 import { supabaseDb } from '../../../lib/admin/db';
 import { featureRequestText, sendFeedback } from '../../../lib/admin/feedback';
 import { AiClient } from '../../../lib/ai/client';
+import { CRISIS_MSG, isCrisis } from '../../../lib/ai/crisis';
 import {
   MISSING,
   TEXT_MAX,
   askAi,
+  editTooLong,
+  isUrge,
   localEdit,
   localMake,
   namedDraft,
@@ -91,6 +94,18 @@ export function CounterMaker({ counterId, onDone }: { counterId?: string; onDone
   };
 
   const answer = (a: MakerAnswer, words: string) => {
+    // the AI's answer was refused: say why, and do not quietly use the phone rules instead
+    if (a.kind === 'rejected') {
+      setAsk(null);
+      setCant(null);
+      return say('The AI suggested a counter I cannot use: ' + a.reason + ' Try saying it in other words.');
+    }
+    if ((a.kind === 'counter' || a.kind === 'ask') && a.notes?.length) say(a.notes.join(' '));
+    if (a.kind === 'counter' && isUrge(words))
+      return propose(
+        a.draft,
+        'Good that you want to work on this. I kept the name neutral, and you can change it. Tap Create to keep it.',
+      );
     if (a.kind === 'counter' || (a.kind === 'ask' && asked.current)) return propose(a.draft);
     if (a.kind === 'ask') {
       asked.current = true;
@@ -112,8 +127,11 @@ export function CounterMaker({ counterId, onDone }: { counterId?: string; onDone
     if (!t || busy) return;
     setText('');
     say(t, true);
+    if (isCrisis(t)) return say(CRISIS_MSG);
 
     if (draft) {
+      const long = editTooLong(t);
+      if (long) return say(long);
       const simple = localEdit(t, draft);
       if (simple) {
         const bad = counterCheck(simple, list, editing?.id);
@@ -145,7 +163,7 @@ export function CounterMaker({ counterId, onDone }: { counterId?: string; onDone
     if (draft) {
       const other = localMake(t);
       // while changing a saved counter, do not swap it for another one
-      if (editing || other.kind === 'unsure') return say(HOW_EDIT);
+      if (editing || other.kind === 'unsure' || (isUrge(t) && draft.name === 'Urge control')) return say(HOW_EDIT);
       return answer(other, t);
     }
     let a = localMake(t);
@@ -326,7 +344,6 @@ export function CounterMaker({ counterId, onDone }: { counterId?: string; onDone
             ))}
           </div>
         )}
-        <div ref={end} />
       </div>
 
       <form
@@ -347,6 +364,7 @@ export function CounterMaker({ counterId, onDone }: { counterId?: string; onDone
           Send
         </Button>
       </form>
+      <div ref={end} />
     </section>
   );
 }

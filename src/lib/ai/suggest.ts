@@ -1,6 +1,7 @@
 // Suggested replies under the chat: made from the app state, no AI call, at most 3.
 // Ported from the old index.html `aiSuggest` (~4500-4530).
 import { getDayEntries } from '../entries/entries';
+import { isDeletion } from './actions';
 import type { AllData, Settings } from '../storage/types';
 import { getTodayKey, type DayKey } from '../time/day';
 import type { ChatMsg, Proposal } from './types';
@@ -40,7 +41,11 @@ export function aiSuggest(history: readonly ChatMsg[], c: SuggestCtx): Chip[] {
     }),
   );
   if (pend.length) {
-    add(pend.length > 1 ? 'Yes, add all' : pend[0].cat === 'action' ? 'Yes, apply' : 'Yes, add it', 'yes');
+    // "yes" applies exactly the cards that are not removals (removals wait for their own Apply),
+    // so the chip is worded from that same list
+    const yes = pend.filter((p) => !isDeletion(p));
+    if (yes.length)
+      add(yes.length > 1 ? 'Yes, add all' : yes[0].cat === 'action' ? 'Yes, apply' : 'Yes, add it', 'yes');
     add('Skip', '', { skip: true });
     return out;
   }

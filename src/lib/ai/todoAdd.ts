@@ -28,8 +28,12 @@ export interface TodoEnv {
   rand?: () => number;
 }
 const newId = (env: TodoEnv) => env.now.getTime().toString(36) + (env.rand || Math.random)().toString(36).slice(2, 6);
-const fixTime = (time: unknown): string =>
-  /^\d{1,2}:\d{2}$/.test(String(time || '')) ? String(time).padStart(5, '0') : '';
+/** "HH:MM" padded to 5 characters, or '' when the time is missing or out of range ("25:61" is rejected). */
+const fixTime = (time: unknown): string => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(time || ''));
+  if (!m || +m[1] > 23 || +m[2] > 59) return '';
+  return String(time).padStart(5, '0');
+};
 
 /** Old ensureDaily: yesterday's undone daily copies go away; each pattern gets one copy for today. */
 export function ensureDaily(
@@ -88,9 +92,15 @@ export function todoAdd(
   }
   if (when === 'daily') {
     const dt = { id: 'd' + newId(env), text: text.slice(0, 140), time: fixTime(time) };
-    if (daily.some((x) => x.text.toLowerCase() === dt.text.toLowerCase())) {
-      const ex = items.filter((x) => x.daily && x.text.toLowerCase() === dt.text.toLowerCase() && x.due === today)[0];
-      return { settings, todo: ex || null };
+    const same = daily.find((x) => x.text.toLowerCase() === dt.text.toLowerCase());
+    if (same) {
+      // the same daily to-do again: a new time (if one was given) replaces its time, today's copy too
+      const newTime = dt.time;
+      const changed = !!newTime && newTime !== same.time;
+      const nextDaily = changed ? daily.map((x) => (x === same ? { ...x, time: newTime } : x)) : daily;
+      const todos = changed ? items.map((x) => (x.daily === same.id ? { ...x, time: newTime } : x)) : items;
+      const ex = todos.filter((x) => x.daily === same.id && x.due === today)[0];
+      return changed ? { settings: { ...settings, todos, todoDaily: nextDaily }, todo: ex || null } : { settings, todo: ex || null };
     }
     const nextDaily = daily.concat([dt]);
     const todos = persistTodos(ensureDaily(items, nextDaily, env), env.now.getTime());

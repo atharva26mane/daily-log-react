@@ -21,6 +21,9 @@ export interface BottomSheetProps {
 
 const FOCUSABLE = '[autofocus], button, input, [tabindex]:not([tabindex="-1"])';
 
+/** Open bottom sheets, oldest first. One Escape closes only the top one. */
+const openStack: object[] = [];
+
 export function BottomSheet({ open, onClose, title, closeLabel = 'Close', id, className, children }: BottomSheetProps) {
   const scrim = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLElement>(null);
@@ -51,13 +54,18 @@ export function BottomSheet({ open, onClose, title, closeLabel = 'Close', id, cl
       haptic('tap');
       const f = sh.querySelector<HTMLElement>(FOCUSABLE);
       const t = f ? setTimeout(() => f.focus({ preventScroll: true }), 50) : undefined;
+      const token = {};
+      openStack.push(token);
       const esc = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') closeRef.current();
+        if (e.key !== 'Escape' || openStack.at(-1) !== token) return;
+        closeRef.current();
       };
       document.addEventListener('keydown', esc);
       return () => {
         clearTimeout(t);
         document.removeEventListener('keydown', esc);
+        const i = openStack.indexOf(token);
+        if (i >= 0) openStack.splice(i, 1);
       };
     }
     if (!wasOpen.current) return;

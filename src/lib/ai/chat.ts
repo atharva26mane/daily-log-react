@@ -10,13 +10,14 @@ import { checkActions, type CheckedActions } from './actions';
 import { aiFriendly, CHAT_TIMEOUT_MS, type AiClient } from './client';
 import { cardTimesOk, checkChatOut, type ChatOut } from './check';
 import { LOGCHG_RE, localCommand } from './command';
-import { COMPOUND_RE, DAYW_RE, fixTypos, localParse, NEG_RE } from './local';
+import { COMPOUND_RE, DAYW_RE, fixTypos, localParse, NEG_RE, REM_LEAD, TODO_LEAD } from './local';
 import { memAdd, summaryAdd } from './memory';
 import { planClean } from './plans';
 import { OPEN_TARGETS, REPEAT_ENUM, TODO_WHEN_ENUM, chatRequest, type ChatPromptCtx } from './prompt';
 import { addAllPending, addedToast, expireCards, replacePending, type ProposalEnv } from './proposals';
 import type { AiWorld, ChatMsg, Proposal } from './types';
 import { aiMealLink, mealPlannedHHMM, stripMeal } from '../reminders/meal';
+import { CRISIS_MSG, isCrisis } from './crisis';
 import { ASK_WHAT_MSG, KEPT_MSG, askedBefore, understandFix } from './fix';
 import { COMPLAINT_RE, drinkOf, drinkText, looksLikeComplaint, mealParse, tagCard } from './meals';
 
@@ -28,6 +29,46 @@ export const NO_AI_MSG = 'AI is not switched on for your account yet. Ask the ad
 export const TIME_ASK_MSG = 'I am not sure about the time. What time should I use? For example "3:45 pm".';
 export const NOT_FOUND_MSG = 'I could not find that entry today or yesterday.';
 export const REFRESH_WAIT_MS = 7000;
+export const DAY_REFUSAL_MSG = 'I can only add entries for today or yesterday. Please say "today" or "yesterday".';
+export { CRISIS_MSG, isCrisis };
+
+/** Day words the log cannot hold: they would otherwise be saved as today. A bare weekday is not one ("sunday special"). */
+const UNSUPPORTED_DAY_RE =
+  /\b(tomorrow|tmrw|day\s+before\s+yesterday|(?:\d+|two|three|four|five|six|seven|few|couple\s+of)\s+days?\s+ago|(?:a\s+)?week\s+ago|last\s+week|(?:last|on)\s+(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?)\b/i;
+/** Words that make a line a log entry (something eaten, drunk or taken). Plans, exams and to-dos have none. */
+const LOG_LINE_RE =
+  /\b(ate|eaten|drank|drunk|took|had|logg?(?:ed)?|(?:will|going\s+to|gonna)\s+(?:have|eat|drink))\b|\d\s*(?:ml|l|litres?|liters?|cups?|glass(?:es)?)\b/i;
+/** Questions, plans, reminders, to-dos and edits may name any day: never refused here. */
+const PLANNED_RE =
+  /\?|^\s*(?:what|how|when|which|where|why|who|did|do|does|was|were|is|are|can|could|show|tell|find|search|plan|make|move)\b|\b(remind|reminder|to-?do|need\s+to|have\s+to|remember|forget|reschedule|postpone|every|meeting|exam|appointment)\b/i;
+
+/** The refusal when a log line names a day other than today or yesterday; null when it is fine. */
+export function dayRefusal(text: string): string | null {
+  const t = String(text || '');
+  if (!UNSUPPORTED_DAY_RE.test(t) || !LOG_LINE_RE.test(t)) return null;
+  if (PLANNED_RE.test(t) || REM_LEAD.test(t) || TODO_LEAD.test(t)) return null;
+  return DAY_REFUSAL_MSG;
+}
+
+/** Strip a leading ```json (or ```) fence and a trailing ``` fence before JSON.parse. */
+export function unfence(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .replace(/^```[A-Za-z]*\s*/, '')
+    .replace(/\s*```$/, '')
+    .trim();
+}
+
+/** Words for the held-back delete cards, for the "yes" reply. */
+function heldNote(n: number): string {
+  if (n <= 0) return '';
+  return (
+    ' ' +
+    n +
+    (n === 1 ? ' delete card was' : ' delete cards were') +
+    ' held back. Tap Apply on the card to make that change.'
+  );
+}
 
 export interface ChatDeps extends ProposalEnv, Omit<ChatPromptCtx, 'now' | 'dayKey'> {
   client: AiClient;
@@ -102,6 +143,25 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   history.push({ role: 'user', text, at: d.now.getTime() });
   // yesterday's talk is not what "make it 2" or a repeated question is about
   const todays = () => history.filter((m) => !m.at || getTodayKey(new Date(m.at)) === getTodayKey(d.now));
+  // first of all: a message about ending one's life or self-harm gets the helpline, is never saved and never
+  // goes to the AI (local: true keeps it out of the AI's history too), and works with AI off
+  if (isCrisis(text)) {
+    history[history.length - 1].local = true;
+    history.push({ role: 'model', local: true, text: CRISIS_MSG, debug: 'crisis line, nothing saved, no AI call' });
+    return res;
+  }
+
+  // a day the log cannot hold is refused before anything is saved (yesterday still works)
+  const dayNo = dayRefusal(text);
+  if (dayNo) {
+    history.push({
+      role: 'model',
+      local: true,
+      text: dayNo,
+      debug: 'day word other than today or yesterday, nothing saved',
+    });
+    return res;
+  }
 
   if (d.bottleChat) {
     const br = d.bottleChat(text);
@@ -118,7 +178,17 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
       res.world = r.world;
       res.toasts.push(...r.toasts, addedToast(r.n));
       res.undos.push(...r.undos);
-      history.push({ role: 'model', text: 'Done. Added ' + r.n + '.', debug: 'local, no AI call' });
+      history.push({ role: 'model', text: 'Done. Added ' + r.n + '.' + heldNote(r.held), debug: 'local, no AI call' });
+      return res;
+    }
+    if (r.held > 0) {
+      res.toasts.push(...r.toasts);
+      history.push({
+        role: 'model',
+        local: true,
+        text: 'Nothing added.' + heldNote(r.held),
+        debug: 'local, no AI call',
+      });
       return res;
     }
     if (r.toasts.length || expired) {
@@ -163,7 +233,7 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   }
   const lp: ReturnType<typeof localParse> = aboutApp
     ? { sure: false, why: 'a sentence about the app', ask: '' }
-    : localParse(fixTypos(text), { st, settings: res.world.settings, now: d.now });
+    : localParse(fixTypos(text), { st, settings: res.world.settings, now: d.now, hasAi: d.client.hasAi() });
   if (lp.sure) {
     replacePending(history);
     lp.items.forEach((p) => tagCard(p, text, res.world.settings));
@@ -198,7 +268,7 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   let parseErr = '';
   if (raw) {
     try {
-      out = JSON.parse(raw) as ChatOut;
+      out = JSON.parse(unfence(raw)) as ChatOut;
     } catch {
       out = null;
       parseErr = 'not valid JSON: ' + String(raw).slice(0, 80);
@@ -250,12 +320,22 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
       cat: 'reminder',
       text: e.label.trim().slice(0, 40),
       time: fixHHMM(e.time),
-      repeat: (REPEAT_ENUM as readonly string[]).includes(e.repeat as string) ? (e.repeat as string) : 'daily',
+      repeat: (REPEAT_ENUM as readonly string[]).includes(e.repeat as string)
+        ? (e.repeat as string)
+        : e.replaces
+          ? undefined
+          : 'daily',
       replaces: String(e.replaces || '').trim(),
       remove: e.remove === true,
       day: 'today',
       status: 'pending',
     };
+    // the built-in water reminder has a gap, not a time: take it from the words ("every 2 hours")
+    if (!p.remove && /^(?:the |my )?(?:water|paani|pani)(?: reminders?)?$/i.test(p.replaces || '')) {
+      const n = /\d{1,3}\s*(?:h(?:ou)?rs?|h|min(?:ute)?s?)\b/i.exec(e.label + ' ' + text);
+      p.replaces = 'water';
+      p.text = n ? 'water every ' + n[0] : 'water';
+    }
     // linked to a meal: from the AI's fields, or from the words ("after lunch", "khane ke baad")
     const link = p.remove ? null : aiMealLink(e, text, remList.length, res.world.settings, d.now);
     if (link) {
@@ -321,7 +401,13 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   }
   // a question the AI already asked is not asked again: the default stays
   if (nothing && o.action !== 'add_pending' && /\?\s*$/.test(String(o.reply || '')) && askedBefore(todays(), o.reply)) {
-    history.push({ role: 'model', local: true, noted, text: KEPT_MSG, debug: client.routeInfo() + ' | same question again' });
+    history.push({
+      role: 'model',
+      local: true,
+      noted,
+      text: KEPT_MSG,
+      debug: client.routeInfo() + ' | same question again',
+    });
     return res;
   }
   const refused = Array.from(new Set(act.refused)).join(' ');

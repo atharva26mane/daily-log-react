@@ -46,6 +46,15 @@ export const REPEAT_NAME: Readonly<Record<string, string>> = {
   weekends: 'weekends',
 };
 export const MEAL_DEFAULTS = { breakfast: '08:30', lunch: '13:00', dinner: '20:30' } as const;
+/** Most action cards one reply may create; the rest is asked for again. */
+export const MAX_ACTION_CARDS = 10;
+/** Actions that remove something. "yes" never applies them: each needs its own Apply tap. */
+export const DELETE_ACTIONS: readonly string[] = ['log_delete', 'todo_delete', 'reminder_delete'];
+
+/** A card that deletes an entry, a to-do or a reminder (the AI's delete actions). */
+export function isDeletion(p: { cat: string; action?: string }): boolean {
+  return p.cat === 'action' && DELETE_ACTIONS.includes(p.action || '');
+}
 
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -742,6 +751,11 @@ export function checkActions(
 ): CheckedActions {
   const res: CheckedActions = { cards: [], timeCards: [], refused: [] };
   (Array.isArray(list) ? (list as RawAction[]) : []).forEach((a) => {
+    if (res.cards.length >= MAX_ACTION_CARDS) {
+      const capMsg = 'I can make up to ' + MAX_ACTION_CARDS + ' changes in one reply. Ask me for the rest next.';
+      if (!res.refused.includes(capMsg)) res.refused.push(capMsg);
+      return;
+    }
     const n = normalizeAction(a);
     const name = n.name;
     const args = n.args;

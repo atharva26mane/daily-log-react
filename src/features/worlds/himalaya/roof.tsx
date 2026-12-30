@@ -137,7 +137,9 @@ export function Roof({ m, a }: WorldProps) {
         </div>
       </div>
       <div className="him-num">
-        <h2 id="wd-ml">{shown.toLocaleString('en-IN')}</h2>
+        <h2 id="wd-ml" className={String(Math.abs(Math.round(shown))).length >= 7 ? 'is-long' : undefined}>
+          {shown.toLocaleString('en-IN')}
+        </h2>
         <p id="wd-left">
           {!w.reached
             ? `ml today. ${w.left.toLocaleString('en-IN')} more and the kite is at the top`

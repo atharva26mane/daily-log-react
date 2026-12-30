@@ -180,6 +180,8 @@ const ROWS: Row[] = [
     moves: [...WATER, 'undo'],
     act: async (p) => {
       await tap(p, '#wd-undo');
+      // the clock stands still here: a second tap at the same moment is a double tap and is ignored
+      await p.clock.setFixedTime(new Date(at('14:30').getTime() + 1000));
       await tap(p, '#wd-undo');
     },
   },
@@ -276,6 +278,8 @@ const ROWS: Row[] = [
     act: async (p) => {
       await tap(p, '[data-id="td1"] .td-check');
       await p.waitForTimeout(900);
+      // the test's clock stands still, so move it on: the app ignores a second tap at the same moment
+      await p.clock.setFixedTime(new Date(at('14:30').getTime() + 1000));
       await tap(p, '[data-id="td1"] .td-check');
     },
   },

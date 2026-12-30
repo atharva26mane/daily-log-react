@@ -9,8 +9,9 @@
   font-size: var(--fs-md);
   line-height: var(--lh-body);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-  padding: var(--sp-6) var(--sp-4) calc(var(--sp-6) + var(--safe-bottom));
+  padding: var(--sp-6) max(var(--sp-4), env(safe-area-inset-right, 0px)) calc(var(--sp-6) + var(--safe-bottom)) max(var(--sp-4), env(safe-area-inset-left, 0px));
   max-height: 92vh;
+  max-height: 92dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -35,6 +36,16 @@
 .sheet.r5-sheet textarea,
 .sheet.r5-sheet select {
   font-family: inherit;
+}
+@media (max-height: 480px) {
+  .sheet.r5-sheet .r5-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: var(--sp-1);
+    padding-bottom: var(--sp-1);
+    background: var(--bg);
+  }
 }
 .r5-head {
   display: flex;

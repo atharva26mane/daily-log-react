@@ -3,7 +3,15 @@
 // (server/ai-function, anyone approved), and the rules below (no AI, offline, or the server says no).
 // From an AI answer only the kind, name, marks, look and a reason code are read, and each draft goes
 // through counterCheck. No sentence written by an AI is ever shown.
-import { COUNT_LOOKS, LABEL_MAX, NAME_MAX, counterCheck, type CountLook, type CounterDraft } from '../track/counters';
+import {
+  COUNT_LOOKS,
+  LABEL_MAX,
+  MARK_MAX,
+  NAME_MAX,
+  counterCheck,
+  type CountLook,
+  type CounterDraft,
+} from '../track/counters';
 
 export const TEXT_MAX = 300;
 export const MISSING = {
@@ -18,8 +26,13 @@ export const MISSING = {
 } as const;
 export type Missing = keyof typeof MISSING;
 
+/** `notes`: what was trimmed or cut from the AI's name or marks, shown to the person. */
 export type MakerAnswer =
-  { kind: 'counter' | 'ask'; draft: CounterDraft } | { kind: 'cant'; missing: Missing } | { kind: 'unsure' };
+  | { kind: 'counter' | 'ask'; draft: CounterDraft; notes?: string[] }
+  | { kind: 'cant'; missing: Missing }
+  | { kind: 'unsure' }
+  /** The AI gave a usable-looking answer that the counter rules refuse: shown, never replaced by the phone rules. */
+  | { kind: 'rejected'; reason: string; notes: string[] };
 
 export interface MakerInput {
   text: string;
@@ -64,8 +77,18 @@ export function makerBody(i: MakerInput) {
   };
 }
 
-/** Read an AI answer. null = not usable. */
+/** Read an AI answer. null = not usable (or refused: see parseAnswerDetail). */
 export function parseAnswer(raw: string | null | undefined): MakerAnswer | null {
+  const a = parseAnswerDetail(raw);
+  return a && a.kind !== 'rejected' ? a : null;
+}
+
+/**
+ * Read an AI answer. null = not JSON or not the answer shape (the phone rules may take over). A counter or
+ * question that the counter rules refuse is `kind: 'rejected'` with the reason; trimmed or cut names and marks
+ * are listed in `notes`.
+ */
+export function parseAnswerDetail(raw: string | null | undefined): MakerAnswer | null {
   if (!raw || raw.length > 4000) return null;
   let o: unknown;
   try {
@@ -83,10 +106,36 @@ export function parseAnswer(raw: string | null | undefined): MakerAnswer | null 
   if (typeof a.name !== 'string' || !Array.isArray(a.marks) || !a.marks.every((m) => typeof m === 'string'))
     return null;
   const look = COUNT_LOOKS.find((l) => l === a.look) || 'slate';
-  const marks = (a.marks as string[]).map((m) => m.trim()).filter(Boolean);
-  const draft = draftOf(a.name.trim(), marks, look);
-  if (counterCheck(draft, [])) return null;
-  return { kind: a.kind === 'ask' && marks.length > 1 ? 'ask' : 'counter', draft };
+  // Whitespace trimmed from a name or mark is reported. Anything too long or too many is refused with the reason
+  // (never cut without a word), and a refused answer is shown, not replaced by the phone rules.
+  const notes: string[] = [];
+  const name = a.name.trim();
+  if (name !== a.name) notes.push('The name was trimmed to "' + name + '".');
+  const marks: string[] = [];
+  for (const m of a.marks as string[]) {
+    const t = m.trim();
+    if (!t) {
+      notes.push('An empty mark was left out.');
+      continue;
+    }
+    if (t !== m) notes.push('The mark was trimmed to "' + t + '".');
+    marks.push(t);
+  }
+  const refuse = (reason: string): MakerAnswer => ({ kind: 'rejected', reason, notes });
+  if (name.length > NAME_MAX) return refuse('The name is longer than ' + NAME_MAX + ' letters.');
+  const long = marks.find((m) => m.length > LABEL_MAX);
+  if (long) return refuse('The mark "' + long.slice(0, 24) + '" is longer than ' + LABEL_MAX + ' letters.');
+  if (marks.length > MARK_MAX) return refuse('It has ' + marks.length + ' marks; the most is ' + MARK_MAX + '.');
+  // private words never become a name or a button on Home
+  if ([name, ...marks].some(isUrge)) return { kind: 'counter', draft: urgeDraft(look) };
+  const draft = draftOf(name, marks, look);
+  const bad = counterCheck(draft, []);
+  if (bad) return refuse(bad);
+  return {
+    kind: a.kind === 'ask' && marks.length > 1 ? 'ask' : 'counter',
+    draft,
+    ...(notes.length ? { notes } : {}),
+  };
 }
 
 export interface MakerDeps {
@@ -100,7 +149,7 @@ export interface MakerDeps {
 
 /** Ask the AI if it can be reached. null = use the rules on the phone. */
 export async function askAi(i: MakerInput, d: MakerDeps): Promise<MakerAnswer | null> {
-  if (!d.online) return null;
+  if (!d.online || isUrge(i.text)) return null;
   try {
     let raw: string | null | undefined;
     if (d.aiOn) raw = await d.generate(makerBody(i), 8000);
@@ -110,8 +159,8 @@ export async function askAi(i: MakerInput, d: MakerDeps): Promise<MakerAnswer | 
       raw = (await d.server({ counterMaker: { text: i.text.slice(0, TEXT_MAX), asked: !!i.asked, current } }, 8000))
         .text;
     }
-    const a = parseAnswer(raw);
-    return a && i.asked && a.kind === 'ask' ? { kind: 'counter', draft: a.draft } : a;
+    const a = parseAnswerDetail(raw);
+    return a && i.asked && a.kind === 'ask' ? { ...a, kind: 'counter' } : a;
   } catch {
     return null;
   }
@@ -132,6 +181,12 @@ const CANT: [Missing, RegExp][] = [
 ];
 
 const STOP = ['Stopped myself', 'It happened'];
+/** Private habits (masturbation, porn): a real habit to count, with a name that is fine to see on Home. */
+const URGE_RE = /\b(ma[sr]+t[ue]r?bat\w*|fap\w*|porn\w*|no ?fap|jerk(ing)? off|hast ?maithun|muth ?maa?r\w*|sex\w*)\b/i;
+const urgeDraft = (look: CountLook = 'slate') => draftOf('Urge control', ['Resisted', 'Gave in'], look);
+/** True when the words are about a private urge: made on the phone, so the words are not sent to the AI. */
+export const isUrge = (text: string) => URGE_RE.test(text);
+
 const TOPICS: { re: RegExp; name: string; marks: string[]; ask?: boolean; look?: CountLook }[] = [
   {
     re: /\b(bad words?|swear\w*|curs(e|es|ing)|gaa?li(yan|yaan)?|abus\w+)\b/,
@@ -174,6 +229,7 @@ const TOPICS: { re: RegExp; name: string; marks: string[]; ask?: boolean; look?:
   { re: /\b(late|der se)\b/, name: 'Being late', marks: ['On time', 'Late'] },
   { re: /\binterrupt\w*\b/, name: 'Interrupting', marks: ['Waited', 'Interrupted'] },
   { re: /\b(complain\w*|shikayat)\b/, name: 'Complaining', marks: STOP },
+  { re: /\burges?\b/, name: 'Urge control', marks: ['Resisted', 'Gave in'] },
 ];
 
 const clean = (s: string) =>
@@ -206,6 +262,7 @@ function generic(t: string): CounterDraft | null {
 export function localMake(text: string): MakerAnswer {
   const t = clean(text.slice(0, TEXT_MAX));
   if (!t) return { kind: 'unsure' };
+  if (isUrge(t)) return { kind: 'counter', draft: urgeDraft() };
   for (const [missing, re] of CANT) if (re.test(t)) return { kind: 'cant', missing };
   const hit = TOPICS.find((x) => x.re.test(t));
   if (hit) return { kind: hit.ask ? 'ask' : 'counter', draft: draftOf(hit.name, [...hit.marks], hit.look) };
@@ -226,6 +283,23 @@ export function pickMarks(answer: string, d: CounterDraft): CounterDraft | null 
   const words = t.split(' ').filter((w) => w.length > 2 && !['only', 'when', 'the'].includes(w));
   const hits = d.marks.filter((m) => words.some((w) => clean(m).includes(w.slice(0, 4))));
   return hits.length ? { ...d, marks: hits } : null;
+}
+
+/** The message when a typed new name or mark is too long to keep whole; '' when it fits. */
+export function editTooLong(text: string): string {
+  const t = text
+    .replace(/[“”"]/g, '')
+    .replace(/[.!]+$/, '')
+    .trim();
+  let m = /^(?:rename|call) (?:it|the counter)(?: to| as)? (.+)$/i.exec(t);
+  if (m)
+    return m[1].trim().length > NAME_MAX ? 'A name can have up to ' + NAME_MAX + ' letters. Try a shorter one.' : '';
+  m =
+    /^(?:rename|change) .+? to (.+)$/i.exec(t) ||
+    /^add (?:a |one )?(?:mark |button )?(?:called |named |for )?(.+)$/i.exec(t);
+  return m && m[1].trim().length > LABEL_MAX
+    ? 'A mark can have up to ' + LABEL_MAX + ' letters. Try a shorter one.'
+    : '';
 }
 
 /** "add almost", "remove x", "rename x to y", "call it y", "change the look". null = not understood. */

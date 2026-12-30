@@ -25,20 +25,96 @@ export interface RemAddEnv extends TodoEnv {
   alertsOn: boolean;
 }
 
+/** "water", "the water reminder", "my water alert": the built-in water reminder, not a custom one. */
+function isWaterName(name: string | undefined): boolean {
+  const k = String(name || '')
+    .toLowerCase()
+    .replace(/\b(reminders?|alerts?)\b/g, ' ')
+    .replace(/^\s*(the|my)\b/, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return k === 'water';
+}
+
+/** The fixed gaps Settings > Reminders offers for water, in minutes. */
+const WATER_GAPS = [60, 120, 180];
+
+/** The gap a water change asks for, in minutes: "every 2 hours", "120 min", "water 60"; 0 when there is none. */
+function waterGapOf(p: { text: string }): number {
+  const m = /\b(\d{1,3})\s*(h(?:ou)?rs?\b|h\b)?/i.exec(p.text || '');
+  return m ? +m[1] * (m[2] ? 60 : 1) : 0;
+}
+
+/** Changes reminders.water (its gap in minutes is kept in `mode`). Never adds a custom reminder. */
+function waterChange(
+  settings: Settings,
+  p: Pick<Proposal, 'text' | 'time' | 'remove'>,
+): { settings: Settings; toast: string } {
+  const rr = remOf(settings);
+  if (p.remove) {
+    return {
+      settings: { ...settings, reminders: { ...rr, water: { ...rr.water, on: false } } },
+      toast: 'Water reminder turned off',
+    };
+  }
+  const gap = waterGapOf(p);
+  if (!WATER_GAPS.includes(gap))
+    return { settings, toast: 'The water reminder can ring every 1, 2 or 3 hours. Which one?' };
+  return {
+    settings: { ...settings, reminders: { ...rr, water: { ...rr.water, on: true, mode: String(gap) } } },
+    toast: 'Water reminder set to every ' + gap / 60 + (gap === 60 ? ' hour' : ' hours'),
+  };
+}
+
+/** The one custom reminder a name means. Several with the same name: the time picks one, else the user is asked. */
+function resolveOne(
+  list: readonly CustomReminder[],
+  name: string,
+  loose: boolean,
+  time?: string,
+): { found: CustomReminder[]; ask: string } {
+  const m = matchReminders(list, name, loose);
+  if (m.ambiguous.length) return { found: [], ask: whichToast(m.ambiguous) };
+  let f = m.found;
+  if (f.length > 1 && time) {
+    const same = f.filter((x) => x.time === time);
+    if (same.length === 1) f = same;
+  }
+  if (f.length > 1) {
+    const label = f[0].label;
+    return {
+      found: [],
+      ask:
+        'More than one reminder called "' +
+        label +
+        '". Say its time too, for example "' +
+        label +
+        ' at ' +
+        f[0].time +
+        '".',
+    };
+  }
+  return { found: f, ask: '' };
+}
+
 /** Old __remAdd(p). */
 export function remAdd(
   settings: Settings,
   p: Pick<Proposal, 'text' | 'time' | 'repeat' | 'replaces' | 'remove' | 'once' | 'due' | 'meal'>,
   env: RemAddEnv,
 ): { settings: Settings; toast: string } {
+  const target = p.replaces || p.text;
+  const hasCustomWater = remOf(settings).custom.some((x) => (x.label || '').trim().toLowerCase() === 'water');
+  // "remind me about water at 9 pm" is an ordinary reminder; only a change or a removal means the built-in one
+  if (isWaterName(target) && !hasCustomWater && (p.remove || p.replaces)) return waterChange(settings, p);
+  const rr = remOf(settings);
   if (p.remove) {
-    const rr = remOf(settings);
-    const m = matchReminders(rr.custom, p.replaces || p.text, true);
-    if (m.ambiguous.length) return { settings, toast: whichToast(m.ambiguous) };
-    const custom = rr.custom.filter((x) => !m.found.includes(x));
+    const hit = resolveOne(rr.custom, target, true, p.time);
+    if (hit.ask) return { settings, toast: hit.ask };
+    const custom = rr.custom.filter((x) => !hit.found.includes(x));
     return {
       settings: { ...settings, reminders: { ...rr, custom } },
-      toast: m.found.length ? 'Reminder removed' : 'No reminder with that name',
+      toast: hit.found.length ? 'Reminder removed' : 'No reminder with that name',
     };
   }
   // a meal-linked reminder follows each day's meal, so it is always a repeating one
@@ -53,27 +129,26 @@ export function remAdd(
       toast: setToast(p.time, n.moved, env.alertsOn),
     };
   }
-  const days = p.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : p.repeat === 'weekends' ? [0, 6] : [];
-  const r = remOf(settings);
+  // no repeat given: an existing reminder keeps its days
+  const days = p.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : p.repeat === 'weekends' ? [0, 6] : p.repeat ? [] : undefined;
   // a new reminder only updates one with exactly its name; "replaces" may name an existing one loosely
-  const m = matchReminders(r.custom, p.replaces || p.text, !!p.replaces);
-  if (m.ambiguous.length) return { settings, toast: whichToast(m.ambiguous) };
-  const i = m.found.length ? r.custom.indexOf(m.found[0]) : -1;
+  const hit = resolveOne(rr.custom, target, !!p.replaces);
+  if (hit.ask) return { settings, toast: hit.ask };
+  const ex = hit.found[0];
   let custom: CustomReminder[];
-  if (i >= 0) {
-    const ex: CustomReminder = { ...r.custom[i], time: p.time, days, on: true };
-    if (p.replaces) ex.label = p.text;
-    if (meal) ex.meal = meal;
-    else delete ex.meal;
-    custom = r.custom.slice();
-    custom[i] = ex;
+  if (ex) {
+    const nx: CustomReminder = { ...ex, time: p.time, days: days ?? ex.days, on: true };
+    if (p.replaces) nx.label = p.text;
+    if (meal) nx.meal = meal;
+    else delete nx.meal;
+    custom = rr.custom.map((x) => (x === ex ? nx : x));
   } else {
-    custom = r.custom.concat([
+    custom = rr.custom.concat([
       {
         id: env.now.getTime().toString(36) + (env.rand || Math.random)().toString(36).slice(2, 4),
         label: p.text,
         time: p.time,
-        days,
+        days: days ?? [],
         on: true,
         src: 'ai',
         ...(meal ? { meal } : {}),
@@ -81,15 +156,12 @@ export function remAdd(
     ]);
   }
   return {
-    settings: { ...settings, reminders: { ...r, custom } },
-    toast:
-      i >= 0
-        ? 'Reminder updated'
-        : env.alertsOn
-          ? 'Reminder added' + (meal ? ', ' + mealGapText(meal) : '')
-          : 'Added' +
-            (meal ? ', ' + mealGapText(meal) : '') +
-            '. Turn on alerts in Settings > Reminders to get notified',
+    settings: { ...settings, reminders: { ...rr, custom } },
+    toast: ex
+      ? 'Reminder updated'
+      : env.alertsOn
+        ? 'Reminder added' + (meal ? ', ' + mealGapText(meal) : '')
+        : 'Added' + (meal ? ', ' + mealGapText(meal) : '') + '. Turn on alerts in Settings > Reminders to get notified',
   };
 }
 
@@ -109,9 +181,10 @@ export function normMed(tx: unknown): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
-const toMin = (t: unknown) => {
-  const p = String(t || '0:0').split(':');
-  return +p[0] * 60 + (+p[1] || 0);
+/** Minutes of an "HH:MM" time, or NaN when there is no valid time (such an entry is left out of the median). */
+const toMin = (t: unknown): number => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ''));
+  return m ? +m[1] * 60 + +m[2] : NaN;
 };
 
 export interface RemSuggestion {
@@ -134,12 +207,14 @@ export function remSuggest(data: AllData, settings: Settings, skip: SkipMap | nu
       if (n.length < 3) return;
       const o = (by[n] = by[n] || { days: {}, mins: [], raw: e.text });
       o.days[k] = 1;
-      o.mins.push(toMin(e.time));
+      const mn = toMin(e.time);
+      if (Number.isFinite(mn)) o.mins.push(mn);
     });
   }
   const keys = Object.keys(by).filter(
     (n) =>
       Object.keys(by[n].days).length >= 3 &&
+      by[n].mins.length > 0 &&
       !(sk[n] && now.getTime() - sk[n] < REMSUG_SKIP_MS) &&
       !r.custom.some((x) => {
         const l = (x.label || '').toLowerCase();

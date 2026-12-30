@@ -26,6 +26,8 @@ interface Item extends ToastOptions {
   msg: string;
   host: string;
   closing: boolean;
+  /** Epoch ms when it closes by itself. Fixed at show time, so a remount never restarts it. */
+  until: number;
 }
 
 let items: Item[] = [];
@@ -49,12 +51,25 @@ function removeToast(id: number) {
   items = items.filter((t) => t.id !== id);
   emit();
 }
+/** A host left the screen: its toasts (and any Undo on them) go with it, so they never come back stale. */
+function dropHost(host: string) {
+  if (!items.some((t) => t.host === host)) return;
+  items = items.filter((t) => t.host !== host);
+  emit();
+}
 
 export function showToast(msg: string, o: ToastOptions = {}): { close: () => void } {
   const host = o.host || 'main';
   const id = nextId++;
-  items = items.map((t) => (t.host === host && !t.closing ? { ...t, closing: true } : t));
-  items = [...items, { ...o, id, msg, host, closing: false }];
+  const duration = o.duration || (o.action ? 5000 : 2600);
+  // A new plain toast replaces the plain one showing; a toast with an action (Undo) stays until its time runs out.
+  // At most two with an action: quick taps must not fill the screen.
+  const acts = items.filter((t) => t.host === host && !t.closing && t.action);
+  const oldest = o.action && acts.length > 1 ? acts.slice(0, acts.length - 1) : [];
+  items = items.map((t) =>
+    t.host === host && !t.closing && (!t.action || oldest.includes(t)) ? { ...t, closing: true } : t,
+  );
+  items = [...items, { ...o, id, msg, host, closing: false, until: Date.now() + duration }];
   emit();
   return { close: () => closeToast(id) };
 }
@@ -81,9 +96,9 @@ function ToastView({ t }: { t: Item }) {
         easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-spring').trim() || 'ease-out',
       },
     );
-    const timer = setTimeout(() => closeToast(t.id), t.duration || (t.action ? 5000 : 2600));
+    const timer = setTimeout(() => closeToast(t.id), Math.max(0, t.until - Date.now()));
     return () => clearTimeout(timer);
-  }, [t.id, t.duration, t.action]);
+  }, [t.id, t.until]);
   useEffect(() => {
     if (!t.closing) return;
     const a = anim(
@@ -130,6 +145,7 @@ export interface ToastHostProps {
 export function ToastHost({ host = 'main', inline, className }: ToastHostProps) {
   const all = useSyncExternalStore(subscribe, snapshot, snapshot);
   const mine = all.filter((t) => t.host === host);
+  useEffect(() => () => dropHost(host), [host]);
   return (
     <div className={cx('ds-toasts', inline && 'ds-toasts--static', className)} role="status" aria-live="polite">
       {mine.map((t) => (

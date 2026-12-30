@@ -57,7 +57,7 @@ export const APPLY_AFTER_AWAY_MS = 10 * 60 * 1000;
 const tried = (): Tried => lsJson<Tried>(KEYS.updateTried, { version: '', times: 0 });
 
 let pending: { id: string; version: string } | null = null;
-let busy = false;
+let running: Promise<UpdateResult> | null = null;
 let lastCheck = 0;
 const listeners = new Set<(version: string | null) => void>();
 
@@ -70,10 +70,16 @@ export function onUpdateReady(fn: (version: string | null) => void): () => void 
 const tell = () => listeners.forEach((f) => f(pending ? pending.version : null));
 
 /** Look for a newer version and download it (not apply it). */
-export async function checkForUpdate(): Promise<UpdateResult> {
-  if (!isNative()) return 'web';
-  if (busy) return pending ? 'ready' : 'none';
-  busy = true;
+export function checkForUpdate(): Promise<UpdateResult> {
+  if (!isNative()) return Promise.resolve('web');
+  // one check at a time: a second caller (the button, during the check made at opening) gets the same answer
+  running ??= lookAndDownload().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function lookAndDownload(): Promise<UpdateResult> {
   lastCheck = Date.now();
   try {
     const { CapacitorHttp } = await import('@capacitor/core');
@@ -99,14 +105,12 @@ export async function checkForUpdate(): Promise<UpdateResult> {
     return 'ready';
   } catch {
     return 'error';
-  } finally {
-    busy = false;
   }
 }
 
-/** Switch to the downloaded version (the page reloads). */
-export async function applyUpdate(): Promise<void> {
-  if (!pending) return;
+/** Switch to the downloaded version (the page reloads). False = the phone could not switch to it. */
+export async function applyUpdate(): Promise<boolean> {
+  if (!pending) return false;
   try {
     const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
     const t = tried();
@@ -115,9 +119,12 @@ export async function applyUpdate(): Promise<void> {
       JSON.stringify({ version: pending.version, times: t.version === pending.version ? t.times + 1 : 1 }),
     );
     await CapacitorUpdater.set({ id: pending.id });
+    return true;
   } catch {
     pending = null;
+    store.setLocal(KEYS.updateWaiting, null, { quiet: true });
     tell();
+    return false;
   }
 }
 

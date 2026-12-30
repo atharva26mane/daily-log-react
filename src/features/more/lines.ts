@@ -37,7 +37,9 @@ export function placeLines(i: LinesIn): Record<PlaceId, string> {
 
   const todos = s.todos as PlanTodo[] | undefined;
   // copies: reading progress may tick a step whose to-do is done
-  const act = activePlans(((s.plans || []) as PlanItem[]).map((p) => ({ ...p, steps: p.steps.map((x) => ({ ...x })) })));
+  const act = activePlans(
+    ((s.plans || []) as PlanItem[]).map((p) => ({ ...p, steps: p.steps.map((x) => ({ ...x })) })),
+  );
   const one = act.length === 1 ? progress(act[0], todos) : null;
 
   const st = forestStats(firstDay(data, today), today, waterOf, goal);
@@ -65,7 +67,11 @@ export function placeLines(i: LinesIn): Record<PlaceId, string> {
     friends: i.member
       ? weekScore(today, { data, todos: s.todos, goal, waterTotal: getWaterTotal }).points + ' points this week'
       : 'Join the leaderboard',
-    reminders: next ? 'Next at ' + clock12(homeToMin(next.time)) : custom.length ? custom.length + ' set' : 'None set yet',
+    reminders: next
+      ? 'Next at ' + clock12(homeToMin(next.time))
+      : custom.length
+        ? custom.length + ' set'
+        : 'None set yet',
     meds: low
       ? low + ' running low'
       : doses.length

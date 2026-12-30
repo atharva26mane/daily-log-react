@@ -8,6 +8,13 @@ import { todoAdd, type TodoEnv } from './todoAdd';
 import type { CleanPlan, Proposal } from './types';
 
 export const MAX_PLANS = 12;
+/** Steps kept from one plan; more than this is trimmed and the user is told. */
+export const MAX_STEPS = 50;
+const PLAN_NEEDS = 'A plan needs a title and at least 2 steps.';
+
+/** The steps of a stored plan that are real objects with text (malformed ones are skipped). */
+const stepsOf = (p: Pick<Plan, 'steps'>): PlanStep[] =>
+  Array.isArray(p.steps) ? p.steps.filter((x) => !!x && typeof x.text === 'string') : [];
 
 const uid = (env: TodoEnv) => env.now.getTime().toString(36) + (env.rand || Math.random)().toString(36).slice(2, 6);
 const jd = (k: string) => {
@@ -38,13 +45,13 @@ interface RawPlan {
   steps?: unknown;
 }
 
-/** A clean plan from AI output, or null (title needed, 2 to 10 steps). */
+/** A clean plan from AI output, or null (title needed, 2 or more usable steps; at most MAX_STEPS are kept). */
 export function planClean(o: unknown, env: TodoEnv): CleanPlan | null {
   const r = o as RawPlan | null;
   if (!r || typeof r.title !== 'string' || !r.title.trim()) return null;
   const steps = (Array.isArray(r.steps) ? (r.steps as { text?: unknown; due?: unknown }[]) : [])
     .filter((x) => x && typeof x.text === 'string' && x.text.trim())
-    .slice(0, 10)
+    .slice(0, MAX_STEPS)
     .map((x) => ({
       id: uid(env),
       text: String(x.text).trim().slice(0, 100),
@@ -72,12 +79,11 @@ export function planAdd(
   o: unknown,
   env: TodoEnv,
 ): { settings: Settings; plan: Plan | null; toast: string } {
-  let c: CleanPlan | null = planClean(o, env);
-  if (!c) {
-    const r = o as RawPlan | null;
-    c = r && r.title && Array.isArray(r.steps) ? (r as unknown as CleanPlan) : null;
-    if (!c) return { settings, plan: null, toast: '' };
-  }
+  // invalid output is never saved: no clean plan means nothing is added, and the user is told why
+  const c: CleanPlan | null = planClean(o, env);
+  if (!c) return { settings, plan: null, toast: PLAN_NEEDS };
+  const rawSteps = (o as RawPlan).steps;
+  const trimmed = Array.isArray(rawSteps) && rawSteps.length > MAX_STEPS;
   const list: Plan[] = Array.isArray(settings.plans) ? settings.plans.slice() : [];
   const rep = c.replaces;
   const exI = rep ? list.findIndex((p) => p.title.toLowerCase() === rep.toLowerCase()) : -1;
@@ -85,7 +91,7 @@ export function planAdd(
   if (exI >= 0) {
     const ex = list[exI];
     const keep: Record<string, PlanStep> = {};
-    ex.steps.forEach((st) => {
+    stepsOf(ex).forEach((st) => {
       keep[st.text.toLowerCase()] = st;
     });
     const steps = c.steps.map((st) => {
@@ -98,7 +104,7 @@ export function planAdd(
     // make room by dropping finished plans only (oldest first)
     for (let i = list.length - 1; i >= 0 && list.length >= MAX_PLANS; i--) {
       const x = list[i];
-      if (x.doneAt || x.steps.every((st) => stepDone(st, settings))) list.splice(i, 1);
+      if (x.doneAt || isFinished(x, settings)) list.splice(i, 1);
     }
     if (list.length >= MAX_PLANS)
       return { settings, plan: null, toast: 'You have ' + MAX_PLANS + ' plans already. Finish or delete one first.' };
@@ -130,12 +136,22 @@ export function planAdd(
   return {
     settings: s,
     plan: pl,
-    toast: 'Plan added' + (n ? ' and ' + n + (n === 1 ? ' step' : ' steps') + ' in your to-dos' : ''),
+    toast:
+      'Plan added' +
+      (n ? ' and ' + n + (n === 1 ? ' step' : ' steps') + ' in your to-dos' : '') +
+      (trimmed ? '. Only the first ' + MAX_STEPS + ' steps were kept' : ''),
   };
 }
 
+/** A plan is finished when it was marked done, or when it has steps and every one is done. A 0-step plan is not. */
+function isFinished(p: Plan, settings: Settings): boolean {
+  const steps = stepsOf(p);
+  return !!p.doneAt || (steps.length > 0 && steps.every((st) => stepDone(st, settings)));
+}
+
 /** A step counts as done when it is ticked or its to-do is done (old sd()). */
-function stepDone(st: PlanStep, settings: Settings): boolean {
+function stepDone(st: PlanStep | null | undefined, settings: Settings): boolean {
+  if (!st) return false;
   if (st.done) return true;
   const t = st.todoId ? (settings.todos || []).filter((x) => x && x.id === st.todoId)[0] : null;
   // OLD-BUG-ish: the old sd() also wrote st.done = true here while building AI context; this pure port does not change data.
@@ -150,19 +166,20 @@ export function planCtx(settings: Settings): string {
     'PLANS:\n' +
     a
       .map((p) => {
-        const d = p.steps.filter((x) => stepDone(x, settings)).length;
-        const next = p.steps.filter((x) => !stepDone(x, settings))[0];
+        const steps = stepsOf(p);
+        const d = steps.filter((x) => stepDone(x, settings)).length;
+        const next = steps.filter((x) => !stepDone(x, settings))[0];
         return (
           '- "' +
           p.title +
           '" ' +
           d +
           '/' +
-          p.steps.length +
+          steps.length +
           ' steps done' +
           (p.due ? ', goal date ' + p.due : '') +
           '. Next: ' +
-          ((next && next.text) || 'all done')
+          (next ? next.text : steps.length ? 'all done' : 'no steps yet')
         );
       })
       .join('\n')

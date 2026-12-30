@@ -431,8 +431,8 @@
 .ds-scrim[hidden] { display: none; }
 .ds-scrim.is-open { opacity: 1; }
 .ds-sheet {
-  position: relative; width: 100%; max-width: var(--page-max); max-height: 92vh; overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--sp-2) var(--sp-4) calc(var(--sp-6) + var(--safe-bottom));
+  position: relative; width: 100%; max-width: var(--page-max); max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--sp-2) max(var(--sp-4), env(safe-area-inset-right, 0px)) calc(var(--sp-6) + var(--safe-bottom)) max(var(--sp-4), env(safe-area-inset-left, 0px));
   border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--bg); color: var(--text);
   box-shadow: var(--sh-2);
   transform: translateY(calc(100% * var(--motion))); opacity: var(--motion);
@@ -443,6 +443,10 @@
 .ds-sheet-grab { display: flex; justify-content: center; align-items: center; height: var(--sp-6); margin: 0 calc(var(--sp-4) * -1); cursor: grab; touch-action: none; }
 .ds-sheet-handle { width: 40px; height: 5px; border-radius: var(--r-pill); background: var(--line); }
 .ds-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); touch-action: none; }
+/* phone on its side: the close button stays in view. Not in portrait, where the scene art runs behind the head. */
+@media (max-height: 480px) {
+  .ds-sheet-head { position: sticky; top: 0; z-index: 1; padding-block: var(--sp-1); background: var(--bg); }
+}
 .ds-sheet-head .ds-h2 { flex: 1; min-width: 0; }
 
 /* Toast / hint. Sits above the tab bar, never over the main content. */

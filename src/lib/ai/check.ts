@@ -129,17 +129,20 @@ export function checkChatOut(out: unknown, userText: string, st: CategoryState, 
       return { ask: waterAsk(w.why, w.ml), debug: 'water "' + e.text.slice(0, 40) + '" -> ' + (w.why || 'bad') };
     if (extractWaterMl(e.text) !== w.ml) e.text = 'water ' + w.ml + 'ml';
   }
-  if (waters.length === 1) {
+  if (waters.length) {
+    // the amount the user typed (out of range or not) must match the cards, however many water cards there are
     const uw = parseWaterAmount(userText, settings);
-    if (uw.why === 'none' || (uw.ok && uw.ml !== extractWaterMl(waters[0].text)))
+    const cardMl = waters.reduce((sum, e) => sum + extractWaterMl(e.text), 0);
+    if (uw.why === 'negative') return { ask: waterAsk('negative'), debug: 'water below zero' };
+    if (uw.why === 'range' && uw.ml !== cardMl)
+      return {
+        ask: waterAsk('range', uw.ml),
+        debug: 'water typed ' + uw.ml + ' vs cards ' + cardMl + ' (out of range)',
+      };
+    if (uw.why === 'none' || (uw.ml > 0 && uw.ml !== cardMl))
       return {
         ask: 'How much water was it? For example "250 ml" or "1 glass".',
-        debug:
-          'water amount does not match what you wrote (' +
-          (uw.ml || 'none') +
-          ' vs ' +
-          extractWaterMl(waters[0].text) +
-          ')',
+        debug: 'water amount does not match what you wrote (' + (uw.ml || 'none') + ' vs ' + cardMl + ')',
       };
   }
   return { ok: true, entries };

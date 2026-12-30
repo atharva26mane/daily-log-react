@@ -71,12 +71,21 @@ export function fixTypos(t: unknown): string {
   });
 }
 
+/** "11:30", "11.30 am"; not "0.25" in "0.25 kg paneer" (a quantity). */
+export const CLOCK_DECIMAL_RE =
+  /(?<![\d.])\d{1,2}[:.]\d{2}(?![\d.])(?!\s*(?:kg|gm?s?|ml|lit(?:re|er)s?|ltrs?|l|pcs?|nos?|%)\b)\s*(?:am|pm|a\.m\.|p\.m\.)?/gi;
+
+/** "ate nothing", "had none": no food to log. */
+export const NOTHING_LINE_RE =
+  /\b(?:ate|had|drank|eat|drink|khaya|piya)\s+(?:nothing|none)\b|^\s*(?:nothing|none)(?:\s+(?:today|yet|so far|at all))?\s*[.!]?\s*$/i;
+const PART_SPLIT_RE = /\s*(?:,|&|\+|;|\band\b|\baur\b|\balso\b|\bplus\b|\bthen\b)\s*/i;
+
 /** Removes clock times and day words from a label. */
 export function stripWhenBits(s: unknown): string {
   return String(s || '')
     .replace(/\b\d{1,2}(?::\d{2})?\s*baje\b/gi, ' ')
     .replace(/\b(?:at|by|@)\s*\d{1,2}(?!\d)(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?/gi, ' ')
-    .replace(/\b\d{1,2}[:.]\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)?/gi, ' ')
+    .replace(CLOCK_DECIMAL_RE, ' ')
     .replace(/\b\d{1,2}\s*(?:am|pm)\b/gi, ' ')
     .replace(/\b(today|tomorrow|tmrw|tonight)\b/gi, ' ')
     .replace(/\s+/g, ' ')
@@ -99,6 +108,8 @@ export interface LocalParseCtx {
   st: CategoryState;
   settings: Settings;
   now: Date;
+  /** The AI can take a line with more than one thing in it. */
+  hasAi?: boolean;
 }
 
 /** One line -> cards, or "not sure" (with an optional question to ask instead of calling the AI). */
@@ -110,6 +121,7 @@ export function localParse(raw: unknown, ctx: LocalParseCtx): LocalParse {
   if (!text) return no('empty');
   if (text.length > 120 || text.split(' ').length > 10) return no('long line');
   if (QUEST_RE.test(text)) return no('question');
+  if (NOTHING_LINE_RE.test(text)) return no('nothing eaten', 'Okay, I did not log anything.');
   // "remind me to take vitamin D after lunch": a meal-linked reminder needs no clock time
   const lead = REM_LEAD.exec(text);
   if (lead && REM_AI_RE.test(text)) return no('a repeat for the AI');
@@ -199,6 +211,26 @@ export function localParse(raw: unknown, ctx: LocalParseCtx): LocalParse {
     const w = parseWaterAmount(text, ctx.settings);
     if (!w.ok) return no('water amount', waterAsk(w.why, w.ml));
     body = 'water ' + w.ml + 'ml';
+    // "water 300 ml and chai": only the water part is added, and the rest is said, never dropped silently
+    const left = text
+      .split(PART_SPLIT_RE)
+      .map((x) => x.trim())
+      .filter(
+        (x) => x && matchedCats(x, ctx.st).indexOf('water') < 0 && parseWaterAmount(x, ctx.settings).why === 'none',
+      );
+    if (left.length && ctx.hasAi) return no('more than one thing');
+    if (left.length) {
+      return {
+        sure: true,
+        items: [{ cat, text: body, time: distinct[0] || getCurrentHHMM(ctx.now), day: 'today', status: 'pending' }],
+        reply:
+          'I can only add the water part: "' +
+          body +
+          '". I did not add ' +
+          left.map((x) => '"' + x + '"').join(', ') +
+          '. Send it on its own line if you want it. Okay?',
+      };
+    }
   } else if (cat === 'weight') {
     const mw = /(\d{2,3}(?:\.\d+)?)\s*kg/i.exec(text);
     if (!mw || +mw[1] < 20 || +mw[1] > 300) return no('weight not clear');

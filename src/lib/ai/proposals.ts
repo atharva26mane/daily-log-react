@@ -5,7 +5,7 @@
 import { categoryState, visibleIds } from '../categories/categories';
 import { canEdit, newEntryId, VIEW_ONLY_MSG } from '../entries/entries';
 import { getCurrentHHMM, shiftDateKey, type DayKey } from '../time/day';
-import { runAction } from './actions';
+import { isDeletion, runAction } from './actions';
 import { planAdd } from './plans';
 import { remAdd } from './reminders';
 import { todoAdd } from './todoAdd';
@@ -26,6 +26,8 @@ export interface ApplyResult {
 }
 
 export function addProposal(p: Proposal, w: AiWorld, env: ProposalEnv): ApplyResult {
+  // a card that is already added, skipped or replaced is never applied again (no duplicate saves)
+  if (p.status !== 'pending') return { world: w };
   if (p.cat === 'action') {
     const r = runAction(p, w, env);
     if (!r.ok) {
@@ -82,20 +84,37 @@ export function addProposal(p: Proposal, w: AiWorld, env: ProposalEnv): ApplyRes
   return { world: { ...w, data: { ...w.data, [dateKey]: list.concat([entry]) } } };
 }
 
-/** Apply every pending card in the chat ("yes", "Add all"). Returns the count, toasts and undo steps. */
+/** Shown when "yes" leaves removals waiting for their own Apply tap. */
+export const DELETE_HOLD_TOAST = 'Deletes need their own Apply tap. "Yes" does not delete.';
+
+/**
+ * Apply every pending card in the chat ("yes", "Add all"). Returns the count, toasts and undo steps.
+ * Removals are never applied here: they are counted in `held` and wait for their own Apply.
+ */
 export function addAllPending(
   history: readonly { proposals?: Proposal[] }[],
   w: AiWorld,
   env: ProposalEnv,
   only: (p: Proposal) => boolean = () => true,
-): { world: AiWorld; n: number; toasts: string[]; undos: { p: Proposal; undo: (w: AiWorld) => AiWorld }[] } {
+): {
+  world: AiWorld;
+  n: number;
+  held: number;
+  toasts: string[];
+  undos: { p: Proposal; undo: (w: AiWorld) => AiWorld }[];
+} {
   let world = w;
   let n = 0;
+  let held = 0;
   const toasts: string[] = [];
   const undos: { p: Proposal; undo: (w: AiWorld) => AiWorld }[] = [];
   history.forEach((m) =>
     (m.proposals || []).forEach((p) => {
       if (p.status !== 'pending' || !only(p)) return;
+      if (isDeletion(p)) {
+        held++;
+        return;
+      }
       const r = addProposal(p, world, env);
       world = r.world;
       if (r.toast) toasts.push(r.toast);
@@ -103,7 +122,8 @@ export function addAllPending(
       if ((p.status as Proposal['status']) === 'added') n++;
     }),
   );
-  return { world, n, toasts, undos };
+  if (held) toasts.push(DELETE_HOLD_TOAST);
+  return { world, n, held, toasts, undos };
 }
 
 /** Cards still waiting from another day can no longer be added. Returns how many expired. */
