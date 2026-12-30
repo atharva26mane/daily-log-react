@@ -114,9 +114,11 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+.sheet.r5-sheet.cn-sheet form.cm-say,
 .cm-say {
   display: flex;
-  flex-wrap: nowrap;
+  flex-flow: row nowrap;
+  align-items: center;
   gap: var(--sp-2);
 }
 .cm .cm-say .ds-btn {

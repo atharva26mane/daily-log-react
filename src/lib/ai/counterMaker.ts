@@ -182,7 +182,8 @@ const CANT: [Missing, RegExp][] = [
 
 const STOP = ['Stopped myself', 'It happened'];
 /** Private habits (masturbation, porn): a real habit to count, with a name that is fine to see on Home. */
-const URGE_RE = /\b(ma[sr]+t[ue]r?bat\w*|fap\w*|porn\w*|no ?fap|jerk(ing)? off|hast ?maithun|muth ?maa?r\w*|sex\w*)\b/i;
+const URGE_RE =
+  /\b(ma[sr]+t[ue]r?bat\w*|fap\w*|porn\w*|no ?fap|jerk(ing)? off|hast ?maithun|muth ?maa?r\w*|sex\w*|lust\w*|(?:look|star|watch|see)\w* (?:at )?(?:girls?|women|ladies|boys?|guys|men))\b/i;
 const urgeDraft = (look: CountLook = 'slate') => draftOf('Urge control', ['Resisted', 'Gave in'], look);
 /** True when the words are about a private urge: made on the phone, so the words are not sent to the AI. */
 export const isUrge = (text: string) => URGE_RE.test(text);
@@ -250,7 +251,10 @@ function generic(t: string): CounterDraft | null {
   if (m) return draftOf(short(m[1]), ['Once']);
   m = /\bhow (?:many times|many|much|often)\s+(?:do i |i )?(.+?)(?: (?:do|did|am) i\b.*)?$/.exec(t);
   if (m) return draftOf(short(m[1]), ['Once']);
-  m = /\b(?:stop|quit|avoid|reduce|control|less)\s+(?:my |the )?(.+)$/.exec(t);
+  m =
+    /\b(?:stop|quit|avoid|reduce|control|less)\s+(?:over |on )?(?:myself (?:from |when |while )?)?(?:my |the )?(.+)$/.exec(
+      t,
+    );
   if (m) return draftOf(short(m[1]), STOP);
   m = /^(?:mujhe |main |mai )?(.+?) (?:kam|band|control) (?:karna|karni|karne)\b/.exec(t);
   if (m) return draftOf(short(m[1]), STOP);
@@ -268,6 +272,23 @@ export function localMake(text: string): MakerAnswer {
   if (hit) return { kind: hit.ask ? 'ask' : 'counter', draft: draftOf(hit.name, [...hit.marks], hit.look) };
   const g = generic(t);
   return g && g.name ? { kind: 'counter', draft: g } : { kind: 'unsure' };
+}
+
+/** "I want to control / stop / quit ...": a wish to change a habit, not something that was done. */
+const CONTROL_RE =
+  /\b(?:control(?:ling)?\s+(?:over\s+|on\s+)?(?:myself|my)|self ?control|urges?|(?:want|trying|try|need|cant|cannot|help me)\b.*\b(?:stop|quit|control|resist|give up|get rid of)|control nahi|chh?od(?:na|ni) (?:hai|chaht\w+)|(?:buri|gandi) aadat)\b/;
+/** Lines the AI or the parsers handle: reminders, plans, health numbers, and "stop at the shop". */
+const NOT_CONTROL_RE =
+  /\b(?:remind\w*|alarms?|notif\w*|to-?do|plans?|delete|undo|app|goals?|water|paani|weight|bp|blood|diabetes|sugar level|cholesterol|pain|stop (?:at|by|for))\b/;
+
+/** The counter to offer for a line about self-control in the AI chat; null when the line is about something else. */
+export function controlDraft(text: string): CounterDraft | null {
+  const t = clean(text.replace(/["\u201c\u201d]/g, ' '));
+  if (NOT_CONTROL_RE.test(t) || !(isUrge(t) || CONTROL_RE.test(t))) return null;
+  // "I want to control myself" names no habit
+  if (/^(?:.* )?(?:control(?:ling)? (?:over |on )?myself|self ?control)$/.test(t)) return urgeDraft();
+  const a = localMake(t);
+  return a.kind === 'counter' || a.kind === 'ask' ? a.draft : null;
 }
 
 /** After "what should one tap mean?": a few words become the counter's name. */

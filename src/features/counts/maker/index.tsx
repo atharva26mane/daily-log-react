@@ -13,6 +13,7 @@ import {
   MISSING,
   TEXT_MAX,
   askAi,
+  controlDraft,
   editTooLong,
   isUrge,
   localEdit,
@@ -50,15 +51,32 @@ interface Msg {
   t: string;
 }
 
-export function CounterMaker({ counterId, onDone }: { counterId?: string; onDone: (savedId?: string) => void }) {
+export function CounterMaker({
+  counterId,
+  start,
+  onDone,
+}: {
+  counterId?: string;
+  /** Words said in the AI chat: the counter offered there is ready to create. */
+  start?: string;
+  onDone: (savedId?: string) => void;
+}) {
   const store = useStore();
   const list = counters(store.settings);
   const editing = list.find((c) => c.id === counterId);
   const fromSaved = (): CounterDraft | null =>
     editing ? { name: editing.name, look: editing.look, marks: editing.marks.map((m) => m.label) } : null;
 
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [draft, setDraft] = useState<CounterDraft | null>(fromSaved);
+  const [offered] = useState(() => (start ? controlDraft(start) : null));
+  const [msgs, setMsgs] = useState<Msg[]>(() =>
+    offered && start
+      ? [
+          { me: true, t: start },
+          { me: false, t: 'Like this? You can change the name. Tap Create to keep it.' },
+        ]
+      : [],
+  );
+  const [draft, setDraft] = useState<CounterDraft | null>(() => offered || fromSaved());
   const [ask, setAsk] = useState<{ words: string; draft: CounterDraft | null } | null>(null);
   const [cant, setCant] = useState<{
     words: string;

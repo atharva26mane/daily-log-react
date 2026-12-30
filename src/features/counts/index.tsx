@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { setSettings } from '../../app/actions';
 import { ui, useSheet } from '../../app/ui';
 import { useStore } from '../../app/useStore';
-import { Button, Chip, Chips, haptic, Icon, SegmentedControl,TextField } from '../../components/kit';
+import { Button, Chip, Chips, haptic, Icon, SegmentedControl, TextField } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import {
   counterCheck,
@@ -287,8 +287,9 @@ function Sheet({ name, id, label, children }: { name: string; id: string; label:
 export function CountsLayer() {
   const board = useSheet<string>('counter');
   const edit = useSheet<string | true>('counter-edit');
-  const maker = useSheet<string | true>('counter-maker');
+  const maker = useSheet<string | true | { say: string }>('counter-maker');
   const str = (a: unknown) => (typeof a === 'string' ? a : undefined);
+  const start = typeof maker.arg === 'object' && maker.arg ? maker.arg.say : undefined;
   return (
     <>
       <Sheet name="counts" id="counts-modal" label="Counters">
@@ -303,7 +304,9 @@ export function CountsLayer() {
       </Sheet>
       <Sheet name="counter-maker" id="counter-maker-modal" label="Ask AI for a counter">
         <CounterMaker
+          key={start || 'maker'}
           counterId={str(maker.arg)}
+          start={start}
           onDone={(saved) => {
             ui.close('counter-maker');
             if (saved) ui.open('counter', saved);
