@@ -117,7 +117,7 @@ describe('crisis line in a chat turn', () => {
   it('a normal line is not treated as a crisis (the AI path is unchanged)', async () => {
     const { client, calls } = fakeClient(true, JSON.stringify({ reply: 'ok', action: 'none', entries: [], todos: [], reminders: [] }));
     const history: ChatMsg[] = [];
-    await sendChat('I want to control my urge', history, world(), deps(client));
+    await sendChat('how is my week going', history, world(), deps(client));
     expect(history[history.length - 1].text).not.toBe(CRISIS_MSG);
     expect(calls.length).toBe(1);
   });

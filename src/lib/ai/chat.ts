@@ -17,6 +17,8 @@ import { OPEN_TARGETS, REPEAT_ENUM, TODO_WHEN_ENUM, chatRequest, type ChatPrompt
 import { addAllPending, addedToast, expireCards, replacePending, type ProposalEnv } from './proposals';
 import type { AiWorld, ChatMsg, Proposal } from './types';
 import { aiMealLink, mealPlannedHHMM, stripMeal } from '../reminders/meal';
+import { counters } from '../track/counters';
+import { controlDraft } from './counterMaker';
 import { CRISIS_MSG, isCrisis } from './crisis';
 import { ASK_WHAT_MSG, KEPT_MSG, askedBefore, understandFix } from './fix';
 import { COMPLAINT_RE, drinkOf, drinkText, looksLikeComplaint, mealParse, tagCard } from './meals';
@@ -148,6 +150,25 @@ async function runTurn(textIn: string, history: ChatMsg[], world: AiWorld, d: Ch
   if (isCrisis(text)) {
     history[history.length - 1].local = true;
     history.push({ role: 'model', local: true, text: CRISIS_MSG, debug: 'crisis line, nothing saved, no AI call' });
+    return res;
+  }
+
+  // a wish to control a habit or an urge: answered here every time, with a counter to tap. Private, so not for the AI
+  const cd = controlDraft(text);
+  if (cd) {
+    history[history.length - 1].local = true;
+    const own = counters(res.world.settings).find((c) => c.name.toLowerCase() === cd.name.toLowerCase());
+    history.push({
+      role: 'model',
+      local: true,
+      text: own
+        ? 'Good that you are working on this. You have a counter for it: "' + own.name + '". Tap it each time.'
+        : 'Good that you want to work on this. A counter can help: one tap each time, with ' +
+          cd.marks.map((m) => '"' + m + '"').join(' or ') +
+          '.',
+      count: own ? { id: own.id } : { words: text },
+      debug: 'self-control line, no AI call',
+    });
     return res;
   }
 

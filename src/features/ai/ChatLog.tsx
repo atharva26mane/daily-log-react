@@ -12,6 +12,7 @@ import type { ChatMsg, Proposal } from '../../lib/ai/types';
 import { labelOf } from '../../lib/ai/fix';
 import { MEAL_TAG_NAME } from '../../lib/ai/meals';
 import { cloud } from '../../app/cloud';
+import { ui } from '../../app/ui';
 import { extractWaterMl } from '../../lib/ai/water';
 import { store } from '../../lib/storage/store';
 import { getDayEntries } from '../../lib/entries/entries';
@@ -523,10 +524,10 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('button')) return;
         const t = Date.now();
-        taps.current = taps.current.filter((x) => t - x < 900);
+        taps.current = taps.current.filter((x) => t - x < 2500);
         taps.current.push(t);
-        // which server answered and its size: for the admin only
-        if (taps.current.length >= 3 && cloud.me?.admin) {
+        // which server answered and its size: for the admin only, seven taps (three came by accident)
+        if (taps.current.length >= 7 && cloud.me?.admin) {
           taps.current = [];
           setDbg((d) => !d);
         }
@@ -546,6 +547,20 @@ function AiBubble({ m, mi, pop, onGo }: { m: ChatMsg; mi: number; pop: boolean; 
       {m.open ? (
         <Button variant="outline" className="r2-open" data-open={m.open} onClick={() => onGo(m.open || '')}>
           {openLabel(m.open)}
+        </Button>
+      ) : null}
+      {m.count ? (
+        <Button
+          variant="outline"
+          className="r2-open"
+          data-count=""
+          onClick={() => {
+            ui.openNames().forEach((n) => ui.close(n));
+            if (m.count?.id) ui.open('counter', m.count.id);
+            else ui.open('counter-maker', { say: m.count?.words || '' });
+          }}
+        >
+          {m.count.id ? 'Open the counter' : 'Make this counter'}
         </Button>
       ) : null}
       {m.noted && m.noted.length ? <span className="r2-note">{notedText(m.noted)}</span> : null}

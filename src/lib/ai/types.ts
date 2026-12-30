@@ -95,6 +95,8 @@ export interface ChatMsg {
   proposals?: Proposal[];
   debug?: string;
   open?: string;
+  /** A counter to offer under the line: `id` opens one there is, `words` starts a new one in Ask AI. */
+  count?: { id?: string; words?: string };
   noted?: string[];
 }
 
