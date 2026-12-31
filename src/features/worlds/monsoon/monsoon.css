@@ -263,3 +263,4 @@
 .wd-monsoon .hx-custom button { color: #eafaf4; background: rgba(6, 26, 22, 0.6); padding: 0 18px; }
 .wd-monsoon .mg-say .wd-say input { font-size: 15px; }
 .wd-monsoon .mg-say.wd-say input { font-size: 15px; }
+html[data-look='worlds'][data-mode='dark'] .wd-monsoon { --ink: #eef4f1; }

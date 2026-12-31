@@ -207,3 +207,11 @@
 @keyframes him-fall { to { transform: translateY(260px); } }
 @keyframes him-fog { from { transform: translateX(-120px); } to { transform: translateX(120px); } }
 @keyframes him-flash { 0%, 91%, 94%, 100% { opacity: 0; } 92%, 95% { opacity: 0.45; } }
+
+/* Dark mode: a night-blue sky behind the text, instead of the daytime sky. Light mode is unchanged. */
+html[data-look='worlds'][data-mode='dark'] .wd-himalaya {
+  --a: #1c2638; --b: #22304a; --c: #1d2b33; --d: #2a3a34; --e: #2d3f3a; --f: #27354c; --g: #34445a; --h: #4a4a50;
+  --ink: #eef2f7; --glow: rgba(8, 14, 30, 0.8); --dim: rgba(5, 10, 24, 0.55);
+}
+html[data-look='worlds'][data-mode='dark'] .him-board { color: #eef2f7; }
+html[data-look='worlds'][data-mode='dark'] .wd-himalaya #wd-next-more { color: #eef2f7; }

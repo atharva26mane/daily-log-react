@@ -250,3 +250,13 @@
   .fo-clouds img:nth-child(3) { transform: translateX(-70px); }
   .fo-birds, .fo-leaves { display: none; }
 }
+
+/* Dark mode: the sand ground goes dark, so the light text on it reads. Light mode is unchanged. */
+html[data-look='worlds'][data-mode='dark'] .wd-forest,
+html[data-look='worlds'][data-mode='dark'] .fo-sand { background-color: #1a2219; }
+html[data-look='worlds'][data-mode='dark'] .wd-forest { color: #eef0e4; }
+html[data-look='worlds'][data-mode='dark'] .fo-week p,
+html[data-look='worlds'][data-mode='dark'] .fo-ashore { color: #eef0e4; }
+html[data-look='worlds'][data-mode='dark'] .fo-week p { color: #d7dcc8; }
+html[data-look='worlds'][data-mode='dark'] .fo-today { background: #a6c793; color: #16200f; }
+html[data-look='worlds'][data-mode='dark'] .wd-forest { --hi: #eef0e4; }

@@ -81,6 +81,7 @@ import { setSettings, setPref } from '../../app/actions';
 
 import { WorldBand } from '../worlds/band';
 import { DesignRow } from './DesignRow';
+import { AppearanceRow } from './AppearanceRow';
 import { StateView } from '../states/StateView';
 
 export { SettingsSheets } from './sheets';
@@ -625,6 +626,7 @@ export function SettingsPage() {
         onClick={openSheet('theme')}
       />
     ),
+    mode: has('appearance mode dark light phone device night colour color') && <AppearanceRow key="mode" />,
     design: has(DESIGN_WORDS) && <DesignRow key="design" />,
     size: has('text size font') && (
       <SettingsRow
@@ -803,7 +805,7 @@ export function SettingsPage() {
     group('water', 'Water and meals', [rows.goal, rows.wp2, rows.bottle, rows.sizes]),
     group('rem', 'Reminders and alerts', [rows.alerts]),
     group('track', 'Tracking', [rows.meds, rows.habits, rows.cats, rows.caf, rows.ai]),
-    group('look', 'Appearance', [rows.theme, rows.design, rows.size]),
+    group('look', 'Appearance', [rows.mode, rows.theme, rows.design, rows.size]),
     group('data', 'Data', [rows.backup]),
     group('about', 'About', [rows.update, rows.fb]),
   ];

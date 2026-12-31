@@ -67,3 +67,8 @@ html[data-mode='dark'] .wa-scene .wa-only-l { display: none; }
   .wa-scene .wa-drift { transform: translateX(40cqw); }
   .wa-scene .wa-train { transform: translateX(-60cqw); }
 }
+
+/* Dark mode: the world's scenery is dimmed so the bright daytime art does not glare. Text and cards sit above it and are not changed. Light mode is unchanged. */
+html[data-look='worlds'][data-mode='dark'] :is(.fo-art, .vo-sky, .mg-art, .mg-sky, .oc-sky, .oc-skybox, .him-art, .him-sky) {
+  filter: brightness(0.6);
+}
