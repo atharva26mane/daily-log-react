@@ -284,3 +284,11 @@
 @media (prefers-reduced-motion: reduce) {
   .wd-water *, .wd-water *::before, .wd-water *::after { animation: none !important; transition: none !important; }
 }
+
+/* Dark mode: the quick-add plates keep a light ink so they read on the dark ground. Light mode is unchanged. */
+html[data-look='worlds'][data-mode='dark'] .ww-forest .ww-add { color: #eef0e4; }
+
+/* Dark mode: the water screen's words (header, amounts, labels) take the light ink on every world's ground. Light mode is unchanged. */
+html[data-look='worlds'][data-mode='dark'] .ww-stage { --ink: #eef0e4; }
+html[data-look='worlds'][data-mode='dark'] .ww-lab { color: #eef0e4; }
+html[data-look='worlds'][data-mode='dark'] .mo-marks { color: #eef0e4; }

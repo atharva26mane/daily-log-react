@@ -4,6 +4,8 @@
 // (tests/unit/live-guard.test.ts). Feature actions (water, to-dos, entries, ...) live in each feature's actions file
 // and are built on these.
 import { store } from '../lib/storage/store';
+import { KEYS } from '../lib/storage/keys';
+import { lsGet } from '../lib/storage/local';
 import type { AllData, Entry, Settings } from '../lib/storage/types';
 
 /** Replace the settings. */
@@ -49,4 +51,15 @@ export function redraw(what: string): void {
 /** A note this phone keeps for itself that no screen shows (a cache, a count): saved without a redraw. */
 export function setNote(key: string, value: string | null): void {
   store.setLocal(key, value, { quiet: true });
+}
+/** The kit's light / dark / phone choice (daily_log_ds_v1 mode). Other keys already stored there are kept. */
+export function setKitMode(mode: 'light' | 'dark' | 'device'): void {
+  let prev: Record<string, unknown> = {};
+  try {
+    const p = JSON.parse(lsGet(KEYS.dsPrefs) || '{}');
+    if (p && typeof p === 'object') prev = p as Record<string, unknown>;
+  } catch {
+    prev = {};
+  }
+  setPrefJson(KEYS.dsPrefs, { ...prev, mode });
 }

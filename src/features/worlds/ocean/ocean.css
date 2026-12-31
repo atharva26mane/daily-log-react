@@ -345,3 +345,9 @@
 .wd-ocean:is([data-part='dusk'], [data-part='night'], [data-weather='storm']) .oc-hello { text-shadow: 0 1px 6px rgba(8, 14, 36, 0.7); }
 /* the shared pause does not reach pseudo elements */
 .wd-hidden .oc-marine::before, .wd-off .oc-marine::before { animation-play-state: paused; }
+
+/* Dark mode: a deep-sea sky and light lettering, instead of the pale sky. Light mode is unchanged. */
+html[data-look='worlds'][data-mode='dark'] .wd-ocean {
+  --s0: #0c3350; --s1: #123d5c; --s2: #184a6c; --hello: #eef7fb;
+}
+html[data-look='worlds'][data-mode='dark'] .wd-ocean .ww-stage, html[data-look='worlds'][data-mode='dark'] .ww-ocean .ww-stage { --ink: #eef7fb; }

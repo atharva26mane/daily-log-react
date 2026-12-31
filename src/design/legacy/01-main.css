@@ -1650,3 +1650,12 @@
     .prop.editable .prop-text { border-bottom: 1px dashed var(--c-rgb-64-81-59-0p4); cursor: text; }
     .prop-edit { width: 100%; font: inherit; font-size: 15px; color: var(--ink); border: 1px solid var(--forest); border-radius: 8px; padding: 6px 8px; background: var(--c-ffffff); }
     .prop-hint { font-size: 13px; color: var(--moss); margin-top: 6px; }
+
+/* Dark mode: the onboarding's text and cards follow the dark tokens. Light mode is unchanged. */
+html[data-mode='dark'] .onb { color: var(--text); }
+html[data-mode='dark'] .onb-h { color: var(--text); }
+html[data-mode='dark'] .onb-p, html[data-mode='dark'] .onb-link, html[data-mode='dark'] .onb-note,
+html[data-mode='dark'] .onb-card h4, html[data-mode='dark'] .onb-spin, html[data-mode='dark'] .onb-count { color: var(--text-2); }
+html[data-mode='dark'] .onb-chip, html[data-mode='dark'] .onb-card, html[data-mode='dark'] .onb-rank li,
+html[data-mode='dark'] .onb-time, html[data-mode='dark'] .onb-in, html[data-mode='dark'] .onb-ta { background: var(--surface); color: var(--text); }
+html[data-mode='dark'] .onb-primary { background: var(--accent); color: var(--on-accent); }
