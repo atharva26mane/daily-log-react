@@ -240,3 +240,32 @@ for (const world of WORLDS)
     expect(light.ink).toBeGreaterThan(0.7);
     expect(light.glow).toBeLessThan(0.3);
   });
+
+// Dark mode dims each world's scenery. In Himalaya the dimming sat on the whole header, so "Good night", the date, the
+// bell and the week flags turned grey. Nothing that holds words may carry that filter.
+for (const world of WORLDS)
+  test(`${world} dark: the scenery is dimmed, the Home words are not`, async ({ page }) => {
+    await openWorld(
+      page,
+      world,
+      'normal',
+      {
+        daily_log_settings_v1: JSON.stringify({ ...SEEDS.normal.settings, onboarded: 'existing' }),
+        daily_log_ds_v1: JSON.stringify({ mode: 'dark' }),
+        dl_wp2_ci_skip: '2026-12-24',
+        daily_log_morning_v1: '2026-12-24',
+      },
+      '2026-12-24T21:00:00+05:30',
+    );
+    const h1 = page.locator('#world h1').first();
+    await expect(h1).toBeVisible();
+    const dimmed = await h1.evaluate((el) => {
+      const out: string[] = [];
+      for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+        const f = getComputedStyle(n).filter;
+        if (f && f !== 'none') out.push((n.className || n.tagName) + ': ' + f);
+      }
+      return out;
+    });
+    expect(dimmed).toEqual([]);
+  });
