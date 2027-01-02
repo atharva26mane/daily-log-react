@@ -48,6 +48,7 @@ async function aiServer(p: Page, mode: 'fail' | 'hang' | string, ms = 0) {
   });
 }
 async function entry(p: Page) {
+  await p.waitForFunction(() => !!(window as unknown as { __dl?: unknown }).__dl);
   await p.evaluate(
     (d) => (window as unknown as { __dl: { open: (n: string, a: unknown) => void } }).__dl.open('entry', { day: d }),
     DAY,
@@ -122,6 +123,7 @@ test('Talk to AI: the app closed before the answer came, with a second line wait
   await page.reload();
   await expect(page.locator('#wd-say')).toBeAttached({ timeout: 20_000 });
   await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.waitForFunction(() => !!(window as unknown as { __dl?: unknown }).__dl);
   await page.evaluate(() => (window as unknown as { __dl: { open: (n: string) => void } }).__dl.open('ai'));
   await expect(page.locator('#chat-modal.open #chat-input')).toBeVisible();
   const log = page.locator('#chat-log');
