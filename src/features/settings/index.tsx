@@ -32,7 +32,8 @@ import {
   type IconName,
 } from '../../components/kit';
 import { isNative } from '../../lib/native/platform';
-import { applyUpdate, BUILD_ID, checkForUpdate } from '../../lib/native/updates';
+import { applyUpdate, BUILD_ID, checkForUpdate, UPDATE_ACTIVITY } from '../../lib/native/updates';
+import { showActivity, useActivities } from '../../lib/activity';
 import { lockCfg } from '../../lib/lock/lock';
 import {
   accountName,
@@ -261,13 +262,15 @@ export function SettingsPage() {
 
   /** Phone app: ask for a newer version of the app's own files. */
   const [appBusy, setAppBusy] = useState('');
+  const down = useActivities().find((a) => a.id === UPDATE_ACTIVITY);
+  const appState = down ? 'Downloading' + (down.percent === null ? '...' : ' ' + down.percent + '%') : appBusy;
   const updating = useRef(false);
   /** The person asked to update: look, download and switch to it, without a second tap. */
   const checkApp = async () => {
+    showActivity(UPDATE_ACTIVITY);
     if (updating.current) return;
     updating.current = true;
     setAppBusy('Checking...');
-    showToast('Checking for an update. A download can take a minute.');
     const r = await checkForUpdate();
     if (r === 'ready') {
       setAppBusy('Installing...');
@@ -668,7 +671,7 @@ export function SettingsPage() {
         label="Update app"
         value={
           <span id="app-build" onClick={tapVersion}>
-            {isNative() ? <span id="set-update-val">{appBusy || BUILD_ID}</span> : build}
+            {isNative() ? <span id="set-update-val">{appState || BUILD_ID}</span> : build}
           </span>
         }
         onClick={update}

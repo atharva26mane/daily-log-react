@@ -274,6 +274,7 @@
 #todo-modal .td-timechip:focus-within {
   box-shadow: var(--focus-ring);
 }
+#todo-modal .td-addbtn:active,
 #todo-modal .td-check:active,
 .todo-card button:active,
 .todo-strip:active {

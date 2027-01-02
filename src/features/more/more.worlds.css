@@ -102,7 +102,7 @@ html[data-look='worlds'] #more-page .wband {
   transition: transform var(--dur-med) var(--ease-spring);
 }
 .mrw-stop:active .mrw-thing {
-  transform: translateY(calc(-8px * var(--motion))) scale(1.06);
+  transform: translateY(calc(-8px * var(--motion))) scale(calc(1 + 0.06 * var(--motion)));
 }
 .mrw-img {
   display: block;

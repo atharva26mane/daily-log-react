@@ -1118,6 +1118,9 @@ body.ai-open #ai-undo span {
 #chat-modal #chat-input::placeholder {
   color: var(--text-2);
 }
+#chat-modal #chat-input:focus-visible {
+  box-shadow: var(--focus-ring);
+}
 #chat-modal .r2-stop {
   background: var(--text);
   color: var(--bg);
@@ -1272,8 +1275,8 @@ body.kb-open #chat-modal.v3-empty .r2-brief {
   background: color-mix(in srgb, var(--c) 12%, transparent);
 }
 .r2-cups-btn {
-  width: 32px;
-  height: 32px;
+  width: var(--tap);
+  height: var(--tap);
 }
 .r2-cups-btn:disabled {
   opacity: 0.4;

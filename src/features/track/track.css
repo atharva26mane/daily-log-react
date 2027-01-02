@@ -264,6 +264,13 @@
   }
 }
 
+/* touch: respond to taps at once, no double-tap zoom wait */
+.tk-more,
+.tk-icon-pick,
+.tk-caf-btn {
+  touch-action: manipulation;
+}
+
 /* Insights additions */
 .tk-ins {
   display: flex;

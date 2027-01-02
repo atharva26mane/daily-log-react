@@ -105,7 +105,7 @@ function Chip({
   onClick: () => void;
 }) {
   return (
-    <button type="button" className={'onb-chip' + (on ? ' on' : '')} {...attr} onClick={onClick}>
+    <button type="button" className={'onb-chip' + (on ? ' on' : '')} aria-pressed={on} {...attr} onClick={onClick}>
       <span className="em">{em}</span>
       <span>
         {t}
@@ -244,7 +244,7 @@ function Rank({ goals, onDone }: { goals: string[]; onDone: (order: string[]) =>
             ) : (
               <span>{d ? d[1] + ' ' + d[2] : g}</span>
             )}
-            <span className="grip" aria-label="Drag to reorder">
+            <span className="grip" role="img" aria-label="Drag to reorder">
               ⋮⋮
             </span>
           </li>

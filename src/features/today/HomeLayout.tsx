@@ -166,7 +166,7 @@ export function CustomiseHome() {
           <div className="hc-foot">
             {isDefaultLayout(l) && (
               <p className="hc-hint" id="hc-why">
-                Reset is grey: this is already the default.
+                Reset is greyed out because this is already the default.
               </p>
             )}
             <Button

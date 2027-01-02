@@ -427,6 +427,13 @@
     inset 0 10px 0 var(--tn-tone);
 }
 
+/* himalaya: the bowl is pale gold in its top-left, so the label gets a dark chip to keep the white text readable */
+.tn[data-w='himalaya'] .tn-label {
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--c-000000) 45%, transparent);
+}
+
 /* shells */
 .tn[data-w='ocean'] .tn-pad {
   min-height: 92px;

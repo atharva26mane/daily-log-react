@@ -380,11 +380,11 @@
 /* seven day chips in one row: 44 px each (the tap size) with 4 px between */
 .r4-days {
   display: grid;
-  grid-template-columns: repeat(7, minmax(var(--tap), 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--sp-1);
 }
 .r4-days .ds-chip {
-  min-width: var(--tap);
+  min-width: 0;
   padding-left: 0;
   padding-right: 0;
   justify-content: center;

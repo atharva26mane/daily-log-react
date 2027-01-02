@@ -179,11 +179,11 @@ export function MonthGrid({ sel, onSel }: { sel: string | null; onSel: (k: strin
           <div className="hist-legend">
             <span>
               <i className="dot" />
-              has entries
+              Has entries
             </span>
             <span>
               <i />
-              water goal met
+              Water goal met
             </span>
           </div>
         )}

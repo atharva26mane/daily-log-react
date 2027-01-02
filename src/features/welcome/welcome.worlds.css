@@ -29,6 +29,9 @@ html[data-look='worlds'] #mw #mw-skip {
   background: var(--surface);
   color: var(--text);
 }
+html[data-look='worlds'] #mw #mw-skip:active {
+  background: var(--surface-press);
+}
 html[data-look='worlds'] #mw .wband {
   flex: 1 0 auto;
   min-height: 236px;

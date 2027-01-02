@@ -8,6 +8,7 @@ const plugin = {
   list: vi.fn(async () => ({ bundles: [] as { id: string; version: string; status: string }[] })),
   download: vi.fn(async (o: { version: string }) => ({ id: 'new', version: o.version })),
   set: vi.fn(async () => {}),
+  addListener: vi.fn(async (_n: string, _f: (e: unknown) => void) => ({ remove: vi.fn(async () => {}) })),
 };
 const get = vi.fn(async () => ({ status: 200, data: { version: 'abcdef1', url: URL } }));
 
@@ -132,5 +133,35 @@ describe('in-app update flow', () => {
     const u = await load();
     expect(await u.checkForUpdate()).toBe('download');
     expect(u.hasWaiting()).toBe(false);
+  });
+
+  it('reports how far the download is, and clears it at the end or on a failure', async () => {
+    const u = await load();
+    const a = await import('../../src/lib/activity');
+    const seen: (number | null)[] = [];
+    let say: (e: unknown) => void = () => {};
+    const remove = vi.fn(async () => {});
+    plugin.addListener.mockImplementation(async (_n, f) => {
+      say = f;
+      return { remove };
+    });
+    plugin.download.mockImplementationOnce(async (o) => {
+      seen.push(a.activities()[0].percent);
+      say({ percent: 40, bundle: { version: 'abcdef1' } });
+      say({ percent: 10, bundle: { version: 'abcdef1' } });
+      say({ percent: 90, bundle: { version: '9999999' } });
+      seen.push(a.activities()[0].percent);
+      return { id: 'new', version: o.version };
+    });
+    expect(await u.checkForUpdate()).toBe('ready');
+    expect(seen).toEqual([null, 40]);
+    expect(a.activities()).toEqual([]);
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    const u2 = await load();
+    const a2 = await import('../../src/lib/activity');
+    plugin.download.mockRejectedValueOnce(new Error('offline'));
+    expect(await u2.checkForUpdate()).toBe('download');
+    expect(a2.activities()).toEqual([]);
   });
 });

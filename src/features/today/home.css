@@ -373,6 +373,7 @@ body.hx-home:not(.past-day) #hx .hx-friends {
   left: 50%;
   bottom: var(--sp-3);
   transform: translateX(-50%);
+  min-height: var(--tap);
   padding: var(--sp-2) var(--sp-4);
   border: 0;
   border-radius: var(--r-pill);

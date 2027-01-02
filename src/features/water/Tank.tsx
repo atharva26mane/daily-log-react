@@ -628,7 +628,7 @@ export function Tank({ w }: { w: WaterNow }) {
       ref={tankRef}
       className={'tank hx-water-only' + (view.done ? ' done' : '') + (sim ? ' sim' : '') + (pouring ? ' pouring' : '')}
       id="tank"
-      aria-label="Water today"
+      aria-label={w.past ? 'Water that day' : 'Water today'}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={() => pourEnd(true)}

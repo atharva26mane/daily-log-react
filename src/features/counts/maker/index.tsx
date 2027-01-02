@@ -329,7 +329,9 @@ export function CounterMaker({
             ) : (
               <>
                 <p>It is sent only if you tap Send, with your name and email.</p>
-                {cant.state === 'failed' && <p role="alert">Not sent. Check your internet and try again.</p>}
+                {cant.state === 'failed' && (
+                  <p role="alert">Not sent. Check your internet or sign-in, then try again.</p>
+                )}
                 <Button variant="primary" block disabled={cant.state === 'sending'} onClick={() => void send()}>
                   {cant.state === 'sending' ? 'Sending...' : 'Send the request'}
                 </Button>
