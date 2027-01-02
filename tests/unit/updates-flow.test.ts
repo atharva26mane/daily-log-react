@@ -8,7 +8,9 @@ const plugin = {
   list: vi.fn(async () => ({ bundles: [] as { id: string; version: string; status: string }[] })),
   download: vi.fn(async (o: { version: string }) => ({ id: 'new', version: o.version })),
   set: vi.fn(async () => {}),
-  addListener: vi.fn(async (_n: string, _f: (e: unknown) => void) => ({ remove: vi.fn(async () => {}) })),
+  addListener: vi.fn<(n: string, f: (e: unknown) => void) => Promise<{ remove: () => Promise<void> }>>(async () => ({
+    remove: async () => {},
+  })),
 };
 const get = vi.fn(async () => ({ status: 200, data: { version: 'abcdef1', url: URL } }));
 
