@@ -64,7 +64,12 @@ test('Settings > Appearance at 360 px wide: the Mode row stays one line', async 
   await row.evaluate((n) => n.scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(600);
   await shot(page, 'settings-appearance-360');
-  const box = await row.boundingBox();
-  expect(box!.height).toBeLessThanOrEqual(64);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  // one line: the switch sits beside the word, not under it, and nothing runs off the screen
+  const box = (await row.boundingBox())!;
+  const word = (await row.locator('#set-appearance-label').boundingBox())!;
+  const seg = (await row.locator('.ds-seg').boundingBox())!;
+  expect(Math.abs(word.y + word.height / 2 - (seg.y + seg.height / 2))).toBeLessThan(4);
+  expect(seg.x).toBeGreaterThan(word.x + word.width);
+  expect(box.height).toBeLessThan(80);
+  expect(seg.x + seg.width).toBeLessThanOrEqual(360);
 });
