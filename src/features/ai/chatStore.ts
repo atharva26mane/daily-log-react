@@ -87,7 +87,10 @@ const st = {
 
 // ---------- the chat is kept on this phone (a draft key, so sign-out wipes it) ----------
 export const HISTORY_KEY = DRAFT_PREFIX + 'chat_history';
+/** Lines typed while an answer was coming, not sent yet. */
+export const QUEUE_KEY = DRAFT_PREFIX + 'chat_queue';
 export const HISTORY_MAX = 30;
+export const CLOSED_MSG = 'The app closed before the answer came.';
 let restored = false;
 function restore() {
   if (restored) return;
@@ -96,11 +99,29 @@ function restore() {
   const saved = lsJson<ChatMsg[]>(HISTORY_KEY, []);
   if (Array.isArray(saved))
     st.history = saved.filter((m) => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'model'));
+  // the app was closed (or reloaded, or updated) while an answer was coming: the line that got no answer, and any
+  // line waiting behind it, come back kept, to send again or save as a note. Nothing is sent by itself.
+  const waiting = lsJson<string[]>(QUEUE_KEY, []);
+  const lost = (Array.isArray(waiting) ? waiting : []).filter((t) => typeof t === 'string' && t.trim());
+  const last = st.history[st.history.length - 1];
+  if (last && last.role === 'user') keepClosed(last);
+  lost.forEach((t) => {
+    const u = stamp({ role: 'user', text: t });
+    st.history.push(u);
+    keepClosed(u);
+  });
+  if (lost.length) store.setLocal(QUEUE_KEY, null, { quiet: true });
+}
+function keepClosed(said: ChatMsg) {
+  const m = stamp({ role: 'model', local: true, text: CLOSED_MSG });
+  st.history.push(m);
+  kept.set(m, keptLine(said.text, new Date(said.at || Date.now())));
 }
 function persist() {
   if (!restored) return;
   const keep = st.history.slice(-HISTORY_MAX).map((m) => ({ ...m, debug: undefined }));
   store.setLocal(HISTORY_KEY, keep.length ? JSON.stringify(keep) : null, { quiet: true });
+  store.setLocal(QUEUE_KEY, st.queue.length ? JSON.stringify(st.queue) : null, { quiet: true });
 }
 /** Messages and cards made here (not by a chat turn) get their date and day. */
 function stamp(m: ChatMsg): ChatMsg {
@@ -276,7 +297,8 @@ export function aiUndoNow() {
   applyWorld(r.world);
   if (r.left.length) {
     st.undoBatch = r.left;
-    st.undoLabel = r.left.length > 1 ? r.left.length + ' changes made' : 'Done: ' + (r.left[0].p.title || r.left[0].p.text);
+    st.undoLabel =
+      r.left.length > 1 ? r.left.length + ' changes made' : 'Done: ' + (r.left[0].p.title || r.left[0].p.text);
     st.undoShow = true;
     emit();
   } else undoClose();
@@ -353,10 +375,7 @@ function bottleAnswer(text: string): string | null {
         // a bottle that crossed 4 AM belongs to two days
         const data = { ...store.data };
         lg.days.forEach((d) => (data[d.key] = (Array.isArray(data[d.key]) ? data[d.key] : []).concat(d.entries)));
-        setDataAndSettings(
-          data,
-          { ...store.settings, bottleOpen: null, bottleLast: lg.last },
-        );
+        setDataAndSettings(data, { ...store.settings, bottleOpen: null, bottleLast: lg.last });
         buzz(15);
         toast(finishToast(rest, lg.n));
       }
@@ -375,7 +394,10 @@ function waterSummary(ctx: Parameters<typeof wpSummary>[0]): string {
     P.status === 'done'
       ? 'Goal reached today.'
       : P.next
-        ? (P.next.now ? 'Due now: ' : 'Next: ') + P.next.ml + ' ml' + (P.next.now ? '.' : ' at ' + clock(P.next.at) + '.')
+        ? (P.next.now ? 'Due now: ' : 'Next: ') +
+          P.next.ml +
+          ' ml' +
+          (P.next.now ? '.' : ' at ' + clock(P.next.at) + '.')
         : '';
   return (
     'WATER PLAN (on): wake ' +
