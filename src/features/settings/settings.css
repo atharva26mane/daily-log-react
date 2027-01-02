@@ -814,11 +814,3 @@ html[data-look='worlds'] #theme-modal .sheet.wpk-sheet::before {
   padding: calc(var(--sp-6) + var(--safe-top)) var(--sp-4) calc(var(--sp-4) + var(--safe-bottom));
 }
 
-/* Settings > Appearance > Mode: a label above the three choices (light, dark, phone) */
-.set-appearance-label {
-  display: block;
-  padding: 0 var(--sp-4);
-  font-size: var(--fs-md);
-  font-weight: var(--fw-bold);
-  color: var(--text);
-}
