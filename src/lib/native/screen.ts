@@ -13,7 +13,7 @@ export function screenBusy(): boolean {
   const a = document.activeElement;
   return (
     ui.openNames().length > 0 ||
-    !!el('#ck, #mw:not([hidden]), .ds-scrim.is-open, #sn-view:not([hidden])') ||
+    !!el('#ck, #mw:not([hidden]), .ds-scrim.is-open, #sn-view:not([hidden]), #pd.open') ||
     !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'))
   );
 }
@@ -27,6 +27,8 @@ export function goBack(exit: () => void): void {
   const welcome = el('#mw:not([hidden])');
   if (welcome) return void escape(welcome);
   if (el('.ds-scrim.is-open')) return void escape();
+  // the "Your day" panel pulled down over Home or Water keeps its own state: Back closes it, not the app
+  if (el('#pd.open')) return void el('#pd-close')?.click();
   const top = ui.openNames().at(-1);
   if (top) {
     escape(); // the sheet's own close; a sticky one ignores it
