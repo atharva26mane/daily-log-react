@@ -137,4 +137,6 @@ test('Talk to AI: the app closed before the answer came, with a second line wait
   // the second line was never sent, and nothing is sent by itself
   await expect(log).toContainText(SECOND);
   await expect(page.locator('.r2-thinking')).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'test-results/parity/loop-ai-closed-midanswer.png' });
 });
