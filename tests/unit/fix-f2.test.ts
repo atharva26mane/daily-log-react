@@ -83,6 +83,25 @@ describe('Back', () => {
     goBack(exit);
     expect(exit).toHaveBeenCalled();
   });
+
+  // on Home, Back with the pulled-down "Your day" panel open left the app (the panel keeps its own state)
+  it('closes the "Your day" panel on Home before leaving the app', () => {
+    const exit = vi.fn();
+    ui.setTab('home');
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<section id="pd" class="open"><button id="pd-close" type="button">Close</button></section>',
+    );
+    const close = vi.fn(() => document.getElementById('pd')!.classList.remove('open'));
+    document.getElementById('pd-close')!.addEventListener('click', close);
+    expect(screenBusy()).toBe(true);
+    goBack(exit);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(exit).not.toHaveBeenCalled();
+    goBack(exit);
+    expect(exit).toHaveBeenCalled();
+    document.getElementById('pd')!.remove();
+  });
 });
 
 it('leaving Home and History clears a past day', () => {
