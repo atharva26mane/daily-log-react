@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ToastHost } from '../components/kit';
 import { TabBar, type TabName } from '../components/TabBar';
+import { ActivityPill } from '../components/ActivityPill';
 import { Toast } from '../components/Toast';
 import { toast } from '../components/toast';
 import { AuthGate } from '../features/auth/AuthGate';
@@ -124,6 +125,8 @@ export function App() {
       <Toast />
       {/* "Entry deleted, Undo": on every tab, as entries are also deleted from History */}
       <UndoBar />
+      {/* an update download or a backup, with how far it is */}
+      <ActivityPill />
       {/* kit toasts (the gallery shows its own while it is open) */}
       {!ui.isOpen('gallery') && <ToastHost />}
     </>

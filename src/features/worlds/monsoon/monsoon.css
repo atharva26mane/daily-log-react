@@ -131,7 +131,7 @@
 .mg-hi p { margin-top: 6px; font-size: 17px; font-weight: 600; }
 .mg-plates { flex: none; display: flex; flex-direction: column; gap: 10px; text-shadow: none; pointer-events: auto; }
 .mg-plates > *, .mg-plates .wd-bell button { width: 50px; height: 50px; border-radius: 25px; }
-.mg-plates > .wd-bell, .wd-monsoon .mg-plate { display: grid; place-items: center; background: #f3f8f6; color: var(--ink); box-shadow: 0 6px 14px rgba(10, 24, 30, 0.35); }
+.mg-plates > .wd-bell, .wd-monsoon .mg-plate { display: grid; place-items: center; background: #f3f8f6; color: #10231f; box-shadow: 0 6px 14px rgba(10, 24, 30, 0.35); }
 .mg-plates .wd-bell button { color: var(--ink); }
 
 /* ---------- next: the board on the platform ---------- */
@@ -190,7 +190,7 @@
 .mg-list .mg-spray { bottom: 8px; }
 .mg-none { margin: 14px 0 0 84px; padding: 12px 20px 14px 14px; border-radius: 12px 0 0 12px; background: rgba(5, 14, 11, 0.8); font-size: 16px; line-height: 1.35; font-weight: 500; color: #d5f3e3; }
 .mg-none p:first-child { font-size: 20px; font-weight: 700; color: #fff; }
-.wd-monsoon .mg-say { position: relative; z-index: 3; margin: 34px 16px 0 84px; height: 60px; padding: 0 6px 0 18px; border-radius: 16px; background: #eef5f1; color: var(--ink); border: 2.5px solid var(--ink); }
+.wd-monsoon .mg-say { position: relative; z-index: 3; margin: 34px 16px 0 84px; height: 60px; padding: 0 6px 0 18px; border-radius: 16px; background: #eef5f1; color: #10231f; border: 2.5px solid #10231f; }
 .mg-say input::placeholder { color: #46605a; }
 .wd-monsoon .mg-say .wd-say-btn { width: 48px; height: 48px; border-radius: 11px; background: var(--red); color: #fff !important; }
 .mg-cliff > .mg-spray { bottom: -14px; z-index: 2; }

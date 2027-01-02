@@ -11,6 +11,7 @@ import { useStore } from '../../app/useStore';
 import { Button, haptic, Icon, SettingsGroup, showToast, Switch } from '../../components/kit';
 import { Overlay } from '../../components/Overlay';
 import { toast } from '../../components/toast';
+import { startActivity } from '../../lib/activity';
 import { AiClient } from '../../lib/ai/client';
 import { AI_TONES, toneOf, type ToneId } from '../../lib/ai/tone';
 import {
@@ -256,8 +257,11 @@ function WeeklyBackups({ open }: { open: boolean }) {
         loading={busy}
         onClick={async () => {
           setBusy(true);
-          const ok = await backupNow();
-          setBusy(false);
+          const act = startActivity('backup', 'Saving a backup');
+          const ok = await backupNow().finally(() => {
+            act.end();
+            setBusy(false);
+          });
           toast(ok ? WEEKLY_TEXTS.saved : WEEKLY_TEXTS.failed);
         }}
       >

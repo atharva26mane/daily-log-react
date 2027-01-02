@@ -647,7 +647,14 @@ function GroupsView() {
         <div className="ds-card r5-card">
           <h3>New group</h3>
           <p>Make a group for your friends. You get a code to share.</p>
-          <input id="lb-gname" className="ds-input" maxLength={24} placeholder="Group name" ref={nameRef} />
+          <input
+            id="lb-gname"
+            className="ds-input"
+            maxLength={24}
+            placeholder="Group name"
+            aria-label="Group name"
+            ref={nameRef}
+          />
           <Button
             variant="primary"
             block
@@ -673,6 +680,8 @@ function GroupsView() {
             className="ds-input"
             maxLength={6}
             autoCapitalize="characters"
+            spellCheck={false}
+            aria-label="Group code"
             autoComplete="off"
             placeholder="ABC123"
             aria-invalid={!!codeErr}

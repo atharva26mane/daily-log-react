@@ -4,6 +4,7 @@
 // shows "Update ready, Restart". If a new version fails to start, the updater plugin goes back to the last good one
 // by itself (that is what notifyAppReady() is for). A change to the phone part (new permissions, plugins) still
 // needs a new APK; the website part never does.
+import { startActivity } from '../activity';
 import { KEYS } from '../storage/keys';
 import { lsJson } from '../storage/local';
 import { store } from '../storage/store';
@@ -48,6 +49,9 @@ export function isNewer(m: UpdateManifest, current: string): boolean {
  * after a merge while the release is being replaced. 'download': a newer version was found but its download failed.
  */
 export type UpdateResult = 'none' | 'ready' | 'error' | 'web' | 'broken' | 'publishing' | 'download';
+
+/** The download's id in lib/activity. */
+export const UPDATE_ACTIVITY = 'update';
 
 /** update.json missing or unreadable: look once more after this long before giving up. */
 export const RETRY_MS = 5000;
@@ -124,10 +128,24 @@ async function lookAndDownload(): Promise<UpdateResult> {
     );
     let b = have;
     if (!b) {
+      // shown above the tab bar and on the Update app row, for a download nobody asked for too
+      const act = startActivity(UPDATE_ACTIVITY, 'Downloading update');
+      let off: { remove(): Promise<void> } | undefined;
+      try {
+        off = await CapacitorUpdater.addListener('download', (e) => {
+          if (e.bundle?.version && e.bundle.version !== m.version) return;
+          act.update({ percent: e.percent, ...(e.percent >= 100 ? { label: 'Getting the update ready' } : {}) });
+        });
+      } catch {
+        /* no progress from the phone: the bar just moves without a number */
+      }
       try {
         b = await CapacitorUpdater.download({ url: m.url, version: m.version });
       } catch {
         return 'download';
+      } finally {
+        act.end();
+        void off?.remove().catch(() => {});
       }
     }
     pending = { id: b.id, version: m.version };

@@ -629,6 +629,7 @@ function PlanBody({ start }: { start: View | null }) {
                 toast(r.toast);
                 return;
               }
+              setActErr('');
               setField({ acts: r.acts });
               clearAName();
               toast('Added. Save the plan to keep it.');

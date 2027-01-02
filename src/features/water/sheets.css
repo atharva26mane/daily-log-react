@@ -157,7 +157,7 @@
   background: var(--accent-soft);
 }
 #wp-modal .wq-r.past {
-  opacity: 0.55;
+  opacity: 0.7;
 }
 #wp-modal .wq-time {
   font-variant-numeric: tabular-nums;

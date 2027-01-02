@@ -186,7 +186,7 @@
   width: var(--tap); height: var(--tap); border-radius: var(--r-pill);
   background: var(--surface-2); color: var(--ic-c);
 }
-.ds-row-main { flex: 1; min-width: 0; }
+.ds-row-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ds-row-title { display: block; font-size: var(--fs-md); font-weight: var(--fw-bold); line-height: var(--lh-snug); }
 .ds-row-sub { display: block; margin-top: 0; font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-snug); }
 .ds-row-end { flex: none; display: flex; align-items: center; gap: var(--sp-2); color: var(--text-3); font-size: var(--fs-sm); }

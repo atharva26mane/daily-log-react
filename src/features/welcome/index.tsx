@@ -287,7 +287,7 @@ export function WelcomeLayer() {
         <section className={stepClass(1)} data-step="1">
           {!worlds && (
             <>
-              <div className="mw-art" id="mw-sun">
+              <div className="mw-art" id="mw-sun" aria-hidden="true">
                 <Icon name="sun" fill />
               </div>
               <h1 className="mw-hi" id="mw-h1">

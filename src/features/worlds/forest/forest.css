@@ -1,6 +1,7 @@
 /* Forest to Shore. Order in depth: sand -1, art 0, time-of-day tint 1, stars and weather 1, content 2. */
 .wd-forest { isolation: isolate; background: #ead2a2; color: #10302a; margin-bottom: -2px; --hi: #0c2f3a; }
 :where(.wd-forest) button { border: 0; padding: 0; background: none; }
+:where(.wd-forest) button:active:not(:disabled) { opacity: .72; }
 :where(.wd-forest) ul { list-style: none; margin: 0; padding: 0; }
 :where(.wd-forest) img { display: block; max-width: none; pointer-events: none; }
 .fo-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; }

@@ -207,7 +207,7 @@ export function ReviewCard() {
           </div>
         </dl>
       ) : (
-        <p className="ds-text-2">Looking at your week.</p>
+        <p className="ds-text-2">Looking at your week...</p>
       )}
       {r && !r.ai ? <p className="tk-note">Written from your numbers.</p> : null}
     </Card>

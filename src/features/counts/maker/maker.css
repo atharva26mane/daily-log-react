@@ -41,6 +41,9 @@
   font-weight: var(--fw-bold);
   text-align: left;
 }
+.cm-example:active {
+  background: var(--surface-press);
+}
 .cm-me {
   align-self: flex-end;
   max-width: 85%;
