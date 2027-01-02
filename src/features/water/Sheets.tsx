@@ -277,7 +277,7 @@ function BottleStepAmount({ ml }: { ml: number }) {
           bottleStepDrank(n);
         }}
       >
-        Log {n >= 5 ? n : ''} ml
+        {n >= 5 ? `Log ${n} ml` : 'Log'}
       </Button>
     </>
   );

@@ -1,0 +1,30 @@
+.act-pill {
+  position: fixed; left: var(--sp-4); right: var(--sp-4); z-index: var(--z-toast);
+  bottom: calc(var(--tabbar-h) + var(--sp-3) * 2 + var(--safe-bottom));
+  max-width: 420px; margin: 0 auto; padding: var(--sp-1) var(--sp-2) var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg); background: var(--surface); color: var(--text); box-shadow: var(--sh-2);
+  font-size: var(--fs-sm); font-weight: var(--fw-semibold); animation: act-in 220ms ease-out;
+}
+.act-row { display: flex; align-items: center; gap: var(--sp-3); }
+.act-label { flex: 1; min-width: 0; }
+.act-pct { flex: none; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.act-hide {
+  flex: none; min-width: var(--tap); min-height: var(--tap); padding: 0 var(--sp-3);
+  border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-2); font: inherit;
+}
+.act-hide:active { opacity: 0.6; }
+.act-track { height: 4px; margin-right: var(--sp-2); border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
+.act-track i {
+  display: block; height: 100%; border-radius: inherit; background: var(--accent);
+  transform-origin: left center; transition: transform 300ms ease-out;
+}
+.act-track.is-unknown i { width: 35%; animation: act-go 1.3s ease-in-out infinite; }
+/* a toast that comes meanwhile sits above it */
+.act-pill ~ .ds-toasts { bottom: calc(var(--tabbar-h) + var(--sp-3) * 2 + var(--safe-bottom) + 76px); }
+@keyframes act-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes act-go { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+@media (prefers-reduced-motion: reduce) {
+  .act-pill { animation: none; }
+  .act-track i { transition: none; }
+  .act-track.is-unknown i { width: 100%; opacity: 0.5; animation: none; }
+}
