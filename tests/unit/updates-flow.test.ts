@@ -25,6 +25,7 @@ beforeEach(() => {
   localStorage.clear();
   document.body.innerHTML = '<div id="root"></div>';
   Object.values(plugin).forEach((f) => f.mockClear());
+  get.mockClear();
   vi.useFakeTimers();
 });
 
@@ -104,5 +105,32 @@ describe('in-app update flow', () => {
     const next = await load();
     expect(await next.applyWaiting()).toBe(false);
     expect(next.hasWaiting()).toBe(false);
+  });
+
+  // "Could not check right now" came up now and then: each merge deletes the release and makes it again, so for a
+  // while update.json is not there (404). The app now looks a second time, and says what really happened.
+  it('looks again when update.json is missing for a moment, as during a release', async () => {
+    get.mockResolvedValueOnce({ status: 404, data: 'Not Found' } as never);
+    const u = await load();
+    const p = u.checkForUpdate();
+    await vi.advanceTimersByTimeAsync(u.RETRY_MS + 10);
+    expect(await p).toBe('ready');
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('says a new version is being published when update.json stays missing', async () => {
+    get.mockResolvedValueOnce({ status: 404, data: 'Not Found' } as never);
+    get.mockResolvedValueOnce({ status: 404, data: 'Not Found' } as never);
+    const u = await load();
+    const p = u.checkForUpdate();
+    await vi.advanceTimersByTimeAsync(u.RETRY_MS + 10);
+    expect(await p).toBe('publishing');
+  });
+
+  it('tells a failed download apart from a failed check', async () => {
+    plugin.download.mockRejectedValueOnce(new Error('timeout'));
+    const u = await load();
+    expect(await u.checkForUpdate()).toBe('download');
+    expect(u.hasWaiting()).toBe(false);
   });
 });

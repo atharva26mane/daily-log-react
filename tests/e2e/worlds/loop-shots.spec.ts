@@ -1,0 +1,57 @@
+// Pictures for the use-and-fix loop (docs/loop/LOOP.md): the screens the pass is looking at, in the worlds and modes
+// it names. They go to test-results/parity/loop-*.png (CI keeps them on the parity-shots-<branch> branch) and are
+// looked at by eye. The only checks here are that each screen opened without a page error.
+import { expect, test, type Page } from '@playwright/test';
+import { toSettings } from '../helpers';
+import { watchErrors } from './check';
+import { openWorld, SEEDS, type WORLDS } from './seed';
+
+const DIR = 'test-results/parity';
+type World = (typeof WORLDS)[number];
+type Mode = 'light' | 'dark' | 'device';
+
+async function open(page: Page, world: World, mode: Mode) {
+  await openWorld(page, world, 'normal', {
+    daily_log_settings_v1: JSON.stringify({ ...SEEDS.normal.settings, onboarded: 'existing' }),
+    daily_log_ds_v1: JSON.stringify({ mode }),
+    dl_wp2_ci_skip: '2026-12-24',
+    daily_log_morning_v1: '2026-12-24',
+  });
+}
+const shot = (page: Page, name: string, full = false) =>
+  page.screenshot({ path: `${DIR}/loop-${name}.png`, fullPage: full });
+
+for (const [world, mode] of [
+  ['monsoon', 'dark'],
+  ['volcano', 'dark'],
+  ['forest', 'light'],
+] as const) {
+  test(`${world} ${mode}: Home, Water and History`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page, world, mode);
+    await page.waitForTimeout(800);
+    await shot(page, `${world}-${mode}-home`);
+    await page.locator('#tabbar [data-tab="water"]').click();
+    await page.waitForTimeout(1200);
+    await shot(page, `${world}-${mode}-water`);
+    await page.locator('#tabbar [data-tab="history"]').click();
+    await page.waitForTimeout(1200);
+    await shot(page, `${world}-${mode}-history`);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const mode of ['light', 'dark', 'device'] as const) {
+  test(`Settings > Appearance in ${mode}`, async ({ page }) => {
+    if (mode === 'device') await page.emulateMedia({ colorScheme: 'dark' });
+    const errors = watchErrors(page);
+    await open(page, 'forest', mode);
+    await toSettings(page);
+    const row = page.locator('#set-appearance-row');
+    await row.waitFor({ state: 'attached' });
+    await row.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(600);
+    await shot(page, `settings-appearance-${mode}`);
+    expect(errors).toEqual([]);
+  });
+}
