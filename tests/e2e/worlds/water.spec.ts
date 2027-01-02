@@ -215,3 +215,28 @@ for (const world of WORLDS)
     // .ww-more is a wide box: only its words count, and they are left of the undo button
     expect(hits.filter((h) => h !== '.ww-more | #wd-undo')).toEqual([]);
   });
+
+// Dark mode turns the Water page's words light. By day the glow behind them stayed white, so on a bright sky (Monsoon
+// above all) "Water today" and the amount were faint. The glow must be dark whenever the words are light.
+for (const world of WORLDS)
+  test(`${world} dark by day: the words on the sky have a dark glow behind them`, async ({ page }) => {
+    await openWorld(page, world, 'normal', {
+      daily_log_settings_v1: JSON.stringify({ ...SEEDS.normal.settings, onboarded: 'existing' }),
+      daily_log_ds_v1: JSON.stringify({ mode: 'dark' }),
+      dl_wp2_ci_skip: '2026-12-24',
+      daily_log_morning_v1: '2026-12-24',
+    });
+    await page.locator('#tabbar [data-tab="water"]').click();
+    await expect(page.locator('#world-water .ww-lab')).toBeVisible();
+    const light = await page.locator('#world-water .ww-stage').evaluate((e) => {
+      const lum = (c: string) => {
+        const [r, g, b] = (c.match(/[\d.]+/g) || ['0', '0', '0']).map(Number);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      };
+      const lab = e.querySelector('.ww-lab') as HTMLElement;
+      const shadow = getComputedStyle(lab).textShadow;
+      return { ink: lum(getComputedStyle(lab).color), glow: lum(shadow.match(/rgba?\([^)]+\)/)?.[0] || '') };
+    });
+    expect(light.ink).toBeGreaterThan(0.7);
+    expect(light.glow).toBeLessThan(0.3);
+  });

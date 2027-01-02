@@ -5,8 +5,8 @@ The truth for the use-and-fix loop in `docs/loop/LOOP.md`. Read first in every p
 ## Pass
 
 - **Last pass:** 1 (2 Jan 2027)
-- **Next pass:** 2. Look at the loop pictures from pass 1 (Monsoon and Volcano dark, Settings > Appearance), fix what they show, then chase the flaky "Delete an entry, then Undo".
-- **Next check:** F (looks) on Water and History in Monsoon dark and Volcano dark.
+- **Next pass:** 2. Chase the flaky "Delete an entry, then Undo" (run it many times in CI), then look at the week strip in Volcano dark at night.
+- **Next check:** F (looks) at night (the clock at 9 pm) in Volcano, Himalaya and Ocean dark.
 
 ## How this machine runs the app
 
@@ -27,10 +27,10 @@ Date and result per box. Blank = not done yet. ok = checked, nothing found. bug 
 | Onboarding | | | | | | | | |
 | Morning welcome | | | | | | | | |
 | Home | | | | | | | | |
-| Water (plan, bottle, body signals) | | | | | | | | |
+| Water (plan, bottle, body signals) | | | | | | 2 Jan: bug (faint words in dark by day), fixed | | |
 | + sheet and tiles | | | | | | | | |
 | Talk to AI | | | | | | | | |
-| History (calendar, timeline, search, best/worst) | | | | | | | | |
+| History (calendar, timeline, search, best/worst) | | | | | | 2 Jan: ok (Volcano dark, Forest light) | | |
 | Insights and weekly summary | | | | | | | | |
 | More | | | | | | | | |
 | To-dos | | | | | | | | |
@@ -54,13 +54,13 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 1 = blocks use or loses data, 2 = wrong, 3 = looks off.
 
-- **[3] Monsoon dark: "Water today" heading faint on the bright sky.** From the owner's list. Pictures asked for in pass 1 (loop-monsoon-dark-water.png). Not looked at yet.
-- **[3] Volcano dark: Mon/Tue/Wed labels may be too faint.** From the owner's list. Pictures asked for in pass 1. Not looked at yet.
+- **[3] Volcano dark: Mon/Tue/Wed labels may be too faint.** From the owner's list. Pass 1 picture of History (Volcano dark, 2:30 pm) shows the calendar's Mon to Sun readable. Still to check: the week strip on other screens and at night.
 - **[2] Test "forest: Delete an entry, then Undo" (tests/e2e/live-audit-worlds.spec.ts) fails now and then.** Not reproduced yet (no browser here). Read so far: delete and undo in `src/features/today/actions.ts` look right; the row compares every value with `only: true`, so a value that changes with time would also trip it. Next: run it many times in CI and read which value moved.
 
 ## Fixed
 
 - Pass 1: Gallery opened in its own old saved mode, not Settings > Appearance. It now opens in the app's mode. PR: see pass 1.
+- Pass 1: Monsoon dark, Water page: "Water today" and the amount were faint on the bright day sky. Cause: dark mode made the words light but kept the white glow behind them, on every world. The glow now turns dark with the words. Test: tests/e2e/worlds/water.spec.ts (all five worlds).
 - Pass 1: Settings > Appearance (added with dark mode, PR #59) was three stacked cards and made Settings 2.34 screens tall; the test "about 2 screens tall" (tests/e2e/settings.spec.ts) had been failing on main since then. It is now one row with a Light / Dark / Phone switch, like the Design row. PR: see pass 1.
 - Pass 1: "Could not check right now" on Update app. Cause: every merge deleted the `next-latest` release and made it again, so `update.json` (and the APK link) was missing during the whole upload. The release is now kept and its files replaced, with `update.json` last; the app also looks a second time after 5 s and says "A new version is being published" or "could not download it" instead of the same message for everything. PR: see pass 1.
 
@@ -84,7 +84,7 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 ### Pass 1 (2 Jan 2027)
 
 - Used: Settings > Update app and the Gallery (by code and unit tests; no browser on this machine).
-- Found: update check failed during every release upload; Gallery ignored Appearance; Settings too tall since dark mode; worlds specs could not be named in CI.
-- Fixed: all four, with 6 new unit tests. add-ai, edge, fallback and speed all pass in CI.
+- Found: update check failed during every release upload; Gallery ignored Appearance; Settings too tall since dark mode (Appearance as cards inside a card); faint Water words in dark by day; worlds specs could not be named in CI.
+- Fixed: all five, with 6 new unit tests and 5 new Playwright checks. add-ai, edge, fallback and speed all pass in CI.
 - Waiting: phone test of Update app.
-- Next: pictures of Monsoon and Volcano dark, then the flaky Undo test.
+- Next: the flaky Undo test, then dark mode at night.

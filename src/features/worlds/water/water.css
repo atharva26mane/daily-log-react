@@ -289,6 +289,7 @@
 html[data-look='worlds'][data-mode='dark'] .ww-forest .ww-add { color: #eef0e4; }
 
 /* Dark mode: the water screen's words (header, amounts, labels) take the light ink on every world's ground. Light mode is unchanged. */
-html[data-look='worlds'][data-mode='dark'] .ww-stage { --ink: #eef0e4; }
+/* the glow behind the words goes dark with them: a white glow under light words washed them out on a bright day sky */
+html[data-look='worlds'][data-mode='dark'] .ww-stage { --ink: #eef0e4; --halo: rgba(2, 8, 24, 0.7); }
 html[data-look='worlds'][data-mode='dark'] .ww-lab { color: #eef0e4; }
 html[data-look='worlds'][data-mode='dark'] .mo-marks { color: #eef0e4; }
