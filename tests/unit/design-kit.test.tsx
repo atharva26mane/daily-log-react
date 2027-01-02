@@ -765,12 +765,22 @@ describe('Gallery screen', () => {
     err.mockRestore();
   });
 
+  it('opens in the mode picked in Settings > Appearance, not an old Gallery choice', async () => {
+    localStorage.setItem(KEYS.dsPrefs, JSON.stringify({ mode: 'dark' }));
+    localStorage.setItem('ds_gallery_v1', JSON.stringify({ theme: 'volcano', mode: 'light' }));
+    const { default: Gallery } = await import('../../src/features/gallery/Gallery');
+    await mount(<Gallery onClose={() => {}} />);
+    expect($('#gallery').dataset.mode).toBe('dark');
+    expect($('#gallery').dataset.theme).toBe('volcano');
+  });
+
   it('shows every component, sentence case, and switches theme and mode on its own root', async () => {
     const { default: Gallery } = await import('../../src/features/gallery/Gallery');
     await mount(<Gallery onClose={() => {}} />);
     const g = $('#gallery');
     expect(g.dataset.theme).toBe('forest');
-    expect(g.dataset.mode).toBe('device');
+    // nothing chosen in Settings > Appearance: the app is light, so the Gallery is light too
+    expect(g.dataset.mode).toBe('light');
     for (const sel of [
       '.ds-btn--primary',
       '.ds-btn--secondary',

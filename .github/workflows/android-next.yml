@@ -73,8 +73,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete next-latest --yes --cleanup-tag || true
-          gh release create next-latest DailyLogNext.apk web-bundle.zip update.json \
-            --title "Daily Log Next (build ${{ github.run_number }})" \
-            --notes "Test app. Installs next to the normal Daily Log app and does not replace it. The website is bundled inside the app. Built from ${{ github.ref_name }} at ${{ github.sha }}." \
-            --prerelease --target "${{ github.sha }}"
+          TITLE="Daily Log Next (build ${{ github.run_number }})"
+          NOTES="Test app. Installs next to the normal Daily Log app and does not replace it. The website is bundled inside the app. Built from ${{ github.ref_name }} at ${{ github.sha }}."
+          if gh release view next-latest >/dev/null 2>&1; then
+            # Replace the files in place. Deleting the release first left phones without update.json (and the APK
+            # link) for the whole upload, which showed "Could not check right now". update.json goes up last, so it
+            # only names the new version once the new web-bundle.zip is there.
+            gh release upload next-latest DailyLogNext.apk web-bundle.zip --clobber
+            gh release upload next-latest update.json --clobber
+            gh release edit next-latest --title "$TITLE" --notes "$NOTES" --prerelease
+          else
+            gh release create next-latest DailyLogNext.apk web-bundle.zip update.json \
+              --title "$TITLE" --notes "$NOTES" --prerelease --target "${{ github.sha }}"
+          fi

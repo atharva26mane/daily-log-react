@@ -55,6 +55,7 @@ import {
 import { lsGet, lsJson } from '../../lib/storage/local';
 import './gallery.css';
 import { setPref } from '../../app/actions';
+import { kitMode } from '../../app/body';
 
 export type Theme = 'forest' | 'volcano' | 'himalaya';
 export type Mode = 'light' | 'dark' | 'device';
@@ -241,7 +242,8 @@ export default function Gallery({ onClose }: { onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const prefs = lsJson<{ theme?: Theme; mode?: Mode }>(PREFS_KEY, {});
   const [theme, setThemeS] = useState<Theme>(THEMES.includes(prefs.theme as Theme) ? (prefs.theme as Theme) : 'forest');
-  const [mode, setModeS] = useState<Mode>(MODES.includes(prefs.mode as Mode) ? (prefs.mode as Mode) : 'device');
+  // opens in the mode chosen in Settings > Appearance, like every other screen; the switcher below only tries others
+  const [mode, setModeS] = useState<Mode>(kitMode);
   const darkPhone = useDarkPhone();
   const isDark = mode === 'dark' || (mode === 'device' && darkPhone);
   const save = (t: Theme, m: Mode) =>

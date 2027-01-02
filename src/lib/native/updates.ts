@@ -43,7 +43,14 @@ export function isNewer(m: UpdateManifest, current: string): boolean {
   return current !== 'dev' && m.version.toLowerCase() !== current.toLowerCase();
 }
 
-export type UpdateResult = 'none' | 'ready' | 'error' | 'web' | 'broken';
+/**
+ * 'error': update.json could not be read. 'publishing': it is not there for now, which happens for a short while right
+ * after a merge while the release is being replaced. 'download': a newer version was found but its download failed.
+ */
+export type UpdateResult = 'none' | 'ready' | 'error' | 'web' | 'broken' | 'publishing' | 'download';
+
+/** update.json missing or unreadable: look once more after this long before giving up. */
+export const RETRY_MS = 5000;
 
 /** Which version was switched to, and how often. Cleared once it has started well. */
 interface Tried {
@@ -79,15 +86,32 @@ export function checkForUpdate(): Promise<UpdateResult> {
   return running;
 }
 
+/** update.json, asked for twice (a merge can be replacing it this very moment). 'missing' = not there both times. */
+async function readManifest(): Promise<UpdateManifest | 'missing' | null> {
+  const { CapacitorHttp } = await import('@capacitor/core');
+  let missing = false;
+  for (let i = 0; i < 2; i++) {
+    if (i) await new Promise((r) => setTimeout(r, RETRY_MS));
+    try {
+      const res = await CapacitorHttp.get({
+        url: UPDATE_MANIFEST_URL + '?t=' + Date.now(),
+        headers: { 'Cache-Control': 'no-cache' },
+      });
+      const m = res.status === 200 ? parseManifest(res.data) : null;
+      if (m) return m;
+      missing = res.status === 404;
+    } catch {
+      missing = false;
+    }
+  }
+  return missing ? 'missing' : null;
+}
+
 async function lookAndDownload(): Promise<UpdateResult> {
   lastCheck = Date.now();
   try {
-    const { CapacitorHttp } = await import('@capacitor/core');
-    const res = await CapacitorHttp.get({
-      url: UPDATE_MANIFEST_URL + '?t=' + Date.now(),
-      headers: { 'Cache-Control': 'no-cache' },
-    });
-    const m = res.status === 200 ? parseManifest(res.data) : null;
+    const m = await readManifest();
+    if (m === 'missing') return 'publishing';
     if (!m) return 'error';
     if (!isNewer(m, BUILD_ID)) return 'none';
     const t = tried();
@@ -98,7 +122,14 @@ async function lookAndDownload(): Promise<UpdateResult> {
     const have = (await CapacitorUpdater.list()).bundles.find(
       (x) => x.version === m.version && (x.status === 'success' || x.status === 'pending'),
     );
-    const b = have ?? (await CapacitorUpdater.download({ url: m.url, version: m.version }));
+    let b = have;
+    if (!b) {
+      try {
+        b = await CapacitorUpdater.download({ url: m.url, version: m.version });
+      } catch {
+        return 'download';
+      }
+    }
     pending = { id: b.id, version: m.version };
     store.setLocal(KEYS.updateWaiting, JSON.stringify(pending), { quiet: true });
     tell();

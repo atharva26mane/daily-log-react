@@ -278,7 +278,11 @@ export function SettingsPage() {
           ? 'You have the latest version'
           : r === 'broken'
             ? 'The newest version did not start on this phone. The next one will be offered.'
-            : 'Could not check right now. Check the internet and try again.',
+            : r === 'publishing'
+              ? 'A new version is being published right now. Try again in a minute.'
+              : r === 'download'
+                ? 'Found a new version but could not download it. Check the internet and tap Update app again.'
+                : 'Could not check right now. Check the internet and try again.',
       );
     updating.current = false;
     setAppBusy('');

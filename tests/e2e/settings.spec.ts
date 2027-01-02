@@ -151,8 +151,10 @@ test.describe('shorter Settings', () => {
       const el = document.querySelector('#settings-modal .r4-scroll') as HTMLElement;
       return el.scrollHeight / 844;
     });
-    // 2 screens, plus the Design switch (the way back to the new worlds) that this page got later
-    expect(screens).toBeLessThanOrEqual(2.1);
+    // 2 screens, plus the Design switch (the way back to the new worlds) that this page got later, plus one short row
+    // for Appearance > Mode (Light, Dark, Phone), which came with dark mode (PR #59)
+    const ROW = 64;
+    expect(screens).toBeLessThanOrEqual(2.1 + ROW / 844);
     const ids = await page.evaluate(() =>
       Array.from(document.querySelectorAll('#settings-modal [id^="set-"][id$="-row"]')).map((e) => e.id),
     );

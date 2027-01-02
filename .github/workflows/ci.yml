@@ -2,7 +2,7 @@ name: CI
 
 # Quick checks (lint, types, tokens, unit tests, build) run on every PR and on main.
 # Playwright runs only on PRs to main (or by hand). A PR can name its own spec files with a line
-#   E2E: tests/e2e/one.spec.ts tests/e2e/two.spec.ts
+#   E2E: tests/e2e/one.spec.ts tests/e2e/worlds/two.spec.ts
 # in its description; with no such line the whole suite runs.
 on:
   push:
@@ -62,7 +62,7 @@ jobs:
           fi
           specs=""
           for f in $raw; do
-            if printf '%s' "$f" | grep -Eq '^tests/e2e/[A-Za-z0-9_-]+\.spec\.ts$' && [ -f "$f" ]; then
+            if printf '%s' "$f" | grep -Eq '^tests/e2e/([A-Za-z0-9_-]+/)?[A-Za-z0-9_-]+\.spec\.ts$' && [ -f "$f" ]; then
               specs="$specs $f"
             fi
           done
