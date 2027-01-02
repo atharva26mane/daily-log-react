@@ -4,9 +4,9 @@ The truth for the use-and-fix loop in `docs/loop/LOOP.md`. Read first in every p
 
 ## Pass
 
-- **Last pass:** 2 (2 Jan 2027)
-- **Next pass:** 3. Dark mode at night (clock at 9 pm): Home, Water and History in Volcano, Himalaya and Ocean dark, plus the week strip.
-- **Next check:** F (looks) at night (the clock at 9 pm) in Volcano, Himalaya and Ocean dark.
+- **Last pass:** 3 (2 Jan 2027)
+- **Next pass:** 4. Check C (navigation) on Home and the + sheet: Android back closes the top sheet first, scroll position survives going back, no sheet stuck open. Then G (speed): the first pictures caught "Opening your log" still on screen at 0.8 s; measure open time (median of 3).
+- **Next check:** C on Home, + sheet and History.
 
 ## How this machine runs the app
 
@@ -27,7 +27,7 @@ Date and result per box. Blank = not done yet. ok = checked, nothing found. bug 
 | Sign in / waiting for approval | | | | | | | | |
 | Onboarding | | | | | | | | |
 | Morning welcome | | | | | | | | |
-| Home | | | | | | | | |
+| Home | | | | | | 2 Jan: night dark, Himalaya bug fixed; Volcano, Ocean ok | | |
 | Water (plan, bottle, body signals) | | | | | | 2 Jan: bug (faint words in dark by day), fixed | | |
 | + sheet and tiles | | | | | | | | |
 | Talk to AI | | | | | | | | |
@@ -56,10 +56,11 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 1 = blocks use or loses data, 2 = wrong, 3 = looks off.
 
 
-- **[3] Volcano dark: Mon/Tue/Wed labels may be too faint.** From the owner's list. Pass 1 picture of History (Volcano dark, 2:30 pm) shows the calendar's Mon to Sun readable. Still to check: the week strip on other screens and at night.
 
 ## Fixed
 
+- Pass 3: Himalaya dark: "Good night", the date, the bell and the week flags were grey (white at 60%). Cause: dark mode dims each world's scenery with a filter, and in Himalaya it sat on `.him-sky`, the whole header that also holds the words. It now dims only the sky picture layer (`.him-py`). Test: tests/e2e/worlds/water.spec.ts checks, on all five worlds, that nothing above the Home heading carries a filter. PR #62.
+- Pass 3 (checked, fine): Volcano dark at night, the week chain's Mon to Sun labels read well (dark on the tags, light on the hooks). Ocean dark at night reads well.
 - Pass 2: "forest: Delete an entry, then Undo" failed now and then (5 of 25 runs in CI). The moved value was always the alarm list: the test read the starting list before the app had sent its first one (it is sent 4 s after the last change while the app opens), so the first list looked like a change made by Delete and Undo. The app was right. The test now waits for that first list. Failures in that spec now print what moved and every alarm list sent. PR #61.
 - Pass 2: release run 86 went red on `gh release edit` (HTTP 500 from GitHub) after the files were up. That step only changes the title and notes, so it now leaves a warning instead. PR #61.
 - Pass 1: Gallery opened in its own old saved mode, not Settings > Appearance. It now opens in the app's mode. PR #60.
@@ -83,6 +84,14 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 | | | | Not measured yet: needs a browser run (CI). |
 
 ## Pass reports
+
+### Pass 3 (2 Jan 2027)
+
+- Used: Home, Water and History at 9 pm in Volcano, Himalaya and Ocean dark (pictures from CI).
+- Found: Himalaya dark greyed its greeting, date, bell and week flags; Volcano's week labels are fine.
+- Fixed: the dimming now covers only the Himalaya sky picture, with a check on all five worlds.
+- Waiting: merge of this pass (hourly runs can't merge by themselves).
+- Next: navigation (Android back, sheets) and app open time.
 
 ### Pass 2 (2 Jan 2027)
 
