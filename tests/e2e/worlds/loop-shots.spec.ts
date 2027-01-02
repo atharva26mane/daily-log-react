@@ -29,11 +29,14 @@ const shot = (page: Page, name: string, full = false) =>
 
 // pass 3: night (9 pm), dark mode
 const NIGHT = '2026-12-24T21:00:00+05:30';
+test.use({ reducedMotion: 'reduce' });
 for (const world of ['volcano', 'himalaya', 'ocean'] as const) {
   test(`${world} dark at night: Home, Water and History`, async ({ page }) => {
     const errors = watchErrors(page);
     await open(page, world, 'dark', NIGHT);
-    await page.waitForTimeout(800);
+    // the pictures wait for Home itself (the first run caught "Opening your log" and the words still fading in)
+    await expect(page.locator('#world .wd')).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(2500);
     await shot(page, `${world}-dark-night-home`);
     await shot(page, `${world}-dark-night-home-full`, true);
     await page.locator('#tabbar [data-tab="water"]').click();
