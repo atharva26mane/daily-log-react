@@ -519,6 +519,10 @@ for (const world of RUN)
         const rows = JSON.parse(l[l.length - 1]) as Record<string, unknown>[];
         return rows.map((r) => [r.due_at, r.title, r.body].join(' ')).join(' | ');
       };
+      // The app sends its first alarm list 4 s after the last change made while it opens. On a slow run that lands
+      // after the starting values were read, so "before" had no alarms and the first list looked like a change made
+      // by the action (Delete, then Undo failed about 1 run in 5). Wait for that first list.
+      await expect.poll(() => pushes.length, { timeout: 20_000 }).toBeGreaterThan(0);
       const before: Seen = {
         ...(await look(page)),
         widget: (await dl(page, 'widget')) as string,
