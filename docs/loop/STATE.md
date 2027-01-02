@@ -4,9 +4,9 @@ The truth for the use-and-fix loop in `docs/loop/LOOP.md`. Read first in every p
 
 ## Pass
 
-- **Last pass:** 7 (2 Jan 2027)
-- **Next pass:** 8. Three passes in a row found nothing (5, 6, 7): look somewhere new and deeper. H (bad days) on Home and the + sheet: offline, a server error while saving, the app closed in the middle of typing an entry, broken saved data. Nothing typed may be lost.
-- **Next check:** H on Home and the + sheet.
+- **Last pass:** 8 (2 Jan 2027)
+- **Next pass:** 9. H (bad days) on the + sheet and Talk to AI: a server error or no internet while the AI sorts an entry, the app closed while the AI answers. Then A (works) on To-dos: double taps, empty and very long text, Hindi and Marathi.
+- **Next check:** H on the + sheet and Talk to AI.
 
 ## How this machine runs the app
 
@@ -27,7 +27,7 @@ Date and result per box. Blank = not done yet. ok = checked, nothing found. bug 
 | Sign in / waiting for approval | | | | | | | | |
 | Onboarding | | | | | | | | |
 | Morning welcome | | | | | | | | |
-| Home | | 2 Jan: ok | 2 Jan: bug (Back with Your day panel), fixed | | | 2 Jan: night dark, Himalaya bug fixed; Volcano, Ocean ok | 2 Jan: measured (see Speed) | |
+| Home | | 2 Jan: ok | 2 Jan: bug (Back with Your day panel), fixed | | | 2 Jan: night dark, Himalaya bug fixed; Volcano, Ocean ok | 2 Jan: measured (see Speed) | 2 Jan: bug (lost typed line), fixed; offline water ok |
 | Water (plan, bottle, body signals) | | 2 Jan: ok | | | | 2 Jan: bug (faint words in dark by day), fixed | | |
 | + sheet and tiles | | | | | | | | |
 | Talk to AI | | | | | | | | |
@@ -59,6 +59,7 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 ## Fixed
 
+- Pass 8: Home (living worlds): a half-typed "What happened next?" line was lost on leaving Home, a reload, an in-app update or the app being closed. It lived only in the box's own state. It now uses the draft store the + sheet and Talk to AI use (wiped on sign-out) and clears once sent. Test: tests/e2e/worlds/bad-days.spec.ts, which failed without the fix (proof run) and passes with it. PR #67.
 - Pass 4: Android Back with the pulled-down "Your day" panel open on Home left the app (on Water it jumped to Home). The panel keeps its own state, which Back did not know about. Back now closes it first, and the in-app update also counts it as busy. Test: tests/unit/fix-f2.test.ts. PR #63.
 - Pass 3: Himalaya dark: "Good night", the date, the bell and the week flags were grey (white at 60%). Cause: dark mode dims each world's scenery with a filter, and in Himalaya it sat on `.him-sky`, the whole header that also holds the words. It now dims only the sky picture layer (`.him-py`). Test: tests/e2e/worlds/water.spec.ts checks, on all five worlds, that nothing above the Home heading carries a filter. PR #62.
 - Pass 3 (checked, fine): Volcano dark at night, the week chain's Mon to Sun labels read well (dark on the tags, light on the hooks). Ocean dark at night reads well.
@@ -71,6 +72,8 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 ## Waiting for owner
 
+- **Leftover branch (pass 8):** `loop/8-proof` holds only the new test without the fix, for the proof run. Deleting branches is refused from here, so it stays; it is safe to delete on GitHub.
+- **Phone test, Home typing (pass 8):** on Home, type half a line in "What happened next?", swipe the app away from recent apps, open it again. Expected: the line is still there. Send it: the box empties.
 - **Phone test, alerts (pass 7):** only a real phone can prove these. 1) Make a reminder for 2 minutes from now with a call-like alert; lock the phone; it should vibrate (no sound) and show full screen, and a volume button should stop the vibration. 2) Tap Snooze: it should come back in the snooze time shown in Reminders. 3) Turn on "Turn off vibrations for today" and repeat step 1: the alert should come silently, not full screen.
 - **Phone test, Back (pass 4):** on Home, pull down the "Your day" panel, press the phone's Back. Expected: the panel closes and the app stays open. Press Back again on Home: the app closes.
 - **Phone test, Update app (pass 1):** right after the next merge, open Settings and tap Update app a few times over two minutes. Expected: "Checking...", then either "You have the latest version", "A new version is being published right now", or the update installs. "Could not check right now" should only show with no internet.
@@ -89,6 +92,14 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 | 2 Jan 2027 | cold 392 ms, warm 534 ms (old app: 853 / 245 ms) | entry 684 KB (235 KB gzip); all JS 2.53 MB | perf.spec.ts in CI, medians of 3, 390x844, classic look. Warm (reload) slower than cold: explained in pass 5, see below. |
 
 ## Pass reports
+
+### Pass 8 (2 Jan 2027)
+
+- Used: Home and the + sheet on bad days: leaving mid-line, reload, offline water.
+- Found: the Home "What happened next?" box lost a half-typed line (the + sheet and Talk to AI already kept drafts).
+- Fixed: it keeps a draft now; new spec fails without the fix, passes with it. Offline water stays after a reload.
+- Waiting: phone test: type half a line on Home, close the app from recent apps, open it: the line should still be there.
+- Next: AI errors and no internet on the + sheet and Talk to AI.
 
 ### Pass 7 (2 Jan 2027)
 
