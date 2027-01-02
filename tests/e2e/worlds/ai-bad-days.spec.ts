@@ -79,6 +79,9 @@ test('Add entry, AI server failing: saved once, sorted by keywords, says so', as
 
 test('Add entry, no internet: saved once on this phone, still there after a reload', async ({ page, context }) => {
   await openWorld(page, 'forest', 'normal', AI_ON);
+  // the sheet's code loads once first: in the app it ships inside the APK, here it comes from the test server
+  await entry(page);
+  await page.locator('#cancel-entry-btn').tap();
   await context.setOffline(true);
   await entry(page);
   await page.locator('#entry-text-input').fill(ODD);
@@ -128,10 +131,10 @@ test('Talk to AI: the app closed before the answer came, with a second line wait
   await expect(page.locator('#chat-modal.open #chat-input')).toBeVisible();
   const log = page.locator('#chat-log');
   await expect(log).toContainText(LINE);
-  // the first line got no answer: it can be sent again or saved as a note
-  await expect(page.locator('.wa-kept')).toBeVisible();
-  // the second line was never sent: it is in the log or back in the box
-  const inBox = (await page.locator('#chat-input').inputValue()).includes(SECOND);
-  const inLog = (await log.innerText()).includes(SECOND);
-  expect(inBox || inLog, 'the waiting line is lost').toBe(true);
+  // each line that got no answer can be sent again or saved as a note
+  await expect(page.locator('.wa-kept')).toHaveCount(2);
+  await expect(log).toContainText('The app closed before the answer came.');
+  // the second line was never sent, and nothing is sent by itself
+  await expect(log).toContainText(SECOND);
+  await expect(page.locator('.r2-thinking')).toHaveCount(0);
 });
