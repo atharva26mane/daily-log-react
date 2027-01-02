@@ -550,10 +550,18 @@ for (const world of RUN)
         alarms: '',
       });
       const moved = Object.keys(truth).filter((k) => truth[k] !== before[k]);
-      expect(row.only ? moved.filter((k) => k !== 'widget') : moved, 'what the action changed').toEqual(
-        expect.arrayContaining(row.moves),
-      );
-      if (row.only) expect(moved.filter((k) => !['widget'].includes(k))).toEqual([]);
+      // a failure says what each moved value was before and after, and every alarm list that was sent
+      const why =
+        'what the action changed: ' +
+        JSON.stringify(Object.fromEntries(moved.map((k) => [k, { before: before[k], after: truth[k] }]))) +
+        ' | alarm lists sent: ' +
+        JSON.stringify(pushes.map((x) => x.slice(0, 600)));
+      expect(row.only ? moved.filter((k) => k !== 'widget') : moved, why).toEqual(expect.arrayContaining(row.moves));
+      if (row.only)
+        expect(
+          moved.filter((k) => !['widget'].includes(k)),
+          why,
+        ).toEqual([]);
       const shown = Object.keys(truth).filter((k) => k !== 'widget' && k !== 'alarms');
       expect(shown.map((k) => truth[k]).join(' ')).not.toMatch(/NaN|undefined|null,|Invalid|12:00 am, now/);
     });
