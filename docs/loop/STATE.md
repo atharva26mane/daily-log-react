@@ -5,7 +5,7 @@ The truth for the use-and-fix loop in `docs/loop/LOOP.md`. Read first in every p
 ## Pass
 
 - **Last pass:** 4 (2 Jan 2027)
-- **Next pass:** 5. Check C on the other layers that keep their own open state (QuickTiles, HomeLayout customise, Share today, the check-in cards): does Back close them first? Then B (dynamic) on Water: log, edit and undo, and see Home, History and Insights follow.
+- **Next pass:** 5. Why is a warm open (reload) 534 ms, slower than a cold one (392 ms) and than the old app (245 ms)? Then check C on the other layers that keep their own open state (QuickTiles, HomeLayout customise, Share today, the check-in cards): does Back close them first? Then B (dynamic) on Water: log, edit and undo, and see Home, History and Insights follow.
 - **Next check:** C on layers with their own state, then B on Water.
 
 ## How this machine runs the app
@@ -59,7 +59,7 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 ## Fixed
 
-- Pass 4: Android Back with the pulled-down "Your day" panel open on Home left the app (on Water it jumped to Home). The panel keeps its own state, which Back did not know about. Back now closes it first, and the in-app update also counts it as busy. Test: tests/unit/fix-f2.test.ts. PR: see pass 4.
+- Pass 4: Android Back with the pulled-down "Your day" panel open on Home left the app (on Water it jumped to Home). The panel keeps its own state, which Back did not know about. Back now closes it first, and the in-app update also counts it as busy. Test: tests/unit/fix-f2.test.ts. PR #63.
 - Pass 3: Himalaya dark: "Good night", the date, the bell and the week flags were grey (white at 60%). Cause: dark mode dims each world's scenery with a filter, and in Himalaya it sat on `.him-sky`, the whole header that also holds the words. It now dims only the sky picture layer (`.him-py`). Test: tests/e2e/worlds/water.spec.ts checks, on all five worlds, that nothing above the Home heading carries a filter. PR #62.
 - Pass 3 (checked, fine): Volcano dark at night, the week chain's Mon to Sun labels read well (dark on the tags, light on the hooks). Ocean dark at night reads well.
 - Pass 2: "forest: Delete an entry, then Undo" failed now and then (5 of 25 runs in CI). The moved value was always the alarm list: the test read the starting list before the app had sent its first one (it is sent 4 s after the last change while the app opens), so the first list looked like a change made by Delete and Undo. The app was right. The test now waits for that first list. Failures in that spec now print what moved and every alarm list sent. PR #61.
@@ -83,7 +83,7 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 | Date | App open (median of 3) | JS size | Notes |
 |---|---|---|---|
-| 2 Jan 2027 | see pass 4 CI log (perf.spec.ts, medians of 3) | entry 684 KB (235 KB gzip); all JS 2.53 MB | First numbers, from build 217702b. |
+| 2 Jan 2027 | cold 392 ms, warm 534 ms (old app: 853 / 245 ms) | entry 684 KB (235 KB gzip); all JS 2.53 MB | perf.spec.ts in CI, medians of 3, 390x844, classic look. Warm (reload) is slower than cold and slower than the old app: look into it in a G pass. |
 
 ## Pass reports
 
