@@ -55,3 +55,16 @@ for (const mode of ['light', 'dark', 'device'] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test('Settings > Appearance at 360 px wide: the Mode row stays one line', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await open(page, 'forest', 'light');
+  await toSettings(page);
+  const row = page.locator('#set-appearance-row');
+  await row.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(600);
+  await shot(page, 'settings-appearance-360');
+  const box = await row.boundingBox();
+  expect(box!.height).toBeLessThanOrEqual(64);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+});

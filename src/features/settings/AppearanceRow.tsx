@@ -1,6 +1,6 @@
 // Settings > Appearance > Mode: Light, Dark or Phone (follow the phone). Saved in daily_log_ds_v1 next to the other
 // kit choices; the page's <html data-mode> is set again straight away, so no reload is needed.
-// One row with a three-part switch, like the Design row under it (three stacked cards made Settings too tall).
+// One short row, the three-part switch beside the word (three stacked cards made Settings too tall).
 import type { CSSProperties } from 'react';
 import { haptic, Icon } from '../../components/kit';
 import { kitMode, startKitRoot } from '../../app/body';
@@ -28,16 +28,19 @@ export function AppearanceRow() {
   };
   return (
     <div
-      className="ds-set-row r4-row set-design set-appearance"
+      className="ds-set-row r4-row set-appearance"
       id="set-appearance-row"
       style={{ '--row-c': 'var(--accent)' } as CSSProperties}
     >
       <span className="ds-set-ic">
         <Icon name={cur === 'dark' ? 'moon' : 'sun'} />
       </span>
+      {/* the group above is already called Appearance; the note for the picked choice is read out, not shown */}
       <span className="ds-set-label">
-        <span id="set-appearance-label">Appearance</span>
-        <small id="set-appearance-note">{MODES[i].sub}</small>
+        <span id="set-appearance-label">Mode</span>
+        <small id="set-appearance-note" className="set-appearance-note">
+          {MODES[i].sub}
+        </small>
       </span>
       <div
         className="ds-seg"
