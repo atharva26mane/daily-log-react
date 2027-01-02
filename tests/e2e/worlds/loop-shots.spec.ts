@@ -10,33 +10,38 @@ const DIR = 'test-results/parity';
 type World = (typeof WORLDS)[number];
 type Mode = 'light' | 'dark' | 'device';
 
-async function open(page: Page, world: World, mode: Mode) {
-  await openWorld(page, world, 'normal', {
-    daily_log_settings_v1: JSON.stringify({ ...SEEDS.normal.settings, onboarded: 'existing' }),
-    daily_log_ds_v1: JSON.stringify({ mode }),
-    dl_wp2_ci_skip: '2026-12-24',
-    daily_log_morning_v1: '2026-12-24',
-  });
+async function open(page: Page, world: World, mode: Mode, at?: string) {
+  await openWorld(
+    page,
+    world,
+    'normal',
+    {
+      daily_log_settings_v1: JSON.stringify({ ...SEEDS.normal.settings, onboarded: 'existing' }),
+      daily_log_ds_v1: JSON.stringify({ mode }),
+      dl_wp2_ci_skip: '2026-12-24',
+      daily_log_morning_v1: '2026-12-24',
+    },
+    at,
+  );
 }
 const shot = (page: Page, name: string, full = false) =>
   page.screenshot({ path: `${DIR}/loop-${name}.png`, fullPage: full });
 
-for (const [world, mode] of [
-  ['monsoon', 'dark'],
-  ['volcano', 'dark'],
-  ['forest', 'light'],
-] as const) {
-  test(`${world} ${mode}: Home, Water and History`, async ({ page }) => {
+// pass 3: night (9 pm), dark mode
+const NIGHT = '2026-12-24T21:00:00+05:30';
+for (const world of ['volcano', 'himalaya', 'ocean'] as const) {
+  test(`${world} dark at night: Home, Water and History`, async ({ page }) => {
     const errors = watchErrors(page);
-    await open(page, world, mode);
+    await open(page, world, 'dark', NIGHT);
     await page.waitForTimeout(800);
-    await shot(page, `${world}-${mode}-home`);
+    await shot(page, `${world}-dark-night-home`);
+    await shot(page, `${world}-dark-night-home-full`, true);
     await page.locator('#tabbar [data-tab="water"]').click();
     await page.waitForTimeout(1200);
-    await shot(page, `${world}-${mode}-water`);
+    await shot(page, `${world}-dark-night-water`);
     await page.locator('#tabbar [data-tab="history"]').click();
     await page.waitForTimeout(1200);
-    await shot(page, `${world}-${mode}-history`);
+    await shot(page, `${world}-dark-night-history`);
     expect(errors).toEqual([]);
   });
 }
