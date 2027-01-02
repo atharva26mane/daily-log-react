@@ -519,6 +519,10 @@ for (const world of RUN)
         const rows = JSON.parse(l[l.length - 1]) as Record<string, unknown>[];
         return rows.map((r) => [r.due_at, r.title, r.body].join(' ')).join(' | ');
       };
+      // The app sends its first alarm list 4 s after the last change made while it opens. On a slow run that lands
+      // after the starting values were read, so "before" had no alarms and the first list looked like a change made
+      // by the action (Delete, then Undo failed about 1 run in 5). Wait for that first list.
+      await expect.poll(() => pushes.length, { timeout: 20_000 }).toBeGreaterThan(0);
       const before: Seen = {
         ...(await look(page)),
         widget: (await dl(page, 'widget')) as string,
@@ -550,10 +554,18 @@ for (const world of RUN)
         alarms: '',
       });
       const moved = Object.keys(truth).filter((k) => truth[k] !== before[k]);
-      expect(row.only ? moved.filter((k) => k !== 'widget') : moved, 'what the action changed').toEqual(
-        expect.arrayContaining(row.moves),
-      );
-      if (row.only) expect(moved.filter((k) => !['widget'].includes(k))).toEqual([]);
+      // a failure says what each moved value was before and after, and every alarm list that was sent
+      const why =
+        'what the action changed: ' +
+        JSON.stringify(Object.fromEntries(moved.map((k) => [k, { before: before[k], after: truth[k] }]))) +
+        ' | alarm lists sent: ' +
+        JSON.stringify(pushes.map((x) => x.slice(0, 600)));
+      expect(row.only ? moved.filter((k) => k !== 'widget') : moved, why).toEqual(expect.arrayContaining(row.moves));
+      if (row.only)
+        expect(
+          moved.filter((k) => !['widget'].includes(k)),
+          why,
+        ).toEqual([]);
       const shown = Object.keys(truth).filter((k) => k !== 'widget' && k !== 'alarms');
       expect(shown.map((k) => truth[k]).join(' ')).not.toMatch(/NaN|undefined|null,|Invalid|12:00 am, now/);
     });

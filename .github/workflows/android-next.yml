@@ -81,7 +81,10 @@ jobs:
             # only names the new version once the new web-bundle.zip is there.
             gh release upload next-latest DailyLogNext.apk web-bundle.zip --clobber
             gh release upload next-latest update.json --clobber
-            gh release edit next-latest --title "$TITLE" --notes "$NOTES" --prerelease
+            # title and notes only: the files phones use are up already, so a GitHub hiccup here (HTTP 500 on
+            # 2 Jan 2027) must not turn the whole release red
+            gh release edit next-latest --title "$TITLE" --notes "$NOTES" --prerelease \
+              || echo "::warning::Release title and notes not updated (the files are up)."
           else
             gh release create next-latest DailyLogNext.apk web-bundle.zip update.json \
               --title "$TITLE" --notes "$NOTES" --prerelease --target "${{ github.sha }}"

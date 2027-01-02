@@ -14,6 +14,14 @@ on:
         description: 'Spec files to run (space separated). Empty runs the whole suite.'
         required: false
         default: ''
+      grep:
+        description: 'Only tests whose title has these words (letters, digits, spaces, commas, colons). Empty runs all.'
+        required: false
+        default: ''
+      repeat:
+        description: 'Run each test this many times (1 to 30), to catch one that fails now and then.'
+        required: false
+        default: '1'
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -55,6 +63,8 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           INPUT_SPECS: ${{ inputs.specs }}
+          INPUT_GREP: ${{ inputs.grep }}
+          INPUT_REPEAT: ${{ inputs.repeat }}
         run: |
           raw="$INPUT_SPECS"
           if [ -z "$raw" ]; then
@@ -68,10 +78,22 @@ jobs:
           done
           echo "specs=$specs" >> "$GITHUB_OUTPUT"
           echo "Running: ${specs:-whole suite}"
+          extra=""
+          if printf '%s' "$INPUT_REPEAT" | grep -Eq '^([1-9]|[12][0-9]|30)$'; then extra="--repeat-each=$INPUT_REPEAT"; fi
+          if [ -n "$INPUT_GREP" ] && printf '%s' "$INPUT_GREP" | grep -Eq '^[A-Za-z0-9 ,:]+$'; then
+            printf '%s' "$INPUT_GREP" > /tmp/e2e-grep
+          fi
+          echo "extra=$extra" >> "$GITHUB_OUTPUT"
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - run: sh scripts/fetch-old-app.sh old-app
-      - run: npx playwright test ${{ steps.pick.outputs.specs }}
+      - name: Run Playwright
+        run: |
+          if [ -f /tmp/e2e-grep ]; then
+            npx playwright test ${{ steps.pick.outputs.specs }} ${{ steps.pick.outputs.extra }} --grep "$(cat /tmp/e2e-grep)"
+          else
+            npx playwright test ${{ steps.pick.outputs.specs }} ${{ steps.pick.outputs.extra }}
+          fi
         env:
           OLD_APP_DIR: old-app
       - name: Save screenshots to the parity-shots-<branch> branch

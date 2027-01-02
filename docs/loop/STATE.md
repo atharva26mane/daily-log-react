@@ -4,8 +4,8 @@ The truth for the use-and-fix loop in `docs/loop/LOOP.md`. Read first in every p
 
 ## Pass
 
-- **Last pass:** 1 (2 Jan 2027)
-- **Next pass:** 2. Chase the flaky "Delete an entry, then Undo" (run it many times in CI), then look at the week strip in Volcano dark at night.
+- **Last pass:** 2 (2 Jan 2027)
+- **Next pass:** 3. Dark mode at night (clock at 9 pm): Home, Water and History in Volcano, Himalaya and Ocean dark, plus the week strip.
 - **Next check:** F (looks) at night (the clock at 9 pm) in Volcano, Himalaya and Ocean dark.
 
 ## How this machine runs the app
@@ -16,6 +16,7 @@ The truth for the use-and-fix loop in `docs/loop/LOOP.md`. Read first in every p
   `parity-shots-<branch>` and in the `e2e-results` artifact.
 - `tests/e2e/worlds/loop-shots.spec.ts` takes the pictures a pass needs. Change its list per pass.
 - Unit tests, typecheck, lint, token check and build run here.
+- To catch a test that fails now and then: run the CI workflow by hand (workflow_dispatch) with `specs`, `grep` (words from the test title) and `repeat` (up to 30). Added in pass 2.
 
 ## Coverage
 
@@ -54,15 +55,17 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 1 = blocks use or loses data, 2 = wrong, 3 = looks off.
 
+
 - **[3] Volcano dark: Mon/Tue/Wed labels may be too faint.** From the owner's list. Pass 1 picture of History (Volcano dark, 2:30 pm) shows the calendar's Mon to Sun readable. Still to check: the week strip on other screens and at night.
-- **[2] Test "forest: Delete an entry, then Undo" (tests/e2e/live-audit-worlds.spec.ts) fails now and then.** Not reproduced yet (no browser here). Read so far: delete and undo in `src/features/today/actions.ts` look right; the row compares every value with `only: true`, so a value that changes with time would also trip it. Next: run it many times in CI and read which value moved.
 
 ## Fixed
 
-- Pass 1: Gallery opened in its own old saved mode, not Settings > Appearance. It now opens in the app's mode. PR: see pass 1.
+- Pass 2: "forest: Delete an entry, then Undo" failed now and then (5 of 25 runs in CI). The moved value was always the alarm list: the test read the starting list before the app had sent its first one (it is sent 4 s after the last change while the app opens), so the first list looked like a change made by Delete and Undo. The app was right. The test now waits for that first list. Failures in that spec now print what moved and every alarm list sent. PR #61.
+- Pass 2: release run 86 went red on `gh release edit` (HTTP 500 from GitHub) after the files were up. That step only changes the title and notes, so it now leaves a warning instead. PR #61.
+- Pass 1: Gallery opened in its own old saved mode, not Settings > Appearance. It now opens in the app's mode. PR #60.
 - Pass 1: Monsoon dark, Water page: "Water today" and the amount were faint on the bright day sky. Cause: dark mode made the words light but kept the white glow behind them, on every world. The glow now turns dark with the words. Test: tests/e2e/worlds/water.spec.ts (all five worlds).
-- Pass 1: Settings > Appearance (added with dark mode, PR #59) was three stacked cards and made Settings 2.34 screens tall; the test "about 2 screens tall" (tests/e2e/settings.spec.ts) had been failing on main since then. It is now one short row, "Mode", with the Light / Dark / Phone switch beside it (about 2.14 screens). The test's limit now counts that one row (2.1 + 64 px), with the reason in the test; see Ideas for getting back to 2.1. PR: see pass 1.
-- Pass 1: "Could not check right now" on Update app. Cause: every merge deleted the `next-latest` release and made it again, so `update.json` (and the APK link) was missing during the whole upload. The release is now kept and its files replaced, with `update.json` last; the app also looks a second time after 5 s and says "A new version is being published" or "could not download it" instead of the same message for everything. PR: see pass 1.
+- Pass 1: Settings > Appearance (added with dark mode, PR #59) was three stacked cards and made Settings 2.34 screens tall; the test "about 2 screens tall" (tests/e2e/settings.spec.ts) had been failing on main since then. It is now one short row, "Mode", with the Light / Dark / Phone switch beside it (about 2.14 screens). The test's limit now counts that one row (2.1 + 64 px), with the reason in the test; see Ideas for getting back to 2.1. PR #60.
+- Pass 1: "Could not check right now" on Update app. Cause: every merge deleted the `next-latest` release and made it again, so `update.json` (and the APK link) was missing during the whole upload. The release is now kept and its files replaced, with `update.json` last; the app also looks a second time after 5 s and says "A new version is being published" or "could not download it" instead of the same message for everything. PR #60.
 
 ## Waiting for owner
 
@@ -81,10 +84,19 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 ## Pass reports
 
-### Pass 1 (2 Jan 2027)
+### Pass 2 (2 Jan 2027)
+
+- Used: CI to run "Delete an entry, then Undo" 25 times; it failed 5 times, always on the alarm list.
+- Found: the test read the alarms before the app sent them; the release's title step failed the run on a GitHub hiccup.
+- Fixed: both, plus CI can now repeat one test by hand. Proof: 30 runs after the fix.
+- Waiting: this pass ran from the hourly routine, which may not merge on its own; PR waits for the owner's word.
+- Next: dark mode at night.
+
+### Pass 1 (2 Jan 2027), PR #60, merged 04:29 UTC
 
 - Used: Settings > Update app and the Gallery (by code and unit tests; no browser on this machine).
 - Found: update check failed during every release upload; Gallery ignored Appearance; Settings too tall since dark mode (Appearance as cards inside a card); faint Water words in dark by day; worlds specs could not be named in CI.
 - Fixed: all five, with 6 new unit tests and 5 new Playwright checks. add-ai, edge, fallback and speed all pass in CI.
 - Waiting: phone test of Update app.
-- Next: the flaky Undo test, then dark mode at night.
+- Released: build 86 (20c43a5). First run red on a GitHub server error in the last release step (files already up), the one re-run green.
+- Next: harden that release step, the flaky Undo test, then dark mode at night.
