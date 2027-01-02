@@ -1,6 +1,6 @@
 // Pieces every world uses the same way: the cards that only show when needed, the "What happened next?" line.
 import { AiMark } from '../ai/assets.svg';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { LoadBoundary } from '../../app/LoadBoundary';
 import { ui } from '../../app/ui';
 import { Icon, IconButton, ListRowCard } from '../../components/kit';
@@ -12,6 +12,7 @@ import { CountsHome } from '../counts/Home';
 import { CustomiseHome } from '../today/HomeLayout';
 import { TrackHome } from '../track/HomeTrack';
 import type { WorldModel, WorldProps } from './types';
+import { useDraft } from '../states/draft';
 
 /**
  * Cards that only show when there is something in them: reminder health, last night's sleep, check-in, habits,
@@ -79,14 +80,15 @@ export function WorldFoot() {
 
 /** "What happened next?": a typed line goes to Talk to AI, the mic listens. */
 export function SayLine({ a, className }: { a: WorldProps['a']; className?: string }) {
-  const [t, setT] = useState('');
+  // kept as a draft: leaving Home, a reload, an update or the app being closed mid-line used to lose what was typed
+  const [t, setT, clearT] = useDraft('world-say');
   return (
     <form
       className={'wd-say' + (className ? ' ' + className : '')}
       onSubmit={(e) => {
         e.preventDefault();
         a.say(t);
-        setT('');
+        clearT();
       }}
     >
       <button type="button" className="wd-say-ai" aria-label="Open AI" onClick={() => a.say('')}>
