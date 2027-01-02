@@ -4,9 +4,9 @@ The truth for the use-and-fix loop in `docs/loop/LOOP.md`. Read first in every p
 
 ## Pass
 
-- **Last pass:** 4 (2 Jan 2027)
-- **Next pass:** 5. Why is a warm open (reload) 534 ms, slower than a cold one (392 ms) and than the old app (245 ms)? Then check C on the other layers that keep their own open state (QuickTiles, HomeLayout customise, Share today, the check-in cards): does Back close them first? Then B (dynamic) on Water: log, edit and undo, and see Home, History and Insights follow.
-- **Next check:** C on layers with their own state, then B on Water.
+- **Last pass:** 6 (2 Jan 2027)
+- **Next pass:** 7. Two passes found nothing, so go somewhere new: E (settings) on Settings > Reminders and the alert screens, every row changed, reloaded and changed back, plus the phone-only parts written up for the owner.
+- **Next check:** E on Reminders and alerts.
 
 ## How this machine runs the app
 
@@ -27,12 +27,12 @@ Date and result per box. Blank = not done yet. ok = checked, nothing found. bug 
 | Sign in / waiting for approval | | | | | | | | |
 | Onboarding | | | | | | | | |
 | Morning welcome | | | | | | | | |
-| Home | | | 2 Jan: bug (Back with Your day panel), fixed | | | 2 Jan: night dark, Himalaya bug fixed; Volcano, Ocean ok | 2 Jan: measured (see Speed) | |
-| Water (plan, bottle, body signals) | | | | | | 2 Jan: bug (faint words in dark by day), fixed | | |
+| Home | | 2 Jan: ok | 2 Jan: bug (Back with Your day panel), fixed | | | 2 Jan: night dark, Himalaya bug fixed; Volcano, Ocean ok | 2 Jan: measured (see Speed) | |
+| Water (plan, bottle, body signals) | | 2 Jan: ok | | | | 2 Jan: bug (faint words in dark by day), fixed | | |
 | + sheet and tiles | | | | | | | | |
 | Talk to AI | | | | | | | | |
-| History (calendar, timeline, search, best/worst) | | | | | | 2 Jan: ok (Volcano dark, Forest light) | | |
-| Insights and weekly summary | | | | | | | | |
+| History (calendar, timeline, search, best/worst) | | 2 Jan: ok | | | | 2 Jan: ok (Volcano dark, Forest light) | | |
+| Insights and weekly summary | | 2 Jan: ok | | | | | | |
 | More | | | | | | | | |
 | To-dos | | | | | | | | |
 | Plans | | | | | | | | |
@@ -81,11 +81,29 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 ## Speed numbers
 
+- Pass 5: the slower warm open is not the app. Its DOMContentLoaded (253 ms warm vs 120 ms cold) comes before any app code runs, so the time goes to the reload itself in the test server (vite preview: no compression, every file checked again with the server). The phone loads the files from its own storage, so this number does not apply there. No change made.
+
 | Date | App open (median of 3) | JS size | Notes |
 |---|---|---|---|
-| 2 Jan 2027 | cold 392 ms, warm 534 ms (old app: 853 / 245 ms) | entry 684 KB (235 KB gzip); all JS 2.53 MB | perf.spec.ts in CI, medians of 3, 390x844, classic look. Warm (reload) is slower than cold and slower than the old app: look into it in a G pass. |
+| 2 Jan 2027 | cold 392 ms, warm 534 ms (old app: 853 / 245 ms) | entry 684 KB (235 KB gzip); all JS 2.53 MB | perf.spec.ts in CI, medians of 3, 390x844, classic look. Warm (reload) slower than cold: explained in pass 5, see below. |
 
 ## Pass reports
+
+### Pass 6 (2 Jan 2027)
+
+- Used: the whole live-update audit in CI (59 checks: water, undo, edit, delete, goal, name, other device, other tab, midnight, 4 AM), plus a new spec.
+- Found: nothing. Every screen followed each change with no reload.
+- Added: tests/e2e/worlds/live-screens.spec.ts, water added, undone and deleted on one screen and read on Home, Water, History and Insights (Forest and Monsoon).
+- Waiting: nothing new.
+- Next: two passes found nothing, so settings on Reminders and the alert screens.
+
+### Pass 5 (2 Jan 2027)
+
+- Used: the speed test's numbers and the test server's answers; Back on the + sheet's inner panels and Customise Home.
+- Found: nothing to fix. The slow reopen happens before the app's own code runs (test server only). Customise Home closes on Back (its scrim), the + sheet's inner panels close with the sheet.
+- Fixed: nothing. No code change, so this report goes in with the next PR.
+- Waiting: nothing new.
+- Next: live updates on Water (check B).
 
 ### Pass 4 (2 Jan 2027)
 
