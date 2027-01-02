@@ -59,7 +59,7 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 ## Fixed
 
-- Pass 3: Himalaya dark: "Good night", the date, the bell and the week flags were grey (white at 60%). Cause: dark mode dims each world's scenery with a filter, and in Himalaya it sat on `.him-sky`, the whole header that also holds the words. It now dims only the sky picture layer (`.him-py`). Test: tests/e2e/worlds/water.spec.ts checks, on all five worlds, that nothing above the Home heading carries a filter. PR: see pass 3.
+- Pass 3: Himalaya dark: "Good night", the date, the bell and the week flags were grey (white at 60%). Cause: dark mode dims each world's scenery with a filter, and in Himalaya it sat on `.him-sky`, the whole header that also holds the words. It now dims only the sky picture layer (`.him-py`). Test: tests/e2e/worlds/water.spec.ts checks, on all five worlds, that nothing above the Home heading carries a filter. PR #62.
 - Pass 3 (checked, fine): Volcano dark at night, the week chain's Mon to Sun labels read well (dark on the tags, light on the hooks). Ocean dark at night reads well.
 - Pass 2: "forest: Delete an entry, then Undo" failed now and then (5 of 25 runs in CI). The moved value was always the alarm list: the test read the starting list before the app had sent its first one (it is sent 4 s after the last change while the app opens), so the first list looked like a change made by Delete and Undo. The app was right. The test now waits for that first list. Failures in that spec now print what moved and every alarm list sent. PR #61.
 - Pass 2: release run 86 went red on `gh release edit` (HTTP 500 from GitHub) after the files were up. That step only changes the title and notes, so it now leaves a warning instead. PR #61.
