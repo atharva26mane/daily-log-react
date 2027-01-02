@@ -4,9 +4,9 @@ The truth for the use-and-fix loop in `docs/loop/LOOP.md`. Read first in every p
 
 ## Pass
 
-- **Last pass:** 6 (2 Jan 2027)
-- **Next pass:** 7. Two passes found nothing, so go somewhere new: E (settings) on Settings > Reminders and the alert screens, every row changed, reloaded and changed back, plus the phone-only parts written up for the owner.
-- **Next check:** E on Reminders and alerts.
+- **Last pass:** 7 (2 Jan 2027)
+- **Next pass:** 8. Three passes in a row found nothing (5, 6, 7): look somewhere new and deeper. H (bad days) on Home and the + sheet: offline, a server error while saving, the app closed in the middle of typing an entry, broken saved data. Nothing typed may be lost.
+- **Next check:** H on Home and the + sheet.
 
 ## How this machine runs the app
 
@@ -38,7 +38,7 @@ Date and result per box. Blank = not done yet. ok = checked, nothing found. bug 
 | Plans | | | | | | | | |
 | Check-ins | | | | | | | | |
 | Counters | | | | | | | | |
-| Reminders and alert screens | | | | | | | | |
+| Reminders and alert screens | 2 Jan: ok | | | | 2 Jan: ok (reminder switch, vibrations off, water reminders, How often) | | | |
 | Friends | | | | | | | | |
 | Snippets | | | | | | | | |
 | Forest | | | | | | | | |
@@ -71,6 +71,7 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 
 ## Waiting for owner
 
+- **Phone test, alerts (pass 7):** only a real phone can prove these. 1) Make a reminder for 2 minutes from now with a call-like alert; lock the phone; it should vibrate (no sound) and show full screen, and a volume button should stop the vibration. 2) Tap Snooze: it should come back in the snooze time shown in Reminders. 3) Turn on "Turn off vibrations for today" and repeat step 1: the alert should come silently, not full screen.
 - **Phone test, Back (pass 4):** on Home, pull down the "Your day" panel, press the phone's Back. Expected: the panel closes and the app stays open. Press Back again on Home: the app closes.
 - **Phone test, Update app (pass 1):** right after the next merge, open Settings and tap Update app a few times over two minutes. Expected: "Checking...", then either "You have the latest version", "A new version is being published right now", or the update installs. "Could not check right now" should only show with no internet.
 - Open PR #53 "Watch link" is from another task, not this loop. Left alone.
@@ -88,6 +89,14 @@ Worlds and modes rotate: Forest, Volcano, Himalaya, Ocean, Monsoon, classic; Lig
 | 2 Jan 2027 | cold 392 ms, warm 534 ms (old app: 853 / 245 ms) | entry 684 KB (235 KB gzip); all JS 2.53 MB | perf.spec.ts in CI, medians of 3, 390x844, classic look. Warm (reload) slower than cold: explained in pass 5, see below. |
 
 ## Pass reports
+
+### Pass 7 (2 Jan 2027)
+
+- Used: Reminders and the alert settings: 68 existing checks in CI, plus a new spec that changes each row, reloads, and changes it back.
+- Found: nothing. Every row kept its value after a reload and changed back.
+- Added: tests/e2e/worlds/reminders-settings.spec.ts (a reminder's switch, "Turn off vibrations for today", water reminders and "How often"). Passed 9 of 9 (3 repeats).
+- Waiting: phone test of the alerts (see Waiting for owner); merge of this pass.
+- Next: third pass in a row with nothing found, so bad days (offline, errors while saving) on Home and the + sheet.
 
 ### Pass 6 (2 Jan 2027)
 
